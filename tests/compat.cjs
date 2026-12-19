@@ -2,13 +2,13 @@
 // Functional tests for the client packet handlers. Run only on reviewed code.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const {webcrypto}=require('node:crypto');
-function load(file,copy=null){
+function load(file,copy=null,url='file:///universe.html'){
  const html=copy||fs.readFileSync(file,'utf8');
  const nodes={};
  const body=html.split('<script>')[1].split('</script>')[0];
  const src=body.replace('(()=>{','').replace(/\}\)\(\);\s*$/,'');
  const env=vm.createContext({
-  performance,crypto:webcrypto,atob,btoa,TextEncoder,TextDecoder,console,
+  location:new URL(url),performance,crypto:webcrypto,atob,btoa,TextEncoder,TextDecoder,console,
   matchMedia:()=>({matches:false}),clearTimeout(){},setTimeout(){},
   document:{documentElement:{outerHTML:html.slice(html.indexOf("<html"))},hidden:false,getElementById:id=>nodes[id]||=({getContext:()=>({}),textContent:"",value:""}),addEventListener(){}},
   addEventListener(){},window:{}
@@ -31,12 +31,14 @@ for(let file of files.slice(2)){
  assert.equal(clone('enabled'),true)
 }
 for(const [i,j] of [[0,0],[0,1],[1,0],[1,1]]){
- let u=load(files[i]),v=load(files[j]);
+ const host=i?'https://a.example/universe.html':'file:///universe.html';
+ let u=load(files[i],null,host),v=load(files[j],null,'https://b.example/index.html');
+ assert.notEqual(u('location.origin'),v('location.origin'));
  assert.notEqual(u('route'),v('route'));
  assert(!u('enabled')&&!v('enabled'));
  const invitation=u('roomFile()');
  assert.equal((invitation.match(/,invite='[^']+'/g)||[]).length,1);
- u=load(files[i],invitation);
+ u=load(files[i],invitation,host);
  const code=u('pass');
  assert.equal(u('enabled'),true);
  v("$('ticket').value='"+code+"';$('joinRoom').onclick()");
