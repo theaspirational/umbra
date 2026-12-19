@@ -1,0 +1,109 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<meta name="theme-color" content="#050b17">
+<meta name="referrer" content="no-referrer">
+<title>UMBRA · __WORLD__ · __VERSION__</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color-scheme:dark;color:#f4f7ff;background:#030712}
+body{margin:0;overscroll-behavior:none}
+#view,main,#shade{position:fixed;inset:0;width:100%;height:100%}
+.deep{position:fixed;left:-5.75%;top:-5.75%;width:111.5%;height:111.5%;will-change:transform;pointer-events:none}
+canvas{touch-action:none;cursor:crosshair;user-select:none}
+main{pointer-events:none}
+main button{pointer-events:auto;position:absolute;cursor:pointer;background:transparent;border:0;touch-action:none;border-radius:20px;user-select:none;-webkit-touch-callout:none}
+button:focus-visible{outline:2px solid #93edff;outline-offset:2px}
+[hidden]{display:none!important}
+#shade{display:grid;background:#01061499;place-items:center;padding:12px;overflow:auto}
+section{position:relative;max-height:100%;overflow:auto;width:min(430px,100%);border:1px solid #a4d0ff42;border-radius:22px;background:linear-gradient(145deg,#111f32fa,#040b16fa);box-shadow:0 18px 130px #000a;padding:clamp(19px,4vw,29px);scrollbar-width:thin}
+section button{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;line-height:1.35;font-family:inherit;font-weight:600;font-size:14px;color:#e7f3ff;background:#16263a;border:1px solid #a7d4fa36;border-radius:11px;padding:11px 14px;min-height:42px}
+section button:hover{background:#243f56}
+#close{position:absolute;right:16px;top:15px;padding:0;width:36px;height:36px;min-height:36px;border-radius:50%;font-weight:400;font-size:22px}
+header{font:bold 11px ui-monospace,monospace;letter-spacing:2px;color:#ffbe71;margin:5px 0 14px}
+h2{font-size:24px;letter-spacing:-.04em;margin:0 0 14px}
+p,details,li,.toggle{font-size:14px;line-height:1.5;color:#c5d3e5}
+p{margin:12px 0}
+strong,b{font-weight:600;color:#f4f8ff}
+section .go{color:#051c26;width:100%;font-size:15px;background:#89efff;border:0;margin-top:15px;padding:14px}
+section .go:hover{background:#bdf6ff}
+details{padding:14px 0 0;border-top:1px solid #c7e8ff22;margin-top:14px}
+summary{cursor:pointer;color:#f2f6ff;font-weight:550}
+small{display:block;color:#a1b7cf;font-size:12px;line-height:1.52}
+.list{border-left:2px solid #ffbe71;padding-left:15px;margin:20px 0}
+#pilot,#link,#directstate,#stats{color:#83f4ff;font:500 13px/1.5 ui-monospace,monospace}
+.toggle,.row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:5px 0}
+.row button{flex:1}
+input[type=checkbox]{width:20px;height:20px;accent-color:#79e2f7;cursor:pointer}
+textarea{display:block;width:100%;height:56px;resize:none;border:1px solid #3c566e;outline-color:#65e8ff;background:#040c19;color:#ddecff;padding:8px;font-size:16px;border-radius:8px;margin:10px 0;user-select:text}
+code{font:600 12px ui-monospace,monospace;color:#ffca87}
+#directstate{padding:9px 0}
+#stats{min-height:20px}
+kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
+</style>
+</head>
+<body>
+<noscript><style>canvas,main{display:none}</style></noscript>
+<div id="issue">Відкрийте файл у браузері з JavaScript поза месенджером.</div>
+<canvas id="view" aria-label="UMBRA. Активуйте п’ять маяків і летіть у браму. Керуйте стрілками, мишею або дотиком."></canvas>
+<main id="buttons" aria-label="Керування польотом">
+<button id="crew" title="Спільний політ" aria-label="Запросити друга"></button>
+<button id="audio" title="Звук · V" aria-label="Звук" aria-pressed="false"></button>
+<button id="help" title="Як грати · H" aria-label="Інструкція і параметри"></button>
+<button id="nav" title="Карта сектора · M" aria-label="Відкрити або закрити карту"></button>
+<button id="ping" title="Сигнал · Пробіл" aria-label="Подати сигнал"></button>
+<button id="boost" title="Утримуйте для прискорення · Shift" aria-label="Форсаж"></button>
+</main>
+<div id="shade" hidden>
+<section role="dialog" aria-modal="true" aria-label="Бортова панель" id="panel">
+<button id="close" aria-label="Закрити">×</button>
+<header>UMBRA &nbsp;/&nbsp; __WORLD__ · __VERSION__</header>
+<div id="network">
+<h2>Спільний політ</h2>
+<div class="list"><div id="pilot"></div><div id="link" aria-live="polite"></div></div>
+<div id="hint">
+<p>Надішліть другу файл кімнати. Для іншої версії гри скопіюйте «Мій код».</p>
+<button id="saveRoom">Зберегти HTML для друга</button>
+<div class="row"><button id="copyRoom">Мій код</button><button id="joinRoom">Увійти за кодом</button></div>
+<textarea style="height:40px" id="ticket" spellcheck="false" autocapitalize="off" maxlength="75" placeholder="Код кімнати" aria-label="Код кімнати"></textarea>
+<small id="roomNote" aria-live="polite"></small></div>
+<button id="meet" hidden>Летіти до друга</button>
+<label class="toggle">Гра через мережу<input id="live" type="checkbox" checked></label>
+<small>__WORLD__ · 2 пілоти · <code id="room"></code>. Запрошення дає доступ до кімнати. Пошук через EMQX і Mosquitto. WebRTC зі STUN Cloudflare може показати другу вашу IP-адресу.</small>
+<details id="planb"><summary>З’єднання вручну через WebRTC</summary>
+<p>В одній кімнаті перший пілот створює запрошення. Другий приймає код і повертає відповідь. Перший приймає відповідь.</p>
+<small>Коди містять мережеві адреси. Передавайте їх приватно.</small>
+<textarea id="incode" maxlength="26000" spellcheck="false" autocapitalize="off" aria-label="Код від друга" placeholder="Вставте код від друга"></textarea>
+<div class="row"><button id="offer">Створити запрошення</button><button id="apply">Прийняти</button></div>
+<div id="directstate" aria-live="polite"></div>
+<div id="codebox" hidden><textarea id="outcode" aria-label="Ваш код" readonly></textarea><button id="copy">Скопіювати код</button></div>
+</details>
+</div>
+<div id="guide">
+<h2>Як грати</h2>
+<p>Запаліть <b>п’ять маяків</b>. Увійдіть у браму в центрі, щоб перенести обох пілотів далі.</p>
+<div class="list">
+<p><kbd>WASD / ↑ ← ↓ →</kbd> Політ. Дотик задає курс.</p>
+<p><kbd>M</kbd> Радар і карта. Торкніться цілі для польоту.</p>
+<p><kbd>Shift</kbd> Форсаж. Відпустіть для заряджання.</p>
+<p><kbd>Пробіл</kbd> &nbsp; Подати сигнал напарнику.<br><kbd>R</kbd> &nbsp; Летіти до напарника.</p>
+</div>
+<p><b>Резонанс.</b> Два пілоти подають сигнал у межах 3 с і запалюють маяки в радіусі 420 м.</p>
+<p>Ваш слід блакитний, друга — рожевий. Прогрес живе до виходу обох.</p>
+<label class="toggle">Показники польоту · F<input type="checkbox" id="meter"></label>
+<label class="toggle">Економний режим · 30 кадрів/с<input type="checkbox" id="eco"></label>
+<div id="stats"></div>
+<small>UMBRA v__VERSION__ · MPL-2.0 · <a style="color:#94e4ff" href="https://github.com/theaspirational/umbra/tree/v__VERSION__" target="_blank" rel="noopener noreferrer">Вихідний код</a> також можна отримати у того, хто надіслав гру.</small>
+<small>Лічильники показують FPS, трафік гри й розмір полотна.</small>
+</div>
+<button id="back" class="go">До польоту</button>
+</section>
+</div>
+<script>
+/*SOURCE*/
+</script>
+</body>
+</html>
