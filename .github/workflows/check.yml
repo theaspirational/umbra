@@ -13,3 +13,7 @@ jobs:
           persist-credentials: false
       - name: Check reproducibility, size, rooms and mixed clients
         run: python3 check.py
+      - name: Rebuild the title screen without downloading packages
+        run: |
+          node art/intro.cjs
+          git diff --exit-code -- art/intro.svg
