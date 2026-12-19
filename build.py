@@ -1,12 +1,14 @@
 # SPDX-License-Identifier: MPL-2.0
 """Assemble the game without a package registry or a network connection."""
 import argparse
+import base64
+import zlib
 import json
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-MODULES = ['sky', 'game', 'hud', 'duet', 'net', 'rooms', 'places', 'main']
+MODULES = ['sky', 'game', 'hud', 'duet', 'net', 'rooms', 'places', 'commons', 'atlas', 'main']
 
 
 def read(path):
@@ -72,11 +74,19 @@ def render(world=None):
     js = '\n'.join(read('client/'+m+'.js') for m in MODULES)
     js = js.replace('/*MANTA*/', read('features/manta.js'))
     js = "'use strict';\n(()=>{\n"+js+"\n})();"
-    html = read('client/shell.html.in').replace('/*SOURCE*/',js)
+    node = meta.get('node', '')
+    if node and not re.fullmatch(r"wss://[a-zA-Z0-9.-]+(?::[0-9]+)?/[-a-zA-Z0-9_/]*", node):
+        raise ValueError('Invalid public relay URL')
+    html = read('client/shell.html.in')
     small = lambda d: json.dumps(d,ensure_ascii=False,separators=(',',':'))
-    fields = dict(WORLD=world,VERSION=version,POINTS=small(points),OFFSET=str(offset),
+    fields = dict(NODE=node,WORLD=world,VERSION=version,POINTS=small(points),OFFSET=str(offset),
                   TITLE=label(spec['title']),ATLAS=small(assets(world)))
-    html = re.sub(r'__([A-Z]+)__',lambda match:fields[match[1]],html)
+    def expand(source):
+        return re.sub(r'__([A-Z]+)__',lambda match:fields[match[1]],source)
+    js = re.sub('(?m)^// .*\n','',re.sub('(?m)^ +','',expand(js)))
+    # One synchronous snapshot of the clean DOM precedes asynchronous unpacking.
+    bundle = base64.b64encode(zlib.compress(js.encode(), 9)).decode()
+    html = expand(html).replace('/*SOURCE*/',bundle)
     # One SPDX notice remains on the assembled page for all bundled modules.
     return re.sub('(?m)^// .*\n','',re.sub('(?m)^ +','',html))
 

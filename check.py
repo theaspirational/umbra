@@ -19,8 +19,8 @@ def check():
         if release.count("EDITION='"+metadata()['version']+"'")!=1:
             raise ValueError('Unexpected release version')
         worlds=sorted(p.stem for p in (ROOT/'worlds').glob('*.json') if p.stem!='umbra')
-        editions=[read('tests/v1.html.in'),render('umbra')]+[render(w) for w in worlds]
-        for name,html in zip(['baseline','latest']+worlds,editions):
+        editions=[read('tests/v1.html.in'),read('tests/v2.html.in'),render('umbra')]+[render(w) for w in worlds]
+        for name,html in zip(['baseline','v2','latest']+worlds,editions):
             f=Path(d)/(name+'.html')
             f.write_bytes(html.encode())
             size=f.stat().st_size
@@ -33,6 +33,7 @@ def check():
                 raise ValueError('A release must not carry a personal invitation')
             paths.append(str(f))
         subprocess.run(['node',str(ROOT/'tests/compat.cjs'),*paths],check=True)
+        subprocess.run(['node',str(ROOT/'tests/atlas.cjs'),paths[2]],check=True)
 
 
 if __name__=='__main__':
