@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MPL-2.0
+name: UMBRA release event
+# Releases run on tags. Only main may deploy to the Pages environment.
+# Signal the main-branch workflow without passing files, credentials or code.
+on:
+  release:
+    types: [published, released, edited, unpublished, deleted]
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release.yml', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  signal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - run: echo "Ask main to refresh Pages from the current stable release."

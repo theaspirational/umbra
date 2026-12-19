@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: MPL-2.0
 name: Publish UMBRA
 on:
-  release:
-    types: [published, released, edited, unpublished, deleted]
+  workflow_run:
+    workflows: ['UMBRA release event']
+    types: [completed]
   push:
     branches: [main]
-    paths: ['pwa/**', '.github/workflows/pages.yml']
+    paths: ['pwa/**']
   workflow_dispatch:
 
 permissions:
@@ -17,6 +18,12 @@ concurrency:
 
 jobs:
   build:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       contains(fromJSON('["release","push","workflow_dispatch"]'), github.event.workflow_run.event)))
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
