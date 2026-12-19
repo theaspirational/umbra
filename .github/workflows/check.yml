@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MPL-2.0
+name: Game checks
+on: [pull_request, push]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check reproducibility, size, rooms and mixed clients
+        run: python3 check.py
