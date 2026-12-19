@@ -114,6 +114,26 @@ def test(site):
                 assert js('return document.title') == expected
                 assert js("return document.querySelector('iframe').contentDocument.title").endswith(expected.split('v')[-1])
                 print('PASS latest game starts on next launch', flush=True)
+                if js("return !!document.querySelector('iframe').contentDocument.getElementById('galaxy')"):
+                    assert js("""
+                        const d=document.querySelector('iframe').contentDocument;
+                        const el=id=>d.getElementById(id);
+                        el('galaxy').click();
+                        if(el('universe').hidden || el('stars').childElementCount!==5)return false;
+                        el('stars').children[1].click();
+                        el('jump').click();
+                        if(!el('shade').hidden)return false;
+                        el('galaxy').click();
+                        if(!el('dest').textContent.startsWith('02'))return false;
+                        el('ring').value='1999';
+                        el('ring').dispatchEvent(new Event('input'));
+                        if(el('stars').childElementCount!==4)return false;
+                        el('close').click();
+                        el('crew').click();
+                        el('alone').click();
+                        return el('link').textContent==='Одиночний політ';
+                    """)
+                    print('PASS Atlas flight, partial final ring and solo mode', flush=True)
             # No HTTP listener is left. A working app proves offline navigation.
             post('refresh')
             until(check_game, 'offline relaunch')
