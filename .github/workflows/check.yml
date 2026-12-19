@@ -17,3 +17,15 @@ jobs:
         run: |
           node art/intro.cjs
           git diff --exit-code -- art/intro.svg
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Exercise real WebSockets across four local nodes
+        run: |
+          python3 -m venv "$RUNNER_TEMP/relay"
+          "$RUNNER_TEMP/relay/bin/python" -m pip install websockets==16.0
+          "$RUNNER_TEMP/relay/bin/python" node/test.py
+      - name: Run the standalone game in the mobile Pages shell and offline
+        run: |
+          python3 pwa/build_site.py universe.html dist/site
+          python3 pwa/test_site.py dist/site

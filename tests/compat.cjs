@@ -2,16 +2,19 @@
 // Functional tests for the client packet handlers. Run only on reviewed code.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const {webcrypto}=require('node:crypto');
-function load(file,copy=null,url='file:///universe.html'){
+function load(file,copy=null,url='file:///universe.html',extras={}){
  const html=copy||fs.readFileSync(file,'utf8');
  const nodes={};
- const body=html.split('<script>')[1].split('</script>')[0];
+ const boot=html.split('<script>')[1].split('</script>')[0];
+ new vm.Script(boot);
+ const payload=boot.match(/const packed='([^']+)'/);
+ const body=payload?boot.slice(0,boot.indexOf('const packed='))+require('node:zlib').inflateSync(Buffer.from(payload[1],'base64')).toString():boot;
  const src=body.replace('(()=>{','').replace(/\}\)\(\);\s*$/,'');
  const env=vm.createContext({
-  location:new URL(url),performance,crypto:webcrypto,atob,btoa,TextEncoder,TextDecoder,console,
+  location:new URL(url),performance,crypto:webcrypto,atob,btoa,TextEncoder,TextDecoder,console,URL,
   matchMedia:()=>({matches:false}),clearTimeout(){},setTimeout(){},
-  document:{documentElement:{outerHTML:html.slice(html.indexOf("<html"))},hidden:false,getElementById:id=>nodes[id]||=({getContext:()=>({}),textContent:"",value:""}),addEventListener(){}},
-  addEventListener(){},window:{}
+  document:{documentElement:{outerHTML:html.slice(html.indexOf("<html"))},hidden:false,getElementById:id=>nodes[id]||=({getContext:()=>({}),textContent:"",value:"",style:{},focus(){},blur(){},replaceChildren(){}}),addEventListener(){}},
+  addEventListener(){},window:{},...extras
  });
  const run=s=>vm.runInContext(s,env);
  new vm.Script(body);
@@ -19,18 +22,21 @@ function load(file,copy=null,url='file:///universe.html'){
  run(src.slice(0,src.lastIndexOf('space();resize();viewScale=scale;')));
  return run
 }
+module.exports=load;
+if(require.main===module){
 const files=process.argv.slice(2);
 let a=load(files[0]),b=load(files[1]);
 const layout='(()=>{let all=[];for(let i=1;i<=9999;i++){sector(i);all.push(mission)}return JSON.stringify(all)})()';
 assert(a(layout)===b(layout),'Sector layouts changed');
-for(let file of files.slice(2)){
+for(let prev of files.slice(0,2))assert(load(prev)(layout)===load(files[2])(layout),'v3 layout');
+for(let file of files.slice(3)){
  let other=load(file);
  assert(!other("valid('"+b('pass')+"')"),'Fork must reject the main invitation');
  const clone=load(file,other('roomFile()'));
  assert.equal(other('route'),clone('route'));
  assert.equal(clone('enabled'),true)
 }
-for(const [i,j] of [[0,0],[0,1],[1,0],[1,1]]){
+for(const [i,j] of [0,1,2].flatMap(i=>[0,1,2].map(j=>[i,j]))){
  const host=i?'https://a.example/universe.html':'file:///universe.html';
  let u=load(files[i],null,host),v=load(files[j],null,'https://b.example/index.html');
  assert.notEqual(u('location.origin'),v('location.origin'));
@@ -57,4 +63,5 @@ for(const [i,j] of [[0,0],[0,1],[1,0],[1,1]]){
  assert(u('stage===2&&bits===0'));send(u,v,true);assert.equal(v('team.size'),0);
  console.log('PASS v'+(i+1)+' / v'+(j+1))
 }
-console.log('PASS layouts for 9999 sectors. Isolated forks checked:',files.length-2)
+console.log('PASS layouts for 9999 sectors. Isolated forks checked:',files.length-3)
+}

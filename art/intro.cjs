@@ -6,7 +6,7 @@ let seed=0x551eb, random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294
 const round=Math.round, cyan='#61f6fe',peach='#ff9262',ice='#e6faff',pink='#f577c7';
 let out=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 420" width="1240" height="420" role="img" aria-labelledby="title desc">
 <title id="title">UMBRA · 64 KiB edition</title>
-<desc id="desc">Two pilots approach a luminous eclipse above a wireframe horizon. One file, two pilots, 9,999 sectors.</desc>
+<desc id="desc">Two pilots approach a luminous eclipse above a wireframe horizon. One file, open skies, 9,999 sectors.</desc>
 <defs>
 <linearGradient id="void" x2="1" y2=".35"><stop stop-color="#040616"/><stop offset=".52" stop-color="#090d28"/><stop offset="1" stop-color="#14112d"/></linearGradient>
 <radialGradient id="blue"><stop stop-color="#2a5f95" stop-opacity=".7"/><stop offset="1" stop-color="#091242" stop-opacity="0"/></radialGradient>
@@ -85,7 +85,7 @@ const letters=[
 out+='</g>\n';
 for(let i=0;i<3;i++)path('M'+(66+i*10)+' 60h7l-6 14h-7z',[cyan,pink,peach][i]);
 type(109,73,'64 KiB  /  CO-OP FLIGHT',16,2.6,cyan);
-type(62,264,'ONE FILE   /   TWO PILOTS   /   9 999 SECTORS',16,2.25,ice);
+type(62,264,'ONE FILE   /   OPEN SKIES   /   9 999 SECTORS',16,2.25,ice);
 type(62,393,'MPL–2.0',13,2.9,cyan);
 type(1037,393,'RELEASE  02',13,3,peach);
 path('M181 388H1011','none','#5bccf4',1,.36);

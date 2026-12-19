@@ -52,11 +52,13 @@ let skyShift='',frameCount=0,fps=0,stat='',guides=[];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse=matchMedia('(pointer: coarse)').matches;
 const distance=(a,b)=>hypot(a.x-b.x,a.y-b.y);
-function sector(id){
+function beacons(id){
  let angle=id===1?0:id*1.825,ra=rng(71651+id*37171);
  let coords=__POINTS__;
- mission=coords.map(([x,y],i)=>{let a=id===1?0:angle+ra()*.36,k=id===1?1:.95+ra()*.6;return {x:round((x*cos(a)-y*sin(a))*k),y:round((y*cos(a)+x*sin(a))*k),i}});
- stage=id;bits=0;gate=false;map=false;seedLevel=id;
+ return coords.map(([x,y],i)=>{let a=id===1?0:angle+ra()*.36,k=id===1?1:.95+ra()*.6;return {x:round((x*cos(a)-y*sin(a))*k),y:round((y*cos(a)+x*sin(a))*k),i}});
+}
+function sector(id){
+ mission=beacons(id);stage=id;bits=0;gate=false;map=false;seedLevel=id;
 }
 sector(1);
 function makeSky(){
@@ -224,6 +226,11 @@ function ship(p,isSelf){
  }
  c.globalCompositeOperation='source-over';
  // Titanium wings, dark intakes, glass canopy and two vectoring nozzles.
+ let trim=rankAt(isSelf?level():p.level||1);
+ if(trim)for(let s of [-1,1]){
+  path([-4,s*10,-28,s*(23+3*trim),-20,s*13],tint[trim]);
+  flare(-27,s*(23+3*trim),13,tint[trim],.86)
+ }
  path([36,0,-26,26,-18,6,-23,0,-18,-6,-26,-26],'#071225');
  for(let s of [-1,1]){
   c.save();c.scale(1,s);
@@ -247,8 +254,8 @@ function ship(p,isSelf){
  flare(-23,9,10,jet,.95);flare(-23,-9,10,jet,.95);flare(32,0,5,'#ffffff',.8);
  done();
  if(mapMix<.45){
-  let txt=isSelf?'ВИ':call(p.id);
-  let tw=isSelf?36:85,ly=y+44*sz;
+  let txt=isSelf?'ВИ':p.public?pilotName(p.id):call(p.id);
+  let tw=isSelf?36:p.public?107:85,ly=y+44*sz;
   if(!isSelf&&abs(x-sx(me.x))<75&&abs(y-sy(me.y))<78)ly=y-45*sz;
   box(x-tw/2,ly-10,tw,20,5,'#030b19c7',color+'5a');
   label(txt,x,ly+.5,10,color,'center',700,true);
@@ -259,13 +266,13 @@ function sy(y){return centY+(y-cy)*viewScale}
 function edge(x,y,r=0){return x<r||y<r||x>W-r||y>H-r}
 function guide(p,color,labelText){
  let x=sx(p.x),y=sy(p.y),u=sx(me.x),v=sy(me.y);
- if(!edge(x,y,24)||mapMix>.5)return;
+ if(!edge(x,y,p===artifact?46:24)||mapMix>.5)return;
  let dx=x-u,dy=y-v,a=atan2(dy,dx);
  let tx=cl(u,55,W-55),ty=cl(v,84,H-85);
  let t=min((dx>0?W-45-tx:45-tx)/(dx||.01),(dy>0?H-115-ty:85-ty)/(dy||.01));
  if(!dx||!dy)t=dx?(dx>0?W-45-tx:45-tx)/dx:(dy>0?H-115-ty:85-ty)/dy;
  let px=tx+dx*t,py=ty+dy*t;
- if(py<168&&px<215)py=min(168,H*.5);
+ if(py<210&&px<215)py=min(compact?192:228,H*.5);
  guides.push({x:px,y:py,p});
  local(px,py,a);
  flare(0,0,18,color,.45);path([-4,-6,7,0,-4,6,-1,0],color);done();
@@ -346,6 +353,12 @@ function world(){
   beacon(p)
  }
  if(gate)portal();
+ drawRelic();
+ for(let p of nearby.values()){
+  if(airAlly===p&&resonance>0&&mapMix<.1)bridge(me,p);
+  if(target===p)guide(p,pink,pilotName(p.id));
+  ship(p,false)
+ }
  if(ally){
    if(resonance>0&&mapMix<.1)bridge(me,ally);
    else if(distance(ally,me)<290&&mapMix<.1)ray(me,ally,pink,1,.52);
@@ -393,12 +406,18 @@ function resetFlight(x,y){
 }
 function teammate(){return team.values().next().value}
 function toFriend(){
+ if(publicMode){
+  let p=[...nearby.values()].sort((a,b)=>distance(me,a)-distance(me,b))[0];
+  if(p)meetPublic(p.id);else panel('atlas');
+  return
+ }
  let f=teammate();if(!f){alertMe('Очікуємо другого пілота');return}
  map=false;follow=true;target=f;press=null;alertMe('Курс на напарника')
 }
 function pulse(){
  if(me.cd>.01)return;
- mine=performance.now();me.cd=2.4;me.signal=(me.signal+1)&255;ping(me,ice);bell(740,.55);bell(1109,.5,.16);resonate();broadcast(true)
+ mine=performance.now();me.cd=2.4;me.signal=(me.signal+1)&255;ping(me,ice);bell(740,.55);bell(1109,.5,.16);scan();resonate();
+ if(publicMode){airPulse=(airPulse+1)&255;airTick(true)}else broadcast(true)
 }
 function record(p,dt){
  if(hypot(p.vx,p.vy)<15){p.trail.length=0;return}
@@ -408,11 +427,13 @@ function record(p,dt){
 function aim(x,y){
  let a=cx+(x-centX)/viewScale,b=cy+(y-centY)/viewScale;
  let snap=gate?[{x:0,y:0}]:mission.filter(p=>!(bits&1<<p.i));
+ if(findable())snap.push(artifact);
  let nearest=max(map?21:36,scale*(map?18:41));
  for(let p of snap){let d=hypot(sx(p.x)-x,sy(p.y)-y);if(d<nearest){a=p.x;b=p.y;nearest=d}}
  let other=teammate();
+ for(let p of nearby.values())if(hypot(sx(p.x)-x,sy(p.y)-y)<min(25,nearest)){meetPublic(p.id);return}
  if(other&&hypot(sx(other.x)-x,sy(other.y)-y)<min(23,nearest)){toFriend();return}
- for(let g of guides)if(hypot(g.x-x,g.y-y)<32){if(g.p===other){toFriend();return}a=g.p.x;b=g.p.y}
+ for(let g of guides)if(hypot(g.x-x,g.y-y)<32){if(g.p.public){meetPublic(g.p.id);return}if(g.p===other){toFriend();return}a=g.p.x;b=g.p.y}
  target={x:cl(a,-2100,2100),y:cl(b,-2100,2100)};follow=false
 }
 function flight(dt){
@@ -440,7 +461,10 @@ function flight(dt){
  if(abs(me.x)>=2100)me.vx=0;if(abs(me.y)>=2100)me.vy=0;
  if(hypot(me.vx,me.vy)<.35)me.vx=me.vy=0;
  for(let p of mission)if(!(bits&(1<<p.i))&&distance(p,me)<51){newBits(1<<p.i);broadcast(true)}
- if(gate&&hypot(me.x,me.y)<68&&stage<9999){advance(stage+1);broadcast(true)}
+ salvage();crowd(dt);
+ if(gate&&hypot(me.x,me.y)<68&&stage<9999){
+  if(publicMode)jump(stage+1);else{advance(stage+1);broadcast(true)}
+ }
  let other=teammate();
  if(other){
   let t=cl((performance.now()-other.heard)*.001,0,.21);

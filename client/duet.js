@@ -2,7 +2,8 @@
 // Two nearby pulses light a larger area. The resulting bit mask is idempotent.
 let mine=-1e5,theirs=-1e5,resonance=0;
 function resonate(){
- let ally=teammate();
+ let ally=publicMode?airAlly:teammate();
+ if(publicMode&&ally&&distance(me,ally)>540)return false;
  if(!ally||abs(theirs-mine)>3000||mine<0||theirs<0)return false;
  mine=theirs=-1e5;resonance=3.2;light=.43;
  let gained=0;
