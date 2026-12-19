@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MPL-2.0
 """Build and check the release and forks in an offline JavaScript harness."""
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -25,8 +26,11 @@ def check():
             f.write_bytes(html.encode())
             size=f.stat().st_size
             print(f.name,size,'bytes',flush=True)
-            if 'SPDX-License-Identifier: MPL-2.0' not in html or 'Вихідний код</a>' not in html:
+            if 'SPDX-License-Identifier: MPL-2.0' not in html or not re.search(
+                    r'<a [^>]*href="https://[^"]+/tree/v[0-9.]+"[^>]*>[^<]+</a>', html):
                 raise ValueError('Missing license or source link')
+            if name not in ('baseline','v2') and ('<html lang="en">' not in html or 'Source code</a>' not in html):
+                raise ValueError('Expected the English release shell')
             if size>65536:
                 raise ValueError('Over release budget (64 KiB)')
             if html.count("invite='';")!=1:

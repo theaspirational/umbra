@@ -1,133 +1,19 @@
 <p align="center">
-  <img src="art/intro.svg" width="100%" alt="UMBRA · кооперативний політ у 64 КіБ · один файл, відкрите небо, 9 999 секторів">
+  <a href="https://theaspirational.github.io/umbra/"><img src="art/intro.svg" width="100%" alt="UMBRA · Co-op spaceflight across 9,999 sectors"></a>
 </p>
 
 <p align="center">
-  <strong><a href="https://theaspirational.github.io/umbra/">▶ Грати зараз</a></strong>　·　
-  <a href="https://github.com/theaspirational/umbra/releases/latest/download/universe.html">↓ HTML</a>　·　
-  <a href="https://github.com/theaspirational/umbra/fork">Створити світ</a>　·　
-  <a href="CONTRIBUTING.md">Додати локацію</a>　·　
-  <a href="HOSTING.md">Власний сервер</a>　·　
-  <a href="NODE.md">Підняти ноду</a>　·　
-  <a href="PROTOCOL.md">Протокол</a>　·　
-  <a href="LICENSE">MPL-2.0</a>
+  <strong><a href="https://theaspirational.github.io/umbra/">Play now</a></strong>　·　
+  <a href="https://github.com/theaspirational/umbra/releases/latest/download/universe.html">Download HTML</a>　·　
+  <a href="README.uk.md">Українською</a>
 </p>
 
-> **03 / АТЛАС**　Подайте сигнал у Перигелії. Між зірками на кілька секунд проявиться «Око вічності».
+**UMBRA** is a co-op space game in a single HTML file under 64 KiB. Your browser generates the stars, planets and sound.
 
-**UMBRA** — кооперативна гра біля чорної діри. Уся подорож вміщується в один HTML. Лети наодинці без мережі або зустрінься з другом, запали п’ять маяків і пройди крізь браму.
+Tap a gold diamond to light a beacon. Light all five to open the central gate. Use **Scan** to reveal a hidden relic in each sector.
 
-![Двоє пілотів зустрічають Манту в першому секторі UMBRA](flight.webp)
+Share the link and select your friend’s callsign under **Pilots**. Public flights use test relays. Choose **Solo** to fly offline.
 
-<details>
-<summary><strong>English · Play, fork and contribute</strong></summary>
+---
 
-[Play in your browser](https://theaspirational.github.io/umbra/) or download [universe.html](https://github.com/theaspirational/umbra/releases/latest/download/universe.html) from the latest release. To install on iPhone, open the game site in Safari, tap Share → Add to Home Screen and launch the icon once while online. The game UI is in Ukrainian. Public v3 pilots meet automatically on the same network. Use G for the atlas and Space to scan for relics. The pilot panel offers solo flight and [custom relays](NODE.md). For a private room, expand **Приватний політ**, then select **Зберегти HTML для друга**. Send the exported copy privately to a friend. Keep your own tab open. For cross-version play, share the room code via **Мій код** instead.
-
-Steer with touch, mouse or WASD. Press **M** to plot a course. Send pulses with **Space** within three seconds of each other to light nearby beacons. Fly through the central gate once all five are lit. Solo play works offline. The default public network uses test MQTT brokers. Private rooms also attempt peer-to-peer WebRTC.
-
-To contribute, [fork UMBRA](https://github.com/theaspirational/umbra/fork), copy [harbor.json](locations/harbor.json) to a new filename, give your discovery a name, coordinates and credit, then run `python3 build.py` and `python3 check.py`. Commit the JSON and rebuilt game. Open a pull request explaining how to find your location. Contributions are accepted under [MPL-2.0](LICENSE).
-
-</details>
-
-## 01  /  Перший політ
-
-1. [Відкрий гру в браузері](https://theaspirational.github.io/umbra/) або завантаж [окремий HTML](https://github.com/theaspirational/umbra/releases/latest/download/universe.html) на комп’ютер.
-2. З другом відкрийте одне й те саме посилання. Залишайте вікна активними. У відкритій грі ви стартуєте біля центру сектора 01. Вгорі праворуч натисніть значок пілотів, звірте позивні й натисніть на позивний друга. Якщо ви в різних секторах, перше натискання перенесе вас у його сектор.
-3. Натисни **Сигнал**, торкнися шестикутника й долети до нього до завершення відліку. Сигнал також викликає Манту. Удвох подайте сигнали з інтервалом до трьох секунд поруч одне з одним. Резонанс запалить маяки в радіусі 420 м. Після п’ятого маяка летіть до центру.
-4. В **Атласі** вибери світ і натисни **Стрибок**. Стрілки й повзунок гортають 2 000 кілець. У кожному секторі є окрема знахідка. Збери перші дві, щоб побачити, як зміняться крила корабля.
-
-| Політ | Керування |
-| --- | --- |
-| Задати курс | Дотик, миша, стрілки або WASD |
-| Атлас світів і колекція | Атлас або G |
-| Вибрати ціль на карті | Радар або M |
-| Увімкнути форсаж | Утримувати Shift або кнопку форсажу |
-| Подати сигнал | Пробіл або кнопка сигналу |
-| Наздогнати напарника | R або панель екіпажу |
-| Звук, показники, допомога | V, F, H |
-
-**Відкритий політ.** У v3 пошук пілотів увімкнений з першого запуску. Тестові брокери й інші учасники можуть читати тимчасовий ідентифікатор, сектор, рух корабля, сигнали й рівень. Щоб вимкнути обмін, вибери **Пілоти → Наодинці**. Вибір зберігається, якщо браузер дозволяє локальне сховище.
-
-**Кімната на двох.** Для v1, v2 або приватного польоту відкрий **Пілоти → Приватний політ → Мій код**. Друг вибирає **Увійти за кодом** або відкриває надісланий приватно HTML кімнати. Хто має код або експортовану копію, той може приєднатися. Не викладай їх у відкритий доступ.
-
-### На iPhone та iPad
-
-Відкрий [UMBRA в Safari](https://theaspirational.github.io/umbra/). У меню «Поділитися» вибери «На початковий екран». Якщо є перемикач «Відкривати як вебзастосунок», увімкни його. Запусти гру з іконки при підключеній мережі. У довідці **?** дочекайся напису **«Офлайн-гра готова»**. Тепер можна літати наодинці без інтернету, доки пристрій зберігає дані сайту.
-
-Після успішної публікації нового стабільного релізу сайт отримає його автоматично. Відкритий політ продовжиться на поточній версії. Щоб перейти на нову, після польоту перезавантаж сторінку з інтернетом або закрий застосунок і запусти його знову. [Як працюють оновлення](HOSTING.md).
-
-## 02  /  11 338 байтів до межі
-
-За правилами цього проєкту ліміт у **65 536 байтів** діє на готовий HTML без архівації. У ньому мають поміститися графіка, звук, мережева гра і підказки. Можеш звільнити кількасот байтів, не втративши жодної зорі? Покажи свій трюк у PR.
-
-| У збірці v3.0.0 | Як це працює |
-| --- | --- |
-| **54 198 байтів** | Один [складальник](build.py) збирає весь клієнт. Під час гри не потрібно довантажувати бібліотеки, текстури чи аудіофайли. |
-| **9 999 секторів** | Обидва клієнти обчислюють [розташування маяків](client/game.js) за одними правилами. |
-| **12 байтів** | Позначка активності на глобальній мапі. |
-| **26 байтів** | [Пакет стану пілота](PROTOCOL.md) без шифрування й транспортних заголовків. |
-| **Три видання** | [Манта](features/manta.js) реагує на наявний сигнал. Напарник на v1 допомагає викликати її, навіть якщо сам її ще не бачить. |
-
-Готовий HTML містить стиснений JavaScript. Для запуску потрібен сучасний браузер із DecompressionStream. Спробуй увімкнути звук під час резонансу. Зазирни в [код неба](client/sky.js) і в [генератор заставки](art/intro.cjs). Обкладинка та кадр гри лишаються в репозиторії й не займають місця в HTML.
-
-## 03  /  П’ять світів, одна мапа
-
-Перигелій, Скляний океан, Рожева імла, Зелена дуга й Сутінкова межа повторюються на кожному повному кільці з новим зоряним небом і маршрутом. Зі зростанням рівня подовжується час сканування. На рівнях 2, 4, 6 і 8 корабель змінює крила. Позначка ✓ лишається біля дослідженого сектора.
-
-| Рідкість | У секторах UMBRA | Досвід |
-| --- | ---: | ---: |
-| Звичайний | 5 391 | 20 |
-| Незвичайний | 2 600 | 35 |
-| Рідкісний | 1 451 | 60 |
-| Епічний | 453 | 110 |
-| Легендарний | 104 | 240 |
-
-Одна знахідка на сектор для кожного пілота. У колекції кожен артефакт унікальний за світом і номером сектора. Інший пілот може відкрити його у власній подорожі. Колекція зберігається в localStorage цього браузера, якщо воно доступне. Інший домен, профіль або файл може мати окрему колекцію. Очищення даних сайту її видалить.
-
-**Мережа.** Політ через [різні дзеркала](HOSTING.md) і з диска працює за наявності спільної ноди. У першій тестовій мережі це EMQX із запасним Mosquitto. Є [власна нода для VPS чи Raspberry Pi](NODE.md). Клієнт показує до 24 інших кораблів у секторі та до 256 записів активності. Ретрансляція між нодами налаштовується окремо. DHT і автономний пошук через радіомережу залишаються наступними етапами.
-
-**Приватний політ.** Пілоти однієї кімнати синхронізують маяки й проходять браму разом. Використовуються BroadcastChannel, тестові MQTT-вузли та, за можливості, WebRTC через STUN Cloudflare. Пряме з’єднання може розкрити напарнику мережеву адресу.
-
-## 04  /  Залиш свій слід
-
-У секторі 1 лети до **(−370, −213)**. Там знайдеш «Тиху гавань». Її назва, колір і підпис автора займають [дев’ять рядків JSON](locations/harbor.json).
-
-- **Для спільного світу** скопіюй локацію, зміни координати й залиш власний підпис. Пройди [маршрут від форка до PR](CONTRIBUTING.md) та [запропонуй знахідку](https://github.com/theaspirational/umbra/compare). Після злиття вона потрапить у наступний випуск.
-- **Для іншої реальності** створи світ із власним ідентифікатором, картою та палітрою. [Пелагос](worlds/pelagos.json) уже має свій «Срібний риф». Його кімнати відокремлені від UMBRA.
-
-### Відтворити збірку
-
-Достатньо Python 3.10+ і Node.js 20+ для тестів та заставки. Встановлювати пакети не потрібно.
-
-```sh
-python3 build.py
-python3 check.py
-python3 build.py pelagos
-node art/intro.cjs
-```
-
-Команди оновлять клієнт, перевірять сумісність, створять альтернативний світ у `dist/pelagos.html` і перемалюють заставку. Тести порівнюють усі сектори, усі дев’ять пар v1/v2/v3 і перевіряють ізоляцію світів. Перевірка інтернет-з’єднання на реальних пристроях виконується окремо.
-
-<details>
-<summary><strong>Запустити v1 і v2 поруч</strong></summary>
-
-Для швидкого порівняння завантаж [v1 · Перигелій](https://github.com/theaspirational/umbra/releases/download/v1.0.0/universe.html) і [v2 · Манта](https://github.com/theaspirational/umbra/releases/download/v2.0.0/universe.html) в окремі теки.
-
-У повній копії Git виконай ці команди. Якщо завантажив ZIP без історії, скопіюй `tests/v1.html.in` як `v1.html` і `tests/v2.html.in` як `v2.html` замість перших двох команд.
-
-```sh
-git show v1.0.0:universe.html > v1.html
-git show v2.0.0:universe.html > v2.html
-python3 -m http.server 8000 --bind 127.0.0.1
-```
-
-Відкрий [v1](http://127.0.0.1:8000/v1.html) і [v2](http://127.0.0.1:8000/v2.html) в одному браузері й обміняйся кодом кімнати. Вкладки матимуть спільне походження для BroadcastChannel. За наявності інтернету гра також спробує зв’язатися з публічними вузлами.
-
-</details>
-
-## 05  /  Код і свобода
-
-Код, конфігурації світів, локації, документація та ілюстрації цього видання поширюються за [Mozilla Public License 2.0](LICENSE). При поширенні гри зберігай повідомлення про ліцензію й надавай отримувачам доступ до відповідних вихідних файлів. Для власного форка онови адресу вихідного коду в шаблоні гри.
-
-**Привіт усім, хто вміщав цілі світи на дискету.** Побачимося біля п’ятого маяка.
+[Fork the game](https://github.com/theaspirational/umbra/fork) · [Add a location](CONTRIBUTING.md) · [Run a node](NODE.md) · [Host a mirror](HOSTING.md) · [MPL-2.0](LICENSE)
