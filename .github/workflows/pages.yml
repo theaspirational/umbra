@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: MPL-2.0
+name: Publish UMBRA
+on:
+  release:
+    types: [published, released, edited, unpublished, deleted]
+  push:
+    branches: [main]
+    paths: ['pwa/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: umbra-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Download the current stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$RUNNER_TEMP/latest.json"
+          id=$(jq -er '.assets[] | select(.name == "universe.html") | .id' "$RUNNER_TEMP/latest.json")
+          gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "$RUNNER_TEMP/game.html"
+      - name: Build and test the website
+        run: |
+          python3 pwa/build_site.py "$RUNNER_TEMP/game.html" dist/site --release "$RUNNER_TEMP/latest.json"
+          python3 pwa/test_site.py dist/site
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/site
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Publish only the tested website
+        id: publish
+        uses: actions/deploy-pages@v4
