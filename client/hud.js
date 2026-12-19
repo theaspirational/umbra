@@ -24,6 +24,29 @@ function logo(x,y,k){
 function diamond(x,y,r,col,full){
  path([x-r,y,x,y-r,x+r,y,x,y+r,x-r,y],full?col:null,col,1.4)
 }
+function hexagon(x,y,r,col){
+ const a=r*.866,b=r*.5;
+ path([x,y-r,x+a,y-b,x+a,y+b,x,y+r,x-a,y+b,x-a,y-b,x,y-r],null,col,1.7)
+}
+function course(x,y,w){
+ let p=goal();if(!p)return;
+ let relic=findable(),col=relic?tint[p.grade]:gate?ice:gold;
+ let title=relic?'Relic':gate?'Gate':'Beacon';
+ let amount=relic?Math.ceil(scanUntil-age)+'s':gate?meters(distance(me,p)):score()+' / 5';
+ let aimed=target&&p.x===target.x&&p.y===target.y;
+ region('course',x,y-20,w,42);
+ let el=$('course'),alt='Fly to '+title.toLowerCase();
+ if(el.title!==alt+' · E'){el.title=alt+' · E';el.setAttribute('aria-label',alt)}
+ local(x,y);
+ box(0,-19,w,39,19,hover==='course'||aimed?'#1c3041ee':'#070e1ee6',col+'ad');
+ if(relic)hexagon(20,0,8,col);
+ else if(gate){arc(20,0,8,null,ice,1.6);arc(20,0,4,null,ice,1.5)}
+ else{diamond(20,0,8,gold,false);diamond(20,0,3,gold,true)}
+ label(title,37,0,compact?13:15,white,'left',600);
+ label(amount,w-45,.5,compact?11:13,col,'right',600,true);
+ local(w-21,0,atan2(p.y-me.y,p.x-me.x));
+ arc(0,0,13,col);path([8,0,-5,-6,-2,0,-5,6],'#081524');done();done()
+}
 function frame(id,x,y,r=20){
  let h=hover===id;arc(x,y,r,h?'#233546e8':'#08101cc9',h?'#cffaffae':'#c4e5ff42');
  region(id,x-r-2,y-r-2,2*r+4,2*r+4)
@@ -34,7 +57,7 @@ function status(){
  logo(pad+(compact?15:21),cy,compact?W<345?.64:.74:1.05);
  if(!compact){
   path([pad+201,cy-15,pad+201,cy+15],null,'#c7dfef4a');
-  spaced('СЕКТОР '+series(stage),pad+222,cy-9,10,1.6,sub);
+  spaced('SECTOR '+series(stage),pad+222,cy-9,10,1.6,sub);
   label(names[(stage-1)%5],pad+222,cy+10,15,white,'left',600)
  }
  let r=compact?17:20,s=W-pad-r,dd=compact?43:51;
@@ -45,40 +68,30 @@ function status(){
  else{arc(0,0,6,null,white,1.6,-.84,.84);arc(0,0,11,null,white,1.6,-.84,.84)}
  done();
  let friend=teammate(),col=friend||nearby.size?ice:(publicMode?connected():active())?'#7bf3b0':gold;
- let width=compact?(W<360?65:85):friend?161:196;
+ let width=compact?(W<360?65:85):publicMode?144:158;
  s-=dd-r+width;
  region('crew',s,cy-r,width,2*r);
  box(s,cy-r,width,r*2,r,hover==='crew'?'#1d3044e8':'#08101ce0',friend?'#7cd8df99':'#cfe8ff49');
  local(s+20,cy);
  arc(-2,-4,3.7,null,white,1.6);arc(-2,7,6,null,white,1.6,PI,2*PI);
  arc(4,-4,3.1,null,white,1.4,-1.41,1.43);arc(4,7,5.4,null,white,1.4,-1.49,0);done();
- label(publicMode?(compact?String(1+nearby.size):'Пілотів тут · '+(1+nearby.size)):compact?(friend?'2':'1'):friend?'Два пілоти':'Запросити друга',s+38,cy+.5,compact?13:14,white,'left',600);
+ label(publicMode?(compact?String(1+nearby.size):!online?'Solo':'Pilots · '+(1+nearby.size)):compact?(friend?'2':'1'):friend?'Two pilots':'Invite a friend',s+38,cy+.5,compact?13:14,white,'left',600);
  if(!compact||W>=360){flare(s+width-18,cy,11,col,.51);arc(s+width-18,cy,3.4,col)}
- let y=cy+(sm?44:compact?52:74),x=pad+3;
- local(x,y);
- if(compact){spaced('СЕКТОР '+series(stage),0,-19,9.5,1.25,sub)}
- let ww=compact?197:230;
- let gy=sm?29:compact?47:58,gw=compact?158:187;
- region('galaxy',x-3,y+gy-18,gw+6,38);
- box(0,gy-15,gw,31,16,hover==='galaxy'?'#173451e0':'#071729d9','#82ddf680');
- arc(17,gy,6,null,ice,1.3);
- local(17,gy,-.5);c.beginPath();c.ellipse(0,0,10,3,0,.08,3.05);c.strokeStyle=ice;c.stroke();done();
- label('Атлас  ·  Рівень '+level(),32,gy+1,compact?12:13,ice,'left',600);
- if(!compact)label('G',gw-16,gy+1,11,sub,'center',600,true);
- if(H>500)label(findable()?'⬡  '+Math.ceil(scanUntil-age)+' с  ·  '+meters(distance(artifact,me)):archive.has(stage)?'Артефакт у колекції':'Сигнал відкриє артефакт',2,gy+34,compact?10.5:12,findable()?tint[artifact.grade]:sub,'left',600)
- c.shadowColor='#020514';c.shadowBlur=6;
- diamond(7,0,7.4,gold,false);diamond(7,0,2.3,gold,true);
- label(gate?'Увійдіть у браму':'Запаліть маяки',24,0,compact?14:17,white,'left',600);
- label(score()+' / 5',ww,1,compact?11:13,gold,'right',600,true);c.shadowBlur=0;
- for(let i=0;i<5;i++){
-  let wid=(ww-16)/5,l=i*(wid+4);
-  box(l,compact?16:21,wid,3,1.5,i<score()?gold:'#93acc04f')
- }
+ let y=cy+(sm?58:compact?68:61),x=pad;
+ if(compact)spaced('SECTOR '+series(stage),x+4,y-32,9.5,1.25,sub);
+ course(x,y,compact?187:200);
+ let gy=50,gw=compact?154:162;
+ local(x,y);region('galaxy',x,y+gy-20,gw,40);
+ box(0,gy-16,gw,32,16,hover==='galaxy'?'#173451e0':'#071729dc','#82ddf680');
+ arc(19,gy,6,null,ice,1.3);
+ local(19,gy,-.5);c.beginPath();c.ellipse(0,0,10,3,0,.08,3.05);c.strokeStyle=ice;c.lineWidth=1.4;c.stroke();done();
+ label('Atlas · Lv. '+level(),36,gy+1,compact?12:13,ice,'left',600);
+ label('›',gw-16,gy,19,ice,'center');
  done();
  if(notice>0&&!map){
-  let tw=min(W-18,flash.length*8.25+28);
+  let tw=min(W-18,flash.length*8.8+30);
   c.save();c.globalAlpha=min(1,notice*3);
-  let y=compact?H*.71:H*.795;
+  let y=compact?min(H*.71,H-119):H*.795;
   box(W/2-tw/2,y-17,tw,34,17,'#05111fed','#71dff76e');
   label(flash,W/2,y+.5,W<375?12:14,white,'center',600);c.restore()
  }
@@ -102,15 +115,15 @@ function radar(){
   let [u,v]=pos(p);if(bits&(1<<p.i))arc(u,v,1.7,ice);else diamond(u,v,compact?2:2.45,gold,true)
  }
  if(gate){let [u,v]=pos({x:0,y:0});arc(u,v,4,null,ice,2)}
- if(findable()){let [u,v]=pos(artifact);arc(u,v,4,null,tint[artifact.grade],1.6)}
+ if(findable()){let [u,v]=pos(artifact);hexagon(u,v,4.5,tint[artifact.grade])}
  for(let p of nearby.values()){let [u,v]=pos(p);arc(u,v,2.6,pink)}
  if(teammate()){let [u,v]=pos(teammate());arc(u,v,3,pink)}
  local(0,0,me.a);path([7,0,-5,-4,-3,0,-5,4],ice);done();done();
  if(!compact){
   let xx=x+r+24;
-  label('ШВИДКІСТЬ',xx,y-24,10,sub,'left',700,true);
+  label('SPEED',xx,y-24,10,sub,'left',700,true);
   label(String(round(hypot(me.vx,me.vy))).padStart(3,'0'),xx,y+1,24,white,'left',600,true);
-  label('м/с',xx+49,y+4,12,sub);
+  label('m/s',xx+49,y+4,12,sub);
   for(let i=0;i<12;i++)box(xx+6.6*i,y+22,4.4,6,1,i<me.energy*12?ice:'#36505c')
  }
 }
@@ -121,7 +134,7 @@ function dial(id,x,y,r,t,k,title,letter){
  arc(0,0,r-2,null,k+'30',2);arc(0,0,r-2,null,k,2.3,-PI/2,-PI/2+max(.005,t*T));
  let col=t<.05?'#4d5365':k;
  if(id==='ping'){
-  arc(0,0,3,col);
+  if(archive.has(stage))arc(0,0,3,col);else hexagon(0,0,4,col);
   for(let j of [0,PI]){arc(0,0,8,null,col,1.8,j-.96,j+.96);arc(0,0,13,null,col,1.8,j-.86,j+.86)}
  }else{
   path([-10,2,0,-8,10,2],null,col,2.5);path([-10,10,0,0,10,10],null,col,2.5)
@@ -132,11 +145,11 @@ function dial(id,x,y,r,t,k,title,letter){
 function hud(){
  status();radar();
  let r=compact?26:31,xx=W-(compact?24:46)-r,yy=H-r-(H<460?18:compact?42:57);
- dial('boost',xx,yy,r,me.energy,ice,'Форсаж');
- dial('ping',xx-(compact?68:93),yy,r,1-me.cd/2.4,gold,'Сигнал');
+ dial('boost',xx,yy,r,me.energy,ice,'Boost');
+ dial('ping',xx-(compact?68:93),yy,r,1-me.cd/2.4,gold,'Scan');
  if(desktop&&W>963&&H>500){
-   let t=teammate()?'До друга':'Карта',a=[['WASD','Політ'],['Shift','Форсаж'],['Пробіл','Сигнал'],[teammate()?'R':'M',t]];
-   let k=W/2-222,y=H-53;
+   let t=teammate()?'Meet':'Map',a=[['WASD','Fly'],['E','Target'],['Space','Scan'],[teammate()?'R':'M',t]];
+   let k=W/2-193,y=H-53;
    for(let [key,desc] of a){
     let w=key.length*7+16;
     box(k,y-12,w,24,5,'#081220b5','#aec7e35c');label(key,k+w*.5,y+.6,11.6,white,'center',600,true);
@@ -145,7 +158,8 @@ function hud(){
  }else if(!moved&&H>480&&notice<=0&&!map){
    let y=compact?H-130:H-56;
    c.save();c.shadowColor='#020511';c.shadowBlur=6;
-   label(coarse?'Торкніться маяка, щоб летіти':'Клацніть, щоб летіти',W*.5,y,13,'#e6f4ff','center',600);c.restore()
+   let verb=coarse?'Tap':'Click';
+   label(verb+(findable()?' the hexagon':gate?' the gate':' a gold diamond'),W*.5,y,13,'#e6f4ff','center',600);c.restore()
  }
  if(showPerf){
   const y=compact?H-151:H-125;

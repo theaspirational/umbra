@@ -25,15 +25,15 @@ $('saveRoom').onclick=()=>{
 };
 $('copyRoom').onclick=async()=>{
  enablePlay();let field=$('ticket');field.value=pass;field.focus();field.select();
- try{await navigator.clipboard.writeText(pass);$('roomNote').textContent='Скопійовано'}catch{$('roomNote').textContent='Скопіюйте виділений код'}
+ try{await navigator.clipboard.writeText(pass);$('roomNote').textContent='Copied'}catch{$('roomNote').textContent='Copy the selected code'}
 };
 $('joinRoom').onclick=()=>{
  const s=$('ticket').value.trim();
- if(!valid(s)){$('roomNote').textContent='Потрібен код світу '+WORLD;return}
+ if(!valid(s)){$('roomNote').textContent='Enter a code for '+WORLD;return}
  if(s!==pass){
   disconnect();group=null;pass=s;identify();quitIDs.clear();mine=theirs=-1e5;
   $('incode').value=$('outcode').value=$('directstate').textContent='';$('codebox').hidden=true;
   if(!publicMode)restorePrivate()
  }
- $('ticket').value='';$('roomNote').textContent='Кімнату вибрано';enablePlay()
+ $('ticket').value='';$('roomNote').textContent='Room selected';enablePlay()
 };

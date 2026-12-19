@@ -10,9 +10,11 @@ function places(){
   flare(0,0,47,p.tint,.93);
   for(let j=0;j<3;j++){arc(0,0,20,null,p.tint,2,j*T/3,j*T/3+1.55);c.rotate(.36)}
   diamond(0,0,8,p.tint,true);done();
-  if(mapMix<.45&&d>66){
-   label(p.title,x,y+32,12,white,'center',600);
-   label(p.author,x,y+47,11,p.tint,'center')
+  if(mapMix<.45&&d>66&&!edge(x,y,12)&&y<H-60){
+   let margin=min(W/2,10+max(p.title.length,p.author.length)*4.7);
+   let tx=cl(x,margin,W-margin);
+   label(p.title,tx,y+32,12,white,'center',600);
+   label(p.author,tx,y+47,11,p.tint,'center')
   }
   if(d<66&&visited!==p.id){visited=p.id;bell(882,1);alertMe(p.title+' · '+p.author,3)}
  }

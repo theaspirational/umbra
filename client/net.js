@@ -2,22 +2,22 @@
 const rndBytes=n=>crypto.getRandomValues(new Uint8Array(n));
 const myID=new DataView(rndBytes(4).buffer).getUint32(0)||1;
 const enc=new TextEncoder(),dec=new TextDecoder(),now=()=>performance.now();
-const call=i=>['ОРІОН','СОЛЯР','ЛІРА','НОВА','ВЕГА','АТЛАС','СІРІУС','ІОН'][i%8]+'-'+digits(floor(i/8)%100);
+const call=i=>['ORION','SOLAR','LYRA','NOVA','VEGA','ATLAS','SIRIUS','ION'][i%8]+'-'+digits(floor(i/8)%100);
 const brokers=[{url:'wss://broker.emqx.io:8084/mqtt',name:'EMQX'},{url:'wss://test.mosquitto.org:8081/mqtt',name:'Mosquitto'}];
 let quitIDs=new Map,group=null,bus=null,enabled=false,seq=0,nextTx=0,lastWide=-1e5,outBytes=0,inBytes=0,kbps=0,start=now(),sentMoving=false,closedOnce=false;
 let rtc=null,pipe=null,rtcFlavor='',rtcTried=0,localHeard=-1e5,manualAt=0;
 function active(){return brokers.some(b=>b.open)||pipe?.readyState==='open'}
 function link(){
- if(!enabled)return 'Політ наодинці';
+ if(!enabled)return 'Solo flight';
  let p=teammate(),t=now();
  if(p){
-  if(p.direct&&t-p.direct<3400)return 'Пряме з’єднання · WebRTC';
-  if(p.local&&t-p.local<3400)return 'Локальні вкладки';
-  return 'Через '+(p.relay||'інтернет')
+  if(p.direct&&t-p.direct<3400)return 'Direct · WebRTC';
+  if(p.local&&t-p.local<3400)return 'Local tabs';
+  return 'Via '+(p.relay||'internet')
  }
- if(brokers.some(b=>b.open))return 'У мережі · чекаємо на друга';
- if(!crypto.subtle)return 'Браузер не надав Web Crypto';
- return t-start<11000?'Підключаємося…':'Без зв’язку · повторюємо спроби'
+ if(brokers.some(b=>b.open))return 'Online · Waiting for a friend';
+ if(!crypto.subtle)return 'Web Crypto unavailable';
+ return t-start<11000?'Connecting…':'Offline · Retrying…'
 }
 function sendLocal(b){
  try{bus?.postMessage(b)}catch{}
@@ -49,7 +49,7 @@ function leave(msg=true){
  if(!team.size)return;
  team.clear();mine=theirs=-1e5;resonance=0;if(follow){follow=false;target=null}
  closeDirect();rtcTried=0;
- if(msg)alertMe('Напарник поза зв’язком')
+ if(msg)alertMe('Wingmate disconnected')
 }
 function receive(b,via){
  if(!enabled||b.length!==26||b[0]!==2)return;
@@ -68,7 +68,7 @@ function receive(b,via){
    if((b[1]&4)||delta>480||abs(delta)<=480&&myID>id)
     resetFlight(cl(x+(x< -1850?111:-111),-2020,2020),cl(y+(y>1800?-94:94),-2020,2020))
   }
-  alertMe(call(id)+' на зв’язку',2.3);bell(659,.48);bell(988,.6,.15);nextTx=0;
+  alertMe(call(id)+' joined',2.3);bell(659,.48);bell(988,.6,.15);nextTx=0;
  }
  if(via==='rtc')p.direct=t;
  else if(via==='tab'){p.local=t;localHeard=t}
@@ -80,7 +80,7 @@ function receive(b,via){
  p.vx=cl(v.getInt16(18),-670,670);p.vy=cl(v.getInt16(20),-670,670);
  if(dest>stage){advance(dest);resetFlight(x>0?x-110:x+110,cl(y+74,-2020,2020))}
  if(dest===stage)newBits(b[12]);
- if(b[13]!==p.signal){p.signal=b[13];ping(p,pink);bell(523,.8);theirs=t;if(resonate())broadcast(true);else alertMe('Натисніть «Сигнал» разом!',2.8)}
+ if(b[13]!==p.signal){p.signal=b[13];ping(p,pink);bell(523,.8);theirs=t;if(resonate())broadcast(true);else alertMe('Scan together!',2.8)}
  if(via!=='tab'&&via!=='rtc'&&myID<id&&!rtcTried&&t-localHeard>4300&&t-manualAt>0&&group){
   rtcTried=id;negotiate(id)
  }
@@ -199,7 +199,7 @@ function closeDirect(){
 }
 function attach(ch,pc){
  if(pc!==rtc)return;ch.binaryType='arraybuffer';
- ch.onopen=()=>{if(pc===rtc){pipe=ch;broadcast(true);$('directstate').textContent='Прямий канал відкрито.';info()}};
+ ch.onopen=()=>{if(pc===rtc){pipe=ch;broadcast(true);$('directstate').textContent='Direct link open.';info()}};
  ch.onmessage=e=>{if(pc===rtc&&e.data instanceof ArrayBuffer){inBytes+=e.data.byteLength;receive(new Uint8Array(e.data),'rtc')}};
  ch.onerror=()=>{};ch.onclose=()=>{if(ch===pipe){pipe=null;nextTx=0}}
 }
@@ -210,7 +210,7 @@ function peer(manual=false){
  pc.ondatachannel=e=>attach(e.channel,pc);
  pc.onconnectionstatechange=()=>{
   if(pc!==rtc)return;
-  if(pc.connectionState==='failed'){if(manual)$('directstate').textContent='Прямий канал недоступний у цій мережі. Спробуйте іншу мережу.';closeDirect()}
+  if(pc.connectionState==='failed'){if(manual)$('directstate').textContent='Direct link failed. Try another network.';closeDirect()}
  };
  return pc
 }
@@ -246,20 +246,20 @@ async function handleSignal(m){
 }
 async function manualLink(create){
  let state=$('directstate'),out=$('outcode'),input=$('incode');
- if(!enabled){state.textContent='Спочатку увімкніть мережу.';return}
- if(!window.RTCPeerConnection){state.textContent='Цей браузер не підтримує WebRTC.';return}
- if(pipe){state.textContent='Прямий канал уже відкритий.';return}
+ if(!enabled){state.textContent='Enable private flight first.';return}
+ if(!window.RTCPeerConnection){state.textContent='This browser lacks WebRTC support.';return}
+ if(pipe){state.textContent='Already connected.';return}
  manualAt=now()+120000;
  try{
   let req=create?null:JSON.parse(atob(input.value.replace(/\s/g,'')));
   if(!create&&(!req||req.v!==route||!['a','o'].includes(req.t)||!req.s.includes('m=application ')||/m=(audio|video)/.test(req.s)))throw Error();
   if(req?.t==='a'){
    if(rtcFlavor!=='manual'||rtc?.signalingState!=='have-local-offer')throw Error();
-   await rtc.setRemoteDescription({type:'answer',sdp:req.s});state.textContent='Відповідь прийнято. Встановлюємо зв’язок…';return
+   await rtc.setRemoteDescription({type:'answer',sdp:req.s});state.textContent='Reply accepted. Connecting…';return
   }
-  state.textContent='Готуємо код…';
+  state.textContent='Creating code…';
   let s=await description(req?.s||null,true);
   out.value=btoa(JSON.stringify({v:route,t:req?'a':'o',s}));$('codebox').hidden=false;
-  state.textContent=req?'Надішліть відповідь першому пілоту.':'Надішліть запрошення й вставте сюди відповідь друга.'
- }catch{state.textContent='Не вдалося з’єднатися. Перевірте код або створіть нове запрошення.'}
+  state.textContent=req?'Send this reply to the first pilot.':'Send the invite, then paste the reply here.'
+ }catch{state.textContent='Connection failed. Check the code or create a new invite.'}
 }

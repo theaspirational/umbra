@@ -28,7 +28,7 @@ function spaced(s,x,y,size,gap,col){
 function local(x,y,a=0,s=1){c.save();c.translate(x,y);if(a)c.rotate(a);if(s!=1)c.scale(s,s)}
 function done(){c.restore()}
 function series(v){return v<10?'0'+v:String(v)}
-function meters(v){return Math.abs(round(v))+' м'}
+function meters(v){return Math.abs(round(v))+' m'}
 const sprites=new Map;
 function flare(x,y,w,color,alpha=1,h=w,g=c){
  let img=sprites.get(color);
@@ -43,7 +43,7 @@ function glitter(g,x,y,size,col){
 }
 let W=0,H=0,dpr=1,portrait=false,compact=false,desktop=true,scale=1,sky,artist,skyTicket=0,skyTimer,skyReady=false,skyArgs;
 let stage=1,bits=0,mission=[],seedLevel=0;
-const names=['__TITLE__','Скляний океан','Рожева імла','Зелена дуга','Сутінкова межа'];
+const names=['__TITLE__','Glass Ocean','Rose Mist','Verdant Arc','Twilight Rim'];
 const me={x:0,y:0,vx:0,vy:0,a:-.58,boost:false,energy:1,cd:0,trail:[],signal:0};
 const team=new Map;
 let stamp=0,age=0,clock=0,cx=0,cy=0,viewScale=1,centX,centY,gate=false,warp=0,shots=[],target=null,follow=false,moved=false;
@@ -254,7 +254,7 @@ function ship(p,isSelf){
  flare(-23,9,10,jet,.95);flare(-23,-9,10,jet,.95);flare(32,0,5,'#ffffff',.8);
  done();
  if(mapMix<.45){
-  let txt=isSelf?'ВИ':p.public?pilotName(p.id):call(p.id);
+  let txt=isSelf?'YOU':p.public?pilotName(p.id):call(p.id);
   let tw=isSelf?36:p.public?107:85,ly=y+44*sz;
   if(!isSelf&&abs(x-sx(me.x))<75&&abs(y-sy(me.y))<78)ly=y-45*sz;
   box(x-tw/2,ly-10,tw,20,5,'#030b19c7',color+'5a');
@@ -266,21 +266,24 @@ function sy(y){return centY+(y-cy)*viewScale}
 function edge(x,y,r=0){return x<r||y<r||x>W-r||y>H-r}
 function guide(p,color,labelText){
  let x=sx(p.x),y=sy(p.y),u=sx(me.x),v=sy(me.y);
- if(!edge(x,y,p===artifact?46:24)||mapMix>.5)return;
+ if(!edge(x,y,p===artifact?46:p.i!=null?0:24)||mapMix>.5)return;
  let dx=x-u,dy=y-v,a=atan2(dy,dx);
  let tx=cl(u,55,W-55),ty=cl(v,84,H-85);
  let t=min((dx>0?W-45-tx:45-tx)/(dx||.01),(dy>0?H-115-ty:85-ty)/(dy||.01));
  if(!dx||!dy)t=dx?(dx>0?W-45-tx:45-tx)/dx:(dy>0?H-115-ty:85-ty)/dy;
  let px=tx+dx*t,py=ty+dy*t;
- if(py<210&&px<215)py=min(compact?192:228,H*.5);
+ if(py<210&&px<255)py=min(compact?201:229,H*.5);
  guides.push({x:px,y:py,p});
  local(px,py,a);
- flare(0,0,18,color,.45);path([-4,-6,7,0,-4,6,-1,0],color);done();
+ flare(0,0,18,color,.5);path([10,-5,16,0,10,5],null,color,1.7);done();
+ if(p===artifact)hexagon(px,py,6,color);
+ else if(p.i!=null)diamond(px,py,5,color,true);
+ else arc(px,py,5,null,color,1.8)
  label(labelText,px,py+17,10,color,'center',600,true)
 }
 function beacon(p){
  let x=sx(p.x),y=sy(p.y),lit=!!(bits&1<<p.i),t=age*.89+p.i,z=cl(scale,.77,1.3)*(1-mapMix*.34),g=lit?ice:gold;
- if(edge(x,y,-76))return;
+ if(edge(x,y,-76)||!lit&&mapMix<.1&&edge(x,y))return;
  local(x,y,0,z);
  let r=26+sin(t*3)*2;
  flare(0,0,78,g,lit?.39:.73);
@@ -298,9 +301,9 @@ function beacon(p){
  }else path([-9,0,-2,7,10,-8],null,white,3);
  done();
  if(mapMix>.35)return;
- if(!lit){
+ if(!lit&&x>39&&x<W-39&&y>16&&y<H-70){
   c.save();c.shadowColor='#000';c.shadowBlur=3;
-  label('Маяк '+(p.i+1),x,y+z*43,12,white,'center',600);
+  label('Beacon '+(p.i+1),x,y+z*43,12,white,'center',600);
   label(meters(distance(me,p)),x,y+z*43+16,11,g,'center',600,true);c.restore()
  }
 }
@@ -317,7 +320,7 @@ function portal(){
   let a=j*61.3+age*1.5,r=mod(j*43-age*32,81);
   arc(r*cos(a),r*sin(a),1.1,white)
  }
- glitter(c,0,0,32,ice);label('ПЕРЕХІД',0,86,12,ice,'center',700,true);done()
+ glitter(c,0,0,32,ice);label('GATE',0,86,12,ice,'center',700,true);done()
 }
 function ray(a,b,g,width=1,alpha=.55){
  let dx=sx(b.x)-sx(a.x),dy=sy(b.y)-sy(a.y);
@@ -331,17 +334,33 @@ function nearest(){
  for(let p of mission)if(!(bits&1<<p.i)&&distance(p,me)<d){d=distance(p,me);q=p}
  return q
 }
+// Tap the same symbol on the instrument panel even when the object is off screen.
+function goal(){return findable()?artifact:nearest()}
+function flyToGoal(){
+ const p=goal();
+ if(!p)return;
+ map=false;follow=false;press=null;target=p
+}
 function world(){
  guides.length=0;bg();streaks();manta();places();
- let ally=teammate(),q=nearest();
+ let ally=teammate(),q=goal();
  if(mapMix>.02){
   c.save();c.globalAlpha=mapMix;
   for(let i=1;i<=5;i++)arc(sx(0),sy(0),300*i*viewScale,null,'#8abdd638');
   path([0,sy(0),W,sy(0)],null,'#98eff534');path([sx(0),0,sx(0),H],null,'#98eff534');c.restore()
  }
  if(q){
-  if(mapMix<.1&&!target)ray(me,q,gate?ice:gold,1.1,.59);
-  guide(q,gate?ice:gold,meters(distance(q,me)))
+  const col=findable()?tint[q.grade]:gate?ice:gold;
+  if(mapMix<.1&&!target){
+   ray(me,q,col,1.15,.68);
+   const x=sx(me.x),y=sy(me.y),dx=sx(q.x)-x,dy=sy(q.y)-y,d=hypot(dx,dy);
+   if(d>83){
+    local(x,y,atan2(dy,dx));
+    const r=38+(min(150,d-40)-38)*(reduced?.5:mod(age*.73,1));
+    path([r-5,-4,r,0,r-5,4],null,col,2);done()
+   }
+  }
+  if(!findable())guide(q,col,meters(distance(q,me)))
  }
  if(target&&mapMix<.1){
   ray(me,target,ice,1.15,.77);
@@ -362,7 +381,7 @@ function world(){
  if(ally){
    if(resonance>0&&mapMix<.1)bridge(me,ally);
    else if(distance(ally,me)<290&&mapMix<.1)ray(me,ally,pink,1,.52);
-   guide(ally,pink,'Друг');ship(ally,false)
+   guide(ally,pink,'Ally');ship(ally,false)
  }
  ship(me,true);
  for(let v of shots){
@@ -376,7 +395,7 @@ function world(){
   done()
  }
  if(light>.01){c.fillStyle='rgba(136,235,255,'+light*.31+')';c.fillRect(0,0,W,H)}
- if(mapMix>.6){box(W/2-103,H*.19-16,206,32,16,dark,'#8ed6f340');label('Виберіть точку польоту',W/2,H*.19,13,white,'center',600)}
+ if(mapMix>.6){box(W/2-103,H*.19-16,206,32,16,dark,'#8ed6f340');label('Choose a destination',W/2,H*.19,13,white,'center',600)}
 }
 /*MANTA*/
 function ping(p,g,isBurst=false){
@@ -390,14 +409,14 @@ function newBits(b){
  if(!add)return;
  bits|=b;
  for(let p of mission)if(add&(1<<p.i)){ping(p,ice,true);bell([392,494,587,740,880][p.i],.64)}
- if(bits===31){gate=true;alertMe('Браму відкрито! Летіть до центру',4);bell(1175,1.8,.15)}
- else alertMe('Маяк активовано  ·  '+score()+' / 5',1.8);
+ if(bits===31){gate=true;alertMe('Gate open · Fly to the center',4);bell(1175,1.8,.15)}
+ else alertMe('Beacon lit · '+score()+' / 5',1.8);
 }
 function score(){let s=0;for(let i=0;i<5;i++)s+=(bits>>i)&1;return s}
 function advance(id){
  if(id<=stage||id>9999)return;
  sector(id);mine=theirs=-1e5;resonance=0;warp=1;light=1;
- resetFlight(0,0);me.energy=1;me.cd=0;shots=[];me.trail=[];updateSky();alertMe('Сектор '+series(stage)+'  ·  '+names[(stage-1)%5],3);
+ resetFlight(0,0);me.energy=1;me.cd=0;shots=[];me.trail=[];updateSky();alertMe('Sector '+series(stage)+'  ·  '+names[(stage-1)%5],3);
  for(let i=0;i<5;i++)bell(220*2**(i/4),1.2,i*.12);
 }
 function updateSky(){clearTimeout(skyTimer);skyTimer=setTimeout(makeSky,12)}
@@ -411,8 +430,8 @@ function toFriend(){
   if(p)meetPublic(p.id);else panel('atlas');
   return
  }
- let f=teammate();if(!f){alertMe('Очікуємо другого пілота');return}
- map=false;follow=true;target=f;press=null;alertMe('Курс на напарника')
+ let f=teammate();if(!f){alertMe('Waiting for a pilot');return}
+ map=false;follow=true;target=f;press=null;alertMe('Flying to your wingmate')
 }
 function pulse(){
  if(me.cd>.01)return;

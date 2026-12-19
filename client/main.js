@@ -19,14 +19,14 @@ function sound(){
   muted=!muted;$('audio').setAttribute('aria-pressed',String(!muted));
   if(muted)actx.suspend();
   else{actx.resume();bell(440);bell(659,1.3,.12);bell(988,1.4,.26)}
- }catch{muted=true;alertMe('Звук недоступний')}
+ }catch{muted=true;alertMe('Audio unavailable')}
 }
 function clearInput(){keys.clear();press=null;boostFinger=null}
 function info(){
  if(!visible)return;
  let other=teammate();
  const write=(id,s)=>{if($(id).textContent!==s)$(id).textContent=s};
- write('pilot','Ви · '+(publicMode?pilotName(airID):call(myID))+(other?'　  '+call(other.id):''));
+ write('pilot','You · '+(publicMode?pilotName(airID):call(myID))+(other?'　  '+call(other.id):''));
  if(visible==='atlas')refreshAtlas();
  if(visible==='crew'||visible==='atlas')listPilots();
  write('link',publicStatus());write('stats',stat);$('room').textContent=route.slice(-6).toUpperCase();
@@ -41,12 +41,13 @@ function panel(x=''){
  else{document.activeElement?.blur();lastFrame=0}
 }
 function toggleMap(){map=!map;target=null;follow=false;bell(map?587:440,.36)}
-for(let id of ['help','crew','galaxy','audio','boost','ping','nav']){
+for(let id of ['help','crew','course','galaxy','audio','boost','ping','nav']){
  let b=$(id);b.onmouseenter=()=>hover=id;b.onmouseleave=()=>hover='';
  b.oncontextmenu=e=>e.preventDefault();
  b.onclick=e=>{
   if(id==='help'||id==='crew')panel(id);
   if(id==='galaxy')panel('atlas');
+  if(id==='course')flyToGoal();
   if(id==='audio')sound();
   if(id==='nav')toggleMap();
   if(id==='ping')pulse();
@@ -62,8 +63,8 @@ $('meet').onclick=()=>{panel();toFriend()};
 $('offer').onclick=()=>manualLink(true);$('apply').onclick=()=>manualLink(false);
 $('copy').onclick=async()=>{
  let s=$('outcode');s.focus();s.select();
- try{await navigator.clipboard.writeText(s.value);$('directstate').textContent='Код скопійовано.'}
- catch{$('directstate').textContent='Скопіюйте виділений код.'}
+ try{await navigator.clipboard.writeText(s.value);$('directstate').textContent='Code copied.'}
+ catch{$('directstate').textContent='Copy the selected code.'}
 };
 $('live').onchange=()=>{
  if(!enabled)enablePlay();else disconnect();
@@ -79,6 +80,7 @@ addEventListener('keydown',e=>{
  keys.add(e.code);if(e.repeat)return;
  switch(e.code){
   case 'Space':pulse();break;
+  case 'KeyE':flyToGoal();break;
   case 'KeyM':toggleMap();break;
   case 'KeyR':toFriend();break;
   case 'KeyH':panel('help');break;
@@ -115,7 +117,7 @@ function draw(t){
  if(!perfStart)perfStart=t;
  if(t-perfStart>=1000){
    fps=round(frameCount*1000/(t-perfStart));kbps=(outBytes+inBytes)/(t-perfStart);
-   stat=fps+' FPS  ·  '+kbps.toFixed(1)+' кБ/с  ·  '+canvas.width+'×'+canvas.height;
+   stat=fps+' FPS  ·  '+kbps.toFixed(1)+' kB/s  ·  '+canvas.width+'×'+canvas.height;
    frameCount=inBytes=outBytes=0;perfStart=t;
    if(!muted){thrum.gain.setTargetAtTime(.011+hypot(me.vx,me.vy)*.000043,actx.currentTime,.36);voice.frequency.setTargetAtTime(55+min(55,hypot(me.vx,me.vy)*.09),actx.currentTime,.3)}
  }

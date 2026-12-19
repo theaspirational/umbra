@@ -10,7 +10,7 @@ function resonate(){
  for(let p of mission)if(min(distance(p,me),hypot(p.x-ally.tx,p.y-ally.ty))<=420)gained|=1<<p.i;
  for(let v of [ally,me])shots.push({x:v.x,y:v.y,r:420,max:1.52,life:1.52,col:v===me?ice:pink,burst:true});
  newBits(gained);for(let f of [330,494,659,831,988])bell(f,1.9,(f-330)*.00052);
- if(!gate)alertMe('Резонанс  ·  радіус 420 м',2.6);
+ if(!gate)alertMe('Resonance · 420 m',2.6);
  return true
 }
 function bridge(a,b){
