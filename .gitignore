@@ -6,3 +6,6 @@ __pycache__/
 *-duo.html
 .DS_Store
 /v1.html
+# Local playtests and exported invitations
+*.html
+!/universe.html
