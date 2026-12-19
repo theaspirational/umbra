@@ -325,7 +325,7 @@ function nearest(){
  return q
 }
 function world(){
- guides.length=0;bg();streaks();
+ guides.length=0;bg();streaks();manta();places();
  let ally=teammate(),q=nearest();
  if(mapMix>.02){
   c.save();c.globalAlpha=mapMix;
@@ -365,7 +365,9 @@ function world(){
  if(light>.01){c.fillStyle='rgba(136,235,255,'+light*.31+')';c.fillRect(0,0,W,H)}
  if(mapMix>.6){box(W/2-103,H*.19-16,206,32,16,dark,'#8ed6f340');label('Виберіть точку польоту',W/2,H*.19,13,white,'center',600)}
 }
+/*MANTA*/
 function ping(p,g,isBurst=false){
+ if(!isBurst){if(age-wake>7||wakeSector!==stage)wake=age;wakeSector=stage}
  shots.push({x:p.x,y:p.y,r:isBurst?250:550,max:1.24,life:1.24,col:g,burst:isBurst});
  if(shots.length>12)shots.shift()
 }

@@ -58,6 +58,10 @@ function status(){
  local(x,y);
  if(compact){spaced('СЕКТОР '+series(stage),0,-19,9.5,1.25,sub)}
  let ww=compact?197:230;
+ if(H>480){
+  let title=age-wake<11&&wakeSector===stage?'Манта  /  виявлено':'Манта  /  подайте сигнал';
+  label('V'+EDITION.split('.')[0]+'  ·  '+title,0,compact?35:42,compact?10.5:12,ice,'left',600)
+ }
  c.shadowColor='#020514';c.shadowBlur=6;
  diamond(7,0,7.4,gold,false);diamond(7,0,2.3,gold,true);
  label(gate?'Увійдіть у браму':'Запаліть маяки',24,0,compact?14:17,white,'left',600);
