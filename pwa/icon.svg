@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>UMBRA</title>
+<defs>
+  <radialGradient id="night" cx=".55" cy=".41" r=".7">
+    <stop stop-color="#ee7343"/><stop offset=".36" stop-color="#c94a31"/><stop offset=".43" stop-color="#652a35"/><stop offset=".6" stop-color="#1c1630"/><stop offset="1" stop-color="#030a1c"/>
+  </radialGradient>
+  <linearGradient id="glow">
+    <stop stop-color="#ff713a" stop-opacity="0"/><stop offset=".25" stop-color="#ff8c45"/><stop offset=".48" stop-color="#fffbce"/><stop offset=".74" stop-color="#ffc16e"/><stop offset="1" stop-color="#fe4236" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="hull" x2=".2" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#60ebff"/></linearGradient>
+</defs>
+<path fill="url(#night)" d="M0 0h512v512H0z"/>
+<g transform="translate(276 211) rotate(-15)">
+  <ellipse rx="275" ry="44" fill="none" stroke="url(#glow)" stroke-width="4"/>
+  <circle r="139" fill="#080c20" stroke="#ff9349" stroke-width="13"/>
+  <circle r="136" fill="#040719" stroke="#ffebb7" stroke-width="5"/>
+  <path d="M-305 0Q0 34 305 0Q0 84 -305 0" fill="url(#glow)"/>
+  <path d="M-259 10Q0 94 259 10" fill="none" stroke="url(#glow)" stroke-width="5"/>
+</g>
+<path d="M74 324L268 223L166 417L144 351Z" fill="#070d22" stroke="#070d22" stroke-width="13" stroke-linejoin="round"/>
+<path d="M82 324L264 228L165 411L150 346Z" fill="url(#hull)"/>
+<path d="M82 324L264 228L150 346Z" fill="white"/>
+<path d="M49 447L143 350L133 385Z" fill="#55e6ff"/>
+<path d="M347 367L409 333L375 395L369 373Z" fill="#ff8bce"/>
+<path d="M322 417L367 376L355 395Z" fill="#ff8bce"/>
+<path d="M107 112l4 17 17 4-17 4-4 17-4-17-17-4 17-4zM427 92l2 8 8 2-8 2-2 8-2-8-8-2 8-2z" fill="#fff"/>
+</svg>

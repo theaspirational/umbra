@@ -1,0 +1,134 @@
+# SPDX-License-Identifier: MPL-2.0
+"""Smoke-test the actual Pages artifact with ChromeDriver on an Ubuntu runner."""
+import contextlib
+import functools
+import http.server
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.request
+from pathlib import Path
+
+from build_site import HERE, build
+
+
+def until(check, label, timeout=25):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        result = check()
+        if result:
+            return result
+        time.sleep(0.25)
+    raise RuntimeError('Timed out waiting for ' + label)
+
+
+def command(method, path, payload=None):
+    request = urllib.request.Request('http://127.0.0.1:9515/' + path,
+                                     data=None if payload is None else json.dumps(payload).encode(),
+                                     headers={'Content-Type': 'application/json'}, method=method)
+    with urllib.request.urlopen(request, timeout=45) as response:
+        return json.load(response)['value']
+
+
+def running():
+    try:
+        return command('GET', 'status')['ready']
+    except OSError:
+        return False
+
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def end_headers(self):
+        # A successful second load must come from the service worker.
+        self.send_header('Cache-Control', 'no-store')
+        super().end_headers()
+
+
+@contextlib.contextmanager
+def server(root):
+    handler = functools.partial(Handler, directory=root)
+    with http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler) as httpd:
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield f'http://127.0.0.1:{httpd.server_port}/umbra/'
+        finally:
+            httpd.shutdown()
+            thread.join()
+
+
+def test(site):
+    manifest = json.loads((site / 'manifest.webmanifest').read_text())
+    assert manifest['display'] == 'standalone'
+    assert manifest['scope'] == manifest['start_url'] == './'
+    for icon in manifest['icons']:
+        file = (site / icon['src']).read_bytes()
+        assert file.startswith(b'\x89PNG') and icon['sizes'] == 'x'.join(
+            str(int.from_bytes(file[i:i + 4], 'big')) for i in [16, 20])
+    driver = subprocess.Popen(['chromedriver', '--port=9515'])
+    try:
+        until(running, 'ChromeDriver')
+        browser = command('POST', 'session', {'capabilities': {'alwaysMatch': {
+            'browserName': 'chrome', 'goog:chromeOptions': {'args': [
+                '--headless=new', '--window-size=390,844', '--disable-dev-shm-usage']}}}})
+        session = 'session/' + browser['sessionId']
+
+        def post(action, data=None):
+            return command('POST', session + '/' + action, data or {})
+
+        def js(script):
+            return post('execute/sync', {'script': script, 'args': []})
+
+        def check_game():
+            return js("""
+                const doc=document.querySelector('iframe')?.contentDocument;
+                const game=doc?.getElementById('view');
+                const note=doc?.getElementById('offline-status');
+                return !!(game?.width && doc.getElementById('issue')?.hidden &&
+                  note?.textContent.startsWith('Офлайн-гра готова') &&
+                  navigator.serviceWorker?.controller);
+            """)
+
+        with tempfile.TemporaryDirectory() as temp:
+            webroot = Path(temp) / 'umbra'
+            build(HERE.parent / 'tests/v1.html.in', webroot, 'v1.0.0')
+            with server(temp) as origin:
+                post('url', {'url': origin})
+                until(check_game, 'initial install')
+                print('PASS first flight and offline cache', flush=True)
+                shutil.copytree(site, webroot, dirs_exist_ok=True)
+                if (site / 'universe.html').read_bytes() != (HERE.parent / 'tests/v1.html.in').read_bytes():
+                    js("navigator.serviceWorker.getRegistration().then(r=>r.update());")
+                    until(lambda: js("return document.querySelector('iframe').contentDocument."
+                                     "getElementById('offline-status').textContent.includes('Є нова версія')"),
+                          'new version announcement')
+                    assert js("return document.querySelector('iframe').contentDocument.title.includes('1.0.0')")
+                    print('PASS update preserved the running flight', flush=True)
+                post('refresh')
+                until(check_game, 'new flight')
+                expected = (site / 'index.html').read_text().split('<title>')[1].split('</title>')[0]
+                assert js('return document.title') == expected
+                assert js("return document.querySelector('iframe').contentDocument.title").endswith(expected.split('v')[-1])
+                print('PASS latest game starts on next launch', flush=True)
+            # No HTTP listener is left. A working app proves offline navigation.
+            post('refresh')
+            until(check_game, 'offline relaunch')
+            assert js('return document.title') == expected
+            assert js("""
+                const doc=document.querySelector('iframe').contentDocument;
+                doc.getElementById('help').click();
+                return !doc.getElementById('guide').hidden && !doc.getElementById('shade').hidden;
+            """)
+            print('PASS flight and help opened with the web server shut down')
+        command('DELETE', session)
+    finally:
+        driver.terminate()
+        driver.wait(timeout=5)
+
+
+if __name__ == '__main__':
+    test(Path(sys.argv[1]))

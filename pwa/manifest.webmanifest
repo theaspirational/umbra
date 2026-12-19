@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "UMBRA",
+  "short_name": "UMBRA",
+  "lang": "uk",
+  "description": "Кооперативний політ біля чорної діри у 9 999 секторах.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#050b17",
+  "theme_color": "#050b17",
+  "categories": ["games"],
+  "icons": [
+    {"src":"icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}
