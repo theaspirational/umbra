@@ -1,0 +1,7 @@
+dist/
+.rooms/
+__pycache__/
+*.pyc
+*.bundle
+*-duo.html
+.DS_Store
