@@ -3,7 +3,8 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/theaspirational/umbra/releases/latest/download/universe.html">↓ Завантажити гру</a></strong>　·　
+  <strong><a href="https://theaspirational.github.io/umbra/">▶ Грати зараз</a></strong>　·　
+  <a href="https://github.com/theaspirational/umbra/releases/latest/download/universe.html">↓ HTML</a>　·　
   <a href="https://github.com/theaspirational/umbra/fork">Створити світ</a>　·　
   <a href="CONTRIBUTING.md">Додати локацію</a>　·　
   <a href="HOSTING.md">Власний сервер</a>　·　
@@ -20,7 +21,7 @@
 <details>
 <summary><strong>English · Play, fork and contribute</strong></summary>
 
-Download [universe.html](https://github.com/theaspirational/umbra/releases/latest/download/universe.html) from the latest release. Open it in a browser. The game UI is in Ukrainian. Click the crew icon, then **Зберегти HTML для друга**. Send the exported copy privately to a friend. Keep your own tab open. For cross-version play, share the room code via **Мій код** instead.
+[Play in your browser](https://theaspirational.github.io/umbra/) or download [universe.html](https://github.com/theaspirational/umbra/releases/latest/download/universe.html) from the latest release. To install on iPhone, open the game site in Safari, tap Share → Add to Home Screen and launch the icon once while online. The game UI is in Ukrainian. Click the crew icon, then **Зберегти HTML для друга**. Send the exported copy privately to a friend. Keep your own tab open. For cross-version play, share the room code via **Мій код** instead.
 
 Steer with touch, mouse or WASD. Press **M** to plot a course. Send pulses with **Space** within three seconds of each other to light nearby beacons. Fly through the central gate once all five are lit. Solo play works offline. Online play uses public test relays and attempts peer-to-peer WebRTC.
 
@@ -30,8 +31,8 @@ To contribute, [fork UMBRA](https://github.com/theaspirational/umbra/fork), copy
 
 ## 01  /  Перший політ
 
-1. Завантаж [universe.html](https://github.com/theaspirational/umbra/releases/latest/download/universe.html) з останнього релізу. Запусти завантажений файл у браузері. Прев’ю месенджера може не виконувати JavaScript.
-2. Натисни **Запросити друга → Зберегти HTML для друга**. Надішли другу отриману копію й залиш свою вкладку відкритою. Якщо друг уже має гру, вибери **Мій код**. У своїй версії друг вводить його й натискає **Увійти за кодом**.
+1. [Відкрий гру в браузері](https://theaspirational.github.io/umbra/) або завантаж [окремий HTML](https://github.com/theaspirational/umbra/releases/latest/download/universe.html) на комп’ютер.
+2. Натисни **Запросити друга → Мій код**. Надішли другу посилання на гру й приватно передай код. Друг вводить його в панелі екіпажу та натискає **Увійти за кодом**. На комп’ютері також можна вибрати **Зберегти HTML для друга** й надіслати файл із запрошенням.
 3. Летіть до маяків. Подайте сигнали з інтервалом до трьох секунд. Резонанс запалить маяки в радіусі 420 м від кожного корабля. Після п’ятого маяка повертайтеся в центр.
 
 | Політ | Керування |
@@ -44,6 +45,12 @@ To contribute, [fork UMBRA](https://github.com/theaspirational/umbra/fork), copy
 | Звук, показники, допомога | V, F, H |
 
 **Кімната на двох.** Кожен запуск загальнодоступної збірки створює окреме запрошення. Хто має код або експортовану копію, той може приєднатися. Не викладай їх у відкритий доступ.
+
+### На iPhone та iPad
+
+Відкрий [UMBRA в Safari](https://theaspirational.github.io/umbra/). У меню «Поділитися» вибери «На початковий екран». Якщо є перемикач «Відкривати як вебзастосунок», увімкни його. Запусти гру з іконки при підключеній мережі. У довідці **?** дочекайся напису **«Офлайн-гра готова»**. Тепер можна літати наодинці без інтернету, доки пристрій зберігає дані сайту.
+
+Після успішної публікації нового стабільного релізу сайт отримає його автоматично. Відкритий політ продовжиться на поточній версії. Щоб перейти на нову, після польоту перезавантаж сторінку з інтернетом або закрий застосунок і запусти його знову. [Як працюють оновлення](HOSTING.md).
 
 ## 02  /  734 байти до межі
 
