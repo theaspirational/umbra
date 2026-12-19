@@ -21,7 +21,7 @@ assert(a('stage===1&&nearby.size===0&&[...roster.values()][0].at===503'));
 stamp+=17000;a('sweep()');assert(a('roster.size===0'));
 a('jump(9999);jump(1);pulse()');
 assert(a('findable()&&stage===1'));
-a('target=artifact;for(let i=0;i<400;i++)flight(1/90)');
+a("$('course').onclick();for(let i=0;i<400;i++)flight(1/90)");
 assert.equal(a('archive.size'),1);assert(a('!findable()'));
 a('me.cd=0;pulse();salvage()');assert.equal(a('archive.size'),1);
 a('jump(2);pulse();me.x=artifact.x;me.y=artifact.y;salvage()');
@@ -38,3 +38,15 @@ assert(copy("configureNode('wss://server.example/mqtt')"));
 console.log('PASS public discovery, expiry, isolation, travel, salvage, progression and storage');
 assert(a('(()=>{for(let n=1;n<=9999;n++){let p=relic(n);if(beacons(n).some(q=>distance(q,p)<95))return false}return true})()'));
 console.log('PASS artifact and beacon clearance in all 9999 sectors');
+
+// The same button should handle both the nearest beacon and the open gate.
+const pilot=start();
+pilot('online=false;arrival()');
+for(let i=1;i<=5;i++){
+ pilot("$('course').onclick();for(let frame=0;frame<1400&&target;frame++)flight(1/90)");
+ assert.equal(pilot('score()'),i);
+}
+assert(pilot('gate'));
+pilot("$('course').onclick();for(let frame=0;frame<1400&&stage===1;frame++)flight(1/90)");
+assert.equal(pilot('stage'),2);
+console.log('PASS one-tap course to a relic, five beacons and the sector gate');

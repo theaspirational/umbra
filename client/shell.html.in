@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: MPL-2.0 -->
-<html lang="uk">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
@@ -23,6 +23,17 @@ section{position:relative;max-height:100%;overflow:auto;width:min(430px,100%);bo
 section button{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;line-height:1.35;font-family:inherit;font-weight:600;font-size:14px;color:#e7f3ff;background:#16263a;border:1px solid #a7d4fa36;border-radius:11px;padding:11px 14px;min-height:42px}
 section button:hover{background:#243f56}
 section button:disabled{opacity:.58;cursor:default}
+#network>.row button:disabled{opacity:1;color:#93f4ff;background:#123542;border-color:#4c9dac}
+#network>.row button:disabled:before{content:"✓";margin-right:6px}
+.steps{display:grid;grid-template-columns:32px 1fr;gap:13px 10px;align-items:center;padding:8px 0}
+.steps span{text-align:center;font:26px/1 system-ui;color:#89efff}
+.steps span:first-child{color:#ffbe71}
+.steps span:last-of-type{color:#d5e3f5}
+.steps b{font-size:14px}
+#contacts button,#traffic button{justify-content:space-between;gap:8px;font-size:13px}
+#contacts button:after,#traffic button:after{content:"↗";color:#ff92b1;font-size:17px}
+#collection div{gap:8px}
+#collection span{text-align:right}
 #close{position:absolute;right:16px;top:15px;padding:0;width:36px;height:36px;min-height:36px;border-radius:50%;font-weight:400;font-size:22px}
 header{font:bold 11px ui-monospace,monospace;letter-spacing:2px;color:#ffbe71;margin:5px 0 14px}
 h2{font-size:24px;letter-spacing:-.04em;margin:0 0 14px}
@@ -71,85 +82,89 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 </head>
 <body>
 <noscript><style>canvas,main{display:none}</style></noscript>
-<div id="issue">Відкрийте файл у браузері з JavaScript поза месенджером.</div>
-<canvas id="view" aria-label="UMBRA. Активуйте п’ять маяків і летіть у браму. Керуйте стрілками, мишею або дотиком."></canvas>
-<main id="buttons" aria-label="Керування польотом">
-<button id="crew" title="Пілоти й мережа" aria-label="Пілоти й мережа"></button>
-<button id="galaxy" title="Атлас · G" aria-label="Глобальна мапа і колекція"></button>
-<button id="audio" title="Звук · V" aria-label="Звук" aria-pressed="false"></button>
-<button id="help" title="Як грати · H" aria-label="Інструкція і параметри"></button>
-<button id="nav" title="Карта сектора · M" aria-label="Відкрити або закрити карту"></button>
-<button id="ping" title="Сигнал · Пробіл" aria-label="Подати сигнал"></button>
-<button id="boost" title="Утримуйте для прискорення · Shift" aria-label="Форсаж"></button>
+<div id="issue">Open this file in a browser with JavaScript enabled.</div>
+<canvas id="view" aria-label="UMBRA. Fly to five gold beacons, then enter the central gate. Steer with touch, mouse or arrow keys."></canvas>
+<main id="buttons" aria-label="Flight controls">
+<button id="crew" title="Pilots" aria-label="Pilots"></button>
+<button id="course" title="Fly to target · E" aria-label="Fly to target"></button>
+<button id="galaxy" title="Atlas · G" aria-label="Atlas and relics"></button>
+<button id="audio" title="Sound · V" aria-label="Sound" aria-pressed="false"></button>
+<button id="help" title="Help · H" aria-label="Help and settings"></button>
+<button id="nav" title="Sector map · M" aria-label="Toggle sector map"></button>
+<button id="ping" title="Scan and signal · Space" aria-label="Scan and signal"></button>
+<button id="boost" title="Hold to boost · Shift" aria-label="Boost"></button>
 </main>
 <div id="shade" hidden>
-<section role="dialog" aria-modal="true" aria-label="Бортова панель" id="panel">
-<button id="close" aria-label="Закрити">×</button>
-<header>UMBRA &nbsp;/&nbsp; __WORLD__ · __VERSION__</header>
+<section role="dialog" aria-modal="true" aria-labelledby="panelTitle" id="panel">
+<button id="close" aria-label="Close">×</button>
+<header id="panelTitle">UMBRA &nbsp;/&nbsp; __WORLD__ · __VERSION__</header>
 <div id="universe" hidden>
-<h2>Атлас світів</h2>
+<h2>Atlas</h2>
 <div id="rankline"><span id="rank"></span><span id="xp"></span></div>
 <div id="rankbar"><div id="rankfill"></div></div>
-<div id="pageLine"><button id="prev" aria-label="Попереднє кільце">‹</button><strong id="ringname"></strong><button id="next" aria-label="Наступне кільце">›</button></div>
+<div id="pageLine"><button id="prev" aria-label="Previous ring">‹</button><strong id="ringname"></strong><button id="next" aria-label="Next ring">›</button></div>
 <div id="chart"><canvas id="spiral" width="960" height="500"></canvas><div id="stars"></div></div>
-<div id="destination"><div><b id="dest"></b><small id="population"></small></div><button id="jump">Стрибок</button></div>
-<input id="ring" type="range" min="0" max="1999" step="1" aria-label="Кільце галактики">
+<div id="destination"><div><b id="dest"></b><small id="population"></small></div><button id="jump">Jump</button></div>
+<input id="ring" type="range" min="0" max="1999" step="1" aria-label="Galaxy ring">
 <small id="mapnote"></small>
 <div id="traffic"></div>
 <details id="album"><summary id="count"></summary><div id="collection"></div></details>
 </div>
 <div id="network" hidden>
-<h2>Спільний політ</h2>
+<h2>Pilots</h2>
 <div class="list"><div id="pilot"></div><div id="link" aria-live="polite"></div></div>
 <div id="contacts"></div>
-<div class="row"><button id="everyone">Відкритий світ</button><button id="alone">Наодинці</button></div>
-<small id="publicnote">Відкритий політ публікує тимчасовий ідентифікатор, сектор, рух, сигнали й рівень через тестові MQTT-вузли EMQX / Mosquitto або обрану ноду. Геолокація не використовується.</small>
-<details id="privateControls"><summary>Приватний політ · v1 / v2 / v3</summary>
+<div class="row"><button id="everyone">Public</button><button id="alone">Solo</button></div>
+<small id="publicnote">Public flight shares your temporary ID, sector, movement, scans and level via EMQX, Mosquitto or your chosen node. No GPS.</small>
+<details id="privateControls"><summary>Private flight · v1 / v2 / v3</summary>
 <div id="hint">
-<p>«Мій код» або файл починають приватний політ із сектора 01. Передайте запрошення тільки другу.</p>
-<button id="saveRoom">Зберегти HTML для друга</button>
-<div class="row"><button id="copyRoom">Мій код</button><button id="joinRoom">Увійти за кодом</button></div>
-<textarea style="height:40px" id="ticket" spellcheck="false" autocapitalize="off" maxlength="75" placeholder="Код кімнати" aria-label="Код кімнати"></textarea>
+<p>Share a room code or invite file with one friend. You’ll start in sector 01.</p>
+<button id="saveRoom">Save invite as HTML</button>
+<div class="row"><button id="copyRoom">Copy code</button><button id="joinRoom">Join room</button></div>
+<textarea style="height:40px" id="ticket" spellcheck="false" autocapitalize="off" maxlength="75" placeholder="Room code" aria-label="Room code"></textarea>
 <small id="roomNote" aria-live="polite"></small></div>
-<button id="meet" hidden>Летіти до друга</button>
-<label class="toggle">Приватна мережа<input id="live" type="checkbox"></label>
-<small>__WORLD__ · 2 пілоти · <code id="room"></code>. Запрошення дає доступ до кімнати. Пошук через EMQX і Mosquitto. WebRTC зі STUN Cloudflare може показати другу вашу IP-адресу.</small>
-<details id="planb"><summary>З’єднання вручну через WebRTC</summary>
-<p>В одній кімнаті перший пілот створює запрошення. Другий приймає код і повертає відповідь. Перший приймає відповідь.</p>
-<small>Коди містять мережеві адреси. Передавайте їх приватно.</small>
-<textarea id="incode" maxlength="26000" spellcheck="false" autocapitalize="off" aria-label="Код від друга" placeholder="Вставте код від друга"></textarea>
-<div class="row"><button id="offer">Створити запрошення</button><button id="apply">Прийняти</button></div>
+<button id="meet" hidden>Fly to friend</button>
+<label class="toggle">Enable private flight<input id="live" type="checkbox"></label>
+<small>__WORLD__ · 2 pilots · <code id="room"></code>. Anyone with the invite can join. Discovery uses EMQX and Mosquitto. WebRTC with Cloudflare STUN may reveal your IP address to your friend.</small>
+<details id="planb"><summary>Manual WebRTC link</summary>
+<p>Join the same room. One pilot creates an invite. The other accepts it and sends a reply. The first pilot accepts that reply.</p>
+<small>Codes contain network addresses. Share privately.</small>
+<textarea id="incode" maxlength="26000" spellcheck="false" autocapitalize="off" aria-label="Invite or reply" placeholder="Paste invite or reply"></textarea>
+<div class="row"><button id="offer">Create invite</button><button id="apply">Accept</button></div>
 <div id="directstate" aria-live="polite"></div>
-<div id="codebox" hidden><textarea id="outcode" aria-label="Ваш код" readonly></textarea><button id="copy">Скопіювати код</button></div>
+<div id="codebox" hidden><textarea id="outcode" aria-label="Your code" readonly></textarea><button id="copy">Copy code</button></div>
 </details>
 </details>
-<details><summary>Своя нода для відкритого польоту</summary>
-<small>Адреса MQTT через WebSocket. Усі гравці на ізольованій ноді бачать одне одного. Порожнє поле повертає типову мережу.</small>
-<input id="node" type="url" placeholder="wss://node.example/mqtt" aria-label="Адреса ноди" autocomplete="off">
-<button id="useNode">Підключитися</button><small id="nodeNote" role="status"></small>
+<details><summary>Custom node</summary>
+<small>Use the same MQTT WebSocket address as your friends. Clear the field to use the default network.</small>
+<input id="node" type="url" placeholder="wss://node.example/mqtt" aria-label="Node address" autocomplete="off">
+<button id="useNode">Connect</button><small id="nodeNote" role="status"></small>
 </details>
 </div>
 <div id="guide" hidden>
-<h2>Як грати</h2>
-<p><b>v3 · Атлас.</b> Усі стартують у секторі 01. Знайдіть позивний друга в панелі пілотів або на глобальній мапі. Для приватного польоту є окрема кімната.</p>
-<p><kbd>G</kbd> Атлас і колекція. Виберіть світ та натисніть «Стрибок». Кожне кільце містить до п’яти секторів. Рожеві вогні показують активність.</p>
-<p>Подайте <b>сигнал</b> і летіть до шестикутника, доки він видимий. Кожен сектор містить один артефакт. Нові знахідки дають досвід, збільшують час сканування й змінюють крила корабля.</p>
-<p>Запаліть <b>п’ять маяків</b>. Увійдіть у браму в центрі, щоб перейти далі. У приватній кімнаті ви переходите разом.</p>
-<div class="list">
-<p><kbd>WASD / ↑ ← ↓ →</kbd> Політ. Дотик задає курс.</p>
-<p><kbd>M</kbd> Радар і карта. Торкніться цілі для польоту.</p>
-<p><kbd>Shift</kbd> Форсаж. Відпустіть для заряджання.</p>
-<p><kbd>Пробіл</kbd> &nbsp; Подати сигнал напарнику.<br><kbd>R</kbd> &nbsp; Летіти до напарника.</p>
+<h2>Flight guide</h2>
+<div class="steps">
+<span>◇</span><div><b>Light five beacons</b><small>Tap a gold diamond or follow the arrow.</small></div>
+<span>◎</span><div><b>Enter the gate</b><small>Fly to the center to reach the next sector.</small></div>
+<span>⬡</span><div><b>Find a relic</b><small>Scan, then reach the hexagon before time runs out.</small></div>
 </div>
-<p><b>Резонанс.</b> Два пілоти поруч подають сигнал у межах 3 с і запалюють маяки в радіусі 420 м.</p>
-<p>Ваш слід блакитний, друга — рожевий. Колекція живе в цьому браузері. У приватній кімнаті прогрес маяків триває до виходу обох.</p>
-<label class="toggle">Показники польоту · F<input type="checkbox" id="meter"></label>
-<label class="toggle">Економний режим · 30 кадрів/с<input type="checkbox" id="eco"></label>
+<p>Tap a destination to fly there. Your ship is cyan. Other pilots are pink. Open <b>Pilots</b> and select a callsign to meet.</p>
+<details><summary>Controls</summary>
+<p><kbd>WASD / ↑ ← ↓ →</kbd> Steer　<kbd>Shift</kbd> Boost<br>
+<kbd>E</kbd> Fly to target　<kbd>Space</kbd> Scan<br>
+<kbd>M</kbd> Sector map　<kbd>G</kbd> Atlas<br>
+<kbd>R</kbd> Meet a pilot　<kbd>V</kbd> Sound　<kbd>H</kbd> Help</p>
+</details>
+<details><summary>Exploration and co-op</summary>
+<p>In the Atlas, pick a planet and tap Jump. Each sector hides one relic. New finds earn XP, extend scans and change your wings. This browser saves your collection locally when storage is available.</p>
+<p>Scan together within three seconds to light beacons within 420 m of either ship. In a private room you travel through the gate together. Beacon progress lasts until both pilots leave.</p>
+</details>
+<label class="toggle">Flight stats · F<input type="checkbox" id="meter"></label>
+<label class="toggle">Save power · 30 fps<input type="checkbox" id="eco"></label>
 <div id="stats"></div>
-<small>UMBRA v__VERSION__ · MPL-2.0 · <a style="color:#94e4ff" href="https://github.com/theaspirational/umbra/tree/v__VERSION__" target="_blank" rel="noopener noreferrer">Вихідний код</a> також можна отримати у того, хто надіслав гру.</small>
-<small>Лічильники показують FPS, трафік гри й розмір полотна.</small>
+<small>UMBRA v__VERSION__ · MPL-2.0 · <a style="color:#94e4ff" href="https://github.com/theaspirational/umbra/tree/v__VERSION__" target="_blank" rel="noopener noreferrer">Source code</a> is also available from whoever shared the game.</small>
 </div>
-<button id="back" class="go">До польоту</button>
+<button id="back" class="go">Resume flight</button>
 </section>
 </div>
 <script>
@@ -165,7 +180,7 @@ const packed='/*SOURCE*/';
   code.textContent=await new Response(stream).text();
   document.body.append(code);code.remove()
  }catch{
-  document.getElementById('issue').textContent='Для запуску UMBRA v3 потрібен браузер із підтримкою DecompressionStream. Оновіть браузер.'
+  document.getElementById('issue').textContent='Update your browser to play UMBRA. This edition needs DecompressionStream.'
  }
 })();
 </script>

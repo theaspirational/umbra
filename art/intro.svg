@@ -112,7 +112,7 @@
 <text x="109" y="73" font-family="DejaVu Sans Mono,monospace" font-weight="bold" font-size="16" letter-spacing="2.6" fill="#61f6fe">64 KiB  /  CO-OP FLIGHT</text>
 <text x="62" y="264" font-family="DejaVu Sans Mono,monospace" font-weight="bold" font-size="16" letter-spacing="2.25" fill="#e6faff">ONE FILE   /   OPEN SKIES   /   9 999 SECTORS</text>
 <text x="62" y="393" font-family="DejaVu Sans Mono,monospace" font-weight="bold" font-size="13" letter-spacing="2.9" fill="#61f6fe">MPL–2.0</text>
-<text x="1037" y="393" font-family="DejaVu Sans Mono,monospace" font-weight="bold" font-size="13" letter-spacing="3" fill="#ff9262">RELEASE  02</text>
+<text x="1037" y="393" font-family="DejaVu Sans Mono,monospace" font-weight="bold" font-size="13" letter-spacing="3" fill="#ff9262">RELEASE  03</text>
 <path d="M181 388H1011" fill="none" stroke="#5bccf4" stroke-width="1" opacity="0.36"/>
 <path d="M27 35V25h10" fill="none" stroke="#e6faff" stroke-width="1.5" opacity="0.7"/>
 <path d="M27 385V395h10" fill="none" stroke="#e6faff" stroke-width="1.5" opacity="0.7"/>

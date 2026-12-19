@@ -12,9 +12,9 @@ const isPublic=()=>publicMode&&online&&!document.hidden;
 const connected=()=>radios.some(b=>b.open);
 function publicStatus(){
  if(!publicMode)return link();
- if(!online)return 'Одиночний політ';
+ if(!online)return 'Solo flight';
  let r=radios.find(b=>b.open);
- return r?'В ефірі · '+r.name+' · поруч '+nearby.size:'Локальний політ · шукаємо вузол…'
+ return r?'Online · '+r.name+' · Nearby '+nearby.size:'Local flight · Connecting…'
 }
 function configureNode(s){
  if(!s)return true;
@@ -55,7 +55,7 @@ function hear(data){
   if(!moved&&!bits&&!target&&distance(me,p)<98&&airID>id&&hypot(me.x,me.y)<124){
    resetFlight(-me.x,-me.y)
   }
-  if(nearby.size<=3)alertMe(pilotName(id)+' поруч',2);
+  if(nearby.size<=3)alertMe(pilotName(id)+' nearby',2);
   airDue=0
  }
  p.heard=t;p.tx=x;p.ty=y;p.ta=a;p.boost=!!(data[1]&1);p.level=cl(data[12],1,99);
@@ -64,7 +64,7 @@ function hear(data){
   p.signal=data[13];p.last=t;ping(p,pink);
   if(distance(p,me)<540){
    theirs=t;airAlly=p;
-   if(!resonate()&&t-lastSignal>2600){alertMe(pilotName(id)+' · дайте сигнал');lastSignal=t}
+   if(!resonate()&&t-lastSignal>2600){alertMe(pilotName(id)+' · Scan together');lastSignal=t}
   }
  }
 }
@@ -97,7 +97,7 @@ function startPublic(){
   channel=new BroadcastChannel(root+(custom||"open"));
   channel.onmessage=e=>{if(e.data instanceof Uint8Array)hear(e.data)}
  }catch{}
- radios=(custom&&configureNode(custom)?[{url:custom,name:'Власна нода'}]:brokers).map(b=>({url:b.url,name:b.name,air:true}));
+ radios=(custom&&configureNode(custom)?[{url:custom,name:'Custom node'}]:brokers).map(b=>({url:b.url,name:b.name,air:true}));
  dialBroker(radios[0]);airTick()
 }
 function airTick(force=false){
@@ -134,7 +134,7 @@ function crowd(dt){
 function meetPublic(id){
  let p=nearby.get(id);
  if(!p)return;
- panel();map=false;follow=true;target=p;press=null;alertMe('Курс на '+pilotName(id))
+ panel();map=false;follow=true;target=p;press=null;alertMe('Flying to '+pilotName(id))
 }
 function restorePrivate(){
  scanUntil=0;sector(1);resetFlight(0,0);moved=false;shots=[];updateSky()
