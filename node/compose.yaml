@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: MPL-2.0
+services:
+  relay:
+    build: .
+    ports:
+      - '127.0.0.1:8765:8765'
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 96m
+    environment:
+      LIMIT: ${LIMIT:-96}
+      PARENTS: ${PARENTS:-}
