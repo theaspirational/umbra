@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-MODULES = ['sky', 'game', 'hud', 'duet', 'net', 'rooms', 'main']
+MODULES = ['sky', 'game', 'hud', 'duet', 'net', 'rooms', 'places', 'main']
 
 
 def read(path):
@@ -23,6 +23,27 @@ def label(s, maximum=16):
     if not re.fullmatch(r"[\w’ -]{1,"+str(maximum)+"}", s):
         raise ValueError('Invalid label: '+str(s))
     return s
+
+
+def assets(world):
+    locations = {}
+    for f in sorted((ROOT/'locations').glob('*.json')):
+        data = json.loads(read(f))
+        if not (ROOT/'worlds'/(slug(data['world'])+'.json')).is_file():
+            raise ValueError('Unknown world in '+f.name)
+        if data['world'] != world:
+            continue
+        stage = data['stage']
+        if type(stage) is not int or not 1 <= stage <= 9999:
+            raise ValueError('Invalid sector')
+        if any(type(data[k]) is not int or abs(data[k]) > 1950 for k in ('x','y')):
+            raise ValueError('Location outside the map')
+        if not re.fullmatch('#[a-fA-F0-9]{6}', data['tint']):
+            raise ValueError('Invalid color')
+        row = {k:data[k] for k in ['x','y','tint']}
+        row.update(id=slug(f.stem), title=label(data['title'],18), author=label(data['author']))
+        locations.setdefault(stage, []).append(row)
+    return locations
 
 
 def metadata():
@@ -49,11 +70,12 @@ def render(world=None):
         if not 160**2 < x*x+y*y < 1260**2 or any((x-a)**2+(y-b)**2<160**2 for a,b in points[:i]):
             raise ValueError('Keep the beacons apart and away from the origin')
     js = '\n'.join(read('client/'+m+'.js') for m in MODULES)
+    js = js.replace('/*MANTA*/', read('features/manta.js'))
     js = "'use strict';\n(()=>{\n"+js+"\n})();"
     html = read('client/shell.html.in').replace('/*SOURCE*/',js)
     small = lambda d: json.dumps(d,ensure_ascii=False,separators=(',',':'))
     fields = dict(WORLD=world,VERSION=version,POINTS=small(points),OFFSET=str(offset),
-                  TITLE=label(spec['title']))
+                  TITLE=label(spec['title']),ATLAS=small(assets(world)))
     html = re.sub(r'__([A-Z]+)__',lambda match:fields[match[1]],html)
     # One SPDX notice remains on the assembled page for all bundled modules.
     return re.sub('(?m)^// .*\n','',re.sub('(?m)^ +','',html))

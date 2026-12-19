@@ -5,3 +5,4 @@ __pycache__/
 *.bundle
 *-duo.html
 .DS_Store
+/v1.html

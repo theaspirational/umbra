@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <meta name="theme-color" content="#050b17">
 <meta name="referrer" content="no-referrer">
-<title>UMBRA · umbra · 1.0.0</title>
+<title>UMBRA · umbra · 2.0.0</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color-scheme:dark;color:#f4f7ff;background:#030712}
@@ -60,7 +60,7 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <div id="shade" hidden>
 <section role="dialog" aria-modal="true" aria-label="Бортова панель" id="panel">
 <button id="close" aria-label="Закрити">×</button>
-<header>UMBRA &nbsp;/&nbsp; umbra · 1.0.0</header>
+<header>UMBRA &nbsp;/&nbsp; umbra · 2.0.0</header>
 <div id="network">
 <h2>Спільний політ</h2>
 <div class="list"><div id="pilot"></div><div id="link" aria-live="polite"></div></div>
@@ -84,6 +84,7 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 </div>
 <div id="guide">
 <h2>Як грати</h2>
+<p><b>Нове у v2 · Манта.</b> Сигнал викликає ската. Резонанс золотить крила. На карті є авторські локації.</p>
 <p>Запаліть <b>п’ять маяків</b>. Увійдіть у браму в центрі, щоб перенести обох пілотів далі.</p>
 <div class="list">
 <p><kbd>WASD / ↑ ← ↓ →</kbd> Політ. Дотик задає курс.</p>
@@ -96,7 +97,7 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <label class="toggle">Показники польоту · F<input type="checkbox" id="meter"></label>
 <label class="toggle">Економний режим · 30 кадрів/с<input type="checkbox" id="eco"></label>
 <div id="stats"></div>
-<small>UMBRA v1.0.0 · MPL-2.0 · <a style="color:#94e4ff" href="https://github.com/theaspirational/umbra/tree/v1.0.0" target="_blank" rel="noopener noreferrer">Вихідний код</a> також можна отримати у того, хто надіслав гру.</small>
+<small>UMBRA v2.0.0 · MPL-2.0 · <a style="color:#94e4ff" href="https://github.com/theaspirational/umbra/tree/v2.0.0" target="_blank" rel="noopener noreferrer">Вихідний код</a> також можна отримати у того, хто надіслав гру.</small>
 <small>Лічильники показують FPS, трафік гри й розмір полотна.</small>
 </div>
 <button id="back" class="go">До польоту</button>
@@ -530,7 +531,7 @@ for(let p of mission)if(!(bits&1<<p.i)&&distance(p,me)<d){d=distance(p,me);q=p}
 return q
 }
 function world(){
-guides.length=0;bg();streaks();
+guides.length=0;bg();streaks();manta();places();
 let ally=teammate(),q=nearest();
 if(mapMix>.02){
 c.save();c.globalAlpha=mapMix;
@@ -570,7 +571,52 @@ done()
 if(light>.01){c.fillStyle='rgba(136,235,255,'+light*.31+')';c.fillRect(0,0,W,H)}
 if(mapMix>.6){box(W/2-103,H*.19-16,206,32,16,dark,'#8ed6f340');label('Виберіть точку польоту',W/2,H*.19,13,white,'center',600)}
 }
+let wake=-100,wakeSector=0;
+function manta(){
+const t=age-wake;
+if(t>=11||wakeSector!==stage||mapMix>.8)return;
+const phase=t*.63,F=cl(min(t*1.5,(11-t)*.74),0,1)*(1-mapMix);
+const S=min(W*.172,H*.252),x=W*(.215+t*.058),y=H*(.44-.005*t+.125*cos(phase-1.4));
+local(x,y,-.42+.27*cos(phase),S);
+c.globalCompositeOperation='lighter';c.lineJoin='round';
+const tint=resonance>0?'#ffc283':'#6efaff';
+function ink(a,color=tint){c.globalAlpha=a*F;c.strokeStyle=color}
+function node(u,v){
+let a=abs(u),w=a**1.52,flutter=2.4*t-3.1*a-1.7*v,roll=.49+.26*sin(t*1.15);
+let h=.16*cos(a*PI)+w*.46*sin(flutter)+v*v*.13;
+let z=u*cos(roll)+h*sin(roll),q=1+.14*(h*cos(roll)-u*sin(roll));
+let r=.58-.87*a**1.24+.115*sin(PI*a)-v*(1-a)*(.98-.26*sin(a*PI*1.26));
+return [(r+.038*sin(t*2+v*3)*v)*q,z*q]
+}
+function thread(n,pt,a,k,w=1){
+ink(a,k);c.beginPath();for(let i=0;i<=n;i++)c.lineTo(...pt(i/n));c.lineWidth=w/S;c.stroke()
+}
+flare(0,0,.86,'#07a4ff',F*.46,.6);
+for(let j=0;j<=19;j++){
+let z=j/19;
+thread(32,u=>node(u*2-1,z),j===0?.92:j===19?.66:.17,tint,j===0?1.65:.88)
+}
+for(let j=-21;j<=21;j++){
+let a=j/21;
+thread(10,v=>node(a,v),.26+.13*sin(j*12+t*2),'#a7d2ff');
+const [p,q]=node(a,.34+.16*cos(j*.61+t*2));
+c.globalAlpha=F*(.45+.4*sin(j*.68-t*4));arc(p,q,.008,'#d1ffff')
+}
+for(let j=-2;j<=2;j++){
+thread(36,v=>{
+let [p,q]=node(j*.039,1);
+return [p-1.58*v,q+v*(.16*sin(v*6-t*2)+.055*j*v)]
+},j===0?.83:.34,j?'#7ca8ff':tint)
+}
+for(let s of [-1,1]){
+thread(13,v=>{let [p,q]=node(s*.168,0);return[p+.255*v,q+s*.048*sin(v*4)]},.9,tint,1.75);
+let [p,q]=node(s*.158,.05);flare(p,q,.076,'#d9ffff',F)
+}
+c.globalAlpha=F;c.scale(1/S,1/S);glitter(c,.14*S,.15*S,13,tint);done()
+}
+
 function ping(p,g,isBurst=false){
+if(!isBurst){if(age-wake>7||wakeSector!==stage)wake=age;wakeSector=stage}
 shots.push({x:p.x,y:p.y,r:isBurst?250:550,max:1.24,life:1.24,col:g,burst:isBurst});
 if(shots.length>12)shots.shift()
 }
@@ -723,6 +769,10 @@ let y=cy+(sm?44:compact?52:74),x=pad+3;
 local(x,y);
 if(compact){spaced('СЕКТОР '+series(stage),0,-19,9.5,1.25,sub)}
 let ww=compact?197:230;
+if(H>480){
+let title=age-wake<11&&wakeSector===stage?'Манта  /  виявлено':'Манта  /  подайте сигнал';
+label('V'+EDITION.split('.')[0]+'  ·  '+title,0,compact?35:42,compact?10.5:12,ice,'left',600)
+}
 c.shadowColor='#020514';c.shadowBlur=6;
 diamond(7,0,7.4,gold,false);diamond(7,0,2.3,gold,true);
 label(gate?'Увійдіть у браму':'Запаліть маяки',24,0,compact?14:17,white,'left',600);
@@ -1116,7 +1166,7 @@ state.textContent=req?'Надішліть відповідь першому пі
 }catch{state.textContent='Не вдалося з’єднатися. Перевірте код або створіть нове запрошення.'}
 }
 
-const WORLD='umbra',EDITION='1.0.0',invite='';
+const WORLD='umbra',EDITION='2.0.0',invite='';
 const original='<!doctype html>\n'+document.documentElement.outerHTML;
 const valid=s=>s.startsWith(WORLD+'.')&&/^[\w-]{32}$/.test(s.slice(WORLD.length+1));
 const code=()=>WORLD+'.'+btoa(String.fromCharCode(...rndBytes(24))).replaceAll('/','_').replaceAll('+','-');
@@ -1154,6 +1204,24 @@ sector(1);resetFlight(0,0);moved=false;shots=[];updateSky()
 }
 $('ticket').value='';$('roomNote').textContent='Кімнату вибрано';enablePlay()
 };
+
+const atlas={"1":[{"x":-370,"y":-213,"tint":"#c395ff","id":"harbor","title":"Тиха гавань","author":"Umbra"}]};
+let visited='';
+function places(){
+for(let p of atlas[stage]||[]){
+let x=sx(p.x),y=sy(p.y),d=distance(p,me);
+if(edge(x,y,-70))continue;
+local(x,y,age*.36,mapMix>.5?.38:.81);
+flare(0,0,47,p.tint,.93);
+for(let j=0;j<3;j++){arc(0,0,20,null,p.tint,2,j*T/3,j*T/3+1.55);c.rotate(.36)}
+diamond(0,0,8,p.tint,true);done();
+if(mapMix<.45&&d>66){
+label(p.title,x,y+32,12,white,'center',600);
+label(p.author,x,y+47,11,p.tint,'center')
+}
+if(d<66&&visited!==p.id){visited=p.id;bell(882,1);alertMe(p.title+' · '+p.author,3)}
+}
+}
 
 let showPerf=false,actx,gain,thrum,voice,visible='',lastFrame=0,perfStart=0;
 function bell(h,d=1,delay=0){
