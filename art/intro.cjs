@@ -87,7 +87,7 @@ for(let i=0;i<3;i++)path('M'+(66+i*10)+' 60h7l-6 14h-7z',[cyan,pink,peach][i]);
 type(109,73,'64 KiB  /  CO-OP FLIGHT',16,2.6,cyan);
 type(62,264,'ONE FILE   /   OPEN SKIES   /   9 999 SECTORS',16,2.25,ice);
 type(62,393,'MPL–2.0',13,2.9,cyan);
-type(1037,393,'RELEASE  02',13,3,peach);
+type(1037,393,'RELEASE  '+require('../release.json').version.split('.')[0].padStart(2,'0'),13,3,peach);
 path('M181 388H1011','none','#5bccf4',1,.36);
 for(let x of [27,1213])for(let y of [25,395])path('M'+x+' '+(y+(y<26?10:-10))+'V'+y+'h'+(x===27?10:-10),'none',ice,1.5,.7);
 writeFileSync(join(__dirname,'intro.svg'),out+'</svg>\n');
