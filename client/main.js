@@ -26,22 +26,27 @@ function info(){
  if(!visible)return;
  let other=teammate();
  const write=(id,s)=>{if($(id).textContent!==s)$(id).textContent=s};
- write('pilot','Ви · '+call(myID)+(other?'　  '+call(other.id):''));
- write('link',link());write('stats',stat);$('room').textContent=route.slice(-6).toUpperCase();
+ write('pilot','Ви · '+(publicMode?pilotName(airID):call(myID))+(other?'　  '+call(other.id):''));
+ if(visible==='atlas')refreshAtlas();
+ if(visible==='crew'||visible==='atlas')listPilots();
+ write('link',publicStatus());write('stats',stat);$('room').textContent=route.slice(-6).toUpperCase();
+ $('everyone').disabled=publicMode&&online;$('alone').disabled=publicMode&&!online;
  $('meet').hidden=!other;$('hint').hidden=!!other;$('live').checked=enabled
 }
 function panel(x=''){
  visible=x;clearInput();$('shade').hidden=!visible;$('network').hidden=x!=='crew';$('guide').hidden=x!=='help';
- $('buttons').inert=!!x;
+ $('buttons').inert=!!x;$('universe').hidden=x!=='atlas';$('panel').className=x==='atlas'?'wide':'';
+ if(x==='atlas'){selected=stage;ring=floor((stage-1)/5);showArchive()}
  if(x){$('panel').scrollTop=0;$('close').focus();info()}
  else{document.activeElement?.blur();lastFrame=0}
 }
 function toggleMap(){map=!map;target=null;follow=false;bell(map?587:440,.36)}
-for(let id of ['help','crew','audio','boost','ping','nav']){
+for(let id of ['help','crew','galaxy','audio','boost','ping','nav']){
  let b=$(id);b.onmouseenter=()=>hover=id;b.onmouseleave=()=>hover='';
  b.oncontextmenu=e=>e.preventDefault();
  b.onclick=e=>{
   if(id==='help'||id==='crew')panel(id);
+  if(id==='galaxy')panel('atlas');
   if(id==='audio')sound();
   if(id==='nav')toggleMap();
   if(id==='ping')pulse();
@@ -77,6 +82,7 @@ addEventListener('keydown',e=>{
   case 'KeyM':toggleMap();break;
   case 'KeyR':toFriend();break;
   case 'KeyH':panel('help');break;
+  case 'KeyG':panel('atlas');break;
   case 'KeyV':sound();break;
   case 'KeyF':showPerf=!showPerf;$('meter').checked=showPerf;break
  }
@@ -95,11 +101,11 @@ addEventListener('blur',clearInput);addEventListener('resize',()=>resize());
 document.addEventListener('visibilitychange',()=>{
  clearInput();lastFrame=0;
  if(actx&&!muted){if(document.hidden)actx.suspend();else actx.resume()}
- if(!document.hidden){maintain();broadcast(true)}
+ if(document.hidden){if(airStage)stopPublic()}else{maintain();broadcast(true)}
 });
-addEventListener('online',()=>{for(let b of brokers)b.retry=0;maintain()});
-addEventListener('pagehide',()=>{if(enabled){closedOnce=true;disconnect()}});
-addEventListener('pageshow',()=>{if(closedOnce){closedOnce=false;enabled=true;connect()}});
+addEventListener('online',()=>{for(let b of [...brokers,...radios])b.retry=0;maintain()});
+addEventListener('pagehide',()=>{if(airStage)stopPublic();if(enabled){closedOnce=true;disconnect()}});
+addEventListener('pageshow',()=>{if(isPublic()&&!airStage)startPublic();if(closedOnce){closedOnce=false;enabled=true;connect()}});
 function draw(t){
  requestAnimationFrame(draw);
  if(document.hidden)return;
@@ -115,7 +121,7 @@ function draw(t){
  }
  let steps=Math.ceil(d*90);for(let j=0;j<steps;j++)flight(d/steps);
  if(press!=null&&target&&!follow&&distance(me,target)<10)press=null;
- broadcast();world();hud()
+ broadcast();airTick();world();hud()
 }
-space();resize();viewScale=scale;world();hud();$('issue').hidden=true;
-if(enabled)connect();setInterval(maintain,500);requestAnimationFrame(draw);
+space();resize();viewScale=scale;if(publicMode)arrival();world();hud();$('issue').hidden=true;
+if(enabled)connect();else startPublic();setInterval(maintain,500);requestAnimationFrame(draw);

@@ -23,10 +23,10 @@ function sendLocal(b){
  try{bus?.postMessage(b)}catch{}
  if(pipe&&pipe.readyState==='open'&&pipe.bufferedAmount<13000){try{pipe.send(b);outBytes+=b.length}catch{}}
 }
-function pack(quit=false){
+function pack(quit=false,air=false){
  const b=new Uint8Array(26),d=new DataView(b.buffer);
  b[0]=2;b[1]=(me.boost?1:0)|(quit?2:0)|(moved?4:0);
- d.setUint32(2,myID);d.setUint32(6,++seq);d.setUint16(10,stage);b[12]=bits;b[13]=me.signal;
+ d.setUint32(2,myID);d.setUint32(6,air?0:++seq);d.setUint16(10,stage);b[12]=bits;b[13]=me.signal;
  d.setInt16(14,round(me.x*10));d.setInt16(16,round(me.y*10));d.setInt16(18,round(me.vx));d.setInt16(20,round(me.vy));d.setInt16(22,round(atan2(sin(me.a),cos(me.a))*10000));d.setUint16(24,min(65535,round((now()-start)/100)));
  return b
 }
@@ -123,16 +123,22 @@ function parse(b,chunk){
  if(a.length>100000){b.ws.close();return}
  let off=0;
  while(off<a.length){
-  let i=off,kind=a[i++]>>4,n=0,m=1,v;
+  let i=off,header=a[i++],kind=header>>4,n=0,m=1,v;
   do{if(i>=a.length){b.buf=a.slice(off);return}v=a[i++];n+=(v&127)*m;m*=128;if(m>268435456||n>64000){b.ws.close();return}}while(v&128);
   if(i+n>a.length)break;
   off=i+n;
   if(kind===2&&n===2){
    if(a[i+1]){b.ws.close();return}
-   emit(b,packet(130,[0,1],topic,[0]))
+   emit(b,b.air?packet(130,[0,1],sectorTopic,[0],mapTopic,[0]):packet(130,[0,1],topic,[0]))
   }else if(kind===9&&n>=3){
-   if(a[i+2]===128){b.ws.close();return}
-   b.open=true;b.fail=0;broadcast(true)
+   if(a[i+2]===128||b.air&&(n!==4||a[i+3]===128)){b.ws.close();return}
+   b.open=true;b.fail=0;
+   if(b.air){atlasDue=0;airTick(true)}else broadcast(true)
+  }else if(b.air){
+   if(kind===3&&header===48){
+    for(let [topicBytes,size] of [[sectorTopic,26],[mapTopic,12]])
+     if(n===topicBytes.length+size&&topicBytes.every((u,k)=>a[i+k]===u))hear(a.subarray(i+topicBytes.length,off))
+   }
   }else if(kind===3&&n>=topic.length&&topic.every((u,k)=>a[i+k]===u)){
    openNet(a.subarray(i+topic.length,off),b)
   }
@@ -140,12 +146,12 @@ function parse(b,chunk){
  b.buf=off===a.length?null:a.slice(off)
 }
 function dialBroker(b){
- if(!enabled||b.ws)return;
+ if((b.air?!isPublic():!enabled)||b.ws)return;
  b.since=b.read=b.wrote=now();b.open=false;b.buf=null;
  let ws;
  try{ws=b.ws=new WebSocket(b.url,'mqtt')}catch{b.retry=now()+30000;return}
  ws.binaryType='arraybuffer';
- ws.onopen=()=>{if(b.ws===ws)emit(b,packet(16,utf('MQTT'),[4,2,0,30],utf('umb'+myID.toString(16)+rndBytes(4).join('').slice(0,8))))};
+ ws.onopen=()=>{if(b.ws===ws)emit(b,packet(16,utf('MQTT'),[4,2,0,30],utf('umb'+Array.from(rndBytes(9),digitsHex).join(''))))};
  ws.onmessage=e=>{
   if(b.ws!==ws||!(e.data instanceof ArrayBuffer))return;
   b.read=now();inBytes+=e.data.byteLength;parse(b,new Uint8Array(e.data))
@@ -184,7 +190,7 @@ function maintain(){
    }else if(b.open&&t-b.wrote>12500)emit(b,new Uint8Array([192,0]))
   }
  }
- broadcast();info()
+ sweep();broadcast();info()
 }
 // A direct data channel is an upgrade. MQTT remains usable behind restrictive NAT.
 function closeDirect(){

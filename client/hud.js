@@ -44,7 +44,7 @@ function status(){
  if(muted){path([4,-3,11,4],null,white,1.8);path([4,4,11,-3],null,white,1.8)}
  else{arc(0,0,6,null,white,1.6,-.84,.84);arc(0,0,11,null,white,1.6,-.84,.84)}
  done();
- let friend=teammate(),col=friend?ice:active()?'#7bf3b0':gold;
+ let friend=teammate(),col=friend||nearby.size?ice:(publicMode?connected():active())?'#7bf3b0':gold;
  let width=compact?(W<360?65:85):friend?161:196;
  s-=dd-r+width;
  region('crew',s,cy-r,width,2*r);
@@ -52,16 +52,20 @@ function status(){
  local(s+20,cy);
  arc(-2,-4,3.7,null,white,1.6);arc(-2,7,6,null,white,1.6,PI,2*PI);
  arc(4,-4,3.1,null,white,1.4,-1.41,1.43);arc(4,7,5.4,null,white,1.4,-1.49,0);done();
- label(compact?(friend?'2':'1'):friend?'Два пілоти':'Запросити друга',s+38,cy+.5,compact?13:14,white,'left',600);
+ label(publicMode?(compact?String(1+nearby.size):'Пілотів тут · '+(1+nearby.size)):compact?(friend?'2':'1'):friend?'Два пілоти':'Запросити друга',s+38,cy+.5,compact?13:14,white,'left',600);
  if(!compact||W>=360){flare(s+width-18,cy,11,col,.51);arc(s+width-18,cy,3.4,col)}
  let y=cy+(sm?44:compact?52:74),x=pad+3;
  local(x,y);
  if(compact){spaced('СЕКТОР '+series(stage),0,-19,9.5,1.25,sub)}
  let ww=compact?197:230;
- if(H>480){
-  let title=age-wake<11&&wakeSector===stage?'Манта  /  виявлено':'Манта  /  подайте сигнал';
-  label('V'+EDITION.split('.')[0]+'  ·  '+title,0,compact?35:42,compact?10.5:12,ice,'left',600)
- }
+ let gy=sm?29:compact?47:58,gw=compact?158:187;
+ region('galaxy',x-3,y+gy-18,gw+6,38);
+ box(0,gy-15,gw,31,16,hover==='galaxy'?'#173451e0':'#071729d9','#82ddf680');
+ arc(17,gy,6,null,ice,1.3);
+ local(17,gy,-.5);c.beginPath();c.ellipse(0,0,10,3,0,.08,3.05);c.strokeStyle=ice;c.stroke();done();
+ label('Атлас  ·  Рівень '+level(),32,gy+1,compact?12:13,ice,'left',600);
+ if(!compact)label('G',gw-16,gy+1,11,sub,'center',600,true);
+ if(H>500)label(findable()?'⬡  '+Math.ceil(scanUntil-age)+' с  ·  '+meters(distance(artifact,me)):archive.has(stage)?'Артефакт у колекції':'Сигнал відкриє артефакт',2,gy+34,compact?10.5:12,findable()?tint[artifact.grade]:sub,'left',600)
  c.shadowColor='#020514';c.shadowBlur=6;
  diamond(7,0,7.4,gold,false);diamond(7,0,2.3,gold,true);
  label(gate?'Увійдіть у браму':'Запаліть маяки',24,0,compact?14:17,white,'left',600);
@@ -98,6 +102,8 @@ function radar(){
   let [u,v]=pos(p);if(bits&(1<<p.i))arc(u,v,1.7,ice);else diamond(u,v,compact?2:2.45,gold,true)
  }
  if(gate){let [u,v]=pos({x:0,y:0});arc(u,v,4,null,ice,2)}
+ if(findable()){let [u,v]=pos(artifact);arc(u,v,4,null,tint[artifact.grade],1.6)}
+ for(let p of nearby.values()){let [u,v]=pos(p);arc(u,v,2.6,pink)}
  if(teammate()){let [u,v]=pos(teammate());arc(u,v,3,pink)}
  local(0,0,me.a);path([7,0,-5,-4,-3,0,-5,4],ice);done();done();
  if(!compact){
