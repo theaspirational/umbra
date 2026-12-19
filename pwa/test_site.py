@@ -64,6 +64,7 @@ def server(root):
 def test(site):
     manifest = json.loads((site / 'manifest.webmanifest').read_text())
     assert manifest['display'] == 'standalone'
+    assert manifest['lang'] == 'en'
     assert manifest['scope'] == manifest['start_url'] == './'
     for icon in manifest['icons']:
         file = (site / icon['src']).read_bytes()
@@ -89,7 +90,7 @@ def test(site):
                 const game=doc?.getElementById('view');
                 const note=doc?.getElementById('offline-status');
                 return !!(game?.width && doc.getElementById('issue')?.hidden &&
-                  note?.textContent.startsWith('Офлайн-гра готова') &&
+                  note?.textContent.startsWith('Ready offline') &&
                   navigator.serviceWorker?.controller);
             """)
 
@@ -104,7 +105,7 @@ def test(site):
                 if (site / 'universe.html').read_bytes() != (HERE.parent / 'tests/v1.html.in').read_bytes():
                     js("navigator.serviceWorker.getRegistration().then(r=>r.update());")
                     until(lambda: js("return document.querySelector('iframe').contentDocument."
-                                     "getElementById('offline-status').textContent.includes('Є нова версія')"),
+                                     "getElementById('offline-status').textContent.includes('Update available')"),
                           'new version announcement')
                     assert js("return document.querySelector('iframe').contentDocument.title.includes('1.0.0')")
                     print('PASS update preserved the running flight', flush=True)
@@ -118,6 +119,11 @@ def test(site):
                     assert js("""
                         const d=document.querySelector('iframe').contentDocument;
                         const el=id=>d.getElementById(id);
+                        if(el('course')){
+                            if(d.documentElement.lang!=='en' || el('crew').title!=='Pilots')return false;
+                            if(el('course').getAttribute('aria-label')!=='Fly to beacon')return false;
+                            el('course').click();
+                        }
                         el('galaxy').click();
                         if(el('universe').hidden || el('stars').childElementCount!==5)return false;
                         el('stars').children[1].click();
@@ -131,7 +137,8 @@ def test(site):
                         el('close').click();
                         el('crew').click();
                         el('alone').click();
-                        return el('link').textContent==='Одиночний політ';
+                        return el('alone').disabled && !el('everyone').disabled &&
+                          (d.documentElement.lang!=='en' || el('link').textContent==='Solo flight');
                     """)
                     print('PASS Atlas flight, partial final ring and solo mode', flush=True)
             # No HTTP listener is left. A working app proves offline navigation.

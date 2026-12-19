@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: MPL-2.0 -->
-<html lang="uk">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -23,8 +23,8 @@ iframe{display:block;width:100%;height:100%;border:0}
 <script>
 'use strict';
 const frame=document.getElementById('flight');
-const version='__BUILD__', ready='Офлайн-гра готова · __TAG__';
-let statusText='Підготовка до гри офлайн…', reg, newer=false;
+const version='__BUILD__', ready='Ready offline · __TAG__';
+let statusText='Saving for offline play…', reg, newer=false;
 function show(text){
   statusText=text;
   const note=frame.contentDocument?.getElementById('offline-status');
@@ -34,7 +34,7 @@ function setup(){
   const doc=frame.contentDocument, guide=doc?.getElementById('guide');
   if(!guide || doc.getElementById('offline-status'))return;
   const info=doc.createElement('div');
-  info.innerHTML='<small id="offline-status" role="status" style="color:#89efff;margin:10px 0"></small><details><summary>Встановлення та оновлення</summary><p>На iPhone у Safari виберіть «Поділитися» → «На початковий екран». Відкрийте гру з іконки при підключеній мережі. Дочекайтеся повідомлення про готовність до гри офлайн.</p><p>У мережі нові випуски завантажуються під час запуску. Щоб перейти на нову версію, завершіть політ і відкрийте гру знову. Для гри вдвох потрібен зв’язок.</p></details>';
+  info.innerHTML='<small id="offline-status" role="status" style="color:#89efff;margin:10px 0"></small><details><summary>Install and update</summary><p>On iPhone, open Safari and tap Share → Add to Home Screen. Launch the game online once and wait for “Ready offline”.</p><p>Reopen the game online for updates or multiplayer. You can fly solo offline.</p></details>';
   guide.append(info);
   show(statusText);
   frame.contentWindow.focus();
@@ -45,7 +45,7 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('message',e=>{
     if(e.data?.type!=='umbra-ready')return;
     newer=e.data.build!==version;
-    show(newer?'Є нова версія. Відкрийте гру знову після польоту.':ready);
+    show(newer?'Update available. Reopen after this flight.':ready);
   });
   navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(async registration=>{
     reg=registration;
@@ -53,11 +53,11 @@ if('serviceWorker' in navigator){
     const key='umbra:'+new URL('./',location.href).pathname+':'+version;
     const saved=await caches.match('./universe.html?'+version,{cacheName:key});
     if(saved&&!newer)show(ready);
-  }).catch(()=>show('Офлайн-копія недоступна. Спробуйте відкрити гру знову з інтернетом.'));
+  }).catch(()=>show('Offline copy unavailable. Reopen while online.'));
   function check(){if(!document.hidden && reg)reg.update().catch(()=>{});}
   addEventListener('online',check);
   document.addEventListener('visibilitychange',check);
-}else show('Цей браузер не підтримує офлайн-режим.');
+}else show('This browser cannot save an offline copy.');
 </script>
 </body>
 </html>
