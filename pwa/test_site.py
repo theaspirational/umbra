@@ -130,28 +130,41 @@ def test(site):
                     assert js("""
                         const d=document.querySelector('iframe').contentDocument;
                         const el=id=>d.getElementById(id);
-                        if(el('course')){
-                            if(d.documentElement.lang!=='en' || el('crew').title!=='Pilots')return false;
-                            if(el('course').getAttribute('aria-label')!=='Fly to beacon')return false;
-                            el('course').click();
+                        if(el('centerSky')){
+                            if(d.documentElement.lang!=='en'||el('crew').title!=='Pilots')return false;
+                            if(el('course').getAttribute('aria-label')!=='Fly to gate')return false;
+                            el('galaxy').click();
+                            if(el('universe').hidden||!el('dest').textContent.includes('Cinder Belt'))return false;
+                            el('spiral').dispatchEvent(new d.defaultView.KeyboardEvent('keydown',{key:'ArrowRight'}));
+                            if(!el('dest').textContent.startsWith('02')||el('jump').textContent!=='Fly')return false;
+                            el('zoom').click();
+                            if(el('ringname').textContent!=='101 × 99')return false;
+                            el('centerSky').click();
+                            if(el('jump').textContent!=='Resume')return false;
+                        }else{
+                            if(el('course')){
+                                if(d.documentElement.lang!=='en' || el('crew').title!=='Pilots')return false;
+                                if(el('course').getAttribute('aria-label')!=='Fly to beacon')return false;
+                                el('course').click();
+                            }
+                            el('galaxy').click();
+                            if(el('universe').hidden || el('stars').childElementCount!==5)return false;
+                            el('stars').children[1].click();
+                            el('jump').click();
+                            if(!el('shade').hidden)return false;
+                            el('galaxy').click();
+                            if(!el('dest').textContent.startsWith('02'))return false;
+                            el('ring').value='1999';
+                            el('ring').dispatchEvent(new Event('input'));
+                            if(el('stars').childElementCount!==4)return false;
                         }
-                        el('galaxy').click();
-                        if(el('universe').hidden || el('stars').childElementCount!==5)return false;
-                        el('stars').children[1].click();
-                        el('jump').click();
-                        if(!el('shade').hidden)return false;
-                        el('galaxy').click();
-                        if(!el('dest').textContent.startsWith('02'))return false;
-                        el('ring').value='1999';
-                        el('ring').dispatchEvent(new Event('input'));
-                        if(el('stars').childElementCount!==4)return false;
                         el('close').click();
                         el('crew').click();
                         el('alone').click();
                         return el('alone').disabled && !el('everyone').disabled &&
                           (d.documentElement.lang!=='en' || el('link').textContent==='Solo flight');
                     """)
-                    print('PASS Atlas flight, partial final ring and solo mode', flush=True)
+                    print('PASS Atlas navigation and solo mode', flush=True)
                     if js("return !!document.querySelector('iframe').contentDocument.getElementById('skyBook')"):
                         js('''
                             const d=document.querySelector('iframe').contentDocument;
@@ -171,6 +184,23 @@ def test(site):
                                 return false
                             ''')
                         until(persisted, 'a star lights automatically')
+                        if js("return !!document.querySelector('iframe').contentDocument.getElementById('centerSky')"):
+                            js("document.querySelector('iframe').contentDocument.getElementById('close').click()")
+                            until(lambda: js("return document.querySelector('iframe').contentDocument."
+                                             "getElementById('course').getAttribute('aria-label')==='Choose teleport destination'"),
+                                  'reaching the gate')
+                            assert js('''
+                                const d=document.querySelector('iframe').contentDocument;
+                                const el=id=>d.getElementById(id);
+                                el('course').click();
+                                el('spiral').dispatchEvent(new d.defaultView.KeyboardEvent('keydown',{key:'ArrowRight'}));
+                                if(el('jump').textContent!=='Teleport')return false;
+                                el('jump').click();
+                                if(!el('shade').hidden)return false;
+                                el('galaxy').click();
+                                return el('dest').textContent.includes('Glass Reef') && el('jump').textContent==='Resume';
+                            ''')
+                            print('PASS gate flight and teleport to Glass Reef', flush=True)
                         post('refresh')
                         until(check_game, 'returning to the sky')
                         until(persisted, 'stars persist after reload')
