@@ -46,7 +46,7 @@ function wander(dt){
 function constellations(){
  if(!publicMode)return;
  if(wisp.sector!==stage)prepareField();
- let a=skies.get(stage),col=lights[(stage-1)%5],z=viewScale;
+ let a=skies.get(stage),col=lights[zone(stage)],z=viewScale;
  c.save();
  cellsAround(cx,cy,(W*.5+16)/z,(H*.62+16)/z,p=>{
   let x=sx(p.x),y=sy(p.y);
@@ -70,7 +70,7 @@ function constellations(){
 function spirit(p,self){
  let x=sx(p.x),y=sy(p.y),sz=cl(scale,.77,1.34)*(1-.56*mapMix);
  if(x< -150||y< -150||x>W+150||y>H+150)return;
- let col=self?ice:pink,accent=self?['#7f8bff','#4ce8cb','#ba8bff','#87ffbf','#f0c3ff'][(stage-1)%5]:pink;
+ let col=self?ice:pink,accent=self?['#7f8bff','#4ce8cb','#ba8bff','#87ffbf','#f0c3ff'][zone(stage)]:pink;
  c.save();c.globalCompositeOperation='lighter';
  if(!reduced&&mapMix<.5){
   let trail=p.trail;
@@ -83,7 +83,7 @@ function spirit(p,self){
  }
  local(x,y,p.a,sz);
  flare(0,0,72,accent,.7);
- let n=4+(stage-1)%5;
+ let n=4+zone(stage);
  for(let i=0;i<n;i++){
   let phase=i*T/n+age*1.8,wing=sin(phase),h=15+4*cos(age*3+i);
   c.beginPath();c.moveTo(9,0);

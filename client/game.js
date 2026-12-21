@@ -41,14 +41,14 @@ function glitter(g,x,y,size,col){
  flare(x,y,size*1.5,col,.7,size*1.5,g);flare(x,y,size*2,col,.54,.85,g);flare(x,y,.84,col,.6,size*1.4,g);
  g.fillStyle='#fff';g.beginPath();g.arc(x,y,cl(size*.145,.5,1.7),0,T);g.fill()
 }
-let W=0,H=0,dpr=1,portrait=false,compact=false,desktop=true,scale=1,sky,artist,skyTicket=0,skyTimer,skyReady=false,skyArgs;
-let stage=1,bits=0,mission=[],seedLevel=0;
+let W=0,H=0,dpr=1,portrait=false,compact=false,desktop=true,scale=1;
+let stage=1,bits=0,mission=[],worldOffset=__OFFSET__;
 const names=['__TITLE__','Glass Ocean','Rose Mist','Verdant Arc','Twilight Rim'];
 const me={x:0,y:0,vx:0,vy:0,a:-.58,boost:false,energy:1,cd:0,trail:[],signal:0};
 const team=new Map;
 let stamp=0,age=0,clock=0,cx=0,cy=0,viewScale=1,centX,centY,gate=false,warp=0,shots=[],target=null,follow=false,moved=false;
 let keys=new Set,press=null,boostFinger=null,map=false,mapMix=0,low=false,quiet=false,muted=true,flash='',notice=0,light=0,elapsed=0;
-let skyShift='',frameCount=0,fps=0,stat='',guides=[];
+let frameCount=0,fps=0,stat='',guides=[];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse=matchMedia('(pointer: coarse)').matches;
 const distance=(a,b)=>hypot(a.x-b.x,a.y-b.y);
@@ -58,69 +58,18 @@ function beacons(id){
  return coords.map(([x,y],i)=>{let a=id===1?0:angle+ra()*.36,k=id===1?1:.95+ra()*.6;return {x:round((x*cos(a)-y*sin(a))*k),y:round((y*cos(a)+x*sin(a))*k),i}});
 }
 function sector(id){
- mission=beacons(id);stage=id;bits=0;gate=false;map=false;seedLevel=id;
+ mission=beacons(id);stage=id;bits=0;gate=false;map=false;
 }
 sector(1);
-function makeSky(){
- const big=cl(1.28*dpr,.9,1.9),pad=1.115,sw=round(W*pad),sh=round(H*pad);
- const f=min(big,sqrt((low?910000:2080000)/(sw*sh)));
- const unit=min(H,W*1.55),px=sw/2-W*(portrait?.49:.423),py=sh/2+H*(portrait?.397:.55);
- const x=sw/2+W*(portrait?.11:.15),y=sh/2-H*(portrait?.175:.16);
- const radius=min(W*(portrait?.186:.13),H*.148),rad=min(.396*H,W*.375);
- skyArgs=[x,y,radius,px,py,rad,sw,sh];
- function params(k,quick){return [round(sw*k),round(sh*k),x*k,y*k,radius*k,px*k,py*k,rad*k,stage+__OFFSET__,quick]}
- const ticket=++skyTicket;
- function compose(A,[w,h],detail){
-  if(ticket!==skyTicket)return;
-  const bg=el(w,h),b=bg.getContext('2d',{alpha:false}),q=w/sw;
-  let im=b.createImageData(w,h);im.data.set(A);b.putImageData(im,0,0);
-  b.scale(q,q);const rr=rng(276381+1367*stage);
-  let count=min(28500,floor(sw*sh*.012));
-  for(let i=0;i<count;i++){
-   let u=rr()*sw,v=rr()*sh,mag=rr(),p=rr();
-   if((u-x)**2+(v-y)**2<radius**2*1.08||(u-px)**2+(v-py)**2<rad**2)continue;
-   let a=powStar(mag);
-   b.fillStyle=p>.92?'#ffe6cb':p>.36?'#e1eeff':'#a1d6ff';
-   b.globalAlpha=.14+.82*a;
-   let l=.35+a*1.1;
-   b.fillRect(u,v,l,l);
-   if(mag>.995)glitter(b,u,v,rr()*7+2,p>.55?'#b6deff':'#ffcca3');
-   else if(mag>.968)flare(u,v,rr()*3+1,'#a0dfff',.5,3,b);
-  }
-  b.globalAlpha=1;
-  let vignette=b.createLinearGradient(0,0,0,sh);
-  vignette.addColorStop(0,'#01061191');vignette.addColorStop(.26,'#01061100');vignette.addColorStop(.69,'#01061100');vignette.addColorStop(1,'#020711de');
-  b.fillStyle=vignette;b.fillRect(0,0,sw,sh);
-  bg.className='deep';bg.setAttribute('aria-hidden','true');
-  if(sky)sky.remove();
-  canvas.before(bg);
-  sky=bg;skyReady=detail;skyShift='';
- }
- const pw=min(f,.58,390/sw,360/sh);
- if(!sky||seedLevel!==sky.sector){let small=params(pw,true);compose(universe(...small),small,false);sky.sector=stage}
- let args=params(f,false);
- if(artist)artist.terminate();
- try{
-  let url=URL.createObjectURL(new Blob(['const paint='+universe.toString()+';onmessage=e=>{let a=paint(...e.data);postMessage(a,[a.buffer])}'],{type:'text/javascript'}));
-  artist=new Worker(url);URL.revokeObjectURL(url);
-  const job=artist;
-  job.onmessage=e=>{if(ticket!==skyTicket||job!==artist)return;compose(e.data,args,true);job.terminate();artist=null;sky.sector=stage};
-  artist.onerror=()=>{if(ticket===skyTicket)fallback()};artist.postMessage(args)
- }catch(e){fallback()}
- function fallback(){setTimeout(()=>{if(ticket!==skyTicket)return;let a=params(min(f,sqrt(840000/(sw*sh))),false);compose(universe(...a),a,true);sky.sector=stage},30)}
-}
-function powStar(m){return m*m*m*m*m}
-function resize(reset=true){
+function resize(){
  W=innerWidth;H=innerHeight;portrait=W<H*.93;compact=W<750||H<510;desktop=!coarse&&!compact;
  dpr=min(low?1.05:2,devicePixelRatio||1,sqrt((low?1350000:3100000)/(W*H)));
  canvas.width=round(W*dpr);canvas.height=round(H*dpr);
  c.setTransform(dpr,0,0,dpr,0,0);c.lineJoin='round';c.lineCap='round';
  scale=cl(min(H/765,W/(portrait?664:1150)),.49,1.48);
  centX=W*.5;centY=H*(portrait?.56:.565);
- clearTimeout(skyTimer);
- if(reset&&sky)skyTimer=setTimeout(makeSky,200);else makeSky();
 }
-const rocks=[],dust=[],stones=[];
+const stones=[];
 function stone(j){
  let img=el(190,190),d=img.getContext('2d'),r=rng(651*(597+j));
  function vertex(a,k){let s=k*(.72+.29*r());return [95+cos(a)*s,95+sin(a)*s*(.63+.29*r())]}
@@ -139,59 +88,9 @@ function stone(j){
  }
  return img
 }
-function space(){
- let r=rng(10285);
- for(let i=0;i<11;i++){
-  let image=stone(i);stones.push(image);
-  if(window.createImageBitmap)createImageBitmap(image).then(bitmap=>stones[i]=bitmap).catch(()=>{})
- }
- for(let i=0;i<710;i++){
-   let x=r()*1.4-.2,y=r()*1.4-.2;
-   if(i%3!==0)y=.96-.335*x+(r()-.5)*.26*r()+(x-.55)**2*.52;
-   let k=r()**7;rocks.push([x,y,1.8+r()*3+k*12,.048+r()*.24,r()*.95-.55])
- }
- for(const q of [[.917,.672,65,.21,-.4],[.773,.741,32,.26,.25],[.03,.38,48,.17,-.16],[.227,.316,23,.21,.22],[.365,.872,39,.095,-.26],[.994,.59,31,.13,.13],[.656,.816,21,.13,-.49]])rocks.push(q);
- for(let i=0;i<615;i++)dust.push([r(),r(),r(),r()])
-}
+function space(){for(let i=0;i<12;i++)stones.push(stone(i))}
 function mod(x,y){return (x%y+y)%y}
-function bg(){
- let dx=W*.051*Math.tanh(cx/1750),dy=H*.051*Math.tanh(cy/1680);
- let shift='translate3d('+(-dx).toFixed(2)+'px,'+(-dy).toFixed(2)+'px,0)';
- if(shift!==skyShift)sky.style.transform=skyShift=shift;
- c.clearRect(0,0,W,H);
- const kx=W*1.4,ky=H*1.4,depth=cl(scale,.68,1.41);
- for(let j=low?260:0;j<rocks.length;j++){
-   let [u,v,s,k,a]=rocks[j],w=mod(u*kx/1.4-cx*k*depth+.2*W,kx)-.2*W,h=mod(v*H-cy*k*depth+.2*H,ky)-.2*H;
-   if(w< -72||h< -72||w>W+72||h>H+72)continue;
-   let t=s*depth;
-   if(j<710){
-    if(t<4){c.fillStyle=j%3?'#090d17b0':'#e9cab460';c.fillRect(w,h,t*.59,t*.49)}
-    else{
-     t*=.56;
-     path([w-t,h,w-.43*t,h-.53*t,w+.4*t,h-.76*t,w+t,h+.26*t,w+.05*t,h+.78*t,w-.63*t,h+.57*t],'#060b15cf');
-     path([w-.43*t,h-.53*t,w+.4*t,h-.76*t,w+.7*t,h-.26*t,w+.28*t,h-.52*t],j%3?'#ad735e91':'#74859d80')
-    }
-    continue
-   }
-   local(w,h,a+.15*sin(age*.085+j));c.globalAlpha=s>15?.96:.69;c.drawImage(stones[j%11],-t,-t,t*2,t*2);done()
- }
- let len=warp*1.9+min(1,hypot(me.vx,me.vy)/700)*.64;
- c.strokeStyle='#c2f6ff87';c.lineWidth=1;c.beginPath();
- for(let j=0;j<dust.length;j+=low?2:1){
-  let [u,v,z,t]=dust[j],k=.09+z*z*.8;
-  let x=mod(u*W-cx*k*scale+age*.48,W),y=mod(v*H-cy*k*scale,H);
-  if(len>.18&&!reduced&&j%2){
-   let a=warp>0?atan2(y-centY,x-centX):atan2(me.vy,me.vx);
-   let nl=(len*z*z*33+1)*(warp>0?min(1,hypot(y-centY,x-centX)/300):1);
-   c.moveTo(x,y);c.lineTo(x+cos(a)*nl,y+sin(a)*nl)
-  }else{
-   if(z>.938&&t>.62){c.globalAlpha=.73+.26*sin(age*1.7+u*19);glitter(c,x,y,t*7,'#83dfff');c.globalAlpha=1}
-   else{c.fillStyle=j%3?'#d2e7ff9c':'#ffd6a68c';c.fillRect(x,y,k*1.8+.2,k*1.8+.2)}
-  }
- }
- c.stroke();
- if(mapMix>.01){c.fillStyle='rgba(0,7,16,'+mapMix*.64+')';c.fillRect(0,0,W,H)}
-}
+function bg(){c.fillStyle='#000';c.fillRect(0,0,W,H)}
 const palettes=[['#72f3ff','#01cfff','#1579ff'],['#ffa5cb','#ff438c','#ef2963']];
 function ship(p,isSelf){
  if(publicMode)return spirit(p,isSelf);
@@ -308,9 +207,10 @@ function beacon(p){
   label(meters(distance(me,p)),x,y+z*43+16,11,g,'center',600,true);c.restore()
  }
 }
-function portal(){
- const x=sx(0),y=sy(0);
+function portal(at={x:0,y:0}){
+ const x=sx(at.x),y=sy(at.y);
  if(edge(x,y,-125))return;
+ if(publicMode&&mapMix>.5){arc(x,y,6,null,ice,2);arc(x,y,2,ice);return}
  local(x,y,0,cl(scale,.72,1.5)*(1-.46*mapMix));
  flare(0,0,137,ice,.72);arc(0,0,52,'#061232d2');
  for(let j=0;j<16;j++){
@@ -327,7 +227,7 @@ function ray(a,b,g,width=1,alpha=.55){
  let dx=sx(b.x)-sx(a.x),dy=sy(b.y)-sy(a.y);
  if(hypot(dx,dy)<42)return;
  local(sx(a.x),sy(a.y),atan2(dy,dx));c.globalAlpha=alpha;
- c.setLineDash([3,8]);c.lineDashOffset=-age*19;path([32,0,hypot(dx,dy)-32,0],null,g,width);done()
+ c.setLineDash([3,8]);c.lineDashOffset=-age*19;path([32,0,min(hypot(dx,dy)-32,2*(W+H)),0],null,g,width);done()
 }
 function nearest(){
  if(gate)return {x:0,y:0};
@@ -336,21 +236,27 @@ function nearest(){
  return q
 }
 // Tap the same symbol on the instrument panel even when the object is off screen.
-function goal(){return findable()?artifact:nearest()}
+function goal(){return findable()?artifact:publicMode?waygate(stage):nearest()}
 function flyToGoal(){
  const p=goal();
  if(!p)return;
+ if(publicMode){
+  if(!findable()&&atGate()){panel('atlas');return}
+  steerTo(p);return
+ }
  map=false;follow=false;press=null;target=p
 }
 function world(){
- guides.length=0;bg();constellations();streaks();manta();places();
+ guides.length=0;bg();
+ if(publicMode){drawSpace();constellations();drawBelt();portal(waygate(stage))}
+ manta();places();
  let ally=teammate(),q=goal();
- if(mapMix>.02){
+ if(!publicMode&&mapMix>.02){
   c.save();c.globalAlpha=mapMix;
   for(let i=1;i<=5;i++)arc(sx(0),sy(0),300*i*viewScale,null,'#8abdd638');
   path([0,sy(0),W,sy(0)],null,'#98eff534');path([sx(0),0,sx(0),H],null,'#98eff534');c.restore()
  }
- if(q){
+ if(q&&(!publicMode||findable())){
   const col=findable()?tint[q.grade]:gate?ice:gold;
   if(mapMix<.1&&!target){
    ray(me,q,col,1.15,.68);
@@ -365,14 +271,17 @@ function world(){
  }
  if(target&&mapMix<.1){
   ray(me,target,ice,1.15,.77);
+  if(publicMode&&edge(sx(target.x),sy(target.y),22))guide(target,ice,meters(distance(me,target)));
   arc(sx(target.x),sy(target.y),10+sin(age*4)*2,null,ice,1)
  }
+ if(!publicMode){
  let last;
  for(let p of mission){
   if(bits&1<<p.i){if(last)ray(p,last,ice,1.25,.44);last=p}
   beacon(p)
  }
- if(gate)portal();
+ if(gate)portal()
+ }
  drawRelic();
  for(let p of nearby.values()){
   if(airAlly===p&&resonance>0&&mapMix<.1)bridge(me,p);
@@ -396,7 +305,7 @@ function world(){
   done()
  }
  if(light>.01){c.fillStyle='rgba(136,235,255,'+light*.31+')';c.fillRect(0,0,W,H)}
- if(mapMix>.6){box(W/2-103,H*.19-16,206,32,16,dark,'#8ed6f340');label('Choose a destination',W/2,H*.19,13,white,'center',600)}
+ if(mapMix>.6){box(W/2-103,H*.19-16,206,32,16,dark,'#8ed6f340');label(publicMode?'Tap to steer · Twice to stop':'Choose a destination',W/2,H*.19,13,white,'center',600)}
 }
 /*MANTA*/
 function ping(p,g,isBurst=false){
@@ -420,9 +329,9 @@ function advance(id){
  resetFlight(0,0);me.energy=1;me.cd=0;shots=[];me.trail=[];updateSky();alertMe('Sector '+series(stage)+'  ·  '+names[(stage-1)%5],3);
  for(let i=0;i<5;i++)bell(220*2**(i/4),1.2,i*.12);
 }
-function updateSky(){clearTimeout(skyTimer);skyTimer=setTimeout(makeSky,12)}
+function updateSky(){heading=null;lastTap=null;wisp.sector=0;gateInside=false}
 function resetFlight(x,y){
- me.x=cx=x;me.y=cy=y;me.vx=me.vy=0;me.trail.length=0;target=null;follow=false
+ heading=null;lastTap=null;me.x=cx=x;me.y=cy=y;me.vx=me.vy=0;me.trail.length=0;target=null;follow=false
 }
 function teammate(){return team.values().next().value}
 function toFriend(){
@@ -445,6 +354,7 @@ function record(p,dt){
  while(p.trail.length>2&&(p.trail[0].t<age-.43||p.trail.length>37))p.trail.shift()
 }
 function aim(x,y){
+ if(publicMode){point(x,y);return}
  let a=cx+(x-centX)/viewScale,b=cy+(y-centY)/viewScale;
  let snap=gate?[{x:0,y:0}]:mission.filter(p=>!(bits&1<<p.i));
  if(findable())snap.push(artifact);
@@ -460,30 +370,39 @@ function flight(dt){
  age+=dt;resonance=max(0,resonance-dt);notice-=dt;me.cd=max(0,me.cd-dt);warp=max(0,warp-dt*.68);light=max(0,light-2.3*dt);
  let x=+(keys.has('KeyD')||keys.has('ArrowRight'))-+(keys.has('KeyA')||keys.has('ArrowLeft'));
  let y=+(keys.has('KeyS')||keys.has('ArrowDown'))-+(keys.has('KeyW')||keys.has('ArrowUp'));
+ if(publicMode&&visible){me.vx=me.vy=0;me.boost=false;crowd(dt);return}
  let speed=248;
- if(x||y){target=null;map=false;follow=false}
+ if(x||y){heading=null;target=null;map=false;follow=false}
+ if(publicMode&&heading&&!target){x=heading.x;y=heading.y}
  if(target){
   let d=distance(me,target),gap=follow?88:0;
-  if(d<gap+7){target=null;follow=false}
+  if(d<gap+(publicMode&&!follow?2:7)){
+   if(publicMode&&!follow){me.x=target.x;me.y=target.y;me.vx=me.vy=0}
+   target=null;follow=false
+  }
   else{x=target.x-me.x;y=target.y-me.y;speed=min(speed,(d-gap)*5)}
  }
  let L=hypot(x,y);
  if(L>.05){x/=L;y/=L;moved=true}
  me.boost=!!((boostFinger!=null||keys.has('ShiftLeft')||keys.has('ShiftRight'))&&me.energy>.01);
- if(me.boost){me.energy=max(0,me.energy-dt*.287);if(speed===248)speed=660;if(!L){x=cos(me.a);y=sin(me.a)}}
+ if(me.boost){me.energy=max(0,me.energy-dt*.287);if(speed===248)speed=publicMode&&target?min(660,distance(me,target)*5):660;if(!L&&!publicMode){x=cos(me.a);y=sin(me.a)}}
  else if(me.energy>.01||(!keys.has('ShiftLeft')&&!keys.has('ShiftRight')&&boostFinger==null))me.energy=min(1,me.energy+dt*.18);
  let brake=target?(distance(me,target)-(follow?88:0)<125?17:7.8):!L?7:6.1;
  if(x||y){
   let a=atan2(y,x)-me.a;me.a+=atan2(sin(a),cos(a))*(1-exp(-dt*13))
  }
  let blend=1-exp(-dt*brake);me.vx+=(x*speed-me.vx)*blend;me.vy+=(y*speed-me.vy)*blend;
- me.x=cl(me.x+dt*me.vx,-2100,2100);me.y=cl(me.y+dt*me.vy,-2100,2100);
- if(abs(me.x)>=2100)me.vx=0;if(abs(me.y)>=2100)me.vy=0;
+ me.x+=dt*me.vx;me.y+=dt*me.vy;
+ if(publicMode)crossTile();
+ else{
+  me.x=cl(me.x,-2100,2100);me.y=cl(me.y,-2100,2100);
+  if(abs(me.x)>=2100)me.vx=0;if(abs(me.y)>=2100)me.vy=0
+ }
  if(hypot(me.vx,me.vy)<.35)me.vx=me.vy=0;
- for(let p of mission)if(!(bits&(1<<p.i))&&distance(p,me)<51){newBits(1<<p.i);broadcast(true)}
- salvage();crowd(dt);wander(dt);
- if(gate&&hypot(me.x,me.y)<68&&stage<9999){
-  if(publicMode)jump(stage+1);else{advance(stage+1);broadcast(true)}
+ if(!publicMode)for(let p of mission)if(!(bits&(1<<p.i))&&distance(p,me)<51){newBits(1<<p.i);broadcast(true)}
+ salvage();crowd(dt);wander(dt);if(publicMode)mining(dt);
+ if(!publicMode&&gate&&hypot(me.x,me.y)<68&&stage<9999){
+  advance(stage+1);broadcast(true)
  }
  let other=teammate();
  if(other){

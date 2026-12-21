@@ -34,13 +34,13 @@ function info(){
  $('meet').hidden=!other;$('hint').hidden=!!other;$('live').checked=enabled
 }
 function panel(x=''){
- visible=x;clearInput();$('shade').hidden=!visible;$('network').hidden=x!=='crew';$('guide').hidden=x!=='help';
+ visible=x;lastTap=null;clearInput();$('shade').hidden=!visible;$('network').hidden=x!=='crew';$('guide').hidden=x!=='help';
  $('buttons').inert=!!x;$('universe').hidden=x!=='atlas';$('panel').className=x==='atlas'?'wide':'';
- if(x==='atlas'){selected=stage;ring=floor((stage-1)/5);showArchive()}
+ if(x==='atlas'){focusTile(stage);showArchive()}
  if(x){$('panel').scrollTop=0;$('close').focus();info()}
  else{document.activeElement?.blur();lastFrame=0}
 }
-function toggleMap(){map=!map;target=null;follow=false;bell(map?587:440,.36)}
+function toggleMap(){map=!map;lastTap=null;if(!publicMode){target=null;follow=false}bell(map?587:440,.36)}
 for(let id of ['help','crew','course','galaxy','audio','boost','ping','nav']){
  let b=$(id);b.onmouseenter=()=>hover=id;b.onmouseleave=()=>hover='';
  b.oncontextmenu=e=>e.preventDefault();
@@ -73,8 +73,9 @@ $('live').onchange=()=>{
 $('meter').onchange=()=>showPerf=$('meter').checked;
 $('eco').onchange=()=>{low=$('eco').checked;resize()};
 addEventListener('keydown',e=>{
- if(e.code==='Escape'){if(visible)panel();else if(map)toggleMap();else{target=null;follow=false}return}
+ if(e.code==='Escape'){if(visible)panel();else if(map)toggleMap();else{brakeFlight()}return}
  if(visible||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.code==='KeyX'&&publicMode){brakeFlight();return}
  if(e.code==='Space'&&document.activeElement?.tagName==='BUTTON')return;
  if(['Space','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.code))e.preventDefault();
  keys.add(e.code);if(e.repeat)return;
@@ -94,9 +95,9 @@ canvas.onpointerdown=e=>{
  if(e.button!==0||visible)return;
  if(map&&mapMix<.6)return;
  canvas.setPointerCapture(e.pointerId);press=e.pointerId;
- aim(e.clientX,e.clientY);if(map){map=false;press=null}
+ aim(e.clientX,e.clientY);if(!publicMode&&map){map=false;press=null}
 };
-canvas.onpointermove=e=>{if(e.pointerId===press&&e.buttons)aim(e.clientX,e.clientY)};
+canvas.onpointermove=e=>{if(!publicMode&&e.pointerId===press&&e.buttons)aim(e.clientX,e.clientY)};
 function release(e){if(e.pointerId===press)press=null;if(e.pointerId===boostFinger)boostFinger=null}
 addEventListener('pointerup',release);addEventListener('pointercancel',release);
 addEventListener('blur',clearInput);addEventListener('resize',()=>resize());

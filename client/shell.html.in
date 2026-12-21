@@ -4,15 +4,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
-<meta name="theme-color" content="#050b17">
+<meta name="theme-color" content="#000000">
 <meta name="referrer" content="no-referrer">
 <title>UMBRA · __WORLD__ · __VERSION__</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color-scheme:dark;color:#f4f7ff;background:#030712}
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color-scheme:dark;color:#f4f7ff;background:#000}
 body{margin:0;overscroll-behavior:none}
 #view,main,#shade{position:fixed;inset:0;width:100%;height:100%}
-.deep{position:fixed;left:-5.75%;top:-5.75%;width:111.5%;height:111.5%;will-change:transform;pointer-events:none}
 canvas{touch-action:none;cursor:crosshair;user-select:none}
 main{pointer-events:none}
 main button{pointer-events:auto;position:absolute;cursor:pointer;background:transparent;border:0;touch-action:none;border-radius:20px;user-select:none;-webkit-touch-callout:none}
@@ -58,11 +57,9 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 
 #panel.wide{width:min(520px,100%);padding:20px}
 #chart{position:relative;overflow:hidden;border:1px solid #569ebe44;border-radius:16px;background:#050817;margin:10px 0}
-#spiral{display:block;width:100%;height:auto;pointer-events:none}
-#stars button{position:absolute;transform:translate(-50%,-50%);background:none;border:0;color:#defbff;font:600 11px ui-monospace,monospace;text-shadow:0 1px 3px #000;width:59px;height:62px;padding:0 0 1px;align-items:end}
-#stars button:hover,#stars button.chosen{background:#92ebff13;outline:1px solid #acfbfc77;border-radius:50%}
-#stars button.chosen{color:#fff4b6}
-#ring{width:100%;height:24px;accent-color:#76ebf9;cursor:pointer}
+#spiral{display:block;width:100%;height:auto;cursor:grab;touch-action:none}
+#spiral:active{cursor:grabbing}
+#pageLine button{padding:8px 14px;min-height:36px}
 #pageLine,#destination,#rankline{display:flex;gap:8px;align-items:center;justify-content:space-between}
 #pageLine button{min-width:44px}
 #rankline{font-size:13px;color:#b7d9ec}
@@ -83,14 +80,14 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <body>
 <noscript><style>canvas,main{display:none}</style></noscript>
 <div id="issue">Open this file in a browser with JavaScript enabled.</div>
-<canvas id="view" aria-label="UMBRA. Fly to five gold beacons, then enter the central gate. Steer with touch, mouse or arrow keys."></canvas>
+<canvas id="view" aria-label="UMBRA. Tap to cruise, double tap to stop at a point. Steer with touch, mouse or arrow keys."></canvas>
 <main id="buttons" aria-label="Flight controls">
 <button id="crew" title="Pilots" aria-label="Pilots"></button>
 <button id="course" title="Fly to target · E" aria-label="Fly to target"></button>
-<button id="galaxy" title="Atlas · G" aria-label="Atlas and relics"></button>
+<button id="galaxy" title="Atlas · G" aria-label="World atlas and star memory"></button>
 <button id="audio" title="Sound · V" aria-label="Sound" aria-pressed="false"></button>
 <button id="help" title="Help · H" aria-label="Help and settings"></button>
-<button id="nav" title="Sector map · M" aria-label="Toggle sector map"></button>
+<button id="nav" title="Sector map · M" aria-label="Toggle local map"></button>
 <button id="ping" title="Scan and signal · Space" aria-label="Scan and signal"></button>
 <button id="boost" title="Hold to boost · Shift" aria-label="Boost"></button>
 </main>
@@ -102,10 +99,9 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <h2>Atlas</h2>
 <div id="rankline"><span id="rank"></span><span id="xp"></span></div>
 <div id="rankbar"><div id="rankfill"></div></div>
-<div id="pageLine"><button id="prev" aria-label="Previous ring">‹</button><strong id="ringname"></strong><button id="next" aria-label="Next ring">›</button></div>
-<div id="chart"><canvas id="spiral" width="960" height="500"></canvas><div id="stars"></div></div>
-<div id="destination"><div><b id="dest"></b><small id="population"></small></div><button id="jump">Jump</button></div>
-<input id="ring" type="range" min="0" max="1999" step="1" aria-label="Galaxy ring">
+<div id="pageLine"><button id="centerSky">Locate me</button><strong id="ringname"></strong><button id="zoom">All</button></div>
+<div id="chart"><canvas tabindex="0" id="spiral" width="980" height="700" aria-label="World grid. Use arrows to select a tile."></canvas></div>
+<div id="destination"><div><b id="dest"></b><small id="population"></small></div><button id="jump">Fly</button></div>
 <small id="mapnote"></small>
 <details id="skyBook"><summary id="memoryCount">Star memory</summary>
 <small id="memoryMode"></small>
@@ -121,7 +117,7 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <div class="list"><div id="pilot"></div><div id="link" aria-live="polite"></div></div>
 <div id="contacts"></div>
 <div class="row"><button id="everyone">Public</button><button id="alone">Solo</button></div>
-<small id="publicnote">Public flight shares your temporary ID, sector, movement, sector lights, scans and level via EMQX, Mosquitto or your chosen node. No GPS.</small>
+<small id="publicnote">Public flight shares your temporary ID, sector, movement, sector lights, asteroid hits, scans and level via EMQX, Mosquitto or your chosen node. No GPS.</small>
 <details id="privateControls"><summary>Private flight · v1 / v2 / v3</summary>
 <div id="hint">
 <p>Share a room code or invite file with one friend. You’ll start in sector 01.</p>
@@ -150,20 +146,20 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <div id="guide" hidden>
 <h2>Flight guide</h2>
 <div class="steps">
-<span>◇</span><div><b>Light five beacons</b><small>Tap a gold diamond or follow the arrow.</small></div>
-<span>◎</span><div><b>Enter the gate</b><small>Fly to the center to reach the next sector.</small></div>
-<span>⬡</span><div><b>Find a relic</b><small>Scan, then reach the hexagon before time runs out.</small></div>
+<span>↗</span><div><b>Tap to cruise</b><small>Double tap to fly to a point and stop. Tap yourself to brake.</small></div>
+<span>✦</span><div><b>Collect shards</b><small>Your familiar fires at asteroids. Fly near the mint fragments to gather them.</small></div>
+<span>◎</span><div><b>Explore 9,999 tiles</b><small>Cross any edge or follow Gate. At the gate, open Atlas to teleport.</small></div>
 </div>
-<p>Tap a destination to fly there. Your spirit is cyan. Its little gold companion wakes stars as you move. Open Atlas to save or merge a sky. Other pilots are pink. Open <b>Pilots</b> and select a callsign to meet.</p>
+<p>You are cyan. Other pilots are pink. Your familiar lights stars on the way. Open Atlas to export your sky.</p>
 <details><summary>Controls</summary>
 <p><kbd>WASD / ↑ ← ↓ →</kbd> Steer　<kbd>Shift</kbd> Boost<br>
-<kbd>E</kbd> Fly to target　<kbd>Space</kbd> Scan<br>
+<kbd>X</kbd> Stop　<kbd>E</kbd> Gate or relic　<kbd>Space</kbd> Scan<br>
 <kbd>M</kbd> Sector map　<kbd>G</kbd> Atlas<br>
 <kbd>R</kbd> Meet a pilot　<kbd>V</kbd> Sound　<kbd>H</kbd> Help</p>
 </details>
 <details><summary>Exploration and co-op</summary>
-<p>In the Atlas, pick a planet and tap Jump. Each sector hides one relic. New finds earn XP, extend scans and change your wings. This browser saves your collection locally when storage is available.</p>
-<p>Scan together within three seconds to light beacons within 420 m of either ship. In a private room you travel through the gate together. Beacon progress lasts until both pilots leave.</p>
+<p>Pick a square and select Fly. Use Scan and then Relic to collect the hidden item in each square. New finds earn XP and extend scans. This browser saves your collection locally when storage is available.</p>
+<p>Private flights keep the classic five beacons. Tap a point to stop there. Scan together to light nearby beacons, then enter the central gate.</p>
 </details>
 <label class="toggle">Flight stats · F<input type="checkbox" id="meter"></label>
 <label class="toggle">Save power · 30 fps<input type="checkbox" id="eco"></label>
