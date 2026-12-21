@@ -8,12 +8,16 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**UMBRA** is a co-op space game in a single HTML file under 64 KiB. Your browser generates the stars, planets and sound.
+**UMBRA** is an open world in a single HTML file under 64 KiB. One spirit, one familiar, 9,999 connected squares.
 
-Tap a gold diamond to light a beacon. Light all five to open the central gate. Use **Scan** to reveal a hidden relic in each sector.
+**[Quiet Orbit](AWAKENING.md)** · Tap to fly to a point. Double tap to cruise. Pinch or scroll all the way out, then choose **Find me**.
 
-Share the link and select your friend’s callsign under **Pilots**. Public flights use test relays. Choose **Solo** to fly offline.
+Tap a luminous gate. Share its four digits and choose **Wait here**. A friend can enter those digits at another gate to join you.
+
+Your familiar wakes stars and breaks asteroids. Fly near the mint shards to gather them.
+
+Find friends under **Pilots**. Public flights use test relays. Choose **Solo** for offline play.
 
 ---
 
-[Fork the game](https://github.com/theaspirational/umbra/fork) · [Add a location](CONTRIBUTING.md) · [Run a node](NODE.md) · [Host a mirror](HOSTING.md) · [MPL-2.0](LICENSE)
+[Fork the game](https://github.com/theaspirational/umbra/fork) · [Add a location](CONTRIBUTING.md) · [Run a node](NODE.md) · [Mirror a sky](AWAKENING.md#mirror-a-sky-without-sqlite) · [Host a mirror](HOSTING.md) · [MPL-2.0](LICENSE)

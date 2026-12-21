@@ -38,6 +38,7 @@ def check():
             paths.append(str(f))
         subprocess.run(['node',str(ROOT/'tests/compat.cjs'),*paths],check=True)
         subprocess.run(['node',str(ROOT/'tests/atlas.cjs'),paths[2]],check=True)
+        subprocess.run(['node',str(ROOT/'tests/memory.cjs'),paths[2],*paths[3:4]],check=True)
 
 
 if __name__=='__main__':

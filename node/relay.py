@@ -8,11 +8,13 @@ import re
 import secrets
 import time
 from collections import OrderedDict
+from keeper import Keeper
 from websockets.asyncio.client import connect
 from websockets.asyncio.server import serve, broadcast, ServerConnection
 from websockets.exceptions import ConnectionClosed, WebSocketException
 
 TOPIC = re.compile(rb'umbra/p3/([a-z][a-z0-9-]{0,31})/(map|[1-9][0-9]{0,3})')
+MEMORY = re.compile(rb'umbra/m1/([a-z][a-z0-9-]{0,31})/([1-9][0-9]{0,3})')
 CONNECT = b'\x00\x04MQTT\x04\x02\x00\x1e'
 PING = b'\xc0\x00'
 
@@ -27,12 +29,19 @@ def field(data):
 
 
 def packet(header, data):
-    # The only packets we generate are short enough for a one-byte length.
+    if len(data) >= 128:
+        return bytes((header, (len(data) & 127) | 128, len(data) >> 7)) + data
     return bytes((header, len(data))) + data
 
 
 def split(data):
-    if not isinstance(data, bytes) or len(data) < 2 or data[1] != len(data)-2 or data[1] >= 128:
+    if not isinstance(data, bytes) or len(data) < 2:
+        raise ValueError()
+    if data[1] >= 128:
+        if len(data) < 3 or not 1 <= data[2] <= 4 or (data[1] & 127) + 128*data[2] != len(data)-3:
+            raise ValueError()
+        return data[0], data[3:]
+    if data[1] != len(data)-2:
         raise ValueError()
     return data[0], data[2:]
 
@@ -46,7 +55,7 @@ def topics(request):
     while data:
         size = int.from_bytes(data[:2], 'big')
         name, flag = data[2:2+size], data[2+size:3+size]
-        if not TOPIC.fullmatch(name) or flag != b'\0' or len(result) >= 2:
+        if not (TOPIC.fullmatch(name) or MEMORY.fullmatch(name)) or flag != b'\0' or len(result) >= 2:
             raise ValueError()
         result.append(name)
         data = data[3+size:]
@@ -60,6 +69,13 @@ def publication(data):
     header, body = split(data)
     size = int.from_bytes(body[:2], 'big')
     name, msg = body[2:size+2], body[size+2:]
+    memory = MEMORY.fullmatch(name)
+    if memory:
+        if (header != 48 or len(msg) != 524 or msg[0] != 5 or msg[1] > 1
+                or not any(msg[2:6]) or not any(msg[6:10])
+                or int.from_bytes(msg[10:12], 'big') != int(memory[2])):
+            raise ValueError()
+        return name, msg[2:10]
     topic = TOPIC.fullmatch(name)
     if header != 48 or not topic or (len(msg), msg[:1]) != (
             (12, b'\x04') if topic[2] == b'map' else (26, b'\x03')):
@@ -72,7 +88,8 @@ def publication(data):
 
 
 class Hub:
-    def __init__(self, parents=(), limit=96):
+    def __init__(self, parents=(), limit=96, keeper=None):
+        self.keeper = keeper
         self.parents = parents
         self.limit = limit
         self.clients = 0
@@ -93,9 +110,19 @@ class Hub:
         self.seen[key] = now
         if len(self.seen) > 8192:
             self.seen.popitem(last=False)
+        if self.keeper and MEMORY.fullmatch(name):
+            self.keeper.merge(name, data[-512:])
         peers = (ws for ws in self.subscribers.get(name, ()) if ws is not origin
                  and ws.transport.get_write_buffer_size() <= 8192)
         broadcast(peers, data)
+
+    async def replay(self, ws, name):
+        if self.keeper and MEMORY.fullmatch(name):
+            bits = self.keeper.get(name)
+            if bits:
+                sector = int(name.rsplit(b'/', 1)[1])
+                stamp = (secrets.randbits(32) or 1).to_bytes(4, 'big') + (1).to_bytes(4, 'big')
+                await ws.send(packet(48, field(name)+bytes([5, 0])+stamp+sector.to_bytes(2, 'big')+bits))
 
     async def upstream(self, name):
         parent = route(name, self.parents)
@@ -116,6 +143,7 @@ class Hub:
                     group.add(ws)
                     delay = 1
                     try:
+                        await self.replay(ws, name)
                         while True:
                             try:
                                 msg = await asyncio.wait_for(ws.recv(), 13)
@@ -153,6 +181,7 @@ class Hub:
                         self.links[name] = asyncio.create_task(self.upstream(name))
                 self.subscribers[name].add(ws)
             await ws.send(packet(144, b'\0\1'+bytes(len(names))))
+            await self.replay(ws, names[0])
             # Single-topic connections multiplex the pilots of a downstream relay.
             rate = 160 if len(names) == 1 else 8
             tokens, last = rate*2, time.monotonic()
@@ -185,16 +214,26 @@ class Hub:
 
     def serve(self, address='127.0.0.1', port=8765):
         return serve(self.handle, address, port, subprotocols=['mqtt'], compression=None,
-                     max_size=256, max_queue=8, close_timeout=2, server_header=None)
+                     max_size=600, max_queue=8, close_timeout=2, server_header=None)
 
 
 async def main():
     parents = tuple(os.getenv('PARENTS', '').split())
     if any(not url.startswith('wss://') for url in parents):
         raise ValueError('PARENTS must contain operator-selected wss:// endpoints')
-    hub = Hub(parents, int(os.getenv('LIMIT', '96')))
+    db = os.getenv('KEEPER_DB')
+    keeper = Keeper(db, os.getenv('KEEPER_WORLD', 'umbra')) if db else None
+    snapshot = os.getenv('KEEPER_SNAPSHOT')
+    if snapshot and not keeper:
+        raise ValueError('Set KEEPER_DB for snapshots')
+    hub = Hub(parents, int(os.getenv('LIMIT', '96')), keeper)
     async with hub.serve(os.getenv('BIND', '127.0.0.1'), int(os.getenv('PORT', '8765'))):
-        await asyncio.Future()
+        if not snapshot:
+            await asyncio.Future()
+        while True:
+            await asyncio.sleep(300)
+            if keeper.changed:
+                keeper.save(snapshot)
 
 
 if __name__ == '__main__':

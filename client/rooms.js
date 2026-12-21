@@ -14,7 +14,7 @@ function roomFile(){
  return original.replace(/invite='[\w.-]*'/,"invite='"+pass+"'")
 }
 function enablePlay(){
- if(publicMode){flights.set(stage,bits);stopPublic();publicMode=false;restorePrivate()}
+ if(publicMode){stopPublic();publicMode=false;restorePrivate()}
  if(!enabled){enabled=true;start=now();connect()}
  info()
 }

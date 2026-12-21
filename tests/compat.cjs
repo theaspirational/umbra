@@ -55,9 +55,12 @@ for(const [i,j] of [0,1,2].flatMap(i=>[0,1,2].map(j=>[i,j]))){
   to("receive(Uint8Array.from(["+[...msg]+"]),'tab')")
  }
  u('me.x=53;moved=true');send(u,v);send(v,u);assert.equal(v('teammate().tx'),53);
- u('pulse()');send(u,v);assert.equal(v('teammate().signal'),1);
+ // Old editions still send a pulse. The new client accepts the packet
+ // but has no scan input. Simulate an older peer on its p1 channel.
+ const legacySignal=(game,k)=>game(k===2?'mine=performance.now();me.signal++;resonate()':'pulse()');
+ legacySignal(u,i);send(u,v);assert.equal(v('teammate().signal'),1);
  assert.equal(v('typeof manta==="function"&&wakeSector===1'),!!j);
- v('pulse()');send(v,u);assert(u('resonance>0')&&v('resonance>0'));
+ legacySignal(v,j);send(v,u);assert(u('resonance>0')&&v('resonance>0'));
  u('newBits(0b10101)');v('newBits(0b01010)');send(v,u);send(u,v);
  assert(u('gate')&&v('gate'));v('advance(2)');send(v,u);
  assert(u('stage===2&&bits===0'));send(u,v,true);assert.equal(v('team.size'),0);

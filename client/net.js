@@ -80,7 +80,7 @@ function receive(b,via){
  p.vx=cl(v.getInt16(18),-670,670);p.vy=cl(v.getInt16(20),-670,670);
  if(dest>stage){advance(dest);resetFlight(x>0?x-110:x+110,cl(y+74,-2020,2020))}
  if(dest===stage)newBits(b[12]);
- if(b[13]!==p.signal){p.signal=b[13];ping(p,pink);bell(523,.8);theirs=t;if(resonate())broadcast(true);else alertMe('Scan together!',2.8)}
+ if(b[13]!==p.signal){p.signal=b[13];ping(p,pink);bell(523,.8);theirs=t;if(resonate())broadcast(true);else alertMe('Wingmate nearby',2.8)}
  if(via!=='tab'&&via!=='rtc'&&myID<id&&!rtcTried&&t-localHeard>4300&&t-manualAt>0&&group){
   rtcTried=id;negotiate(id)
  }
@@ -129,11 +129,13 @@ function parse(b,chunk){
   off=i+n;
   if(kind===2&&n===2){
    if(a[i+1]){b.ws.close();return}
-   emit(b,b.air?packet(130,[0,1],sectorTopic,[0],mapTopic,[0]):packet(130,[0,1],topic,[0]))
+   emit(b,b.memory?packet(130,[0,1],b.topic,[0]):b.air?packet(130,[0,1],sectorTopic,[0],mapTopic,[0]):packet(130,[0,1],topic,[0]))
   }else if(kind===9&&n>=3){
-   if(a[i+2]===128||b.air&&(n!==4||a[i+3]===128)){b.ws.close();return}
+   if(a[i+2]===128||b.memory&&n!==3||b.air&&!b.memory&&(n!==4||a[i+3]===128)){b.ws.close();return}
    b.open=true;b.fail=0;
-   if(b.air){atlasDue=0;airTick(true)}else broadcast(true)
+   if(b.memory)sendSky(true);else if(b.air){atlasDue=0;airTick(true)}else broadcast(true)
+  }else if(b.memory){
+   if(header===48&&n===b.topic.length+524&&b.topic.every((u,k)=>a[i+k]===u))hearSky(a.subarray(i+b.topic.length,off))
   }else if(b.air){
    if(kind===3&&header===48){
     for(let [topicBytes,size] of [[sectorTopic,26],[mapTopic,12]])

@@ -5,8 +5,8 @@ const readLocal=key=>{try{return localStorage.getItem(root+key)}catch{}};
 const saveLocal=(key,v)=>{try{localStorage.setItem(root+key,v);return true}catch{return false}};
 const airID=new DataView(rndBytes(4).buffer).getUint32(0)||1;
 let publicMode=!enabled,online=readLocal('solo')!=='1',custom=readLocal('node')||'__NODE__';
-let radios=[],channel,airSeq=0,airStage=0,airDue=0,atlasDue=0,lastSignal=0;
-let sectorTopic,mapTopic=utf(root+'map'),airMoving=false,airPulse=0,airAlly;
+let radios=[],channel,airSeq=0,airStage=0,airDue=0,atlasDue=0;
+let sectorTopic,mapTopic=utf(root+'map'),airMoving=false,airAlly;
 const pilotName=id=>call(id)+'·'+(id>>>24).toString(16).toUpperCase().padStart(2,'0');
 const isPublic=()=>publicMode&&online&&!document.hidden;
 const connected=()=>radios.some(b=>b.open);
@@ -31,6 +31,7 @@ function forgetPilot(id){
  nearby.delete(id)
 }
 function hear(data){
+ if(data[0]===5)return hearSky(data);
  if(!isPublic()||!((data.length===26&&data[0]===3)||(data.length===12&&data[0]===4)))return;
  let d=new DataView(data.buffer,data.byteOffset,data.length),id=d.getUint32(2),serial=d.getUint32(6);
  let at=d.getUint16(10),t=now(),prior=roster.get(id);
@@ -52,28 +53,22 @@ function hear(data){
  if(!p){
   if(nearby.size>=24)return;
   p={id,x,y,a,signal:data[13],trail:[],public:true};nearby.set(id,p);
-  if(!moved&&!bits&&!target&&distance(me,p)<98&&airID>id&&hypot(me.x,me.y)<124){
+  if(!moved&&!heading&&!bits&&!target&&distance(me,p)<98&&airID>id&&hypot(me.x,me.y)<124){
    resetFlight(-me.x,-me.y)
   }
   if(nearby.size<=3)alertMe(pilotName(id)+' nearby',2);
   airDue=0
  }
  p.heard=t;p.tx=x;p.ty=y;p.ta=a;p.boost=!!(data[1]&1);p.level=cl(data[12],1,99);
+ readHit(data[24],data[25]);
  p.vx=cl(d.getInt16(18),-670,670);p.vy=cl(d.getInt16(20),-670,670);
- if(data[13]!==p.signal&&t-(p.last??-5000)>1800){
-  p.signal=data[13];p.last=t;ping(p,pink);
-  if(distance(p,me)<540){
-   theirs=t;airAlly=p;
-   if(!resonate()&&t-lastSignal>2600){alertMe(pilotName(id)+' · Scan together');lastSignal=t}
-  }
- }
 }
 function publicPacket(kind,quit=false){
  // Start from the known coordinate layout. Keep private sequence and age out.
  let a=kind===4?new Uint8Array(12):pack(false,true),v=new DataView(a.buffer);
  a[0]=kind;a[1]=quit?2:kind===3&&me.boost?1:0;
  v.setUint32(2,airID);v.setUint32(6,++airSeq);v.setUint16(10,airStage);
- if(kind===3){a[12]=level();a[13]=airPulse;v.setUint16(24,0)}
+ if(kind===3){a[12]=level();a[13]=0;v.setUint16(24,0);if(!quit)shareHit(a)}
  return a
 }
 function airSend(kind,quit=false){
@@ -82,6 +77,7 @@ function airSend(kind,quit=false){
  for(let b of radios)if(b.open)emit(b,packet(48,kind===4?mapTopic:sectorTopic,a))
 }
 function stopPublic(){
+ stopMemory();
  if(airStage){airSend(3,true);airSend(4,true)}
  for(let b of radios){let ws=b.ws;b.ws=null;try{ws?.close()}catch{}}
  radios=[];airStage=0;
@@ -98,7 +94,7 @@ function startPublic(){
   channel.onmessage=e=>{if(e.data instanceof Uint8Array)hear(e.data)}
  }catch{}
  radios=(custom&&configureNode(custom)?[{url:custom,name:'Custom node'}]:brokers).map(b=>({url:b.url,name:b.name,air:true}));
- dialBroker(radios[0]);airTick()
+ dialBroker(radios[0]);startMemory();airTick()
 }
 function airTick(force=false){
  if(!isPublic())return;
@@ -111,7 +107,7 @@ function airTick(force=false){
 }
 function sweep(){
  if(!isPublic())return;
- let t=now();
+ let t=now();syncSky(t);
  for(let [id,p] of nearby)if(t-p.heard>8500)forgetPilot(id);
  for(let [id,p] of roster)if(t-p.heard>16200)roster.delete(id);
  for(let [i,b] of radios.entries()){
@@ -134,14 +130,14 @@ function crowd(dt){
 function meetPublic(id){
  let p=nearby.get(id);
  if(!p)return;
- panel();map=false;follow=true;target=p;press=null;alertMe('Flying to '+pilotName(id))
+ panel();homeView();pendingGate=0;heading=null;follow=true;target=p;press=null;alertMe('Flying to '+pilotName(id))
 }
 function restorePrivate(){
- scanUntil=0;sector(1);resetFlight(0,0);moved=false;shots=[];updateSky()
+ homeView(true);sector(1);resetFlight(0,0);moved=false;shots=[];updateSky()
 }
 function switchPublic(value){
  if(enabled)disconnect();
- if(!publicMode){publicMode=true;restorePrivate();arrival();bits=flights.get(1)||0;gate=bits===31}
+ if(!publicMode){publicMode=true;restorePrivate();arrival()}
  if(airStage)stopPublic();
  online=value;saveLocal('solo',value?'0':'1');
  if(value)startPublic();
