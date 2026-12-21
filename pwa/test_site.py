@@ -91,7 +91,7 @@ def test(site):
                 const note=doc?.getElementById('offline-status');
                 return !!(game?.width && doc.getElementById('issue')?.hidden &&
                   note?.textContent.startsWith('Ready offline') &&
-                  navigator.serviceWorker?.controller);
+                  navigator.serviceWorker?.controller?.state === 'activated');
             """)
 
         with tempfile.TemporaryDirectory() as temp:
@@ -103,10 +103,21 @@ def test(site):
                 print('PASS first flight and offline cache', flush=True)
                 shutil.copytree(site, webroot, dirs_exist_ok=True)
                 if (site / 'universe.html').read_bytes() != (HERE.parent / 'tests/v1.html.in').read_bytes():
-                    js("navigator.serviceWorker.getRegistration().then(r=>r.update());")
-                    until(lambda: js("return document.querySelector('iframe').contentDocument."
-                                     "getElementById('offline-status').textContent.includes('Update available')"),
-                          'new version announcement')
+                    # Chrome can coalesce a single update request with initial
+                    # activation. Exercise the real reconnect hook until the next
+                    # worker takes control, without refreshing the first flight.
+                    def announced():
+                        return js("""
+                            const note=document.querySelector('iframe').contentDocument
+                              .getElementById('offline-status');
+                            if (note.textContent.includes('Update available')) return true;
+                            if (performance.now() >= (window.nextReconnect || 0)) {
+                                window.nextReconnect = performance.now() + 2500;
+                                window.dispatchEvent(new Event('online'));
+                            }
+                            return false;
+                        """)
+                    until(announced, 'new version announcement')
                     assert js("return document.querySelector('iframe').contentDocument.title.includes('1.0.0')")
                     print('PASS update preserved the running flight', flush=True)
                 post('refresh')
