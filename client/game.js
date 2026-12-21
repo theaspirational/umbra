@@ -47,7 +47,7 @@ const names=['__TITLE__','Glass Ocean','Rose Mist','Verdant Arc','Twilight Rim']
 const me={x:0,y:0,vx:0,vy:0,a:-.58,boost:false,energy:1,cd:0,trail:[],signal:0};
 const team=new Map;
 let stamp=0,age=0,clock=0,cx=0,cy=0,viewScale=1,centX,centY,gate=false,warp=0,shots=[],target=null,follow=false,moved=false;
-let keys=new Set,press=null,boostFinger=null,map=false,mapMix=0,low=false,quiet=false,muted=true,flash='',notice=0,light=0,elapsed=0;
+let keys=new Set,press=null,boostFinger=null,map=false,mapMix=0,low=false,quiet=false,muted=false,flash='',notice=0,light=0,elapsed=0;
 let frameCount=0,fps=0,stat='',guides=[];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse=matchMedia('(pointer: coarse)').matches;
@@ -235,29 +235,26 @@ function nearest(){
  for(let p of mission)if(!(bits&1<<p.i)&&distance(p,me)<d){d=distance(p,me);q=p}
  return q
 }
-// Tap the same symbol on the instrument panel even when the object is off screen.
-function goal(){return findable()?artifact:publicMode?waygate(stage):nearest()}
-function flyToGoal(){
- const p=goal();
- if(!p)return;
- if(publicMode){
-  if(!findable()&&atGate()){panel('atlas');return}
-  steerTo(p);return
- }
- map=false;follow=false;press=null;target=p
-}
 function world(){
  guides.length=0;bg();
- if(publicMode){drawSpace();constellations();drawBelt();portal(waygate(stage))}
+ if(publicMode){
+  let size=viewScale*span;
+  drawSpace();
+  if(size<260)universeMap(size);
+  if(size>172)drawBelt();
+  if(size>340)constellations();
+  drawGate();
+  if(size<520){markers();return}
+ }
  manta();places();
- let ally=teammate(),q=goal();
+ let ally=teammate(),q=publicMode?null:nearest();
  if(!publicMode&&mapMix>.02){
   c.save();c.globalAlpha=mapMix;
   for(let i=1;i<=5;i++)arc(sx(0),sy(0),300*i*viewScale,null,'#8abdd638');
   path([0,sy(0),W,sy(0)],null,'#98eff534');path([sx(0),0,sx(0),H],null,'#98eff534');c.restore()
  }
- if(q&&(!publicMode||findable())){
-  const col=findable()?tint[q.grade]:gate?ice:gold;
+ if(q){
+  const col=gate?ice:gold;
   if(mapMix<.1&&!target){
    ray(me,q,col,1.15,.68);
    const x=sx(me.x),y=sy(me.y),dx=sx(q.x)-x,dy=sy(q.y)-y,d=hypot(dx,dy);
@@ -267,9 +264,9 @@ function world(){
     path([r-5,-4,r,0,r-5,4],null,col,2);done()
    }
   }
-  if(!findable())guide(q,col,meters(distance(q,me)))
+  guide(q,col,meters(distance(q,me)))
  }
- if(target&&mapMix<.1){
+ if(target){
   ray(me,target,ice,1.15,.77);
   if(publicMode&&edge(sx(target.x),sy(target.y),22))guide(target,ice,meters(distance(me,target)));
   arc(sx(target.x),sy(target.y),10+sin(age*4)*2,null,ice,1)
@@ -305,7 +302,6 @@ function world(){
   done()
  }
  if(light>.01){c.fillStyle='rgba(136,235,255,'+light*.31+')';c.fillRect(0,0,W,H)}
- if(mapMix>.6){box(W/2-103,H*.19-16,206,32,16,dark,'#8ed6f340');label(publicMode?'Tap to steer · Twice to stop':'Choose a destination',W/2,H*.19,13,white,'center',600)}
 }
 /*MANTA*/
 function ping(p,g,isBurst=false){
@@ -329,24 +325,19 @@ function advance(id){
  resetFlight(0,0);me.energy=1;me.cd=0;shots=[];me.trail=[];updateSky();alertMe('Sector '+series(stage)+'  ·  '+names[(stage-1)%5],3);
  for(let i=0;i<5;i++)bell(220*2**(i/4),1.2,i*.12);
 }
-function updateSky(){heading=null;lastTap=null;wisp.sector=0;gateInside=false}
+function updateSky(){heading=null;lastTap=null;wisp.sector=0;pendingGate=0}
 function resetFlight(x,y){
- heading=null;lastTap=null;me.x=cx=x;me.y=cy=y;me.vx=me.vy=0;me.trail.length=0;target=null;follow=false
+ pendingGate=0;wisp.sector=0;heading=null;lastTap=null;me.x=cx=x;me.y=cy=y;me.vx=me.vy=0;me.trail.length=0;target=null;follow=false
 }
 function teammate(){return team.values().next().value}
 function toFriend(){
  if(publicMode){
   let p=[...nearby.values()].sort((a,b)=>distance(me,a)-distance(me,b))[0];
-  if(p)meetPublic(p.id);else panel('atlas');
+  if(p)meetPublic(p.id);else panel('crew');
   return
  }
  let f=teammate();if(!f){alertMe('Waiting for a pilot');return}
  map=false;follow=true;target=f;press=null;alertMe('Flying to your wingmate')
-}
-function pulse(){
- if(me.cd>.01)return;
- mine=performance.now();me.cd=2.4;me.signal=(me.signal+1)&255;ping(me,ice);bell(740,.55);bell(1109,.5,.16);scan();resonate();
- if(publicMode){airPulse=(airPulse+1)&255;airTick(true)}else broadcast(true)
 }
 function record(p,dt){
  if(hypot(p.vx,p.vy)<15){p.trail.length=0;return}
@@ -372,7 +363,7 @@ function flight(dt){
  let y=+(keys.has('KeyS')||keys.has('ArrowDown'))-+(keys.has('KeyW')||keys.has('ArrowUp'));
  if(publicMode&&visible){me.vx=me.vy=0;me.boost=false;crowd(dt);return}
  let speed=248;
- if(x||y){heading=null;target=null;map=false;follow=false}
+ if(x||y){pendingGate=0;heading=null;target=null;follow=false;lastTap=null}
  if(publicMode&&heading&&!target){x=heading.x;y=heading.y}
  if(target){
   let d=distance(me,target),gap=follow?88:0;
@@ -393,7 +384,10 @@ function flight(dt){
  }
  let blend=1-exp(-dt*brake);me.vx+=(x*speed-me.vx)*blend;me.vy+=(y*speed-me.vy)*blend;
  me.x+=dt*me.vx;me.y+=dt*me.vy;
- if(publicMode)crossTile();
+ if(publicMode){
+  crossTile();
+  if(pendingGate&&atGate()){jump(pendingGate);return}
+ }
  else{
   me.x=cl(me.x,-2100,2100);me.y=cl(me.y,-2100,2100);
   if(abs(me.x)>=2100)me.vx=0;if(abs(me.y)>=2100)me.vy=0
@@ -411,13 +405,7 @@ function flight(dt){
   other.x+=(other.tx+other.vx*t-other.x)*b;other.y+=(other.ty+other.vy*t-other.y)*b;
   other.a+=atan2(sin(other.ta-other.a),cos(other.ta-other.a))*b
  }
- mapMix+=((map?1:0)-mapMix)*(1-exp(-dt*10));
- let zoom=scale*(me.boost?.79:1),wide=min((W-96)/4400,(H-162)/4400);
- viewScale+=(zoom*(1-mapMix)+wide*mapMix-viewScale)*(1-exp(-dt*10));
- centY=H*((portrait?.56:.565)*(1-mapMix)+.5*mapMix);
- let stick=1-exp(-dt*7);
- cx+=((me.x+me.vx*.225)*(1-mapMix)-cx)*stick;
- cy+=((me.y+me.vy*.225)*(1-mapMix)-cy)*stick;
+ camera(dt);
  if(stamp!==clock){stamp=clock;
   if(mapMix<.04){record(me,dt);if(other)record(other,dt)}
   else{me.trail.length=0;if(other)other.trail.length=0}

@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
 // Version 1 cell layout. Cell indices are persistent IDs in a 64 by 64 sky.
 const cell=4200/64,lights=['#ffda86','#77ffe1','#ff9bc1','#acff8a','#bfafff'];
-const wisp={x:0,y:0,sector:0,next:0,star:null};
+const wisp={x:0,y:0,sector:0,next:0,star:null,dx:36,dy:-24,vx:0,vy:0};
 let field=[],spark=null,sparkTime=0;
 function prepareField(){
  let random=rng(0x56ca124^Math.imul(stage,7607));
  field=Array.from({length:4096},(_,i)=>({
   i,x:((i%64)+.16+random()*.68)*cell-2100,y:((i>>6)+.16+random()*.68)*cell-2100
  }));
- Object.assign(wisp,{sector:stage,x:me.x+32,y:me.y-22,star:null,next:age});
+ if(!wisp.sector)Object.assign(wisp,{dx:36,dy:-24,vx:0,vy:0});
+ Object.assign(wisp,{sector:stage,x:me.x+wisp.dx,y:me.y+wisp.dy,star:null,next:age});
  spark=null
 }
 function cellsAround(x,y,rx,ry,visit){
@@ -23,17 +24,22 @@ function wander(dt){
  let a=skies.get(stage),p=wisp.star;
  if(p&&(lit(a,p.i)||distance(p,me)>205))p=wisp.star=null;
  if(moved&&!visible&&!p&&age>=wisp.next){
-  let near=118;
+  let near=137;
   cellsAround(me.x,me.y,near,near,s=>{
-   let d=distance(me,s);
+   let d=hypot(me.x+me.vx*.21-s.x,me.y+me.vy*.21-s.y);
    if(!lit(a,s.i)&&d<near){near=d;p=wisp.star=s}
   });
   wisp.next=age+.24
  }
- let x=(p?p.x:me.x+47*cos(age*1.33))-wisp.x,y=(p?p.y:me.y+39*sin(age*1.33))-wisp.y;
- let t=1-exp(-dt*(p?8:11));
- wisp.x+=x*t;wisp.y+=y*t;
- if(!p||hypot(x,y)>7||visible)return;
+ // Integrate a damped spring relative to the spirit. A new star only
+ // nudges the orbit. A soft thread reaches the rest of the way.
+ let q=age*.61,k=p?.25:0;
+ let dx=49*cos(q)-me.vx*.076+(p?p.x-me.x:0)*k,dy=39*sin(q)-me.vy*.076+(p?p.y-me.y:0)*k;
+ wisp.vx+=((dx-wisp.dx)*19-8.4*wisp.vx)*dt;
+ wisp.vy+=((dy-wisp.dy)*19-8.4*wisp.vy)*dt;
+ wisp.dx+=wisp.vx*dt;wisp.dy+=wisp.vy*dt;
+ wisp.x=me.x+wisp.dx;wisp.y=me.y+wisp.dy;
+ if(!p||age<wisp.next+.09||visible)return;
  let bit=new Uint8Array(512);bit[p.i>>3]=1<<(p.i&7);
  if(absorb(stage,bit)){
   spark=p;sparkTime=age;
@@ -41,7 +47,7 @@ function wander(dt){
   const k=litCount.get(stage);
   if(k===1||k%64===0)alertMe(k===1?'First light · ✦ 1':'✦ '+k+' stars awake')
  }
- wisp.star=null;wisp.next=age+.38
+ wisp.star=null;wisp.next=age+.55
 }
 function constellations(){
  if(!publicMode)return;
@@ -52,7 +58,7 @@ function constellations(){
   let x=sx(p.x),y=sy(p.y);
   if(x< -24||x>W+24||y< -24||y>H+24)return;
   if(!lit(a,p.i)){
-   if(mapMix<.5&&distance(me,p)<184)arc(x,y,2.3,null,'#fff1c889',1);
+   if(mapMix<.5&&distance(p,me)<234)arc(x,y,.9,'#ffe5b51b');
    return
   }
   if(mapMix>.5||z<.32){c.fillStyle=col;c.fillRect(x-1,y-1,2,2);return}
@@ -68,9 +74,9 @@ function constellations(){
  c.restore()
 }
 function spirit(p,self){
- let x=sx(p.x),y=sy(p.y),sz=cl(scale,.77,1.34)*(1-.56*mapMix);
+ let x=sx(p.x),y=sy(p.y),sz=cl(scale,.77,1.34)*max(1,viewScale/scale)*(1-.56*mapMix);
  if(x< -150||y< -150||x>W+150||y>H+150)return;
- let col=self?ice:pink,accent=self?['#7f8bff','#4ce8cb','#ba8bff','#87ffbf','#f0c3ff'][zone(stage)]:pink;
+ let col=self?ice:pink,accent=self?(stage===1?'#7f8bff':belt(stage).h.ink):pink;
  c.save();c.globalCompositeOperation='lighter';
  if(!reduced&&mapMix<.5){
   let trail=p.trail;
@@ -83,7 +89,7 @@ function spirit(p,self){
  }
  local(x,y,p.a,sz);
  flare(0,0,72,accent,.7);
- let n=4+zone(stage);
+ let n=3+belt(stage).h.lobes%6;
  for(let i=0;i<n;i++){
   let phase=i*T/n+age*1.8,wing=sin(phase),h=15+4*cos(age*3+i);
   c.beginPath();c.moveTo(9,0);
@@ -94,18 +100,23 @@ function spirit(p,self){
  arc(0,0,14+sin(age*3)*1.5,null,col+'80',1.3,-2.4,2.4);
  arc(0,0,9+sin(age*3),col+'88',col,1);
  arc(2,0,5.4,white);done();done();
- let u=self?sx(wisp.x):x+32*cos(age+p.id),v=self?sy(wisp.y):y+27*sin(age+p.id);
+ let u=self?sx(wisp.x):x+36*cos(.61*age+p.id),v=self?sy(wisp.y):y+30*sin(.61*age+p.id);
  if(mapMix>.45)return;
- if(self&&wisp.star)path([x,y,u,v],null,'#ffda8670',1);
- local(u,v,.3*sin(age*4),sz);
+ if(self&&wisp.star){
+  let a=sx(wisp.star.x),b=sy(wisp.star.y);
+  c.save();c.globalAlpha=.36*cl((age-wisp.next+.24)*5,0,1);
+  c.beginPath();c.moveTo(u,v);c.quadraticCurveTo((a+u)/2,(b+v)/2-14,a,b);
+  c.strokeStyle=gold;c.lineWidth=.75;c.stroke();flare(a,b,7,gold,.58);c.restore()
+ }
+ local(u,v,.3*sin(age*1.6),sz);
  flare(0,0,35,gold,.95);
  for(let k of [-1,1]){
-  let h=9+3*sin(age*9);
+  let h=8+2.4*sin(age*3.3);
   path([k*2,-3,k*13,-h,k*9,0,k*2,4],'#ffe5a2',gold)
  }
  arc(0,0,5.6,'#fff1a7',gold);arc(-2,0,1,'#5c321b');arc(2,0,1,'#5c321b');done()
 }
 function dawn(){
- if(!publicMode||reduced||age>=2.1||moved||visible)return;
+ if(!publicMode||reduced||age>=2.1||moved||visible||depth||mapMix>.1)return;
  c.save();c.globalAlpha=cl((2.1-age)/1.3,0,1);c.fillStyle='#000';c.fillRect(0,0,W,H);spirit(me,true);c.restore()
 }

@@ -80,7 +80,7 @@ function receive(b,via){
  p.vx=cl(v.getInt16(18),-670,670);p.vy=cl(v.getInt16(20),-670,670);
  if(dest>stage){advance(dest);resetFlight(x>0?x-110:x+110,cl(y+74,-2020,2020))}
  if(dest===stage)newBits(b[12]);
- if(b[13]!==p.signal){p.signal=b[13];ping(p,pink);bell(523,.8);theirs=t;if(resonate())broadcast(true);else alertMe('Scan together!',2.8)}
+ if(b[13]!==p.signal){p.signal=b[13];ping(p,pink);bell(523,.8);theirs=t;if(resonate())broadcast(true);else alertMe('Wingmate nearby',2.8)}
  if(via!=='tab'&&via!=='rtc'&&myID<id&&!rtcTried&&t-localHeard>4300&&t-manualAt>0&&group){
   rtcTried=id;negotiate(id)
  }

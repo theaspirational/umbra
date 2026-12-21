@@ -55,61 +55,64 @@ code{font:600 12px ui-monospace,monospace;color:#ffca87}
 #stats{min-height:20px}
 kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 
-#panel.wide{width:min(520px,100%);padding:20px}
-#chart{position:relative;overflow:hidden;border:1px solid #569ebe44;border-radius:16px;background:#050817;margin:10px 0}
-#spiral{display:block;width:100%;height:auto;cursor:grab;touch-action:none}
-#spiral:active{cursor:grabbing}
-#pageLine button{padding:8px 14px;min-height:36px}
-#pageLine,#destination,#rankline{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#rankline{display:flex;justify-content:space-between}
+#gateCode{font:600 44px ui-monospace,monospace;letter-spacing:.16em;color:#9cf8ff;display:block;margin:5px 0 12px}
+#gateDest{display:block;text-align:center;width:100%;font:600 22px ui-monospace,monospace;letter-spacing:.25em;padding:12px 4px;background:#060f1b;color:#f5fbff;border:1px solid #51859d;border-radius:12px;margin:6px 0}
+#gateError{color:#ffc183}
+#gateForm{border-top:1px solid #c7e8ff22;padding-top:14px;margin-top:10px}
+#gateForm button{margin-top:8px}
+#journey{margin-top:12px}
+#rankline{display:flex;gap:8px;align-items:center;justify-content:space-between}
 #pageLine button{min-width:44px}
 #rankline{font-size:13px;color:#b7d9ec}
 #rank{font-weight:640;color:#86f6ff}
 #rankbar{height:3px;background:#26435c;margin:7px 0 14px}
 #rankfill{background:linear-gradient(90deg,#478cf7,#86f8ff);height:100%}
-#destination b{font-size:16px}
-#jump{color:#041321;background:#89efff;min-width:94px}
-#traffic,#collection,#contacts{display:grid;gap:5px;margin-top:8px;max-height:158px;overflow:auto}
+#collection,#contacts{display:grid;gap:5px;margin-top:8px;max-height:158px;overflow:auto}
 #collection div{display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:13px}
 #node{border:1px solid #425b75;background:#091526;border-radius:8px;color:#effaff;padding:10px;width:100%;font:16px monospace;margin:9px 0}
-#mapnote,#publicnote{margin:8px 0}
 #nodeNote{margin-top:6px}
-#pageLine strong{font:600 13px ui-monospace,monospace;letter-spacing:1px}
-@media(max-height:480px){#panel.wide{padding:14px}#chart{width:min(330px,100%);margin:auto}}
 </style>
 </head>
 <body>
 <noscript><style>canvas,main{display:none}</style></noscript>
 <div id="issue">Open this file in a browser with JavaScript enabled.</div>
-<canvas id="view" aria-label="UMBRA. Tap to cruise, double tap to stop at a point. Steer with touch, mouse or arrow keys."></canvas>
+<canvas id="view" aria-label="UMBRA. Tap to stop at a point. Double tap to cruise. Pinch to zoom. Steer with touch, mouse or arrow keys."></canvas>
 <main id="buttons" aria-label="Flight controls">
 <button id="crew" title="Pilots" aria-label="Pilots"></button>
-<button id="course" title="Fly to target · E" aria-label="Fly to target"></button>
-<button id="galaxy" title="Atlas · G" aria-label="World atlas and star memory"></button>
-<button id="audio" title="Sound · V" aria-label="Sound" aria-pressed="false"></button>
+<button id="audio" title="Sound · V" aria-label="Sound" aria-pressed="true"></button>
 <button id="help" title="Help · H" aria-label="Help and settings"></button>
-<button id="nav" title="Sector map · M" aria-label="Toggle local map"></button>
-<button id="ping" title="Scan and signal · Space" aria-label="Scan and signal"></button>
+<button id="home" hidden title="Return to flight · 0" aria-label="Find me"></button>
 <button id="boost" title="Hold to boost · Shift" aria-label="Boost"></button>
 </main>
 <div id="shade" hidden>
 <section role="dialog" aria-modal="true" aria-labelledby="panelTitle" id="panel">
 <button id="close" aria-label="Close">×</button>
 <header id="panelTitle">UMBRA &nbsp;/&nbsp; __WORLD__ · __VERSION__</header>
+<div id="passage" hidden>
+<h2 id="gateTitle">Gate</h2>
+<small>Your gate code</small><output id="gateCode"></output>
+<div class="row"><button id="copyGate">Copy code</button><button id="moor">Wait here</button></div>
+<small id="gateNote">Share this code. Choose Wait here to fly to this gate.</small>
+<form id="gateForm">
+<label for="gateDest">Destination gate</label>
+<input id="gateDest" type="text" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="0000" enterkeyhint="go">
+<small role="status" id="gateError"></small>
+<button class="go" type="submit" id="teleport">Teleport</button>
+</form>
+</div>
 <div id="universe" hidden>
-<h2>Atlas</h2>
+<h2>Journey</h2>
+<p id="journeyInfo"></p>
 <div id="rankline"><span id="rank"></span><span id="xp"></span></div>
 <div id="rankbar"><div id="rankfill"></div></div>
-<div id="pageLine"><button id="centerSky">Locate me</button><strong id="ringname"></strong><button id="zoom">All</button></div>
-<div id="chart"><canvas tabindex="0" id="spiral" width="980" height="700" aria-label="World grid. Use arrows to select a tile."></canvas></div>
-<div id="destination"><div><b id="dest"></b><small id="population"></small></div><button id="jump">Fly</button></div>
-<small id="mapnote"></small>
 <details id="skyBook"><summary id="memoryCount">Star memory</summary>
 <small id="memoryMode"></small>
 <small>Carry the sky between devices. Import adds lights permanently. Public flight shares the current sector, including stars you lit solo. No profile or relics.</small>
 <div class="row"><button id="saveSky">Export sky</button><button id="loadSky">Import sky</button></div>
 <input type="file" id="skyFile" hidden><small id="memoryResult" role="status"></small>
 </details>
-<div id="traffic"></div>
+
 <details id="album"><summary id="count"></summary><div id="collection"></div></details>
 </div>
 <div id="network" hidden>
@@ -117,7 +120,7 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <div class="list"><div id="pilot"></div><div id="link" aria-live="polite"></div></div>
 <div id="contacts"></div>
 <div class="row"><button id="everyone">Public</button><button id="alone">Solo</button></div>
-<small id="publicnote">Public flight shares your temporary ID, sector, movement, sector lights, asteroid hits, scans and level via EMQX, Mosquitto or your chosen node. No GPS.</small>
+<small id="publicnote">Public flight shares your temporary ID, sector, movement, sector lights, asteroid hits and level via EMQX, Mosquitto or your chosen node. No GPS.</small>
 <details id="privateControls"><summary>Private flight · v1 / v2 / v3</summary>
 <div id="hint">
 <p>Share a room code or invite file with one friend. You’ll start in sector 01.</p>
@@ -146,20 +149,20 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <div id="guide" hidden>
 <h2>Flight guide</h2>
 <div class="steps">
-<span>↗</span><div><b>Tap to cruise</b><small>Double tap to fly to a point and stop. Tap yourself to brake.</small></div>
-<span>✦</span><div><b>Collect shards</b><small>Your familiar fires at asteroids. Fly near the mint fragments to gather them.</small></div>
-<span>◎</span><div><b>Explore 9,999 tiles</b><small>Cross any edge or follow Gate. At the gate, open Atlas to teleport.</small></div>
+<span>↗</span><div><b>Tap to fly to a point</b><small>Double tap to keep flying. Tap your spirit to stop.</small></div>
+<span>⤢</span><div><b>Pinch to zoom</b><small>Use two fingers or the wheel. Drag to explore. Find me returns to your spirit.</small></div>
+<span>◎</span><div><b>Meet at a gate</b><small>Zoom out a little. Tap the bright ring to share its code or enter a friend's code. Choose Wait here to meet them.</small></div>
 </div>
-<p>You are cyan. Other pilots are pink. Your familiar lights stars on the way. Open Atlas to export your sky.</p>
+<button id="journey">Journey · Stars &amp; relics</button>
+<details><summary>Life and light</summary>
+<p>Your familiar breaks asteroids and wakes stars. Fly near mint shards and hidden relics to gather them. Pickups stay on this device. Export your sky from Journey.</p>
+<p>Meet pink spirits in public flight. Private flights use five gold beacons and a central gate.</p>
+</details>
 <details><summary>Controls</summary>
 <p><kbd>WASD / ↑ ← ↓ →</kbd> Steer　<kbd>Shift</kbd> Boost<br>
-<kbd>X</kbd> Stop　<kbd>E</kbd> Gate or relic　<kbd>Space</kbd> Scan<br>
-<kbd>M</kbd> Sector map　<kbd>G</kbd> Atlas<br>
+<kbd>X</kbd> Stop　<kbd>E</kbd> Visible gate<br>
+<kbd>− / +</kbd> Zoom　<kbd>M</kbd> Universe　<kbd>0</kbd> Find me<br>
 <kbd>R</kbd> Meet a pilot　<kbd>V</kbd> Sound　<kbd>H</kbd> Help</p>
-</details>
-<details><summary>Exploration and co-op</summary>
-<p>Pick a square and select Fly. Use Scan and then Relic to collect the hidden item in each square. New finds earn XP and extend scans. This browser saves your collection locally when storage is available.</p>
-<p>Private flights keep the classic five beacons. Tap a point to stop there. Scan together to light nearby beacons, then enter the central gate.</p>
 </details>
 <label class="toggle">Flight stats · F<input type="checkbox" id="meter"></label>
 <label class="toggle">Save power · 30 fps<input type="checkbox" id="eco"></label>

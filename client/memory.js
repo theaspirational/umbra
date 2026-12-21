@@ -23,7 +23,7 @@ function absorb(n,data,write=true){
  totalStars+=added;skies.set(n,a);litCount.set(n,(litCount.get(n)||0)+added);
  if(write)persistSky(n);
  if(stage===n)dirtySky=true;
- if(visible==='atlas')memoryNote();
+ if(visible==='journey')memoryNote();
  return added
 }
 function fallbackSky(n){

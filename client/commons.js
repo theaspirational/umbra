@@ -5,8 +5,8 @@ const readLocal=key=>{try{return localStorage.getItem(root+key)}catch{}};
 const saveLocal=(key,v)=>{try{localStorage.setItem(root+key,v);return true}catch{return false}};
 const airID=new DataView(rndBytes(4).buffer).getUint32(0)||1;
 let publicMode=!enabled,online=readLocal('solo')!=='1',custom=readLocal('node')||'__NODE__';
-let radios=[],channel,airSeq=0,airStage=0,airDue=0,atlasDue=0,lastSignal=0;
-let sectorTopic,mapTopic=utf(root+'map'),airMoving=false,airPulse=0,airAlly;
+let radios=[],channel,airSeq=0,airStage=0,airDue=0,atlasDue=0;
+let sectorTopic,mapTopic=utf(root+'map'),airMoving=false,airAlly;
 const pilotName=id=>call(id)+'·'+(id>>>24).toString(16).toUpperCase().padStart(2,'0');
 const isPublic=()=>publicMode&&online&&!document.hidden;
 const connected=()=>radios.some(b=>b.open);
@@ -62,20 +62,13 @@ function hear(data){
  p.heard=t;p.tx=x;p.ty=y;p.ta=a;p.boost=!!(data[1]&1);p.level=cl(data[12],1,99);
  readHit(data[24],data[25]);
  p.vx=cl(d.getInt16(18),-670,670);p.vy=cl(d.getInt16(20),-670,670);
- if(data[13]!==p.signal&&t-(p.last??-5000)>1800){
-  p.signal=data[13];p.last=t;ping(p,pink);
-  if(distance(p,me)<540){
-   theirs=t;airAlly=p;
-   if(!resonate()&&t-lastSignal>2600){alertMe(pilotName(id)+' · Scan together');lastSignal=t}
-  }
- }
 }
 function publicPacket(kind,quit=false){
  // Start from the known coordinate layout. Keep private sequence and age out.
  let a=kind===4?new Uint8Array(12):pack(false,true),v=new DataView(a.buffer);
  a[0]=kind;a[1]=quit?2:kind===3&&me.boost?1:0;
  v.setUint32(2,airID);v.setUint32(6,++airSeq);v.setUint16(10,airStage);
- if(kind===3){a[12]=level();a[13]=airPulse;v.setUint16(24,0);if(!quit)shareHit(a)}
+ if(kind===3){a[12]=level();a[13]=0;v.setUint16(24,0);if(!quit)shareHit(a)}
  return a
 }
 function airSend(kind,quit=false){
@@ -137,10 +130,10 @@ function crowd(dt){
 function meetPublic(id){
  let p=nearby.get(id);
  if(!p)return;
- panel();map=false;heading=null;follow=true;target=p;press=null;alertMe('Flying to '+pilotName(id))
+ panel();homeView();pendingGate=0;heading=null;follow=true;target=p;press=null;alertMe('Flying to '+pilotName(id))
 }
 function restorePrivate(){
- scanUntil=0;sector(1);resetFlight(0,0);moved=false;shots=[];updateSky()
+ homeView(true);sector(1);resetFlight(0,0);moved=false;shots=[];updateSky()
 }
 function switchPublic(value){
  if(enabled)disconnect();
