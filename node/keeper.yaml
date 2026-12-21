@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MPL-2.0
+# Run alongside compose.yaml. Create the data directory writable by UID 65534.
+services:
+  relay:
+    environment:
+      KEEPER_DB: /data/sky.db
+      KEEPER_SNAPSHOT: /data/umbra.memory
+    volumes:
+      - ${UMBRA_DATA:?Set UMBRA_DATA to the absolute archive directory}:/data

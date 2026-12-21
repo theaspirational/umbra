@@ -25,4 +25,70 @@ async def run():
         print('PASS ephemeral topic cleanup')
 
 
-asyncio.run(run())
+async def recovery():
+    from keeper import Keeper
+    from tempfile import TemporaryDirectory
+    from relay import packet, field, publication
+    with TemporaryDirectory() as folder:
+        root = Path(folder)
+        snapshot = root/'client.memory'
+        topic = b'umbra/m1/umbra/1'
+        for mode in ('write', 'restore'):
+            keeper = Keeper(root/'live.db')
+            hub = Hub(keeper=keeper)
+            async with hub.serve(port=0) as server:
+                addr = 'ws://127.0.0.1:%d/mqtt' % server.sockets[0].getsockname()[1]
+                proc = await asyncio.create_subprocess_exec('node', 'node/restore.cjs', addr,
+                                                           mode, str(snapshot),
+                                                           cwd=Path(__file__).resolve().parents[1])
+                assert await asyncio.wait_for(proc.wait(), 15) == 0
+            assert not hub.subscribers and not hub.clients
+            assert keeper.get(topic) == bytes([5])*512
+            assert keeper.export() == snapshot.read_bytes()
+            keeper.save(root/'keeper.memory')
+            keeper.db.close()
+        other = Keeper(root/'copy.db')
+        other.load((root/'keeper.memory').read_bytes())
+        other.merge(topic, bytes([2])*512)
+        other.load(snapshot.read_bytes())
+        assert other.get(topic) == bytes([7])*512
+        assert other.get(b'umbra/m1/pelagos/1') is None
+        other.db.close()
+        for blob in [bytes(524), bytes([5,0,1,0,0,0,1,0,0,0,0,2])+bytes(512)]:
+            try:
+                publication(packet(48, field(topic)+blob))
+            except ValueError:
+                continue
+            raise AssertionError('invalid memory accepted')
+        print('PASS cold restart into a new client, SQLite, JS/Python snapshots, isolation')
+
+
+def mirrors():
+    from tempfile import TemporaryDirectory
+    from sky import decode, encode, magic, publish, pull
+    h = magic('umbra')
+    local = {1: bytes([1])*512, 9999: bytes([8])*512}
+    remote = {1: bytes([2])*512, 9999: bytes([8])*512}
+    with TemporaryDirectory() as folder:
+        root = Path(folder)
+        digest = publish(h, remote, root)
+        merged, count = pull(h, local, root)
+        assert count == 5 and merged[1] == bytes([3])*512 and merged[9999] == local[9999]
+        assert pull(h, remote, root) == (remote, 0)
+        assert decode(h, encode(h, merged)) == merged
+        assert pull(h, {}, root)[0] == remote
+        (root/digest).write_bytes(bytes(512))
+        for header in [magic('pelagos'), h]:
+            try:
+                pull(header, local, root)
+            except ValueError:
+                continue
+            raise AssertionError('Invalid mirror accepted')
+        assert local[1] == bytes([1])*512
+        print('PASS Merkle union, matching subtrees, cold mirror, world and corruption checks')
+
+
+if __name__ == '__main__':
+    asyncio.run(run())
+    asyncio.run(recovery())
+    mirrors()
