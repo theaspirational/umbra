@@ -27,7 +27,7 @@ function info(){
  let other=teammate();
  const write=(id,s)=>{if($(id).textContent!==s)$(id).textContent=s};
  write('pilot','You · '+(publicMode?pilotName(airID):call(myID))+(other?'　  '+call(other.id):''));
- if(visible==='atlas')refreshAtlas();
+ if(visible==='atlas'){refreshAtlas();memoryNote()}
  if(visible==='crew'||visible==='atlas')listPilots();
  write('link',publicStatus());write('stats',stat);$('room').textContent=route.slice(-6).toUpperCase();
  $('everyone').disabled=publicMode&&online;$('alone').disabled=publicMode&&!online;
@@ -123,7 +123,7 @@ function draw(t){
  }
  let steps=Math.ceil(d*90);for(let j=0;j<steps;j++)flight(d/steps);
  if(press!=null&&target&&!follow&&distance(me,target)<10)press=null;
- broadcast();airTick();world();hud()
+ broadcast();airTick();world();hud();dawn()
 }
-space();resize();viewScale=scale;if(publicMode)arrival();world();hud();$('issue').hidden=true;
+space();resize();viewScale=scale;openMemory();if(publicMode)arrival();world();hud();dawn();$('issue').hidden=true;
 if(enabled)connect();else startPublic();setInterval(maintain,500);requestAnimationFrame(draw);

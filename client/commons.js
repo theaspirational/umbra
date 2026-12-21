@@ -31,6 +31,7 @@ function forgetPilot(id){
  nearby.delete(id)
 }
 function hear(data){
+ if(data[0]===5)return hearSky(data);
  if(!isPublic()||!((data.length===26&&data[0]===3)||(data.length===12&&data[0]===4)))return;
  let d=new DataView(data.buffer,data.byteOffset,data.length),id=d.getUint32(2),serial=d.getUint32(6);
  let at=d.getUint16(10),t=now(),prior=roster.get(id);
@@ -82,6 +83,7 @@ function airSend(kind,quit=false){
  for(let b of radios)if(b.open)emit(b,packet(48,kind===4?mapTopic:sectorTopic,a))
 }
 function stopPublic(){
+ stopMemory();
  if(airStage){airSend(3,true);airSend(4,true)}
  for(let b of radios){let ws=b.ws;b.ws=null;try{ws?.close()}catch{}}
  radios=[];airStage=0;
@@ -98,7 +100,7 @@ function startPublic(){
   channel.onmessage=e=>{if(e.data instanceof Uint8Array)hear(e.data)}
  }catch{}
  radios=(custom&&configureNode(custom)?[{url:custom,name:'Custom node'}]:brokers).map(b=>({url:b.url,name:b.name,air:true}));
- dialBroker(radios[0]);airTick()
+ dialBroker(radios[0]);startMemory();airTick()
 }
 function airTick(force=false){
  if(!isPublic())return;
@@ -111,7 +113,7 @@ function airTick(force=false){
 }
 function sweep(){
  if(!isPublic())return;
- let t=now();
+ let t=now();syncSky(t);
  for(let [id,p] of nearby)if(t-p.heard>8500)forgetPilot(id);
  for(let [id,p] of roster)if(t-p.heard>16200)roster.delete(id);
  for(let [i,b] of radios.entries()){

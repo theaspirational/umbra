@@ -194,6 +194,7 @@ function bg(){
 }
 const palettes=[['#72f3ff','#01cfff','#1579ff'],['#ffa5cb','#ff438c','#ef2963']];
 function ship(p,isSelf){
+ if(publicMode)return spirit(p,isSelf);
  let k=isSelf?0:1;
  let [color,jet,hot]=palettes[k],x=sx(p.x),y=sy(p.y),a=p.a,L=hypot(p.vx,p.vy);
  let sz=cl(scale,.77,1.4)*(1-.6*mapMix);
@@ -342,7 +343,7 @@ function flyToGoal(){
  map=false;follow=false;press=null;target=p
 }
 function world(){
- guides.length=0;bg();streaks();manta();places();
+ guides.length=0;bg();constellations();streaks();manta();places();
  let ally=teammate(),q=goal();
  if(mapMix>.02){
   c.save();c.globalAlpha=mapMix;
@@ -480,7 +481,7 @@ function flight(dt){
  if(abs(me.x)>=2100)me.vx=0;if(abs(me.y)>=2100)me.vy=0;
  if(hypot(me.vx,me.vy)<.35)me.vx=me.vy=0;
  for(let p of mission)if(!(bits&(1<<p.i))&&distance(p,me)<51){newBits(1<<p.i);broadcast(true)}
- salvage();crowd(dt);
+ salvage();crowd(dt);wander(dt);
  if(gate&&hypot(me.x,me.y)<68&&stage<9999){
   if(publicMode)jump(stage+1);else{advance(stage+1);broadcast(true)}
  }

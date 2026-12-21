@@ -128,7 +128,7 @@ function refreshAtlas(){
  $('ringname').textContent='RING '+series(ring+1)+' / 2,000';$('ring').value=ring;
  $('prev').disabled=ring===0;$('next').disabled=ring===1999;
  $('dest').textContent=series(selected)+' · '+names[(selected-1)%5];
- $('population').textContent=(archive.has(selected)?'Relic collected':'Relic hidden')+(count?' · Pilots '+count:'');
+ $('population').textContent=(archive.has(selected)?'Relic collected':'Relic hidden')+(count?' · Pilots '+count:'')+' · ✦ '+(litCount.get(selected)||0);
  $('jump').disabled=!publicMode&&selected!==stage;
  $('jump').textContent=selected===stage?'Resume':'Jump';
  $('mapnote').textContent=publicMode?publicStatus()+' · '+pilotName(airID)+' · '+(archive.has(stage)?'Choose a new sector.':'Scan to find a relic.'):'Private flight · Use the gate to travel together.';

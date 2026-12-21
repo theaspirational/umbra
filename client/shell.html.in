@@ -107,6 +107,12 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <div id="destination"><div><b id="dest"></b><small id="population"></small></div><button id="jump">Jump</button></div>
 <input id="ring" type="range" min="0" max="1999" step="1" aria-label="Galaxy ring">
 <small id="mapnote"></small>
+<details id="skyBook"><summary id="memoryCount">Star memory</summary>
+<small id="memoryMode"></small>
+<small>Carry the sky between devices. Import adds lights permanently. Public flight shares the current sector, including stars you lit solo. No profile or relics.</small>
+<div class="row"><button id="saveSky">Export sky</button><button id="loadSky">Import sky</button></div>
+<input type="file" id="skyFile" hidden><small id="memoryResult" role="status"></small>
+</details>
 <div id="traffic"></div>
 <details id="album"><summary id="count"></summary><div id="collection"></div></details>
 </div>
@@ -115,7 +121,7 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <div class="list"><div id="pilot"></div><div id="link" aria-live="polite"></div></div>
 <div id="contacts"></div>
 <div class="row"><button id="everyone">Public</button><button id="alone">Solo</button></div>
-<small id="publicnote">Public flight shares your temporary ID, sector, movement, scans and level via EMQX, Mosquitto or your chosen node. No GPS.</small>
+<small id="publicnote">Public flight shares your temporary ID, sector, movement, sector lights, scans and level via EMQX, Mosquitto or your chosen node. No GPS.</small>
 <details id="privateControls"><summary>Private flight · v1 / v2 / v3</summary>
 <div id="hint">
 <p>Share a room code or invite file with one friend. You’ll start in sector 01.</p>
@@ -148,7 +154,7 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <span>◎</span><div><b>Enter the gate</b><small>Fly to the center to reach the next sector.</small></div>
 <span>⬡</span><div><b>Find a relic</b><small>Scan, then reach the hexagon before time runs out.</small></div>
 </div>
-<p>Tap a destination to fly there. Your ship is cyan. Other pilots are pink. Open <b>Pilots</b> and select a callsign to meet.</p>
+<p>Tap a destination to fly there. Your spirit is cyan. Its little gold companion wakes stars as you move. Open Atlas to save or merge a sky. Other pilots are pink. Open <b>Pilots</b> and select a callsign to meet.</p>
 <details><summary>Controls</summary>
 <p><kbd>WASD / ↑ ← ↓ →</kbd> Steer　<kbd>Shift</kbd> Boost<br>
 <kbd>E</kbd> Fly to target　<kbd>Space</kbd> Scan<br>

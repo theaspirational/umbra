@@ -85,7 +85,7 @@ function status(){
  box(0,gy-16,gw,32,16,hover==='galaxy'?'#173451e0':'#071729dc','#82ddf680');
  arc(19,gy,6,null,ice,1.3);
  local(19,gy,-.5);c.beginPath();c.ellipse(0,0,10,3,0,.08,3.05);c.strokeStyle=ice;c.lineWidth=1.4;c.stroke();done();
- label('Atlas · Lv. '+level(),36,gy+1,compact?12:13,ice,'left',600);
+ label(publicMode?'Atlas   ✦ '+(litCount.get(stage)||0):'Atlas · Lv. '+level(),36,gy+1,compact?12:13,ice,'left',600);
  label('›',gw-16,gy,19,ice,'center');
  done();
  if(notice>0&&!map){
