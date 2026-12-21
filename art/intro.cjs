@@ -1,78 +1,90 @@
 // SPDX-License-Identifier: MPL-2.0
-// Build the GitHub title screen as a single deterministic SVG. No fonts to fetch.
-const {writeFileSync}=require('node:fs');
-const {join}=require('node:path');
-let seed=0x551eb, random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
-const round=Math.round, cyan='#61f6fe',peach='#ff9262',ice='#e6faff',pink='#f577c7';
-let out=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 420" width="1240" height="420" role="img" aria-labelledby="title desc">
-<title id="title">UMBRA · 64 KiB edition</title>
-<desc id="desc">Two pilots approach a luminous eclipse above a wireframe horizon. One file, open skies, 9,999 sectors.</desc>
+// Project every gate in the packaged game onto its torus. No dependencies.
+const {writeFileSync} = require('node:fs');
+const {join} = require('node:path');
+const run = require('../tests/compat.cjs')(join(__dirname, '..', 'universe.html'));
+const gates = run(`Array.from({length:cols*rows}, (_,i) => {
+  const n = i+1, p = waygate(n);
+  return [(gx(n)+p.x/span)/cols, (gy(n)+p.y/span)/rows, zone(n)];
+})`);
+
+const {sin, cos, PI, round} = Math, tau = 2*PI;
+const mint = '#78ffdf', ice = '#edffff', amber = '#ffcf78';
+let out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 440" width="1280" height="440" role="img" aria-labelledby="title desc">
+<title id="title">UMBRA · 9,999 sectors in one HTML file</title>
+<desc id="desc">The game's 101 by 99 map wraps in both directions. Each point on the tilted torus marks one gate. Two lights trace a path through the middle.</desc>
 <defs>
-<linearGradient id="void" x2="1" y2=".35"><stop stop-color="#040616"/><stop offset=".52" stop-color="#090d28"/><stop offset="1" stop-color="#14112d"/></linearGradient>
-<radialGradient id="blue"><stop stop-color="#2a5f95" stop-opacity=".7"/><stop offset="1" stop-color="#091242" stop-opacity="0"/></radialGradient>
-<radialGradient id="burn"><stop stop-color="#ff9954"/><stop offset=".37" stop-color="#ffc769"/><stop offset=".41" stop-color="#ff802a" stop-opacity=".83"/><stop offset=".52" stop-color="#ff4c41" stop-opacity=".34"/><stop offset=".72" stop-color="#cf385d" stop-opacity=".13"/><stop offset="1" stop-color="#830b44" stop-opacity="0"/></radialGradient>
-<linearGradient id="ink" x2="0" y2="1"><stop stop-color="#fffbfa"/><stop offset=".56" stop-color="#edfaff"/><stop offset="1" stop-color="#87dff6"/></linearGradient>
-<linearGradient id="wire"><stop stop-color="#357296"/><stop offset=".5" stop-color="#46c6fe"/><stop offset="1" stop-color="#ec8cff"/></linearGradient>
-<linearGradient id="ring"><stop stop-color="#fc515d" stop-opacity="0"/><stop offset=".3" stop-color="#ffa05a"/><stop offset=".5" stop-color="#fffad2"/><stop offset=".68" stop-color="#ff9a77"/><stop offset="1" stop-color="#ff407b" stop-opacity="0"/></linearGradient>
-<radialGradient id="core" cx=".37" cy=".73" r=".76"><stop offset=".65" stop-color="#05071a"/><stop offset=".94" stop-color="#160f29"/><stop offset="1" stop-color="#a32d34"/></radialGradient>
+<linearGradient id="ink" x2="0" y2="1"><stop stop-color="white"/><stop offset=".64" stop-color="#efffff"/><stop offset="1" stop-color="#bcf9ed"/></linearGradient>
+<linearGradient id="thread" x2="1" y2=".25"><stop stop-color="#3f88ee" stop-opacity=".38"/><stop offset=".39" stop-color="#61caff"/><stop offset="1" stop-color="#abffec"/></linearGradient>
+<radialGradient id="air"><stop stop-color="#042937"/><stop offset=".62" stop-color="#031321"/><stop offset="1" stop-color="#000207" stop-opacity="0"/></radialGradient>
+<radialGradient id="halo"><stop stop-color="#bffff1"/><stop offset=".09" stop-color="#48ffdd" stop-opacity=".7"/><stop offset=".34" stop-color="#21eace" stop-opacity=".22"/><stop offset="1" stop-color="#00b8fa" stop-opacity="0"/></radialGradient>
+<radialGradient id="fire"><stop stop-color="#ffefd4"/><stop offset=".1" stop-color="#ffb339" stop-opacity=".85"/><stop offset=".34" stop-color="#ff8a14" stop-opacity=".25"/><stop offset="1" stop-color="#ff9039" stop-opacity="0"/></radialGradient>
 </defs>
-<path fill="url(#void)" d="M0 0h1240v420H0z"/>
-<ellipse cx="563" cy="377" rx="647" ry="324" fill="url(#blue)"/>
+<path fill="#000207" d="M0 0h1280v440H0z"/>
+<ellipse cx="944" cy="220" rx="471" ry="315" fill="url(#air)"/>
 `;
-function path(d,fill='none',stroke='none',width=1,alpha=1){
- out+='<path d="'+d+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+width+'" opacity="'+alpha+'"/>\n'
+function path(d, stroke, width, opacity=1, fill='none') {
+  out += `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" opacity="${opacity}"/>\n`;
 }
-function type(x,y,label,size,spacing,color=ice){
- out+='<text x="'+x+'" y="'+y+'" font-family="DejaVu Sans Mono,monospace" font-weight="bold" font-size="'+size+'" letter-spacing="'+spacing+'" fill="'+color+'">'+label+'</text>\n'
+function glow(x,y,r,id='halo',opacity=1) {
+  out += `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id})" opacity="${opacity}"/>\n`;
 }
-for(let i=0;i<3;i++){
- let dots='';
- for(let n=0;n<180-i*63;n++)dots+='M'+round(random()*1240)+' '+round(random()*410)+'h1';
- path(dots,'none',[ice,cyan,ice][i],i*.5+1,.25+i*.25);
+function label(x,y,text,size,spacing,colour) {
+  out += `<text x="${x}" y="${y}" font-family="DejaVu Sans Mono,monospace" font-weight="bold" font-size="${size}" letter-spacing="${spacing}" fill="${colour}">${text}</text>\n`;
 }
-for(const [x,y,k] of [[1183,219,5],[729,75,4],[544,105,3],[1069,53,3],[204,284,3],[701,284,5],[34,200,3],[873,303,4]]){
- path('M'+x+' '+(y-k)+'l1 '+(k-1)+' '+(k*1.5)+' 1 -'+(k*1.5)+' 1 -1 '+(k-1)+' -1 -'+(k-1)+' -'+(k*1.5)+' -1 '+(k*1.5)+' -1z',ice)
+
+// The two angles are the horizontal and vertical addresses. Twist the
+// minor circle three turns per lap, so both map seams still meet.
+function project(u,v) {
+  const a = tau*u, b = tau*v + 3*a, r = 201 + 57*cos(b);
+  const x = r*cos(a), y = .55*r*sin(a) + 48*sin(b);
+  return [.925*x+.38*y, -.38*x+.925*y, .84*r*sin(a)-31*sin(b)];
 }
-// A disk drawn twice to put the back half behind the horizon of the eclipse.
-out+='<g transform="translate(951 176) rotate(-13)">\n<circle r="297" fill="url(#burn)"/>\n';
-for(let i=0;i<16;i++){
- let r=round(148+random()*183), h=round(9+random()*19);
- path('M-'+r+' 0A'+r+' '+h+' 0 1 1 '+r+' 0','none','url(#ring)',i%3+1,.38);
+out += '<g transform="translate(960 220)" stroke-linecap="round">\n';
+// One closed orbit winds around the ring 13 times. Reflecting the
+// incoming handle (SVG S) saves a control point per cubic segment.
+const orbit = t => project(t, t*3/13);
+const point = t => orbit(t).slice(0,2).map(round);
+const steps = 16;
+function handle(t,sign) {
+  const p = orbit(t), a = orbit(t-.001), b = orbit(t+.001);
+  return [0,1].map(i=>round(p[i]+sign*(b[i]-a[i])/(.006*steps)));
 }
-out+='<circle r="119" fill="url(#core)" stroke="#ffeeaa" stroke-width="2.4"/><circle r="116" fill="none" stroke="#ff7f50" stroke-width="1.4"/>\n';
-for(let i=0;i<24;i++){
- let r=round(149+random()*194), h=round(7+random()*17), y=round((random()-.5)*7);
- path('M-'+r+' '+y+'a'+r+' '+h+' 0 0 0 '+(2*r)+' 0','none','url(#ring)',i%3+1,.48);
+let route = 'M'+point(0)+'C'+handle(0,1);
+for (let j=1; j<=13*steps; j++) {
+  const t = j/steps;
+  route += (j===2?'S':' ') + handle(t,-1)+' '+point(t);
 }
-path('M-310 0Q0 32 310 0Q0 44 -310 0','url(#ring)');
-out+='</g>\n';
-for(let i=0;i<3;i++)out+='<ellipse cx="951" cy="176" rx="'+(186+i*39)+'" ry="'+(165+i*30)+'" transform="rotate(-32 951 176)" fill="none" stroke="#ffc299" stroke-width="1" stroke-opacity=".26" stroke-dasharray="'+(i==1?'2 9':'135 91 19 4 1 12')+'"/>\n';
-// Perspective landscape. Reuse the same heightfield at all depths.
-function point(row,column){
- const z=(row/17)**2, x=620+(column-22)*(29+z*80);
- const ridge=Math.sin(x/83+z*2)*.52+Math.sin(x/53-z*5)*.36+Math.cos(x/33-z*9)*.12;
- const y=327+z*152+(ridge-.08)*(20+37*Math.exp(-(((x-860)/390)**2)))*(1-z);
- return [round(x),round(y)]
+path(route,'url(#thread)',1.3,.78);
+const bands = ['#307ca9','#459bd1','#54dbdf','#7bffdc','#c5fff6'];
+const dots = bands.map(()=> []);
+for (const [u,v,zone] of gates) {
+  const [x,y,z] = project(u,v);
+  const band = round(1.88+z/152+(zone-2)*.26);
+  dots[band].push([round(x),round(y)]);
 }
-const terrain=Array.from({length:18},(_,r)=>Array.from({length:45},(_,c)=>point(r,c)));
-path('M'+terrain[0].join(' ')+'V420H0Z','#07112a');
-for(let r=0;r<17;r++){
- let d='M'+terrain[r].join(' ');
- for(let c=0;c<45;c++){
-  let [x,y]=terrain[r][c];
-  if(x>-55&&x<1295)d+='M'+x+' '+y+'L'+terrain[r+1][c];
- }
- path(d,'none','url(#wire)',r===0?1.7:1,(.28+.58*Math.exp(-r*.59)).toFixed(2))
+// A closed zero-length subpath with a round cap is a dot. Narrow strips
+// keep successive relative moves small enough for single-digit deltas.
+dots.forEach((points,i)=>{
+  const strip = x => Math.floor(x/10);
+  points.sort(([a,b],[c,d])=>strip(a)-strip(c) || d-b);
+  let lastX=0, lastY=0, d='';
+  for (const [x,y] of points) {
+    d += 'm'+(x-lastX)+(y<lastY?'':' ')+(y-lastY)+'z';
+    lastX=x; lastY=y;
+  }
+  path(d,bands[i],1+i*.32,.58+i*.1);
+});
+// Light a few addressable gates along the orbit.
+for (const n of [1,1437,2027,3141,6323,7504,8244,9339]) {
+  const [u,v] = gates[n-1];
+  const [x,y] = project(u,v).map(round);
+  glow(x,y,32,'halo',.9);
+  path('M'+(x-5)+' '+y+'h10m-5 -5v10',ice,1.3);
 }
-for(const [x,y,tint] of [[754,263,cyan],[823,287,pink]]){
- out+='<g transform="translate('+x+' '+y+') rotate(-30)">\n';
- path('M-104 0L-6 -2V2Z',tint,'none',1,.65);
- path('M17 0L-10 -7 -5 0 -10 7Z',tint);
- path('M12 0H-8L-1 -2Z',ice);
- out+='</g>\n'
-}
+out += '</g>\n';
 // Hand-drawn logotype. Wide stencil cuts keep the mark legible at mobile widths.
-out+='<g transform="translate(79 122) skewX(-12)" fill-rule="evenodd">\n';
+out+='<g transform="translate(78 162) skewX(-12) scale(.925)" fill-rule="evenodd">\n';
 const letters=[
 'M0 0H25V63L33 71H75L83 63V0H108V74L89 93H19L0 74Z',
 'M0 93V0H31L66 45L101 0H131V93H106V34L66 82L25 34V93Z',
@@ -83,11 +95,18 @@ const letters=[
  out+='<path transform="translate('+x+' 0)" d="'+letters[i]+'" fill="url(#ink)"/>\n'
 });
 out+='</g>\n';
-for(let i=0;i<3;i++)path('M'+(66+i*10)+' 60h7l-6 14h-7z',[cyan,pink,peach][i]);
-type(109,73,'64 KiB  /  CO-OP FLIGHT',16,2.6,cyan);
-type(62,264,'ONE FILE   /   OPEN SKIES   /   9 999 SECTORS',16,2.25,ice);
-type(62,393,'MPL–2.0',13,2.9,cyan);
-type(1037,393,'RELEASE  '+require('../release.json').version.split('.')[0].padStart(2,'0'),13,3,peach);
-path('M181 388H1011','none','#5bccf4',1,.36);
-for(let x of [27,1213])for(let y of [25,395])path('M'+x+' '+(y+(y<26?10:-10))+'V'+y+'h'+(x===27?10:-10),'none',ice,1.5,.7);
-writeFileSync(join(__dirname,'intro.svg'),out+'</svg>\n');
+// A spirit and its familiar travel through the hole in the torus.
+for (let i=0; i<6; i++) {
+  path('M'+(363+i*36)+' 440 Q'+(688+i*66)+' '+(410-i*16)+' 995 199', 'url(#thread)', 1.4, .37);
+}
+path('M518 440 Q848 371 995 199 Q844 381 518 440','none',0,1,ice);
+path('M689 411 Q865 334 981 237 Q863 335 689 411','none',0,1,amber);
+glow(995,199,92);
+glow(995,199,38);
+glow(981,237,33,'fire');
+path('M987 204 Q997 181 1004 191 Q1011 198 987 207Z', ice, 1, 1, ice);
+path('M974 243 L978 233 L987 232 L985 240Z', amber, 1, 1, '#ffebbb');
+label(70,116,'64 KiB  ·  CO-OP FLIGHT',18,3.5,mint);
+path('M418 110H505',mint,1,.65);
+label(68,306,'9,999 SECTORS  /  ONE HTML FILE',22,4.8,mint);
+writeFileSync(join(__dirname,'intro.svg'), out+'</svg>\n');
