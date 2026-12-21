@@ -1,14 +1,23 @@
-# UMBRA 3.3 · Open Skies
+# UMBRA 3.4 · Quiet Orbit
 
 Open this branch’s standalone `universe.html`. Public and solo flights start in **Cinder Belt** at tile **0, 0**. Private rooms keep the five-beacon route for older clients.
 
-## Fly the grid
+## Fly
 
-- Tap once to keep flying in that direction. Double tap to stop at the first tap’s world position. Tap your spirit or press **X** to brake immediately.
-- Read global metres beside the minimap and tile coordinates at the top. Each square spans 4,200 metres. Moving right increases X and moving down increases Y. The edges of the 101 × 99 grid wrap around.
-- Open **Atlas** with **G**. Drag the grid, use arrows or tap **All** to zoom out. Choose a square and press **Fly** to follow the shortest course to its centre. **Locate me** returns the chart to your tile.
-- Tap **Gate** or press **E** to approach a gate. Within 94 metres, choose a destination in **Atlas** and press **Teleport**. An active **Scan** temporarily replaces the gate button with **Relic**.
-- Find a friend under **Pilots**. **Locate** selects a distant tile. **Fly to** approaches someone who is already in your tile.
+- Tap once to reach a point and stop. Double tap in the same direction to keep flying. Tap your spirit or press **X** to brake.
+- Pinch with two fingers or scroll to zoom. Drag when zoomed out. **Find me** or **0** brings the camera back without cancelling your course. **M** fits all 9,999 worlds on screen.
+- X and Y are global metres. Each square spans 4,200 metres. Moving right increases X and moving down increases Y. The edges of the 101 × 99 grid wrap around.
+- Sound starts enabled. Some browsers wait for a first touch or key. Use the speaker or **V** to mute.
+- A relic appears as you approach it. Fly close to pick it up. **? → Journey** shows shards, experience, relics and sky memory.
+
+## Meet at a gate
+
+1. Both friends choose **Pilots → Public** on the same world and relay. Keep the game in the foreground.
+2. Zoom out a little to find a bright ring labelled **GATE**. Tap it to reveal its stable four-digit code. **E** works while the ring is in view.
+3. Share the four digits, including leading zeroes. **Wait here** flies your spirit to the ring and stops it there.
+4. Your friend taps a gate in another world, enters your code and chooses **Teleport**. Their spirit flies to the local gate and arrives next to yours. Tapping elsewhere before departure cancels the approach. If both see the same code, both can choose **Wait here**.
+
+A gate is a public address. Anyone can use it. In solo mode it leads to the same place offline. Use **Pilots** to locate someone at a distance or fly to a nearby spirit.
 
 ## Start at the belt
 
@@ -16,13 +25,13 @@ The familiar fires at nearby asteroids. Each segment is one hit. Fly within 163 
 
 Asteroids regenerate after about 48 seconds of play. Nearby clients share recent damage on a best-effort basis. Only local participation can produce shards. These encounters are temporary and can diverge after a disconnect or when a square falls out of the local cache.
 
-From the starting tile, fly east into Glass Reef, south into Rose Veil, north into Seed Vault or west into Violet Drift. In these first four habitats the familiar gives light to nearby life and restores boost. Throughout the grid it also wakes dormant stars. Each new light adds a note when sound is on.
+From the starting tile, fly east into Glass Reef, south into Rose Veil, north into Seed Vault or west into Violet Drift. Each square has a stable name and gate pattern. Distribution, colour, anatomy and movement vary across habitats. In the four living families the familiar gives light to nearby life and restores boost. Throughout the grid it also wakes dormant stars. Each new light adds a note when sound is on.
 
 ## Carry a sky
 
-1. Open **Atlas**. The star beside Atlas counts lights here. The expandable **✦ stars** row counts the whole local sky.
+1. Open **? → Journey** or press **G**. The expandable **✦ stars** row counts the whole local sky.
 2. Choose **Export sky**. The portable `.memory` file contains only star maps. Keep a copy outside the browser, particularly before moving to a different host, browser or local file.
-3. On another device open **Atlas → ✦ stars → Import sky**. Import takes the union with the current sky. Importing twice has the same effect as importing once. Only use files you trust. Lights are permanent in this version.
+3. On another device open **Journey → ✦ stars → Import sky**. Import takes the union with the current sky. Importing twice has the same effect as importing once. Only use files you trust. Lights are permanent in this version.
 
 Solo flights record stars locally. Public flights exchange the active sector, including earlier solo lights, with others on the same world and broker. Revisit a sector to share it. Private room packets and the original five-beacon gate, relics and XP are independent. Older clients can fly with you but do not see M1 stars.
 
@@ -74,7 +83,7 @@ python3 node/sky.py pull combined.memory mirror
 python3 node/sky.py pull combined.memory https://example.org/sky
 ```
 
-Replace the example with a trusted mirror. Pull creates the destination if missing. If it exists, pull checks the world and checksum, walks only differing subtrees, then atomically replaces the file with the union. Import that file in Atlas. To exchange changes in both directions, publish the combined file and pull from it on the other side. Do not run simultaneous writers against the same destination.
+Replace the example with a trusted mirror. Pull creates the destination if missing. If it exists, pull checks the world and checksum, walks only differing subtrees, then atomically replaces the file with the union. Import that file in Journey. To exchange changes in both directions, publish the combined file and pull from it on the other side. Do not run simultaneous writers against the same destination.
 
 HEAD is the M1 world header followed by a lowercase hex root and LF. Four hex digits of the zero-based sector index select a path down a radix-16 Merkle tree. Each internal block holds 16 child addresses. A leaf holds 512 sector bytes. Zero addresses mark empty branches. Each filename is the SHA-256 digest of a one-byte height (0 at leaves through 4 at the root) followed by the block payload. Publish writes blocks first and replaces HEAD last. Old blocks remain and may grow over time. Keep a copy of HEAD to revisit a particular root. Run a fresh publish in a new directory to keep only the current tree.
 

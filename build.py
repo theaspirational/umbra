@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-MODULES = ['game', 'hud', 'duet', 'net', 'rooms', 'places', 'commons', 'atlas', 'memory', 'spirit', 'expanse', 'belt', 'main']
+MODULES = ['game', 'hud', 'duet', 'net', 'rooms', 'places', 'commons', 'atlas', 'memory', 'spirit', 'expanse', 'belt', 'lens', 'main']
 
 
 def read(path):

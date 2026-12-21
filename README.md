@@ -10,9 +10,11 @@
 
 **UMBRA** is an open world in a single HTML file under 64 KiB. One spirit, one familiar, 9,999 connected squares.
 
-**[Open Skies](AWAKENING.md)** · Tap to keep flying. Double tap to stop at a point. Pick a tile in **Atlas** or approach a **Gate** to teleport.
+**[Quiet Orbit](AWAKENING.md)** · Tap to fly to a point. Double tap to cruise. Pinch or scroll all the way out, then choose **Find me**.
 
-Start at **0, 0**. Your familiar breaks asteroids. Gather the mint shards and leave a trail of stars.
+Tap a luminous gate. Share its four digits and choose **Wait here**. A friend can enter those digits at another gate to join you.
+
+Your familiar wakes stars and breaks asteroids. Fly near the mint shards to gather them.
 
 Find friends under **Pilots**. Public flights use test relays. Choose **Solo** for offline play.
 
