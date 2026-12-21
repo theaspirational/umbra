@@ -126,6 +126,82 @@ def test(site):
                 assert js('return document.title') == expected
                 assert js("return document.querySelector('iframe').contentDocument.title").endswith(expected.split('v')[-1])
                 print('PASS latest game starts on next launch', flush=True)
+                if js("return !!document.querySelector('iframe').contentDocument.getElementById('passage')"):
+                    game = """
+                        const d=document.querySelector('iframe').contentDocument;
+                        const el=id=>d.getElementById(id),w=d.defaultView;
+                    """
+                    assert js(game+"""
+                        if(['galaxy','course','nav','ping'].some(el))return false;
+                        if(el('audio').getAttribute('aria-pressed')!=='true')return false;
+                        el('audio').click();
+                        if(el('audio').getAttribute('aria-pressed')!=='false')return false;
+                        el('audio').click();
+                        el('crew').click();el('alone').click();el('close').click();
+                        return el('audio').getAttribute('aria-pressed')==='true' && el('alone').disabled;
+                    """)
+                    # ChromeDriver sends both fingers in the same tick.
+                    cx,cy=js(game+"""
+                        const box=document.querySelector('iframe').getBoundingClientRect();
+                        return [Math.round(box.x+box.width/2),Math.round(box.y+box.height/2)]
+                    """)
+                    def finger(side):
+                        def move(dx,ms):
+                            return {'type':'pointerMove','origin':'viewport','duration':ms,
+                                    'x':cx+side*dx,'y':cy}
+                        return {'type':'pointer','id':str(side),'parameters':{'pointerType':'touch'},
+                                'actions':[move(114,0),{'type':'pointerDown','button':0},move(58,270),
+                                           {'type':'pointerUp','button':0}]}
+                    post('actions',{'actions':[finger(-1),finger(1)]})
+                    until(lambda:js(game+"return !el('home').hidden"),'zoom by pinch')
+                    js(game+"el('home').click()")
+                    until(lambda:js(game+"return el('home').hidden"),'Find me')
+                    print('PASS simplified controls, default sound, pinch and Find me',flush=True)
+                    js(game+"""
+                        el('view').dispatchEvent(new w.WheelEvent('wheel',
+                            {clientX:w.innerWidth/2,clientY:w.innerHeight/2,deltaY:240}));
+                    """)
+                    def gate_visible():
+                        return js(game+"""
+                            if(el('passage').hidden){
+                                w.dispatchEvent(new w.KeyboardEvent('keydown',{code:'KeyE'}));
+                                w.dispatchEvent(new w.KeyboardEvent('keyup',{code:'KeyE'}));
+                            }
+                            return !el('passage').hidden
+                        """)
+                    until(gate_visible,'discovering a gate')
+                    assert js(game+"""
+                        if(el('gateCode').textContent!=='0001')return false;
+                        el('gateDest').value='0000';el('teleport').click();
+                        if(!el('gateError').textContent||el('passage').hidden)return false;
+                        el('gateDest').value='0002';el('teleport').click();
+                        return el('shade').hidden
+                    """)
+                    def arrived():
+                        return js(game+"""
+                            el('help').click();el('journey').click();
+                            const here=el('journeyInfo').textContent.startsWith('Glass Reef');
+                            el('close').click();
+                            return here
+                        """)
+                    until(arrived,'flight through gate to Glass Reef')
+                    assert gate_visible()
+                    assert js(game+"return el('gateCode').textContent==='0002'")
+                    js(game+"el('close').click()")
+                    print('PASS gate code validation and teleport from 0001 to 0002',flush=True)
+                    def has_memory():
+                        return js(game+"""
+                            el('help').click();el('journey').click();
+                            const ok=el('memoryMode').textContent.includes('IndexedDB')&&
+                              /✦ [1-9]/.test(el('memoryCount').textContent);
+                            el('close').click();
+                            return ok
+                        """)
+                    until(has_memory,'familiar lights and local storage')
+                    post('refresh')
+                    until(check_game,'memory reload')
+                    until(has_memory,'persisted sky in Journey')
+                    print('PASS Journey and IndexedDB reload',flush=True)
                 if js("return !!document.querySelector('iframe').contentDocument.getElementById('galaxy')"):
                     assert js("""
                         const d=document.querySelector('iframe').contentDocument;
