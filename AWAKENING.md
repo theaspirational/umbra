@@ -1,6 +1,22 @@
-# UMBRA 3.2 · First Light
+# UMBRA 3.3 · Open Skies
 
-Open the standalone `universe.html` from this branch. Tap to move or press E. The little winged light seeks dormant stars close to your spirit. Each one adds a note when sound is on. Return to the same sector and follow the constellations you left behind.
+Open this branch’s standalone `universe.html`. Public and solo flights start in **Cinder Belt** at tile **0, 0**. Private rooms keep the five-beacon route for older clients.
+
+## Fly the grid
+
+- Tap once to keep flying in that direction. Double tap to stop at the first tap’s world position. Tap your spirit or press **X** to brake immediately.
+- Read global metres beside the minimap and tile coordinates at the top. Each square spans 4,200 metres. Moving right increases X and moving down increases Y. The edges of the 101 × 99 grid wrap around.
+- Open **Atlas** with **G**. Drag the grid, use arrows or tap **All** to zoom out. Choose a square and press **Fly** to follow the shortest course to its centre. **Locate me** returns the chart to your tile.
+- Tap **Gate** or press **E** to approach a gate. Within 94 metres, choose a destination in **Atlas** and press **Teleport**. An active **Scan** temporarily replaces the gate button with **Relic**.
+- Find a friend under **Pilots**. **Locate** selects a distant tile. **Fly to** approaches someone who is already in your tile.
+
+## Start at the belt
+
+The familiar fires at nearby asteroids. Each segment is one hit. Fly within 163 metres of the mint shards to draw them in before they fade. The mint counter saves locally when browser storage is available. Shards have no exchange value. They are separate from relics, XP and portable star memory.
+
+Asteroids regenerate after about 48 seconds of play. Nearby clients share recent damage on a best-effort basis. Only local participation can produce shards. These encounters are temporary and can diverge after a disconnect or when a square falls out of the local cache.
+
+From the starting tile, fly east into Glass Reef, south into Rose Veil, north into Seed Vault or west into Violet Drift. In these first four habitats the familiar gives light to nearby life and restores boost. Throughout the grid it also wakes dormant stars. Each new light adds a note when sound is on.
 
 ## Carry a sky
 
