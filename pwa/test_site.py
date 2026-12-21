@@ -141,6 +141,29 @@ def test(site):
                           (d.documentElement.lang!=='en' || el('link').textContent==='Solo flight');
                     """)
                     print('PASS Atlas flight, partial final ring and solo mode', flush=True)
+                    if js("return !!document.querySelector('iframe').contentDocument.getElementById('skyBook')"):
+                        js('''
+                            const d=document.querySelector('iframe').contentDocument;
+                            d.getElementById('close').click();
+                            d.getElementById('course').click();
+                        ''')
+                        until(lambda: js("return document.querySelector('iframe').contentDocument."
+                                         "getElementById('memoryMode').textContent.includes('IndexedDB')"),
+                              'IndexedDB connection')
+                        def persisted():
+                            return js('''
+                                const d=document.querySelector('iframe').contentDocument;
+                                if(d.getElementById('universe').hidden)d.getElementById('galaxy').click();
+                                const lit=d.getElementById('memoryCount').textContent.match(/✦ (.+?) stars/);
+                                if(lit && lit[1]!=='0')return true;
+                                d.getElementById('close').click();
+                                return false
+                            ''')
+                        until(persisted, 'a star lights automatically')
+                        post('refresh')
+                        until(check_game, 'returning to the sky')
+                        until(persisted, 'stars persist after reload')
+                        print('PASS familiar and IndexedDB reload', flush=True)
             # No HTTP listener is left. A working app proves offline navigation.
             post('refresh')
             until(check_game, 'offline relaunch')
