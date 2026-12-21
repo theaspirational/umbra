@@ -24,11 +24,17 @@ async function wait(test,title){
  assert(c('bits===0&&experience===0'));
  a('me.x=176;airTick(true)');
  await wait(()=>b('[...nearby.values()].some(p=>p.tx===176)'),'movement across nodes');
- a('pulse()');await wait(()=>c('theirs>0'),'signal across nodes');
- b('jump(312)');await wait(()=>a('[...roster.values()].some(p=>p.at===312)&&nearby.size===1'),'map presence across sectors');
+ a('chip(belt(1)[0],2,true);airTick(true)');
+ await wait(()=>c('belt(1)[0].hp===2'),'shared asteroid hit across nodes');
+ const dial=game=>game(`
+  let p=waygate(stage);resetFlight(p.x,p.y);openGate();
+  $('gateDest').value='0312';$('gateForm').onsubmit({preventDefault(){}})
+ `);
+ dial(b);await wait(()=>a('[...roster.values()].some(p=>p.at===312)&&nearby.size===1'),'map presence across sectors');
  assert(b('nearby.size===0&&stage===312&&!skies.has(312)'));
- c('jump(312)');
- await wait(()=>b('nearby.size===1')&&c('nearby.size===1'),'rendezvous after jump');
+ dial(c);
+ await wait(()=>b('nearby.size===1')&&c('nearby.size===1'),'rendezvous at gate 0312');
+ assert(b('atGate()')&&c('atGate()'));
  b('switchPublic(false)');await wait(()=>c('nearby.size===0'),'departing pilot removed');
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{
  clearInterval(interval);clients.forEach(g=>g('stopPublic()'))
