@@ -16,3 +16,19 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 tests/meet.py
+      - name: Which public servers answer
+        if: always()
+        run: |
+          cat > /tmp/s.mjs <<'J'
+          const utf=s=>[s.length>>8,s.length&255,...Buffer.from(s)];
+          const urls=['wss://test.mosquitto.org:8081/mqtt','wss://test.mosquitto.org:8081/','wss://test.mosquitto.org:8091/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
+          await Promise.all(urls.flatMap(u=>[0,1,2].map(async i=>{
+            await new Promise(r=>setTimeout(r,i*9000));
+            await new Promise(done=>{const t=Date.now(),ws=new WebSocket(u,'mqtt');ws.binaryType='arraybuffer';let o=0;
+              const end=m=>{console.log(u,i,m,Date.now()-t,'ms');try{ws.close()}catch{};done()};
+              ws.onopen=()=>{o=Date.now()-t;const v=[...utf('MQTT'),4,2,0,30,...utf('um'+Math.random().toString(36).slice(2,12))];ws.send(Uint8Array.from([16,v.length,...v]))};
+              ws.onmessage=e=>end('connack '+[...new Uint8Array(e.data)]+' open at '+o);ws.onerror=e=>end('error '+(e.message||e.error?.message||e.type));setTimeout(()=>end('timeout, open at '+o),8000)})})));
+          process.exit()
+          J
+          node /tmp/s.mjs
+          curl -sv -m 12 --http1.1 -o /dev/null https://test.mosquitto.org:8081/mqtt 2>&1 | tail -15
