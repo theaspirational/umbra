@@ -102,6 +102,8 @@ In v3.4.0 the clients trusted each other. That was fine when all they shared was
 
 So the new loop ships alone first, to find out whether it is fun. The file contains no network code at all. [check.py](check.py) fails the build if a socket, a fetch or a server address appears in it.
 
+The network tools are still in this repository and still tested against v3.4.0. The most useful one for later is the [mirror](node/sky.py). It stores a shared sky as a Merkle tree, so two copies compare one hash and skip every branch that matches. If one square changed, that costs at most five blocks of 512 bytes instead of the whole sky. Planets kept on many nodes will need the same trick.
+
 Your v3.4.0 stars, relics and shards are not erased. The new game keeps its own storage under a different name and does not read or change the old one.
 
 ## Roadmap
