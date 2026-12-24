@@ -8,7 +8,7 @@ class Socket{
  constructor(url,protocol){
   assert.equal(protocol,'mqtt');this.url=url;this.readyState=0;this.bufferedAmount=0;this.subscribed=false;
   if(!hubs.has(url))hubs.set(url,{up:true,mute:false,peers:new Set});
-  this.hub=hubs.get(url);Socket.queue.push(()=>{
+  this.hub=hubs.get(url);this.deaf=this.hub.deaf;this.hub.deaf=false;Socket.queue.push(()=>{
    if(this.readyState)return;
    if(!this.hub.up)return this.end();
    this.readyState=1;this.hub.peers.add(this);this.onopen?.()
@@ -21,7 +21,8 @@ class Socket{
   const a=[...data],kind=a[0]>>4;sent.push({url:this.url,a});
   if(this.hub.mute)return;
   if(kind===1)this.reply([32,2,0,0]);
-  if(kind===8){this.subscribed=true;this.reply([144,3,0,1,0])}
+  if(kind===8&&this.deaf)this.deaf=false;
+  else if(kind===8){this.subscribed=true;if(!this.hub.slow)this.reply([144,3,0,1,0])}
   if(kind===12)this.reply([208,0]);
   if(kind===3)for(const p of this.hub.peers)if(p.subscribed)p.reply(a)
  }
@@ -79,6 +80,16 @@ cut(emqx,true);cut(hivemq,true);pass(36000);assert(peer(a,b)&&peer(b,a),'found a
 hubs.get(emqx).mute=hubs.get(hivemq).mute=true;pass(16000);assert(!a('connected()'),'a silent link is a dead link');
 hubs.get(emqx).mute=hubs.get(hivemq).mute=false;pass(36000);assert(peer(a,b));
 console.log('PASS one server down, both down, silent network, recovery');
+
+// One server splits its guests, the other passes packets on but confirms nothing for a long time,
+// as the public ones do on a busy day. A request that got lost is repeated.
+for(const f of a.global.pagehide)f();a.on=false;
+hubs.get(emqx).up=false;for(const x of [...hubs.get(emqx).peers])x.end();hubs.get(hivemq).slow=true;
+const c=pilot();b('brokers.forEach(b=>b.ws?.close())');drain();pass(9000);assert(peer(b,c)&&peer(c,b),'a late confirmation holds nobody up');
+hubs.get(hivemq).deaf=true;const d=pilot();pass(3000);assert(peer(b,d)&&!peer(d,b));pass(12000);assert(peer(d,b),'asked again');
+hubs.get(emqx).up=true;hubs.get(hivemq).slow=false;for(const g of [c,d]){for(const f of g.global.pagehide)f();g.on=false}
+drain();a.on=true;for(const f of a.global.pageshow)f();pass(36000);assert(peer(a,b)&&peer(b,a));
+console.log('PASS a slow server, a lost subscription');
 
 // A phone in a pocket: still there for a while, then gone.
 b('document.hidden=true');pass(1200);b.on=false;pass(60000);assert(peer(a,b)?.away,'a resting pilot stays a while');
