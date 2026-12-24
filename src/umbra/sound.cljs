@@ -41,7 +41,7 @@
 (defn show-muted [] (.setAttribute ($ "audio") "aria-pressed" (str (not muted))))
 
 (defn- start-audio []
-  (set! actx (new (or js/window.AudioContext js/window.webkitAudioContext)))
+  (let [Context (or js/window.AudioContext js/window.webkitAudioContext)] (set! actx (Context.)))
   (set! gain (.createGain actx))
   (set! (.. gain -gain -value) 0.54)
   (.connect gain (.-destination actx))
