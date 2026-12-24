@@ -38,8 +38,9 @@ function info(){
 }
 function panel(x=''){
  visible=x;clearInput();$('shade').hidden=!visible;$('guide').hidden=x!=='help';
- $('buttons').inert=!!x;$('universe').hidden=x!=='journey';$('passage').hidden=x!=='gate';
- if(x==='journey')showArchive();
+ $('buttons').inert=!!x;$('universe').hidden=x!=='journey';$('passage').hidden=x!=='gate';$('move').hidden=x!=='carry';
+ offer=0;$('back').hidden=false;
+ if(x==='journey')showArchive();if(x==='carry')carry();
  if(x){$('panel').scrollTop=0;$('close').focus();info()}
  else{document.activeElement?.blur();lastFrame=0}
 }

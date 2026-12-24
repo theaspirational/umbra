@@ -57,7 +57,10 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 #gateError{color:#ffc183}
 #gateForm{border-top:1px solid #c7e8ff22;padding-top:14px;margin-top:10px}
 #gateForm button{margin-top:8px}
-#journey{margin-top:12px}
+#mine,#theirs{white-space:pre-line;margin:4px 0 12px;padding:10px 13px;border:1px solid #a7d4fa36;border-radius:11px}
+#theirs{border-color:#89efff}
+#older{color:#ffc183}
+#shelf{display:grid;gap:8px;margin-top:12px}
 #rankline{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;color:#b7d9ec}
 #rank{font-weight:640;color:#86f6ff}
 #rankbar{height:3px;background:#26435c;margin:7px 0 14px}
@@ -108,11 +111,26 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <div id="rankbar"><div id="rankfill"></div></div>
 <details><summary id="memoryCount">Star memory</summary>
 <small id="memoryMode"></small>
-<small>Carry the sky between devices. Import adds lights permanently.</small>
-<div class="row"><button id="saveSky">Export sky</button><button id="loadSky">Import sky</button></div>
-<input type="file" id="skyFile" hidden><small id="memoryResult" role="status"></small>
 </details>
 <details><summary id="count"></summary><div id="collection"></div></details>
+</div>
+<div id="move" hidden>
+<h2>Move your planet</h2>
+<div id="pick">
+<p>One file carries it all: light, armour, what has grown, stars, relics and the place you stopped. Send it to your other device and open it in Umbra there.</p>
+<div class="row"><button id="pack" disabled></button><button id="open">Open a file</button></div>
+<input type="file" id="file" hidden>
+<p id="carried" role="status"></p>
+<small><b>The file is a copy.</b> Your planet stays here too, and the two do not follow each other. Anyone who has the file can use it. The light has no money value.</small>
+<div id="shelf"></div>
+</div>
+<div id="swap" hidden>
+<small>On this device now</small><p id="mine"></p>
+<small>In the file</small><p id="theirs"></p>
+<p id="older">The planet here has gathered more light. The file may be an older copy.</p>
+<small>Your present planet will wait on this screen and can come back. Stars and relics add up.</small>
+<div class="row"><button id="keep">Keep mine</button><button id="take">Replace</button></div>
+</div>
 </div>
 <div id="guide" hidden>
 <h2>Flight guide</h2>
@@ -133,9 +151,9 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <p>Your light, health, planet and its name stay on this device. Raiders, asteroids and stars are your own: others do not see them, and nobody can take your light.</p>
 <p>Chat is a short line above your spirit for pilots nearby. All of this passes through two free public servers, EMQX and HiveMQ, without encryption. They see your network address, as any website does. Switch off <b>Fly with others</b> and the game sends nothing.</p>
 </details>
-<button id="journey">Journey · Stars &amp; relics</button>
+<div class="row"><button id="journey">Journey</button><button id="carry">Move your planet</button></div>
 <details><summary>Life and light</summary>
-<p>Your familiar breaks asteroids, tends creatures and wakes stars. Mint shards follow you as a tail of light until you bring them home. Relics become moons of your planet. The light is part of the game and has no money value. Everything you own stays on this device, and the next visit goes on where you left.</p>
+<p>Your familiar breaks asteroids, tends creatures and wakes stars. Mint shards follow you as a tail of light until you bring them home. Relics become moons of your planet. The light is part of the game and has no money value. Everything you own stays on this device until you move it, and the next visit goes on where you left.</p>
 <p>Raiders are NPCs. What you left at home is always safe.</p>
 </details>
 <details><summary>Controls</summary>

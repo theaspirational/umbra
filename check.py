@@ -46,7 +46,7 @@ def check():
             if len(names_used) != len(set(names_used)):
                 raise ValueError('Two modules declare the same function')
             paths.append(str(f))
-        jobs = [['compat', *FROZEN], ['memory', *paths], *(['rings', p, FROZEN[2]] for p in paths), ['friends', *paths[:1]]]
+        jobs = [['compat', *FROZEN], ['memory', *paths], ['move', *paths], *(['rings', p, FROZEN[2]] for p in paths), ['friends', *paths[:1]]]
         for name, *files in jobs:
             subprocess.run(['node', f'tests/{name}.cjs', *files], check=True, cwd=ROOT)
 

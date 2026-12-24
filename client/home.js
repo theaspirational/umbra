@@ -3,7 +3,7 @@
 // the balance to spend, while the planet keeps the glow of all it ever got.
 const home={n:0,name:'',spent:0,shown:0,grown:[],flew:0,used:0};
 const titles={0:'Peak',1:'Waterfall',2:'Mushrooms',3:'Mill',4:'Lighthouse',11:'Pond',12:'Lotus',13:'Forest',14:'Rainbow',22:'Blossom',23:'Cottage',24:'Crystals',33:'Meadow',34:'World tree',44:'Lanterns'};
-let port=0,taps=[],bornAt=-9,born=-1,clean=false,homeSave=0,savedAt=0,tick=0,leftAt=0,ground=null,groundKey='',met=0;
+let port=0,taps=[],bornAt=-9,born=-1,clean=false,homeSave=0,savedAt=0,tick=0,leftAt=0,ground=null,groundKey='',met=0,gone=false;
 const wealth=()=>shards+home.spent;
 const planetAt=n=>{let p=waygate(n),k=2+n%3*.6;return{x:round(p.x*cos(k)-p.y*sin(k)),y:round(p.x*sin(k)+p.y*cos(k))}};
 const radius=()=>min(118,46+13*Math.log2(1+home.shown/20)),slots=()=>min(12,floor(radius()/8.5));
@@ -17,6 +17,7 @@ function away(){ // the way home from this square
  return{x:(gx(home.n)-gx(stage))*span+p.x,y:(gy(home.n)-gy(stage))*span+p.y}
 }
 function saveHome(){
+ if(gone)return;
  homeSave=0;savedAt=age;
  // Wherever the flight stops is where it goes on. At home there is nothing to note.
  home.at=port?0:[cargo,stage,round(me.x),round(me.y),rare,+vital.toFixed(2)];let s=JSON.stringify({...home,shards});
@@ -25,18 +26,21 @@ function saveHome(){
 function settle(){ // a square of one's own, chosen once and kept on this device
  try{
   let s=readLocal('home')||(window.name.startsWith('home')?window.name.slice(4):''),v=s&&JSON.parse(s);
-  if(v&&v.n>=1&&inside(v.n)){shards=max(shards,v.shards||0);delete v.shards;Object.assign(home,v)}
+  if(v){v=planetOf(v);shards=max(shards,v.shards);delete v.shards;Object.assign(home,v)}
  }catch{}
  if(!home.n){
   let r=rng(pilotID),n;
   do n=1+floor(r()*cols*rows);while(zone(n)||hypot(gx(n),gy(n))<6.6||hypot(gx(n),gy(n))>8.2);
   port=home.n=n;home.name=titleOf(n);saveHome()
  }
+ wake()
+}
+function wake(){ // at home, or where the last flight stopped
  enterHome();
- if(home.at?.[1]>0&&home.at[1]<=cols*rows&&inside(home.at[1])){ // raiders are gone, and the heat waits a moment before it bites again
-  let [k,n,x,y,g=0,v=1]=home.at;cargo=k;rare=min(k,g);vital=max(.6,v);
-  sector(n);resetFlight(x,y);updateSky();me.a=-.58;moved=true;port=0;homeView(true)
- }
+ if(!home.at)return;
+ // Raiders are gone, and the heat waits a moment before it bites again.
+ let[k,n,x,y,g,v]=home.at;cargo=k;rare=g;vital=v;
+ sector(n);resetFlight(x,y);updateSky();me.a=-.58;moved=true;port=0;homeView(true)
 }
 function enterHome(){
  sector(home.n);let m=mooring(),p=planetAt(stage);resetFlight(m.x,m.y);updateSky();me.a=-.9;port=home.n;homeView();
@@ -210,7 +214,9 @@ function homeHud(){
 async function shareHome(){
  clean=true;world();clean=false;
  c.save();c.shadowColor='#000';c.shadowBlur=9;label(home.name,W/2,H-100,30,white,'center',700);label('✦ '+wealth()+' light gathered  ·  UMBRA',W/2,H-68,14,sub,'center',500);c.restore();
- let blob=await new Promise(r=>canvas.toBlob(r)),file=new File([blob],'my-planet.png',{type:'image/png'});
+ hand(new File([await new Promise(r=>canvas.toBlob(r))],'my-planet.png',{type:'image/png'}),'Picture saved')
+}
+async function hand(file,done){ // the share sheet on a phone, a download elsewhere
  if(coarse)try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e.name==='AbortError')return}
- let a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000);alertMe('Picture saved',3)
+ let a=document.createElement('a'),u=URL.createObjectURL(file);a.href=u;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000);alertMe(done,3)
 }

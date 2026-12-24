@@ -2,12 +2,12 @@
 // The sun sits at the centre of the map. It throws off the rarest light there
 // is, and its heat wears a spirit down. Armour, made at home, moves the line.
 const sunR=2500,limits=[.5,.385,.275,.175,.1],armour=[80,260,700,1600];
-let vital=1,warm=0,rays=[],rare=0,beat=0,hotAt=0;
+let vital=1,warm=0,rays=[],rare=0,beat=0,hotAt=0,calm=5;
 home.arm=0;
 const burn=(x,a=home.arm)=>{let k=(limits[a]-x)/.1;return k>0?.012+.043*k**1.5:0}; // share of health per second
 const rayRate=x=>.62*cl((.6-x)/.5,0,1)**2; // particles a second near the spirit
 function sunshine(dt){
- let X=gx(stage)*span+me.x,Y=gy(stage)*span+me.y,r=hypot(X,Y)||1,x=r/(rim*span),q=age<5?0:burn(x),low=sunR+70;
+ let X=gx(stage)*span+me.x,Y=gy(stage)*span+me.y,r=hypot(X,Y)||1,x=r/(rim*span),q=age<calm?0:burn(x),low=sunR+70;
  if(r<low){me.x+=X/r*(low-r);me.y+=Y/r*(low-r)}
  warm+=(cl(q*9,0,1)-warm)*(1-exp(-dt*3));
  // Cool space heals: only the load, never the health, should force a trip home.
