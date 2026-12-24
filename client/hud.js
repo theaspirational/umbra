@@ -16,8 +16,8 @@ function status(){
  if(sm)cy=27;
  let padX=compact?17:30;
  let far=viewScale*span<100;
- let worldName=far?'__TITLE__':port&&!depth?home.name:titleOf(lookWorld());
- let ring=ringOf(depth>0?deepAt(cx,cy):deepAt(me.x,me.y)),regionText=far?'✦ '+wealth()+' light gathered':rings[ring];
+ let worldName=far?'__TITLE__':atHome()?home.name:titleOf(lookWorld());
+ let ring=ringOf(free()?deepAt(cx,cy):deepAt(me.x,me.y)),regionText=far?'✦ '+wealth()+' light gathered':rings[ring];
  local(padX,cy);
  let widthLeft=W-(compact?210:326);
  let sz=compact?14:17;
@@ -54,9 +54,9 @@ function dial(x,y,r,t,k){
 }
 function hud(){
  status();
- let away=abs(depth)>.025;
- $('home').hidden=!away;$('boost').hidden=away||!!port;
- if(away){
+ let off=adrift();
+ $('home').hidden=!off;$('boost').hidden=off||!!port;
+ if(off){
   let x=W/2-62,y=H-(H<455?38:66);
   region('home',x,y-23,124,46);
   local(x,y);box(0,-21,124,42,21,'#05171de8',ice+'99');
@@ -77,8 +77,8 @@ function hud(){
    leftAt||=age;if(age-leftAt>9)home.flew=2;
    let y=compact?H-125:H-69;
    c.save();c.shadowColor='#000';c.shadowBlur=6;c.globalAlpha=cl((leftAt+9-age)/2,0,1);
-   label(coarse?'Tap to fly  ·  Double tap to cruise':'Click to fly  ·  Double click to cruise',W*.5,y,13,'#dbe6f4','center',500);
-   label(coarse?'Pinch to zoom':'Scroll to zoom',W*.5,y+21,12,sub,'center',500);c.restore()
+   label(coarse?'Tap to fly  ·  Drag to look around':'Click to fly  ·  Drag to look around',W*.5,y,13,'#dbe6f4','center',500);
+   label(coarse?'Zoom: pinch, or double tap and slide':'Scroll to zoom',W*.5,y+21,12,sub,'center',500);c.restore()
   }
  }
  homeHud();armourHud();

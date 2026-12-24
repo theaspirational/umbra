@@ -7,7 +7,7 @@ home.arm=0;
 const burn=(x,a=home.arm)=>{let k=(limits[a]-x)/.1;return k>0?.012+.043*k**1.5:0}; // share of health per second
 const rayRate=x=>.62*cl((.6-x)/.5,0,1)**2; // particles a second near the spirit
 function sunshine(dt){
- let X=gx(stage)*span+me.x,Y=gy(stage)*span+me.y,r=hypot(X,Y)||1,x=r/(rim*span),q=burn(x),low=sunR+70;
+ let X=gx(stage)*span+me.x,Y=gy(stage)*span+me.y,r=hypot(X,Y)||1,x=r/(rim*span),q=age<5?0:burn(x),low=sunR+70;
  if(r<low){me.x+=X/r*(low-r);me.y+=Y/r*(low-r)}
  warm+=(cl(q*9,0,1)-warm)*(1-exp(-dt*3));
  // Cool space heals: only the load, never the health, should force a trip home.
@@ -81,21 +81,21 @@ function drawSun(size){
  if(r>90){c.save();c.clip();let q=rng(77);for(let i=0;i<46;i++){let a=q()*T+age*.004,d=sqrt(q())*r,w=r*(.05+.08*q()),u=X+d*cos(a),v=Y+d*sin(a);if(!edge(u,v,-w))flare(u,v,w,i%3?'#fff6d8':'#d9480f',.32)}c.restore()}
 }
 function drawRays(){
- if(mapMix>.6)return;
+ let seen=near(180,480);if(!seen)return;
  for(let p of rays){
   let x=sx(p.x),y=sy(p.y),a=cl(min(p.t*2,(15-p.t)*.7),0,1),z=max(.7,min(1.3,viewScale*1.6));if(edge(x,y,-40))continue;
-  c.save();c.globalAlpha=a;path([x,y,x-p.vx*.16*z,y-p.vy*.16*z],null,'#ffcf7a88',2.4);
+  c.save();c.globalAlpha=a*seen;path([x,y,x-p.vx*.16*z,y-p.vy*.16*z],null,'#ffcf7a88',2.4);
   flare(x,y,30*z,'#ffb347',.95);glitter(c,x,y,(13+3*sin(age*6+p.i))*z,'#ffe9b0');c.restore()
  }
 }
 function glare(){ // heat creeps in from the edges of the screen
- if(warm<.02||mapMix>.5)return;
+ if(warm<.02||mapMix>=1)return;
  let a=warm*(.55+.45*(1-vital))+(vital<.4?.12*sin(age*9):0),g=c.createRadialGradient(W/2,H/2,min(W,H)*.45,W/2,H/2,hypot(W,H)*.56);
- g.addColorStop(0,'#ff5a1400');g.addColorStop(1,'#ff5a14');c.save();c.globalAlpha=cl(a*.55,0,.75);c.fillStyle=g;c.fillRect(0,0,W,H);c.restore()
+ g.addColorStop(0,'#ff5a1400');g.addColorStop(1,'#ff5a14');c.save();c.globalAlpha=cl(a*.55,0,.75)*(1-mapMix);c.fillStyle=g;c.fillRect(0,0,W,H);c.restore()
 }
 function armourHud(){ // sits where the boost button is while you are at home
  let r=compact?24:27,x=W-(compact?23:41)-r,y=H-r-(H<460?18:compact?43:47),p=armour[home.arm],ok=p<=shards;
- $('forge').hidden=!(port&&!depth)||clean||!home.trips;
+ $('forge').hidden=!atHome()||clean||!home.trips;
  if($('forge').hidden)return;
  region('forge',x-r-4,y-r-5,2*r+8,2*r+30);
  if(ok)flare(x,y,r*(1.75+.15*sin(age*3)),gold,.7);
