@@ -6,12 +6,13 @@ import subprocess
 import tempfile
 import zlib
 from pathlib import Path
-from build import ROOT, render, read, metadata
+from build import MODULES, ROOT, render, read, metadata
 
-# Frozen copies of v1.0.0, v2.0.0 and v3.4.0. They hold the room and relay
-# protocols still while the current game has no network code of its own.
+# Frozen copies of v1.0.0, v2.0.0 and v3.4.0 hold the older room and relay protocols still.
 FROZEN = ['tests/v1.html.in', 'tests/v2.html.in', 'tests/v3.html.in']
-NETWORK = r'WebSocket|RTCPeer|XMLHttpRequest|EventSource|BroadcastChannel|sendBeacon|\bfetch\(|\bimport\(|wss?://'
+# The game promises to talk to these two servers and to nothing else.
+SERVERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt']
+NETWORK = r'RTCPeer|WebTransport|XMLHttpRequest|EventSource|BroadcastChannel|sendBeacon|\bfetch\(|\bimport\('
 
 
 def check():
@@ -36,10 +37,16 @@ def check():
                     r'<a [^>]*href="https://[^"]+/tree/v[0-9.]+"[^>]*>Source code</a>', html):
                 raise ValueError('Missing license or source link')
             script = zlib.decompress(base64.b64decode(re.search("const packed='([^']+)'", html)[1])).decode()
-            if re.search(NETWORK, script + html.split('<script>')[1].split('const packed=')[0]):
-                raise ValueError('This edition promises to stay offline')
+            boot = html.split('<script>')[1].split('const packed=')[0]
+            if (re.search(NETWORK, script + boot) or script.count('new WebSocket(') != 1
+                    or re.findall(r'wss?://[^\'"`]*', script + boot) != SERVERS):
+                raise ValueError('Unexpected network access')
+            names_used = re.findall(r'^(?:async )?function (\w+)', '\n'.join(
+                read('client/'+m+'.js') for m in MODULES), re.M)
+            if len(names_used) != len(set(names_used)):
+                raise ValueError('Two modules declare the same function')
             paths.append(str(f))
-        jobs = [['compat', *FROZEN], ['memory', *paths], *(['rings', p, FROZEN[2]] for p in paths)]
+        jobs = [['compat', *FROZEN], ['memory', *paths], *(['rings', p, FROZEN[2]] for p in paths), ['friends', *paths[:1]]]
         for name, *files in jobs:
             subprocess.run(['node', f'tests/{name}.cjs', *files], check=True, cwd=ROOT)
 

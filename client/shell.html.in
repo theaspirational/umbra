@@ -47,6 +47,11 @@ input[type=checkbox]{width:20px;height:20px;accent-color:#79e2f7;cursor:pointer}
 #stats{min-height:20px}
 kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 
+#talk{position:fixed;left:50%;transform:translateX(-50%);top:max(94px,12vh);width:min(420px,calc(100% - 20px));padding:10px;border:1px solid #71dff76e;border-radius:18px;background:#05111ff5}
+#talk div{display:flex;gap:7px;flex-wrap:wrap}
+#talk input{flex:1;min-width:0;font:16px system-ui;padding:9px 12px;color:#f5fbff;background:#060f1b;border:1px solid #51859d;border-radius:12px}
+#talk button{font:600 13px system-ui;color:#e7f3ff;background:#16263a;border:1px solid #a7d4fa36;border-radius:11px;padding:8px 12px;cursor:pointer}
+#talk small{margin:7px 3px}
 #gateCode{font:600 44px ui-monospace,monospace;letter-spacing:.16em;color:#9cf8ff;display:block;margin:5px 0 12px}
 #gateDest{display:block;text-align:center;width:100%;font:600 22px ui-monospace,monospace;letter-spacing:.25em;padding:12px 4px;background:#060f1b;color:#f5fbff;border:1px solid #51859d;border-radius:12px;margin:6px 0}
 #gateError{color:#ffc183}
@@ -72,8 +77,14 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <button id="nest" hidden title="Go home · B" aria-label="Go home"></button>
 <button id="friend" hidden aria-label="Show a friend a picture of your planet"></button>
 <button id="forge" hidden aria-label="Make armour from light"></button>
+<button id="chat" hidden title="Say something · Enter" aria-label="Say something to pilots nearby"></button>
 <button id="boost" title="Hold to boost · Shift" aria-label="Boost"></button>
 </main>
+<form id="talk" hidden>
+<div><input id="say" maxlength="80" autocomplete="off" enterkeyhint="send" placeholder="Say it to pilots nearby" aria-label="Message to pilots nearby"><button>Send</button><button type="button" id="hush" aria-label="Close">×</button></div>
+<small>Open servers, no encryption. Write nothing private.</small>
+<div id="ears"></div>
+</form>
 <div id="shade" hidden>
 <section role="dialog" aria-modal="true" aria-labelledby="panelTitle" id="panel">
 <button id="close" aria-label="Close">×</button>
@@ -113,16 +124,24 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <span>◉</span><div><b>The sun</b><small>It throws off the rarest light. Its heat wears down your glow: turn back to the dark and it returns. Armour, made at home from light, lets you closer.</small></div>
 <span>▲</span><div><b>Raiders</b><small>They wait on the road home and take part of your load. Boost away, or flee slowly and let your familiar fight.</small></div>
 </div>
+<label class="toggle"><b>Fly with others</b><input type="checkbox" id="net"></label>
+<small id="who" role="status"></small>
+<label class="toggle">Chat bubbles<input type="checkbox" id="talks"></label>
+<details><summary>What others see</summary>
+<p>Everyone who opens the game can see where your spirit is, how it moves, its armour, its familiar and its tail, under a name that changes at every launch. Tap a pilot to fly to them.</p>
+<p>Your light, health, planet and its name stay on this device. Raiders, asteroids and stars are your own: others do not see them, and nobody can take your light.</p>
+<p>Chat is a short line above your spirit for pilots nearby. All of this passes through two free public servers, EMQX and Mosquitto, without encryption. They see your network address, as any website does. Switch off <b>Fly with others</b> and the game sends nothing.</p>
+</details>
 <button id="journey">Journey · Stars &amp; relics</button>
 <details><summary>Life and light</summary>
-<p>Your familiar breaks asteroids, tends creatures and wakes stars. Mint shards follow you as a tail of light until you bring them home. Relics become moons of your planet. The light is part of the game and has no money value. The game makes no network requests. Everything stays on this device.</p>
+<p>Your familiar breaks asteroids, tends creatures and wakes stars. Mint shards follow you as a tail of light until you bring them home. Relics become moons of your planet. The light is part of the game and has no money value.</p>
 <p>Raiders are NPCs. What you left at home is always safe.</p>
 </details>
 <details><summary>Controls</summary>
 <p><kbd>WASD / ↑ ← ↓ →</kbd> Steer　<kbd>Shift</kbd> Boost<br>
 <kbd>X</kbd> Stop　<kbd>E</kbd> Visible gate<br>
 <kbd>− / +</kbd> Zoom　<kbd>M</kbd> Universe　<kbd>0</kbd> Find me　<kbd>B</kbd> Home<br>
-<kbd>V</kbd> Sound　<kbd>H</kbd> Help</p>
+<kbd>V</kbd> Sound　<kbd>Enter</kbd> Chat　<kbd>H</kbd> Help</p>
 </details>
 <label class="toggle">Flight stats · F<input type="checkbox" id="meter"></label>
 <label class="toggle">Save power · 30 fps<input type="checkbox" id="eco"></label>

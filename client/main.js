@@ -33,7 +33,8 @@ for(let event of ['pointerdown','pointerup','keydown','touchend'])addEventListen
 function clearInput(){keys.clear();boostFinger=null;touches.clear();pinch=null;lastTap=null}
 function info(){
  if(visible==='journey')memoryNote();
- if(visible)$('stats').textContent=stat
+ if(visible)$('stats').textContent=stat;
+ if(visible==='help'){let s=!online?'Offline. Nothing is sent.':connected()?'You are '+callsign(pilotID)+'. '+(pilots.size?'Here now: '+[...pilots.values()].slice(0,12).map(p=>p.call).join(', ')+'.':'Nobody else is here right now.'):'Connecting…';if($('who').textContent!==s)$('who').textContent=s}
 }
 function panel(x=''){
  visible=x;lastTap=null;clearInput();$('shade').hidden=!visible;$('guide').hidden=x!=='help';
@@ -46,7 +47,7 @@ function toggleMap(){
  if(depth)homeView();else setDepth(deepest())
 }
 $('journey').onclick=()=>panel('journey');
-for(let id of ['help','audio','boost','home','nest','friend','forge']){
+for(let id of ['help','audio','boost','home','nest','friend','forge','chat']){
  let b=$(id);b.onmouseenter=()=>hover=id;b.onmouseleave=()=>hover='';
  b.oncontextmenu=e=>e.preventDefault();
  b.onclick=e=>{
@@ -55,6 +56,7 @@ for(let id of ['help','audio','boost','home','nest','friend','forge']){
   if(id==='home')homeView();
   if(id==='nest')goHome();
   if(id==='forge')forge();
+  if(id==='chat')return openTalk();
   if(id==='friend')shareHome();
   if(id==='boost'&&!e.detail){boostFinger=-1;setTimeout(()=>{if(boostFinger===-1)boostFinger=null},420)}
   b.blur()
@@ -65,8 +67,11 @@ $('boost').onlostpointercapture=()=>{boostFinger=null};
 $('close').onclick=$('back').onclick=()=>panel();
 $('shade').onclick=e=>{if(e.target===$('shade'))panel()};
 $('meter').onchange=()=>showPerf=$('meter').checked;
+$('net').checked=online;$('net').onchange=()=>setOnline($('net').checked);
+$('talks').checked=chatOn;$('talks').onchange=()=>{chatOn=$('talks').checked;saveLocal('chat',chatOn?'1':'0')};
 $('eco').onchange=()=>{low=$('eco').checked;resize()};
 addEventListener('keydown',e=>{
+ if(e.target===$('say')){if(e.code==='Escape')closeTalk();return}
  if(e.code==='Escape'){if(visible)panel();else if(map)toggleMap();else brakeFlight();return}
  if(visible||e.metaKey||e.ctrlKey||e.altKey)return;
  if(e.code==='KeyX'){brakeFlight();return}
@@ -82,6 +87,7 @@ addEventListener('keydown',e=>{
   case 'KeyG':panel('journey');break;
   case 'KeyB':goHome();break;
   case 'KeyV':sound();break;
+  case 'Enter':case 'KeyT':e.preventDefault();openTalk();break;
   case 'KeyF':showPerf=!showPerf;$('meter').checked=showPerf;break
  }
 });
@@ -109,5 +115,5 @@ function draw(t){
  let steps=Math.ceil(d*90);for(let j=0;j<steps;j++)flight(d/steps);
  world();hud();dawn();if(chartRow<50&&age>1)buildChart(chartRow)
 }
-space();resize();viewScale=scale;listen();openMemory();settle();world();hud();dawn();$('issue').hidden=true;
+space();resize();viewScale=scale;listen();openMemory();settle();world();hud();dawn();$('issue').hidden=true;maintain();
 setInterval(info,500);requestAnimationFrame(draw);

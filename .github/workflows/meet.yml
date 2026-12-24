@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MPL-2.0
+# Uses servers that we do not run, so it informs and never blocks a change.
+name: Meet through public servers
+on:
+  push:
+    paths: ['client/radio.js', 'client/friends.js', 'client/chat.js', 'tests/meet.py', '.github/workflows/meet.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  meet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 tests/meet.py

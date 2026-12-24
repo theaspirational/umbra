@@ -28,7 +28,7 @@ function status(){
  label(regionText,0,12,W<360?9:compact?10:11,far?sub:tone[ring],'left',500,true);
  house(5,32,.5,ice);label(shards,17,32,13,ice,'left',600,true);
  if(cargo){let x=30+c.measureText(shards).width;diamond(x,32,4,'#80ffd5',true);label(cargo,x+10,32,13,'#80ffd5','left',600,true)}
- done();
+ status2(53);done();
  let r=compact?17:20,s=W-pad-r,dd=compact?43:51;
  frame('help',s,cy,r);label('?',s,cy+.7,18,white,'center',600);
  s-=dd;frame('audio',s,cy,r);
@@ -36,6 +36,7 @@ function status(){
  if(muted){path([4,-3,11,4],null,white,1.8);path([4,4,11,-3],null,white,1.8)}
  else{arc(0,0,6,null,white,1.6,-.84,.84);arc(0,0,11,null,white,1.6,-.84,.84)}
  done();
+ chatHud(W-pad-r,cy+dd,r);
  if(notice>0&&!map){
   let tw=min(W-18,flash.length*8.8+30);
   c.save();c.globalAlpha=min(1,notice*3);

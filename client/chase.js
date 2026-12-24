@@ -32,12 +32,12 @@ function fightBack(){ // the familiar turns on a raider before it goes on mining
 function hunt(dt){
  let x=gx(stage)*span+me.x,y=gy(stage)*span+me.y,r=hypot(x,y),lim=(rim+.1)*span;
  if(r>lim){me.x-=x*(1-lim/r);me.y-=y*(1-lim/r);if(age-edgeAt>6)alertMe('Edge of the galaxy',2);edgeAt=age}
- let d=deepAt(me.x,me.y),k=ringOf(d),q=track.at(-1);
+ let d=deepAt(me.x,me.y),k=ringOf(d);
  if(k!==ringNow){
   if(ringNow>=0)alertMe(rings[k]+(k>ringNow?(k===1?' · more light, and raiders':' · rare light, and heat'):(k?' · cooler, but raiders wait':' · calm here')),3.2);
   ringNow=k
  }
- if(!q||distance(q,me)>13){track.push({x:me.x,y:me.y});if(track.length>130)track.shift()}
+ follow(track,me);
  if(cargo&&stage===home.n&&distance(me,planetAt(stage))<radius()+150)deliver();
  let safe=homeward()<span*.8;
  if(cargo>7&&home.trips&&!safe&&hunters.length<(d<.3?1:min(3,1+floor(cargo/140)))&&random()<dt*peril(1-d)*min(3.2,.4+cargo/95))raider();
@@ -56,14 +56,16 @@ function hunt(dt){
   }
  }
 }
-function drawTail(){ // the longer the tail, the more there is to lose
- if(!cargo||mapMix>.6)return;
- let n=min(56,Math.ceil(cargo**.8)),z=viewScale,step=max(1,min(2.2,track.length/n));
- c.save();c.globalAlpha=1-mapMix*1.6;
+const tailLook=()=>{let n=min(56,Math.ceil(cargo**.8));return{tail:n,gold:cargo?round(n*rare/cargo):0}};
+function follow(track,p){let q=track.at(-1);if(!q||distance(q,p)>13){track.push({x:p.x,y:p.y});if(track.length>130)track.shift()}}
+function drawTail(track,n,gold){ // the longer the tail, the more there is to lose
+ if(!n||mapMix>.6)return;
+ let z=viewScale,step=max(1,min(2.2,track.length/n));
+ c.save();c.globalAlpha*=1-mapMix*1.6;
  for(let i=0;i<n;i++){
   let p=track[floor(track.length-3-i*step)];if(!p)break;
   let a=i*2.4+age*1.4,o=5+3*sin(i*1.7),x=sx(p.x+cos(a)*o),y=sy(p.y+sin(a)*o),s=max(.8,z*(4.6-2.4*i/n));
-  let g=i<n*rare/cargo;flare(x,y,s*4.5,g?'#ffb347':'#53eabd',.75);diamond(x,y,s*(g?1.25:1),g?'#ffe2a0':'#9dffe2',true)
+  let g=i<gold;flare(x,y,s*4.5,g?'#ffb347':'#53eabd',.75);diamond(x,y,s*(g?1.25:1),g?'#ffe2a0':'#9dffe2',true)
  }
  c.restore()
 }

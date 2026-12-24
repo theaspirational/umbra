@@ -1,0 +1,112 @@
+# SPDX-License-Identifier: MPL-2.0
+"""Two real Chrome sessions meet through the real public servers, in the Pelagos test world."""
+import base64
+import functools
+import http.server
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import zlib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT/'pwa')]
+from build import render  # noqa: E402
+from test_site import command, running, until  # noqa: E402
+
+
+def hooked(html):
+    """The same page with one line added, so that the test can look inside."""
+    packed = re.search("const packed='([^']+)'", html)[1]
+    js = zlib.decompress(base64.b64decode(packed)).decode()
+    js = re.sub(r'\}\)\(\);\s*$', 'window.E=s=>eval(s)})();', js)
+    return html.replace(packed, base64.b64encode(zlib.compress(js.encode())).decode())
+
+
+class Pilot:
+    def __init__(self, origin, size):
+        browser = command('POST', 'session', {'capabilities': {'alwaysMatch': {
+            'browserName': 'chrome', 'goog:chromeOptions': {'args': [
+                '--headless=new', '--window-size='+size, '--disable-dev-shm-usage', '--no-sandbox']}}}})
+        self.path = 'session/'+browser['sessionId']
+        command('POST', self.path+'/url', {'url': origin})
+        until(lambda: self.js('return !!window.E'), 'the game')
+
+    def js(self, script):
+        return command('POST', self.path+'/execute/sync', {'script': script, 'args': []})
+
+    def do(self, code):
+        return self.js('return E('+json.dumps(code)+')')
+
+    def close(self):
+        command('DELETE', self.path)
+
+
+def main():
+    driver = subprocess.Popen(['chromedriver', '--port=9515'])
+    pilots = []
+    try:
+        until(running, 'ChromeDriver')
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, 'index.html').write_text(hooked(render('pelagos')))
+            handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=folder)
+            server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            for size in ('412,915', '1280,800'):
+                pilots.append(Pilot(f'http://127.0.0.1:{server.server_port}/', size))
+            a, b = pilots
+            started = time.monotonic()
+            other = f"pilots.get({b.do('pilotID')})"
+            wait = lambda code, label, limit=25, who=a: (until(lambda: who.do(code), label, limit), time.monotonic())[1]
+            t = wait('!!'+other, 'meeting')
+            print(f'PASS met without a code, {t-started:.1f} s after the second page opened', flush=True)
+            time.sleep(4)
+            print('Servers: '+', '.join(f"{name} {'open' if up else 'NOT open'}" for name, up in zip(
+                ('EMQX', 'Mosquitto'), json.loads(a.do('JSON.stringify(brokers.map(b=>!!b.open))')))), flush=True)
+            for p, x in ((a, 0), (b, 300)):
+                p.do(f'sector(tile(-6,2));resetFlight({x},0);port=0;homeView(true);moved=true;0')
+            wait(f'!!{other}&&Math.abs({other}.tX-gX()-300)<40', 'positions')
+            b.do('cargo=60;home.arm=2;steerTo({x:300,y:900})')
+            wait(f'{other}.arm===2&&{other}.tail>20&&{other}.track.length>9&&{other}.tY-gY()>700', 'flight, armour and tail')
+            print('PASS flight, armour and tail', flush=True)
+            b.do('steerTo({x:60,y:60})')
+            wait(f'Math.hypot({other}.x-gX(),{other}.y-gY())<120', 'coming back')
+            sent = time.monotonic()
+            b.do('say("Привіт, Umbra")')
+            t = wait(f'{other}.line?.s==="Привіт, Umbra"', 'chat')
+            print(f'PASS chat, {t-sent:.2f} s', flush=True)
+            for i, name in enumerate(('EMQX', 'Mosquitto')):
+                for p in pilots:  # leave only this server to both
+                    p.do(f'brokers[{1-i}].hold||=brokers[{1-i}].url;brokers[{1-i}].url="wss://127.0.0.1:1/mqtt";brokers[{1-i}].ws?.close();'
+                         f'if(brokers[{i}].hold)brokers[{i}].url=brokers[{i}].hold;redial();0')
+                try:
+                    wait(f'brokers[{i}].open&&!brokers[{1-i}].open', name, 40)
+                    wait(f'brokers[{i}].open', name, 40, b)
+                    b.do(f'me.x+={50+i*37};0')
+                    x = b.do('gX()')
+                    wait(f'!!{other}&&Math.abs({other}.tX-({x}))<3', 'position', 25)
+                    print(f'PASS {name} alone carries both pilots', flush=True)
+                except RuntimeError as error:
+                    print(f'NOTE {name} alone failed: {error}', flush=True)
+            for p in pilots:
+                p.do('brokers.forEach(b=>{b.url=b.hold});redial();0')
+            # Signal lost: a lost friend fades, then comes back without a reload.
+            b.do('brokers.forEach(b=>{b.url="wss://127.0.0.1:1/mqtt";b.ws?.close()});0')
+            wait('!'+other, 'fading', 30)
+            b.do('brokers.forEach(b=>{b.url=b.hold});redial();0')
+            wait('!!'+other, 'recovery', 40)
+            print('PASS lost signal, recovery without a reload', flush=True)
+            print('Traffic: '+a.do('JSON.stringify({pilots:pilots.size,errors:window.oops||0})'), flush=True)
+    finally:
+        for p in pilots:
+            p.close()
+        driver.terminate()
+        driver.wait(timeout=5)
+
+
+if __name__ == '__main__':
+    main()

@@ -17,6 +17,9 @@ async def run():
         proc = await asyncio.create_subprocess_exec('node', 'node/probe.cjs', *urls,
                                                      cwd=Path(__file__).resolve().parents[1])
         assert await asyncio.wait_for(proc.wait(), 45) == 0
+        proc = await asyncio.create_subprocess_exec('node', 'node/friends.cjs', *urls,
+                                                     cwd=Path(__file__).resolve().parents[1])
+        assert await asyncio.wait_for(proc.wait(), 45) == 0
         for _ in range(40):
             if not any(hub.subscribers for hub in edges):
                 break

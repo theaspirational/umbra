@@ -48,8 +48,9 @@ function goHome(){
 function headHome(){homeView();steerTo(away());homing=1;bell(392,.5)}
 function course(){ // the way home bends around the heat instead of through it
  if(!target)homing=0;if(!homing)return;
+ if(homing.id&&!pilots.has(homing.id)){homing=0;return}
  let q=away(),m=mooring(),p=planetAt(home.n),X=gx(stage)*span+me.x,Y=gy(stage)*span+me.y,r=hypot(X,Y),safe=(limits[home.arm]+.02)*rim*span;
- q.x+=m.x-p.x;q.y+=m.y-p.y;
+ q=homing.id?beside(homing):{x:q.x+m.x-p.x,y:q.y+m.y-p.y};
  let to=atan2(q.y-me.y,q.x-me.x),sun=atan2(-Y,-X),k=atan2(sin(to-sun),cos(to-sun)),half=r>safe?Math.asin(safe/r):1.75;
  if(abs(k)<half&&(r<safe||distance(me,q)>sqrt(r*r-safe*safe))){let a=sun+(k<0?-half:half);q={x:me.x+2500*cos(a),y:me.y+2500*sin(a)}}
  target=q

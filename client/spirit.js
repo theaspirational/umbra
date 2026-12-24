@@ -75,19 +75,19 @@ function spirit(p,self){
  let x=sx(p.x),y=sy(p.y),sz=cl(scale,.77,1.34)*max(1,port&&!depth?1.15:viewScale/scale)*(1-.56*mapMix);
  if(x< -150||y< -150||x>W+150||y>H+150)return;
  let col=self?ice:p.col,accent=self?(stage===1?'#7f8bff':belt(stage).h.ink):col;
- c.save();c.globalCompositeOperation='lighter';
+ c.save();c.globalCompositeOperation='lighter';let al=c.globalAlpha;
  if(!reduced&&mapMix<.5){
   let trail=p.trail;
   for(let i=1;i<trail.length;i++){
    let u=trail[i-1],v=trail[i],f=i/trail.length;
-   c.globalAlpha=f*f*.68;
+   c.globalAlpha=f*f*.68*al;
    path([sx(u.x),sy(u.y),sx(v.x),sy(v.y)],null,accent,sz*f*12)
   }
-  c.globalAlpha=1
+  c.globalAlpha=al
  }
  local(x,y,p.a,sz);
  flare(0,0,72*(self?.55+.45*vital:1),self&&vital<.5?gold:accent,self?.25+.45*vital:.7);
- let n=3+belt(stage).h.lobes%6;
+ let n=3+(self||p.name?belt(stage).h.lobes:p.id)%6;
  for(let i=0;i<n;i++){
   let phase=i*T/n+age*1.8,wing=sin(phase),h=15+4*cos(age*3+i);
   c.beginPath();c.moveTo(9,0);
@@ -97,12 +97,12 @@ function spirit(p,self){
  }
  arc(0,0,14+sin(age*3)*1.5,null,col+'80',1.3,-2.4,2.4);
  arc(0,0,9+sin(age*3),col+'88',col,1);
- arc(2,0,5.4,white);if(self)plates();done();done();
+ arc(2,0,5.4,white);plates(self?home.arm:p.arm);done();done();
  if(self&&mapMix<.5)vitals(x,y,sz);
  if(p.name){label(p.name+' · NPC',x,y+34*sz,11,col,'center',600);return}
  if(mapMix>.45)return;
- let u=sx(wisp.x),v=sy(wisp.y);
- if(wisp.star){
+ let w=self?wisp:p.wisp,u=sx(w.x),v=sy(w.y);
+ if(self&&wisp.star){
   let a=sx(wisp.star.x),b=sy(wisp.star.y);
   c.save();c.globalAlpha=.36*cl((age-wisp.next+.24)*5,0,1);
   c.beginPath();c.moveTo(u,v);c.quadraticCurveTo((a+u)/2,(b+v)/2-14,a,b);

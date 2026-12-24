@@ -48,8 +48,8 @@ function forge(){
  for(let i=0;i<5;i++)bell(196*2**([0,7,12,16,19][i]/12),1.5,i*.1)
 }
 function shield(x,y,s,g,fill){local(x,y,0,s);path([0,-11,9,-7,8,3,0,11,-8,3,-9,-7,0,-11],fill,g,2);done()}
-function plates(){ // worn armour: one more pair of golden plates per level
- for(let i=0;i<home.arm;i++)for(let s of [-1,1]){
+function plates(n){ // worn armour: one more pair of golden plates per level
+ for(let i=0;i<n;i++)for(let s of [-1,1]){
   let a=s*(.62+i*.62),r=25+i%2*3;
   arc(0,0,r,null,'#3b2410',5,a-.24,a+.24);arc(0,0,r,null,gold,2.6,a-.24,a+.24)
  }

@@ -14,7 +14,7 @@ function load(file,copy=null,url='file:///universe.html',extras={}){
   location:new URL(url),performance,crypto:webcrypto,atob,btoa,TextEncoder,TextDecoder,console,URL,
   matchMedia:()=>({matches:false}),clearTimeout(){},setTimeout(){},
   document:{documentElement:{outerHTML:html.slice(html.indexOf("<html"))},hidden:false,getElementById:id=>nodes[id]||=({getContext:()=>({}),textContent:"",value:"",style:{},focus(){},blur(){},replaceChildren(){}}),addEventListener(){}},
-  addEventListener(){},window:{},...extras
+  addEventListener(){},setInterval(){},window:{},...extras
  });
  const run=s=>vm.runInContext(s,env);
  new vm.Script(body);

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Ephemeral UMBRA relay. Accept only the MQTT 3.1.1 subset used by open flight."""
+"""Ephemeral UMBRA relay. Accept only the MQTT 3.1.1 subset used by the game."""
 import asyncio
 import contextlib
 import hashlib
@@ -14,6 +14,7 @@ from websockets.asyncio.server import serve, broadcast, ServerConnection
 from websockets.exceptions import ConnectionClosed, WebSocketException
 
 TOPIC = re.compile(rb'umbra/p3/([a-z][a-z0-9-]{0,31})/(map|[1-9][0-9]{0,3})')
+SKY = re.compile(rb'umbra/p4/[a-z][a-z0-9-]{0,31}/sky')  # every pilot of a world since 4.1
 MEMORY = re.compile(rb'umbra/m1/([a-z][a-z0-9-]{0,31})/([1-9][0-9]{0,3})')
 CONNECT = b'\x00\x04MQTT\x04\x02\x00\x1e'
 PING = b'\xc0\x00'
@@ -55,7 +56,7 @@ def topics(request):
     while data:
         size = int.from_bytes(data[:2], 'big')
         name, flag = data[2:2+size], data[2+size:3+size]
-        if not (TOPIC.fullmatch(name) or MEMORY.fullmatch(name)) or flag != b'\0' or len(result) >= 2:
+        if not (TOPIC.fullmatch(name) or MEMORY.fullmatch(name) or SKY.fullmatch(name)) or flag != b'\0' or len(result) >= 2:
             raise ValueError()
         result.append(name)
         data = data[3+size:]
@@ -75,6 +76,12 @@ def publication(data):
                 or not any(msg[2:6]) or not any(msg[6:10])
                 or int.from_bytes(msg[10:12], 'big') != int(memory[2])):
             raise ValueError()
+        return name, msg[2:10]
+    if SKY.fullmatch(name):
+        if (header != 48 or not any(msg[2:6]) or not any(msg[6:10]) or not (
+                len(msg) == 28 and msg[0] == 6 and msg[1] < 8 or 10 < len(msg) <= 330 and msg[:2] == b'\7\0')):
+            raise ValueError()
+        # A line of chat and a position never share a number, so this pair is unique.
         return name, msg[2:10]
     topic = TOPIC.fullmatch(name)
     if header != 48 or not topic or (len(msg), msg[:1]) != (

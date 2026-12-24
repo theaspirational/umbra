@@ -108,8 +108,8 @@ function world(){
  if(size<260)universeMap(size);
  if(size>172)drawBelt();
  if(size>340)constellations();
- taps.length=0;drawGate();if(size>=150)drawHome();if(size<260)mapHome();drawTail();drawRays();drawHunters();wayHome();
- if(size<520){markers();return}
+ taps.length=0;drawGate();if(size>=150)drawHome();if(size<260)mapHome();let look=tailLook();drawTail(track,look.tail,look.gold);drawRays();drawHunters();wayHome();drawOthers();
+ if(size<520){markers();bubbles();return}
  places();
  if(target){
   ray(me,target,ice,1.15,.77);
@@ -127,7 +127,7 @@ function world(){
     path([cos(a)*l,sin(a)*l,cos(a)*(l+9),sin(a)*(l+9)],null,v.col,1.55)}
   done()
  }
- glare();
+ bubbles();glare();
  if(light>.01){c.fillStyle='rgba(136,235,255,'+light*.31+')';c.fillRect(0,0,W,H)}
 }
 function ping(p,g){shots.push({x:p.x,y:p.y,r:250,max:1.24,life:1.24,col:g,burst:true})}
