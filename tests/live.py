@@ -29,16 +29,11 @@ try:
         print('PASS started', js(p, 'return d.title'), flush=True)
         js(p, "d.getElementById('help').click()")
     who = lambda p: js(p, "return d.getElementById('who').textContent")
-    until(lambda: all('You are' in who(p) for p in paths), 'a connection', 40)
+    until(lambda: all('Here now' in who(p) for p in paths), 'meeting on the live page', 40)
     names = [who(p).split('.')[0].replace('You are ', '') for p in paths]
-    t = time.monotonic()
-    try:
-        until(lambda: names[1] in who(paths[0]) and names[0] in who(paths[1]), 'meeting on the live page', 40)
-        print(f'PASS the two sessions see each other after {time.monotonic()-t:.1f} s:', names, flush=True)
-    except RuntimeError as error:
-        print('NOTE', error, names, flush=True)
-    print('SEEN by the second:', who(paths[1]), flush=True)
-    for _ in range(4):
+    assert names[1] in who(paths[0]) and names[0] in who(paths[1])
+    print('PASS the two sessions see each other:', names, flush=True)
+    for _ in range(8):
         print('SEEN', who(paths[0]), flush=True)
         time.sleep(10)
 finally:
