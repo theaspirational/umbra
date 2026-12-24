@@ -21,7 +21,7 @@
             [umbra.state :refer [me cargo rare vital]]))
 
 (def RULES js/RULES)                     ; file name to text
-(def ^:private patience 1000)            ; rules fired before a question is given up
+(def patience 1000)                      ; rules fired before a question is given up
 (def engine (if js/CLIPS (clips-engine js/CLIPS) small-engine))
 
 (defonce program nil)

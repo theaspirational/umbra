@@ -94,3 +94,15 @@ def compiled(target, fresh=True):
     if run.returncode or any('WARNING' in line for line in noise):
         raise ValueError('\n'.join(noise[:60]))
     return result.read_text(encoding='utf-8')
+
+
+def live():
+    """The game as many small files, for the workbench. Only what changed is compiled."""
+    done = WORK/'live.done'
+    newest = max(f.stat().st_mtime for d in ('src', 'dev') for f in (ROOT/d).rglob('*.clj*'))
+    if done.is_file() and done.stat().st_mtime > newest:
+        return
+    run = subprocess.run(command('-m', 'umbra.build', 'live', str(WORK/'live'), '-'), cwd=ROOT, capture_output=True, text=True)
+    if run.returncode:
+        raise ValueError(run.stderr[-3000:])
+    done.touch()

@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""A workbench for the rules: the open game takes every change at once.
+"""A workbench: the open game takes every change of its rules and its code at once.
 
   python3 dev.py                    start it and play, Ctrl+C stops it
+  python3 dev.py repl               ClojureScript inside the running game
+  python3 dev.py eval '(set! cargo 300)'        one form of it
   python3 dev.py rule '(defrule …)' add or replace one piece, in its file
   python3 dev.py set raiders theft share 0.5    change one number
   python3 dev.py undo               take the last change back
@@ -10,14 +12,16 @@
   python3 dev.py state | last | tables          what is going on
   python3 dev.py ask '(square (depth 0.5) (own 0))'    facts in, facts out
   python3 dev.py say '(facts)'      any CLIPS expression
-  python3 dev.py js 'cargo=300'     any JavaScript inside the game
+  python3 dev.py js 'innerWidth'    any JavaScript in the page
   python3 dev.py save bold | use bold | sets    named sets of rules
   python3 dev.py check              do the rule files load?
 
 Without a running workbench, check, ask, say, js and tables run in Node.
-The files in rules/ are the truth: an editor works as well as these commands.
+The files are the truth: an editor works as well as these commands. For the
+rules that is rules/*.clp, for flight, drawing and the rest src/umbra.
 DEV.md describes the protocol for other tools.
 """
+import html
 import http.server
 import json
 import os
@@ -25,6 +29,8 @@ import queue
 import re
 import secrets
 import shutil
+import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -38,10 +44,13 @@ import base64
 from pathlib import Path
 
 import build
+import cljs
 
 ROOT = build.ROOT
 HOME = ROOT/'.dev'
 SESSION = HOME/'session.json'
+LIVE = HOME/'live'               # the game compiled for the workbench
+EDITORS = ROOT/'.nrepl-port'     # where editors look for a REPL
 PIECE = re.compile(r'\(\s*(def[a-z]+)\s+([^\s()";]+)')
 
 
@@ -133,9 +142,31 @@ def with_number(old, words):
 
 def published():
     """The rules inside universe.html: a set that is known to load."""
-    html = (ROOT/'universe.html').read_text(encoding='utf-8')
-    js = zlib.decompress(base64.b64decode(re.search("const packed='([^']+)'", html)[1])).decode()
-    return json.JSONDecoder().raw_decode(js, js.index('const RULES=')+len('const RULES='))[0]
+    game = (ROOT/'universe.html').read_text(encoding='utf-8')
+    js = zlib.decompress(base64.b64decode(re.search("const packed='([^']+)'", game)[1])).decode()
+    return json.JSONDecoder().raw_decode(js, js.index('RULES=')+len('RULES='))[0]
+
+
+def page(rules_text, live, token=''):
+    """The game in many small files, so that each can be replaced in flight."""
+    shell = build.render(code=' ')
+    world = build.metadata()['world']
+    engine = base64.b64encode((ROOT/'engine/clips.wasm').read_bytes()).decode()
+    head = f"""<script>
+const UMBRA={json.dumps({'token': token, 'live': live})},WORLD='{world}-dev',EDITION='{build.metadata()['version']}';
+{build.constants(world, rules_text).replace('</', '<\\/')}
+let CLIPS=null;
+try{{CLIPS=new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob('{engine}'),s=>s.charCodeAt(0))),{{}}).exports}}catch{{}}
+try{{localStorage.setItem('umbra/p3/'+WORLD+'/solo','1')}}catch{{}} // other pilots are no part of an experiment
+var CLOSURE_BASE_PATH=UMBRA.live+'goog/';
+</script>
+<script src="{live}goog/base.js"></script>
+<script src="{live}goog/deps.js"></script>
+<script src="{live}cljs_deps.js"></script>
+<script>goog.require('umbra.bench')</script>
+<script>umbra.bench.start()</script>
+"""
+    return shell[:shell.rindex('<script>')]+head+shell[shell.rindex('</script>')+len('</script>\n'):]
 
 
 # ---------- without a browser ----------
@@ -143,14 +174,21 @@ def alone(order):
     node = shutil.which('node')
     if not node:
         raise ValueError('Open the game first (python3 dev.py), or install Node.js to work without it')
+    if not java_runs():
+        cljs.live()
     with tempfile.TemporaryDirectory() as d:
-        page = Path(d)/'dev.html'
-        page.write_text(build.render(bench='alone', rules_text=published()), encoding='utf-8')
-        done = subprocess.run([node, ROOT/'dev/alone.cjs', page], input=json.dumps({'files': files(), **order}),
+        html = Path(d)/'dev.html'
+        html.write_text(page(published(), LIVE.as_posix()+'/'), encoding='utf-8')
+        done = subprocess.run([node, ROOT/'dev/alone.cjs', html], input=json.dumps({'files': files(), **order}),
                               capture_output=True, text=True, encoding='utf-8')
     if done.returncode:
         raise ValueError(done.stderr.strip()[-600:])
     return json.loads(done.stdout)
+
+
+def java_runs():
+    """Somebody else keeps the compiled code fresh already."""
+    return SESSION.is_file() and '"repl"' in SESSION.read_text()
 
 
 # ---------- the server ----------
@@ -162,14 +200,30 @@ class Bench:
         self.seen = files()         # what the files held when last looked at
         self.trouble = ''
         self.count = 0
+        self.closing = False
         self.lock = threading.RLock()
         self.server = http.server.ThreadingHTTPServer(('127.0.0.1', port), self.handler())
         self.server.daemon_threads = True
         self.port = self.server.server_port
         self.url = f'http://127.0.0.1:{self.port}/?t={self.token}'
+        self.live = f'/live/{self.token}/'
+        self.compiled = threading.Event()   # the code worked once, so there is something to play
+        self.compiler = None
 
     def page(self):
-        return build.render(bench=self.token, rules_text=self.good)
+        if self.compiled.is_set():
+            return page(self.good, self.live, self.token)
+        return ('<meta http-equiv="refresh" content="1"><body style="background:#03060e;color:#cfe3ff;font:15px/1.5 ui-monospace,monospace">'
+                '<pre>'+html.escape(self.trouble or 'Compiling the game. The first time takes about 20 seconds.'))
+
+    def compile(self, done):
+        """The Java side: it compiles what changes and runs the REPL."""
+        self.compiler = subprocess.Popen(cljs.command('-m', 'umbra.dev'), cwd=ROOT, stdin=subprocess.PIPE, text=True)
+        self.compiler.stdin.write(json.dumps({'port': self.port, 'token': self.token})+'\n')
+        self.compiler.stdin.flush()
+        self.done = done
+        if self.compiler.wait() and not self.closing:
+            note('The compiler stopped. Start dev.py again', False)
 
     def tell(self, order):
         """Send one order to the open page and wait for its answer."""
@@ -181,9 +235,9 @@ class Bench:
             order = {**order, 'id': self.count}
             *others, latest = self.pages.values()
             latest.put(order)
-            if order['do'] == 'rules':
-                for page in others:
-                    page.put({**order, 'id': 0})
+            if order['do'] in ('rules', 'code', 'eval'):
+                for other in others:
+                    other.put({**order, 'id': 0})
         try:
             return box.get(timeout=15)
         except queue.Empty:
@@ -233,14 +287,42 @@ class Bench:
             raise ValueError('Nothing to undo since the start')
         if what == 'check':
             return self.judge(files())
+        if what in ('code', 'trouble', 'ready'):
+            return self.from_compiler(what, order)
         if what in ('save', 'use', 'sets'):
             return named(order, self.change)
         try:
             answer = self.tell(order)
         except LookupError:
+            if what == 'eval':
+                raise ValueError('No game is open. Open '+self.url) from None
             answer = alone(order)
         if self.trouble:
             answer['trouble'] = self.trouble
+        return answer
+
+    def from_compiler(self, what, order):
+        if what == 'ready':
+            SESSION.write_text(json.dumps({'port': self.port, 'token': self.token, 'repl': order['repl']}))
+            EDITORS.write_text(str(order['repl']))
+            self.done()
+            return {'ok': True}
+        if what == 'trouble':
+            self.trouble = order['text']
+            note(self.trouble, False)
+            for page in list(self.pages.values()):
+                page.put({**order, 'id': 0})
+            return {'ok': True}
+        self.trouble = ''
+        fresh = not self.compiled.is_set()
+        self.compiled.set()
+        if fresh or not order['changed']:
+            return {'ok': True}
+        try:
+            answer = self.tell(order)
+        except LookupError:
+            return {'ok': True}
+        note(', '.join(order['changed']) if answer['ok'] else answer['error'], answer['ok'])
         return answer
 
     def watch(self):
@@ -258,7 +340,7 @@ class Bench:
                 last = now
                 if self.code() != code:
                     code = self.code()
-                    note('code changed, the page reloads and goes on where it was')
+                    note('the page reloads and goes on where it was')
                     for page in list(self.pages.values()):
                         page.put({'do': 'reload'})
             except (OSError, ValueError, LookupError) as e:
@@ -266,18 +348,17 @@ class Bench:
 
     @staticmethod
     def code():
-        return [(p.name, p.stat().st_mtime_ns) for d, g in (('client', '*'), ('dev', '*.js'), ('engine', '*.wasm'),
-                ('locations', '*.json')) for p in sorted((ROOT/d).glob(g))]
+        return [(p.name, p.stat().st_mtime_ns) for d, g in (('client', '*.in'), ('engine', '*.wasm'), ('locations', '*.json')) for p in sorted((ROOT/d).glob(g))]
 
     def handler(bench):
         class Handler(http.server.BaseHTTPRequestHandler):
             def log_message(self, *a):
                 pass
 
-            def allowed(self):
+            def allowed(self, given=''):
                 own = (f'127.0.0.1:{bench.port}', f'localhost:{bench.port}')
                 origin = self.headers.get('Origin')
-                given = self.headers.get('X-Umbra') or (re.search(r'[?&]t=([\w-]+)', self.path) or ['', ''])[1]
+                given = given or self.headers.get('X-Umbra') or (re.search(r'[?&]t=([\w-]+)', self.path) or ['', ''])[1]
                 return (self.headers.get('Host') in own and (origin is None or origin in ['http://'+h for h in own])
                         and secrets.compare_digest(given.encode(), bench.token.encode()))
 
@@ -290,16 +371,24 @@ class Bench:
                 self.end_headers()
                 self.wfile.write(data)
 
+            def compiled(self, name):
+                """A file of the compiled game. The address itself holds the token."""
+                file = (LIVE/name).resolve()
+                if not file.is_relative_to(LIVE.resolve()) or not file.is_file():
+                    return self.send('Not here', 'text/plain', 404)
+                self.send(file.read_bytes(), 'text/javascript' if file.suffix == '.js' else 'text/plain')
+
             def do_GET(self):
+                where = self.path.partition('?')[0]
+                if where.startswith('/live/'):
+                    token, _, name = where[len('/live/'):].partition('/')
+                    if self.allowed(token):
+                        return self.compiled(name)
                 if not self.allowed():
                     return self.send('Open the address that dev.py printed.', 'text/plain', 403)
-                where = self.path.partition('?')[0]
                 try:
                     if where == '/':
                         self.send(bench.page(), 'text/html')
-                    elif where == '/source':
-                        html = bench.page()
-                        self.send(zlib.decompress(base64.b64decode(re.search("const packed='([^']+)'", html)[1])), 'text/javascript')
                     elif where == '/events':
                         self.events()
                     else:
@@ -379,21 +468,116 @@ def note(text, fine=True):
 
 
 def serve(port, show):
+    cljs.java()                     # says how to get Java if there is none
     bench = Bench(port)
     HOME.mkdir(exist_ok=True)
     SESSION.write_text('')
     os.chmod(SESSION, 0o600)
     SESSION.write_text(json.dumps({'port': bench.port, 'token': bench.token}))
+
+    def ready():
+        note('compiled')
+        if show:
+            webbrowser.open(bench.url)
     threading.Thread(target=bench.watch, daemon=True).start()
-    print('Play here:', bench.url, '\nThis planet is a separate one, and other pilots do not see it.\nEdit rules/*.clp, or run python3 dev.py --help in a second terminal.\n', flush=True)
-    if show:
-        webbrowser.open(bench.url)
+    threading.Thread(target=bench.compile, args=(ready,), daemon=True).start()
+    print('Play here:', bench.url, """
+This planet is a separate one, and other pilots do not see it.
+Edit src/umbra or rules/*.clp and save. In a second terminal: python3 dev.py repl
+Compiling the game. The first time takes about 20 seconds.
+""", flush=True)
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     try:
         bench.server.serve_forever()
     except KeyboardInterrupt:
         print()
     finally:
-        SESSION.unlink(missing_ok=True)
+        bench.closing = True
+        if bench.compiler:
+            bench.compiler.stdin.close()
+            bench.compiler.wait(10)
+        for file in (SESSION, EDITORS):
+            file.unlink(missing_ok=True)
+
+
+# ---------- the REPL in a terminal ----------
+def bencode(v):
+    if isinstance(v, int):
+        return b'i%de' % v
+    if isinstance(v, str):
+        return b'%d:' % len(v.encode())+v.encode()
+    return b'd'+b''.join(bencode(k)+bencode(v[k]) for k in sorted(v))+b'e'
+
+
+def bdecode(f):
+    c = f.read(1)
+    if c == b'i':
+        return int(b''.join(iter(lambda: f.read(1), b'e')))
+    if c in (b'l', b'd'):
+        items = []
+        while f.peek(1)[:1] != b'e':
+            items.append(bdecode(f))
+        f.read(1)
+        return items if c == b'l' else dict(zip(items[::2], items[1::2]))
+    if not c:
+        raise ValueError('dev.py was stopped')
+    return f.read(int(c+b''.join(iter(lambda: f.read(1), b':')))).decode()
+
+
+class Repl:
+    """ClojureScript in the running game, over the same door that editors use."""
+    def __init__(self):
+        try:
+            port = json.loads(SESSION.read_text())['repl']
+            self.line = socket.create_connection(('127.0.0.1', port))
+        except (OSError, ValueError, KeyError):
+            raise ValueError('Start the game first: python3 dev.py') from None
+        self.answers = self.line.makefile('rb')
+        self.line.sendall(bencode({'op': 'clone', 'session': '0'}))     # session 0 talks to the game
+        self.session = bdecode(self.answers)['new-session']
+        self.space = 'umbra.bench'
+
+    def __call__(self, code):
+        fine = True
+        self.line.sendall(bencode({'op': 'eval', 'id': '1', 'session': self.session, 'code': code}))
+        while True:
+            r = bdecode(self.answers)
+            print(r.get('out', '')+(r['value']+'\n' if 'value' in r else ''), end='', flush=True)
+            print(r.get('err', ''), end='', file=sys.stderr, flush=True)
+            self.space = r.get('ns', self.space)
+            fine = fine and 'ex' not in r
+            if 'done' in r.get('status', []):
+                return fine
+
+
+def whole(code):
+    """Is every bracket closed? Strings, characters and comments may hold others."""
+    rest = re.sub(r'"(?:\\.|[^"\\])*"|\\.|;[^\n]*', '', code, flags=re.S)
+    return '"' not in rest and sum(map(rest.count, '([{')) <= sum(map(rest.count, ')]}'))
+
+
+def talk():
+    try:
+        import readline  # noqa: F401  arrow keys and history
+    except ImportError:
+        pass
+    repl = Repl()
+    print('ClojureScript inside the open game. (in-ns \'umbra.flight) goes into a file, Ctrl+D leaves.')
+    code = ''
+    while True:
+        try:
+            code += input('' if code else repl.space+'=> ')+'\n'
+        except KeyboardInterrupt:
+            print()
+            code = ''
+            continue
+        except EOFError:
+            return print()
+        if code.strip() and whole(code):
+            repl(code)
+            code = ''
+        elif not code.strip():
+            code = ''
 
 
 # ---------- the command line ----------
@@ -444,6 +628,11 @@ def main(words):
         port = int(words[words.index('--port')+1]) if '--port' in words else 8765
         return serve(port, '--quiet' not in words)
     try:
+        if words[0] == 'repl':
+            return talk()
+        if words[0] == 'eval':
+            text = ' '.join(words[1:])
+            return None if Repl()(sys.stdin.read() if text == '-' else text) else sys.exit(1)
         answer = send(order_of(words))
     except ValueError as e:
         answer = {'ok': False, 'error': str(e)}

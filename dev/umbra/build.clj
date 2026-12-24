@@ -31,6 +31,14 @@
          (str/join (map #(str "/** @const */ var " % ";\n") constants))
          (str/join (map #(str "Object.prototype." % ";\n") names)))))
 
+(defn live-options "Fast, readable, every function on its own: what the REPL and the reloading need." [out]
+  {:main 'umbra.bench
+   :optimizations :none
+   :output-dir out
+   :output-to (str out "/main.js")
+   :source-map true
+   :parallel-build true})
+
 (defn compile-game "One file with everything the main namespace needs." [{:keys [dirs main out to]}]
   (let [externs-file (io/file out "externs.js")]
     (io/make-parents externs-file)
@@ -48,7 +56,8 @@
                  :closure-warnings {:externs-validation :off}})))
 
 (defn -main [target out to]
-  (compile-game (case target
-                  "game" {:dirs ["src"] :main 'umbra.main :out out :to to}
-                  "tests" {:dirs ["src" "tests"] :main 'umbra.door :out out :to to}))
+  (case target
+    "game" (compile-game {:dirs ["src"] :main 'umbra.main :out out :to to})
+    "tests" (compile-game {:dirs ["src" "tests"] :main 'umbra.door :out out :to to})
+    "live" (cljs/build (cljs/inputs "src" "dev") (live-options out)))
   (shutdown-agents))

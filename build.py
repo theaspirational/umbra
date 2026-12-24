@@ -62,21 +62,24 @@ def metadata():
     return json.loads(read('release.json'))
 
 
-def render(world=None, code=None, rules_text=None):
+def constants(world, rules_text=None):
+    """What the code finds when it starts: the sky, its locations and the rules."""
+    spec = json.loads(read('worlds/'+world+'.json'))
+    offset = spec['skyOffset']
+    if type(offset) is not int or not 0 <= offset <= 1000:
+        raise ValueError('Invalid sky index')
+    values = dict(OFFSET=offset, TITLE=label(spec['title']), ATLAS=assets(world), RULES=rules_text or rules())
+    return 'const '+','.join(k+'='+json.dumps(v,ensure_ascii=False,separators=(',',':')) for k,v in values.items())+';'
+
+
+def render(world=None, code=None):
     """The game as one page. The tests put their own build of the code into it."""
     meta = metadata()
     world = slug(world or meta['world'])
     version = meta['version']
     if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version):
         raise ValueError('Invalid version')
-    spec = json.loads(read('worlds/'+world+'.json'))
-    offset = spec['skyOffset']
-    if type(offset) is not int or not 0 <= offset <= 1000:
-        raise ValueError('Invalid sky index')
-    small = lambda d: json.dumps(d,ensure_ascii=False,separators=(',',':'))
-    constants = dict(OFFSET=offset, TITLE=label(spec['title']), ATLAS=assets(world), RULES=rules_text or rules())
-    js = ("'use strict';(()=>{const "+','.join(k+'='+small(v) for k,v in constants.items())+';\n'
-          +(code or read('client/umbra.js'))+'\numbra.main.start()})();')
+    js = "'use strict';(()=>{"+constants(world)+'\n'+(code or read('client/umbra.js'))+'\numbra.main.start()})();'
     fields = dict(WORLD=world,VERSION=version)
     def expand(source):
         return re.sub(r'__([A-Z]+)__',lambda match:fields[match[1]],source)
