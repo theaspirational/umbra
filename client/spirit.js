@@ -41,6 +41,7 @@ function wander(dt){
  if(!p||age<wisp.next+.09||visible)return;
  let bit=new Uint8Array(512);bit[p.i>>3]=1<<(p.i&7);
  if(absorb(stage,bit)){
+  stir(stage);
   spark=p;sparkTime=age;
   bell([330,392,440,494,659,784,880][p.i%7],1.3);
   const k=litCount.get(stage);

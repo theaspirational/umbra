@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://theaspirational.github.io/umbra/"><img src="art/intro.svg" width="100%" alt="UMBRA · Gather light, carry it home. A tilted solar system plotted from the 13,042 asteroids and creatures in the game."></a>
+  <a href="https://theaspirational.github.io/umbra/"><img src="art/intro.svg" width="100%" alt="UMBRA · Gather light, carry it home. A tilted solar system plotted from the 13,041 asteroids and creatures in the game."></a>
 </p>
 
 <p align="center">
@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**A whole solar system in one HTML file of 59,918 bytes.** The picture above takes 71,817. Every dot in it is an asteroid or a creature you can find in the game.
+**A whole solar system in one HTML file of 289,386 bytes.** The picture above takes 71,821. Every dot in it is an asteroid or a creature you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -22,6 +22,8 @@ You are a spirit with a planet of your own on the quiet rim. Fly out, gather lig
 5. **Meet.** A friend says where they are. Zoom out, find their name, tap it, and your spirit flies there. Say something, and it appears in a bubble above you.
 
 > **You are not alone out there.** Open the game and you see everyone else who has it open: on the map, and next to you when you meet. No account, no code, no address. It also plays offline. [What is shared and what is not](#what-do-pilots-share).
+
+**Phone and laptop, one planet.** Under **?** choose **Your devices**, scan the code, and go on where you stopped. [How devices stay together](#how-do-two-devices-play-one-planet)
 
 ## Decisions and the reasons behind them
 
@@ -66,6 +68,31 @@ The sun throws off the rarest light in the game. One particle is worth eight ord
 
 A number in a corner is easy to forget. A [planet](client/home.js) is a home, a wallet and something to show a friend. Its glow is your balance. Its size is everything you have ever brought back. Fifteen things can grow on it, from a mill to a world tree, and growing them is free. You never have to choose between a beautiful planet and a stronger spirit.
 
+### Why are the rules not code?
+
+Every price, chance and decision of the game stands in [seven short files](rules): what a raider takes, how heat grows, when the planet is ripe. They are written for [CLIPS](https://www.clipsrules.net/), a rule engine that began at NASA, and the game carries the engine inside.
+
+```clips
+(defrule heat-burns
+  (sunshine (awake ?awake))
+  (pilot (armour ?level))
+  (place (sun ?at))
+  (waking (calm ?calm&:(>= ?awake ?calm)))
+  (armour (level ?level) (holds ?holds&:(< ?at ?holds)))
+  (heat (start ?start) (rise ?rise) (step ?step) (curve ?curve))
+  =>
+  (assert (burns (rate (+ ?start (* ?rise (** (/ (- ?holds ?at) ?step) ?curve)))))))
+```
+
+- **You can change them while you play.** Start [`python3 dev.py`](DEV.md), edit a number, save, and the open game follows from the same place with the same raiders behind you.
+- **A fork can be another game.** Put a file of your own rules into `rules/`. No JavaScript is needed to make raiders polite or armour free.
+- **The same facts give the same answer on every device.** Chance, time and place come from outside, numbers have four decimals at most, and the order in which rules fire does not matter. One day two phones can check each other's result that way. They do not do it yet.
+- **The engine can be replaced.** It sits behind [one small interface](client/law.js). A [second engine](client/small.js) in plain JavaScript reads the same files. It takes over where a browser has WebAssembly switched off, and the tests compare the two.
+
+Motion, drawing, sound and networking stay in JavaScript, because they run on every frame. So does the shape of the map. The game asks the rules ten times a second, and at once when something happens.
+
+**Did the move change the game?** The [tests](tests/rules.cjs) fly v4.1.0 and this version side by side with the same dice, and they never drift apart. In play there are three small differences: heat and raiders react up to a tenth of a second later, numbers are cut to four decimals, and one asteroid of 13,042 is gone because of that.
+
 ### What did we try and drop?
 
 - **Unique resources and trade.** Two prototypes gave planets or regions their own materials, with neighbours who bartered and lent. Trade became the centre of the game and pushed flying aside. There is now one resource and nobody to bargain with.
@@ -75,15 +102,16 @@ A number in a corner is easy to forget. A [planet](client/home.js) is a home, a 
 
 ## How it fits
 
-The limit is **65,536 bytes for the complete HTML file on disk**. Everything the game needs has to be inside.
+The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which now takes seven tenths of the file.
 
 | Step | Bytes |
 | --- | ---: |
-| Assembled JavaScript | 88,578 |
-| After DEFLATE | 36,411 |
-| As Base64 text | 48,548 |
-| With the page, styles and help | **59,918** |
-| Left | **5,618** |
+| Assembled JavaScript with the rules | 141,504 |
+| The same after DEFLATE, as Base64 text | 72,648 |
+| CLIPS as WebAssembly | 415,851 |
+| The same after DEFLATE, as Base64 text | 201,932 |
+| With the page, styles and help | **289,386** |
+| Left | **365,974** |
 
 **Removing beats squeezing.** The first build of 4.0 took 70,036 bytes and fitted only through a third-party minifier. That would have broken the promise that anyone can rebuild the file with nothing installed. We removed the code that game could not reach instead. The file lost 20,669 bytes, and the source stayed readable. To be sure the game was the same, we played both builds with identical input for 9,000 frames and compared 17 million canvas calls. They matched.
 
@@ -93,16 +121,16 @@ The limit is **65,536 bytes for the complete HTML file on disk**. Everything the
 
 **Zoom is a logarithm.** [Depth](client/lens.js) changes by equal steps for equal finger ratios, and the point under your fingers stays where it is. From far away a square is one prepared sprite and the sky is one cached image. The previous version drew up to about 26,000 shapes per frame at that distance. Bodies, trails and the tail fade by their size on screen, never at a switch, and a wide screen lets go of the shapes sooner.
 
-**A star takes one bit.** A square has 4,096 stars in 512 bytes. Stars never go out, so a [bitwise OR](client/memory.js) merges two skies in any order. Export a sky, import it twice, and the second import adds nothing.
+**A star takes one bit.** A square has 4,096 stars in 512 bytes. Stars never go out, so a [bitwise OR](client/memory.js) merges two skies in any order. Linked devices use this to add up what each of them woke, and a star that arrives twice changes nothing.
 
-**The build is reproducible.** [build.py](build.py) uses only the Python standard library. [CI](.github/workflows/check.yml) rebuilds the file and compares every byte.
+**The build is reproducible.** [build.py](build.py) uses only the Python standard library. [CI](.github/workflows/check.yml) rebuilds the file and compares every byte. The engine is the one part that needs a compiler, so [clips.wasm](engine/clips.wasm) is kept in the repository. A [second job](.github/workflows/engine.yml) downloads the original CLIPS 6.4.2 source, checks its hash, compiles it and compares every byte too. The module imports nothing: it cannot read a file, open a connection or look at the clock.
 
 <a id="why-is-this-version-offline"></a>
 ### What do pilots share?
 
 Only what you can see. A packet has 28 bytes: a random number for this launch, where the spirit is, how fast it moves, where it looks, its armour, and how long and how golden its tail is. The [familiar](client/friends.js) flies along by itself on each screen.
 
-| Shared | Stays on your device |
+| Shared | Never shown to others |
 | --- | --- |
 | Position and motion | Amount of light, at home and on the way |
 | Look: armour, familiar, tail | Health |
@@ -119,15 +147,29 @@ Only what you can see. A packet has 28 bytes: a random number for this launch, w
 
 **Know the limits.** These are free test servers that we do not run. Nothing is encrypted, so write nothing private. The server sees your network address, as any website does. A packet can be forged, and a determined stranger can crowd the sky with false pilots. Everyone receives everything, which suits groups of friends and some dozens of others. A device follows 160 pilots at most.
 
-**Fly with others** under **?** switches all of it off. Then the game sends nothing. [check.py](check.py) fails the build if the code addresses any other server.
+**Fly with others** under **?** switches all of it off. Then the game sends nothing, unless you linked devices of your own. [check.py](check.py) fails the build if the code addresses any other server.
 
 The [relay](node/relay.py) in this repository understands these packets, so a server of our own can replace the public ones. The most useful tool for later is the [mirror](node/sky.py). It stores a shared sky as a Merkle tree, so two copies compare one hash and skip every branch that matches. Planets kept on many nodes will need the same trick.
 
 Your v3.4.0 stars, relics and shards are not erased. The game keeps its own storage under a different name and does not read or change the old one. Pilots of v3.4.0 live on another map and do not appear here.
 
+### How do two devices play one planet?
+
+You scan a code once. After that, the device you opened last flies and the other one rests, with a **Fly here** button. There is no account and no server that keeps your planet.
+
+- **A shared secret.** Linked devices hold the same 130 random bits. An address and a key [follow from it](client/sync.js), and neither gives away the other. Messages are sealed with AES-256-GCM on the device. Servers and strangers see random bytes of two fixed sizes.
+- **The picture is not the secret.** The QR code holds a code that works once, for ten minutes, and only brings the secret across. It stands after the # of the address, which browsers do not send, and the game removes it from the address at once.
+- **One flight counts.** Each device counts its own progress, so a copy knows whether it already holds everything another one did. If both flew without a connection, the later flight goes on and the earlier planet waits on a shelf, where you can bring it back. Light never adds up. Stars and relics do.
+- **Nothing is replaced without a word.** When two different planets meet, you choose. The other one goes to the shelf.
+- **A lost device.** Leave on the devices you still have and link them again. They get a new secret. The lost one keeps the copy it had.
+
+**Know the limits.** Both devices must be open at the same moment to catch up, because the public servers keep nothing. They can see that two connections use the same address. Someone next to you may guess that you changed devices, because one pilot leaves where another appears. An installed app on an iPhone has its own storage, so open the link there with **I have a code**.
+
+**Or carry it in a file.** **Copy in a file** saves the whole planet: light, armour, what has grown, stars, relics and the place you stopped. It is a text file because Android phones refuse to share endings they do not know. The file is a copy, the two planets do not follow each other, and anyone who has the file can use it. It holds the name you gave the planet, the time you saved it and nothing else about you. Sky files exported by earlier 4.x versions still open there.
+
 ## Roadmap
 
-A tick means that it works in v4.1 or that the tool is in this repository. Open items say how far they got.
+A tick means that it works in v4.3 or that the tool is in this repository. Open items say how far they got.
 
 **The flight**
 
@@ -140,16 +182,18 @@ A tick means that it works in v4.1 or that the tool is in this repository. Open 
 - [x] Fifteen things that grow on the planet, relics as its moons, a picture to share
 - [x] Smooth zoom from the spirit to other suns
 - [ ] Other suns that you can fly to. *Now they are only drawn on the far map*
+- [ ] Familiars that orbit the planet, each with a profession, in place of building things. *Idea*
 - [ ] Rival gatherers who compete for the same light. *Idea*
 - [ ] Skills or equipment with a real choice between them. *Idea*
 
 **The file**
 
-- [x] One HTML file under 64 KiB, 5,618 bytes free
+- [x] One HTML file under 640 KiB, 365,974 bytes free
 - [x] A build without packages, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
-- [x] Sky export and import
-- [ ] Move the whole planet to another device. *Next. Export carries only stars today*
+- [x] The whole planet in one file, for another device or as a backup
+- [x] Phone and laptop play the same planet after one scan
+- [x] The rules of the game in readable files, changed while you play
 - [ ] Measure real iPhones, Android phones and Macs: frame time, battery, sound. *Next. So far only headless Chromium*
 - [ ] Watch new players in their first minute. *Next*
 
@@ -169,13 +213,16 @@ A tick means that it works in v4.1 or that the tool is in this repository. Open 
 - [x] A [relay](node/relay.py) that anyone can run, and links between relays
 - [x] A [Keeper](node/keeper.py) that remembers the shared sky, and [mirrors](node/sky.py) on a Merkle tree
 - [ ] Our first public relay and Keeper. *The code is ready, nothing is deployed*
+- [ ] A node that keeps the last sealed copy of a planet, so that linked devices need not be open together. *The messages are ready for it, the node is not*
 - [ ] Nodes that find each other without a fixed list. *Idea*
 - [ ] Turn our node off, and let two new pilots still meet. *The test for all of the above*
 
 **Between planets**
 
-- [ ] Planet keys that survive quantum computers. *Drafted and tested outside the game*
+- [ ] Planet keys that survive quantum computers. *Next. Drafted and tested outside the game*
+- [ ] Several planets for one person, with easy travel between them. *Idea*
 - [ ] Mutual credit: signed promises between two planets, valid without the internet. *Drafted, not in the game*
+- [ ] Reputation. *Idea. Open question: does it belong to a planet or to a player?*
 - [ ] A chain of our own. *Idea for later. With few nodes, whoever runs most of them could rewrite history, so signed promises come first*
 
 Light, relics and stars are part of the game and have no money value.
@@ -191,12 +238,13 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**5,618 bytes are left. What would you add?** [Put a landmark on the map](locations/harbor.json) or make a feature smaller, and write the byte difference in your PR.
+**365,974 bytes are left. What would you add?** [Change a rule](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Your first landmark, your own world in a fork |
+| [DEV.md](DEV.md) | Changing the rules in a running game, by hand or with Claude Code |
 | [HOSTING.md](HOSTING.md) | Publishing, mirrors, updates and offline play |
-| [NODE.md](NODE.md) · [PROTOCOL.md](PROTOCOL.md) · [AWAKENING.md](AWAKENING.md) | Relays, packets of 4.1 and 3.4, the shared sky of v3.4.0 |
+| [NODE.md](NODE.md) · [PROTOCOL.md](PROTOCOL.md) · [AWAKENING.md](AWAKENING.md) | Relays, packets of 4.x and 3.4, linked devices, the planet file, the shared sky of v3.4.0 |
 
-[Fork UMBRA](https://github.com/theaspirational/umbra/fork) · [Releases](https://github.com/theaspirational/umbra/releases) · [MPL-2.0](LICENSE)
+[Fork UMBRA](https://github.com/theaspirational/umbra/fork) · [Releases](https://github.com/theaspirational/umbra/releases) · [MPL-2.0](LICENSE) · CLIPS: [MIT No Attribution](engine/CLIPS-LICENSE.txt)

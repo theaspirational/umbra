@@ -12,7 +12,7 @@ function unite(a,b){
  return count
 }
 function memoryNote(){
- $('saveSky').disabled=$('loadSky').disabled=storageKind==='Opening…';
+ $('pack').disabled=storageKind==='Opening…';
  $('memoryCount').textContent='✦ '+totalStars.toLocaleString('en')+' stars · '+skies.size+' sectors';
  $('memoryMode').textContent=storageKind
 }
@@ -26,7 +26,7 @@ function absorb(n,data,write=true){
  return added
 }
 function fallbackSky(n){
- if(!saveLocal('m1/'+n,btoa(String.fromCharCode(...skies.get(n)))))storageKind='Save failed · Export now';
+ if(!saveLocal('m1/'+n,btoa(String.fromCharCode(...skies.get(n)))))storageKind='Save failed · Save a copy now';
 }
 function persistSky(n){
  if(!memoryDB){fallbackSky(n);return}
@@ -69,24 +69,17 @@ function openMemory(){
   }
  }catch{fallback()}
 }
-// Snapshot body = sorted (big endian sector, 512 bytes). FNV-1a detects file damage only.
+// FNV-1a detects damage only.
 function checkSky(a){
  let h=2166136261;
- for(let i=0;i<a.length-4;i++)h=Math.imul(h^a[i],16777619);
+ for(let x of a)h=Math.imul(h^x,16777619);
  return h>>>0
 }
-function snapshot(){
- let a=new Uint8Array(magic.length+514*skies.size+4),v=new DataView(a.buffer),p=magic.length;
- a.set(magic);
- for(let n of [...skies.keys()].sort((a,b)=>a-b)){
-  v.setUint16(p,n);a.set(skies.get(n),p+2);p+=514
- }
- v.setUint32(p,checkSky(a));return a
-}
+// Sky files of 4.1 and earlier: magic, sorted (big endian sector, 512 bytes), checksum.
 function mergeSnapshot(a){
  let v=new DataView(a.buffer,a.byteOffset,a.length),end=a.length-4,seen=0;
  if(end<magic.length||end>magic.length+514*9999||(end-magic.length)%514||
-  !magic.every((x,i)=>x===a[i])||checkSky(a)!==v.getUint32(end))throw Error();
+  !magic.every((x,i)=>x===a[i])||checkSky(a.subarray(0,end))!==v.getUint32(end))throw Error();
  for(let p=magic.length;p<end;p+=514){
   let n=v.getUint16(p);if(n<=seen||n>9999)throw Error();seen=n
  }
@@ -94,17 +87,3 @@ function mergeSnapshot(a){
  for(let p=magic.length;p<end;p+=514)added+=absorb(v.getUint16(p),a.subarray(p+2,p+514));
  return added
 }
-$('saveSky').onclick=()=>{
- let link=document.createElement('a'),url=URL.createObjectURL(new Blob([snapshot()],{type:'application/octet-stream'}));
- link.download=WORLD+'.memory';link.href=url;link.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
-};
-$('loadSky').onclick=()=>$('skyFile').click();
-$('skyFile').onchange=async e=>{
- let file=e.target.files[0];if(!file)return;
- try{
-  if(file.size>magic.length+514*9999+4)throw Error();
-  let a=new Uint8Array(await file.arrayBuffer());
-  $('memoryResult').textContent='Merged · +'+mergeSnapshot(a)+' stars'
- }catch{$('memoryResult').textContent='Invalid file or different world.'}
- e.target.value=''
-};

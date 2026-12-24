@@ -3,7 +3,7 @@
 name: Meet through public servers
 on:
   push:
-    paths: ['client/radio.js', 'client/friends.js', 'client/chat.js', 'tests/meet.py', '.github/workflows/meet.yml']
+    paths: ['client/radio.js', 'client/friends.js', 'client/chat.js', 'client/sync.js', 'tests/meet.py', '.github/workflows/meet.yml']
   workflow_dispatch:
 permissions:
   contents: read

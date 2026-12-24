@@ -71,7 +71,7 @@ function enact(files){ // all of it works, or the set in force stays
  for(let[name,slots]of next.tables)(book[name]||=[]).push(slots);
  for(let p of list)if(p.kind==='deftemplate')for(let[,s]of p.code.matchAll(/\(slot\s+([^\s()]+)\s*\(type NUMBER\)/g))kinds.add(p.name+' '+s);
  try{
-  for(let name of['flight','familiar','pull','ring','asteroid','theft','armour','waking','size','growth','relic','levels'])
+  for(let name of['flight','familiar','pull','ring','asteroid','theft','armour','waking','size','steps','growth','relic','levels'])
    if(!book[name])throw Error('The game needs a ('+name+' ...) fact.');
   for(let[name,slots]of next.tables)honest(name,slots,kinds)
  }catch(e){next.close();throw e}

@@ -19,12 +19,13 @@ function encode(p,quit){
  d.setInt16(22,round(p.a*1e4));b[24]=p.arm;b[25]=p.tail;b[26]=p.gold;return b
 }
 function announce(quit){
+ if(!online||resting()&&!quit)return;
  last=self();lastSent=now();broadcast(encode(last,quit))
 }
-function greet(){lastSent=-1e5;if(!readLocal('met')&&saveLocal('met','1'))alertMe('Online · other pilots can see you',4)}
+function greet(){lastSent=-1e5;hail();if(online&&!readLocal('met')&&saveLocal('met','1'))alertMe('Online · other pilots can see you',4)}
 // Say something only when the others' guess of our flight has gone wrong.
 function transmit(){
- if(!online||left||!connected())return;
+ if(!online||left||resting()||!connected())return;
  let t=now()-lastSent,p=self(),f=crowdFactor(),s=min(t/1000,2.6);
  if(!last)return announce();
  let near=[...pilots.values()].some(p=>apart(p)<HEAR),miss=hypot(last.X+last.vx*s-p.X,last.Y+last.vy*s-p.Y);
@@ -114,10 +115,10 @@ function setOnline(v){
  if(v===online)return;
  if(!v)announce(1);
  online=v;saveLocal('solo',v?'0':'1');pilots.clear();last=null;
- if(v)redial();else for(let b of brokers){let ws=b.ws;b.ws=null;b.open=false;ws?.close()}
+ tune(channel,v&&hear);if(v)redial()
 }
-setInterval(()=>{maintain();transmit();sweep();nearby()},120);
-document.addEventListener('visibilitychange',()=>{if(online&&!left){if(connected())announce();if(!document.hidden)redial()}});
+setInterval(()=>{maintain();transmit();sweep();nearby();keepUp()},120);
+document.addEventListener('visibilitychange',()=>{if(!left){if(connected())announce();if(!document.hidden)redial()}});
 // A closing page turns hidden after it says goodbye, and must not say hello again.
-addEventListener('pagehide',()=>{if(online&&connected())announce(1);left=true});
+addEventListener('pagehide',()=>{if(connected())announce(1);left=true});
 addEventListener('pageshow',()=>{left=false;lastSent=-1e5;redial()});addEventListener('online',redial);

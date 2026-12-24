@@ -97,7 +97,7 @@ const letters=[
  out+='<path transform="translate('+x+' 0)" d="'+letters[i]+'" fill="url(#ink)"/>\n'
 });
 out+='</g>\n';
-label(70,116,'64 KiB  ·  ONE HTML FILE',18,3.5,mint);
+label(70,116,'ONE STAR SYSTEM  ·  ONE HTML FILE',18,3.5,mint);
 path('M442 110H505',mint,1,.65);
 label(68,306,'GATHER LIGHT  /  CARRY IT HOME',22,4.8,mint);
 writeFileSync(join(__dirname,'intro.svg'), out+'</svg>\n');

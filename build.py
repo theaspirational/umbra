@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-MODULES = ['game', 'hud', 'local', 'law', 'small', 'places', 'atlas', 'memory', 'spirit', 'expanse', 'belt', 'lens', 'home', 'chase', 'sun', 'radio', 'friends', 'chat', 'main']
+MODULES = ['game', 'hud', 'local', 'law', 'small', 'places', 'atlas', 'memory', 'spirit', 'expanse', 'belt', 'lens', 'home', 'chase', 'sun', 'radio', 'friends', 'chat', 'move', 'qr', 'sync', 'main']
 
 RULES = ['common', 'flight', 'rings', 'sun', 'light', 'raiders', 'planet']
 

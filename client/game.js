@@ -144,7 +144,7 @@ const touched=(x,y)=>hitHome(x,y)||(hitGate(x,y)?openGate:null);
 function aim(x,y){let act=touched(x,y);if(act)act();else flyTo(spot(x,y))}
 function flight(dt){
  age+=dt;notice-=dt;light=max(0,light-2.3*dt);
- if(visible){me.vx=me.vy=0;me.boost=false;return}
+ if(visible||resting()){me.vx=me.vy=0;me.boost=false;return}
  lateTap();
  let x=+(keys.has('KeyD')||keys.has('ArrowRight'))-+(keys.has('KeyA')||keys.has('ArrowLeft'));
  let y=+(keys.has('KeyS')||keys.has('ArrowDown'))-+(keys.has('KeyW')||keys.has('ArrowUp'));

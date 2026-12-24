@@ -8,7 +8,7 @@ function loadUp(kind,pieces){ // what is caught joins the tail
  let got=decide(['caught',{kind,pieces}]).loads?.[0];if(!got)return;
  cargo+=round(got.light);rare+=round(got.sunlight);harvested=age;homeSave||=age+2
 }
-function deliver({light:n,health}){
+function deliver({light:n,health}={light:cargo,health:1}){
  n=round(n);cargo=0;track=[];hunters=[];rare=0;shards+=n;vital=cl(health,0,1);home.trips=(home.trips||0)+1;home.at=0;
  saveLocal('shards',String(shards));saveHome();
  alertMe('Home safe · +'+n+' light',3.2);

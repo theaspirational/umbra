@@ -52,7 +52,7 @@ function chatHud(x,y,r){
  local(x,y);c.beginPath();c.moveTo(-4,4);c.lineTo(-5,9);c.lineTo(1,5);c.ellipse(0,-1,9,6.5,0,1.4,1.4+T*.93);c.closePath();c.strokeStyle=white;c.lineWidth=1.7;c.stroke();done()
 }
 function openTalk(){
- if(!chatOn||visible||!online)return;
+ if(!chatOn||visible||!online||resting())return;
  clearInput();$('talk').hidden=false;listed='';nearby();$('say').focus()
 }
 function closeTalk(){$('talk').hidden=true;$('say').blur()}

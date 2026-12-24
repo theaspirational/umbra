@@ -47,9 +47,12 @@ a('home.shown=9;growAt(0)');
 assert(a('home.grown[0].l===1&&Object.keys(titles).length===15')&&a('shards')===kept,'growth is free');
 console.log('PASS load, closed gate, resumed flight, delivery and growth');
 
+// A maths library that never rolls low keeps raiders away.
+const calm=Object.create(Math,{random:{value:()=>.999}});
+for(const name of Object.getOwnPropertyNames(Math))if(name!=='random')calm[name]=Math[name];
 // Leaving without a word loses two seconds at most, with a load or without.
 for(const load of [0,37]){
- const d=shelf(),x=start(d);
+ const d=shelf(),x=start(d,file,{Math:calm});
  x(`settle();home.trips=1;shards=12;home.shown=12;sector(tile(-5,2));resetFlight(300,-200);port=0;moved=true;cargo=${load};rare=${load&&9};belts.set(stage,Object.assign([],{h:habitat(stage)}));steerTo({x:900,y:-200})`);
  fly(x,2);const at=x('me.x');fly(x,2.1);
  const y=start(d);y('settle()');
@@ -71,9 +74,6 @@ assert(h2('stage===tile(1,0)&&cargo>=50&&vital>=.6'));
 console.log('PASS the flight goes on where it stopped');
 
 // Raiders take a part of the load, never the light at home.
-// A maths library that never rolls low keeps other raiders away.
-const calm=Object.create(Math,{random:{value:()=>.999}});
-for(const name of Object.getOwnPropertyNames(Math))if(name!=='random')calm[name]=Math[name];
 const r=start(shelf(),file,{Math:calm});
 r('settle();home.trips=1;shards=50;sector(tile(-4,3));resetFlight(0,0);port=0;moved=true;cargo=100;rare=40;belts.set(stage,Object.assign([],{h:habitat(stage)}));raider({strength:8,speed:400});hunters[0].x=me.x+60;hunters[0].y=me.y;hunters[0].hp=99');
 fly(r,.4);
