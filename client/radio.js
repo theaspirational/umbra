@@ -27,13 +27,16 @@ function parse(b,chunk){
   if(n>4096)return b.ws.close();
   if(i+n>a.length){b.buf=a.slice(off);return}
   off=i+n;
-  if(head===32){if(a[i+1])return b.ws.close();emit(b,packet(130,[0,1],...[...wires.keys()].flatMap(t=>[utf(t),[0]])))}
-  else if(head===144){if(a[i+2])return b.ws.close();b.open=true;b.fail=b.ping=0;greet()}
+  // A busy server may confirm the subscription many seconds late, and already
+  // passes packets on by then. So talk at once, and greet again when it confirms.
+  if(head===32){if(a[i+1])return b.ws.close();b.open=true;b.fail=b.ping=0;enlist(b);greet()}
+  else if(head===144){if(a[i+2])return b.ws.close();b.asked=0;greet()}
   else if(head===48&&n>2){let k=i+2+a[i]*256+a[i+1];if(k<off)wires.get(String.fromCharCode(...a.subarray(i+2,k)))?.(a.subarray(k,off))}
  }
 }
+function enlist(b){b.asked=now();emit(b,packet(130,[0,1],...[...wires.keys()].flatMap(t=>[utf(t),[0]])))}
 function connect(b){
- let ws;b.open=false;b.buf=null;b.due=now();
+ let ws;b.open=false;b.asked=0;b.buf=null;b.due=now();
  try{ws=b.ws=new WebSocket(b.url,'mqtt')}catch{b.ws=null;b.retry=now()+3e4;return}
  ws.binaryType='arraybuffer';
  ws.onopen=()=>{if(b.ws===ws)emit(b,packet(16,utf('MQTT'),[4,2,0,30],utf('um'+[...crypto.getRandomValues(new Uint8Array(9))].map(x=>x.toString(16).padStart(2,'0')).join(''))))};
@@ -48,6 +51,7 @@ function maintain(){
  if(wires.size)for(let b of brokers){
   if(!b.ws){if(now()>=(b.retry||0))connect(b)}
   else if(b.due&&now()-b.due>(b.open?6000:12000))drop(b)
+  else if(b.asked&&now()-b.asked>9000)enlist(b); // no answer yet: ask again
   else if(b.open&&!b.due&&now()-b.ping>7000){b.due=b.ping=now();emit(b,new Uint8Array([192,0]))}
  }
 }
