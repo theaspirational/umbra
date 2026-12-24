@@ -34,7 +34,7 @@ function fightBack(){ // the familiar turns on a raider before it goes on mining
 }
 // Ten times a second the rules look at the road: does the load come off, does a
 // raider come, does one give up? Between two looks only the motion goes on.
-const roll=random;
+let roll=random;
 let pace=.1,roadTime=0;
 function road(dt){
  let said=decide(['road',{seconds:roadTime,chance:roll(),raiders:hunters.length}],pilotFact(),placeFact(),

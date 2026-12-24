@@ -167,7 +167,8 @@ API(start) double start(Environment *e) {
   return last(e);
 }
 // One question: a line per fact goes in, the rules run, the facts they
-// concluded come out, and nothing of it stays. Returns the number of firings, or -1 for a bad fact.
+// concluded come out, and nothing of it stays. Returns the number of firings, or -1 for a bad fact
+// or a rule that failed; the reason is in the text.
 API(decide) int decide(Environment *e, double tables, size_t n, int rules, double limit) {
   ready(e, limit);
   for (char *s = in, *end = in + n; s < end;) {
@@ -179,6 +180,7 @@ API(decide) int decide(Environment *e, double tables, size_t n, int rules, doubl
   }
   double asked = last(e);
   int fired = (int)Run(e, rules);
+  if (!spent && (GetEvaluationError(e) || GetHaltExecution(e))) { sweep(e, tables); return -1; } // such as a division by zero
   if (GetNextActivation(e, NULL)) spent = 1;
   answer_at = used;
   facts(e, asked);

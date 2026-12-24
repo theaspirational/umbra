@@ -161,10 +161,10 @@ let CLIPS=null;
 (async()=>{
  try{
   const unpack=text=>new Response(new Blob([Uint8Array.from(atob(text),s=>s.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate')));
-  const code=document.createElement('script');
-  code.textContent=await unpack(packed).text();
   // Without WebAssembly the game goes on with its own small engine.
-  try{CLIPS=(await WebAssembly.instantiate(await unpack(engine).arrayBuffer(),{})).instance.exports}catch{}
+  const clips=async()=>{try{CLIPS=(await WebAssembly.instantiate(await unpack(engine).arrayBuffer(),{})).instance.exports}catch{}};
+  const code=document.createElement('script');
+  [code.textContent]=await Promise.all([unpack(packed).text(),clips()]);
   document.body.append(code);code.remove()
  }catch{
   document.getElementById('issue').textContent='Update your browser to play UMBRA. This edition needs DecompressionStream.'

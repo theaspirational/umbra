@@ -67,9 +67,9 @@ function pieces(text){
 const engine=typeof CLIPS==='object'&&CLIPS?clipsEngine(CLIPS):smallEngine;
 let program,law={},numbers=new Set,watcher=null,mend=()=>enact(RULES);
 function enact(files){ // all of it works, or the set in force stays
- let text=Object.values(files).join('\n'),next=engine(text),book={},kinds=new Set;
+ let text=Object.values(files).join('\n'),list=pieces(text),next=engine(text),book={},kinds=new Set;
  for(let[name,slots]of next.tables)(book[name]||=[]).push(slots);
- for(let p of pieces(text))if(p.kind==='deftemplate')for(let[,s]of p.code.matchAll(/\(slot\s+([^\s()]+)\s*\(type NUMBER\)/g))kinds.add(p.name+' '+s);
+ for(let p of list)if(p.kind==='deftemplate')for(let[,s]of p.code.matchAll(/\(slot\s+([^\s()]+)\s*\(type NUMBER\)/g))kinds.add(p.name+' '+s);
  try{
   for(let name of['flight','familiar','pull','ring','asteroid','theft','armour','waking','size','growth','relic','levels'])
    if(!book[name])throw Error('The game needs a ('+name+' ...) fact.');
@@ -121,8 +121,8 @@ const placeFact=()=>['place',{sun:sunward(),home:homeward()/span,surface:distanc
 const burn=(x,a=home.arm)=>decide(['sunshine',{seconds:0,chance:1,awake:1e6,docked:0}],['pilot',{load:0,sunlight:0,health:1,armour:a,trips:1}],['place',{sun:x,home:9,surface:9999}]).burns?.[0].rate||0;
 const squareLaw=new Map;
 function squareRule(n){ // how full a square is and how fast it fills again
- let own=+(n===home.n),key=n+own/2,a=squareLaw.get(key);
- if(!a){let r=decide(['square',{depth:deepOf(n),own}]);squareLaw.set(key,a={share:r.filled?.[0].share??0,back:r.regrows?.[0].seconds??1e9})}
+ let own=+(n===home.n),depth=exact(deepOf(n)),key=depth+' '+own,a=squareLaw.get(key); // equally far squares are alike
+ if(!a){let r=decide(['square',{depth,own}]);squareLaw.set(key,a={share:r.filled?.[0].share??0,back:r.regrows?.[0].seconds??1e9})}
  return a
 }
 let ripeKey='',ripeNow=0;
