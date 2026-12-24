@@ -5,10 +5,11 @@ const load=require('./compat.cjs'),assert=require('node:assert/strict'),zlib=req
 const [,,file,before,minutes=4,seeds=3,first=1]=process.argv;
 const mulberry=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 function open(path,seed,extras={},patch=s=>s){
- const maths=Object.create(Math);for(const k of Object.getOwnPropertyNames(Math))maths[k]=Math[k];maths.random=mulberry(seed);
+ const maths=Object.create(Math);for(const k of Object.getOwnPropertyNames(Math))maths[k]=Math[k];let dice=mulberry(seed);maths.random=()=>dice();
  let html=fs.readFileSync(path,'utf8'),m=html.match(/const packed='([^']+)'/)[1];
  html=html.replace(m,()=>zlib.deflateSync(patch(zlib.inflateSync(Buffer.from(m,'base64')).toString())).toString('base64'));
  const g=load(path,html,'https://pilot.example/',{Math:maths,performance:{now:()=>1e4},crypto:{getRandomValues:a=>a.fill(seed*7919+1)},...extras});
+ dice=mulberry(seed); // loading the code may have rolled them already
  g('W=800;H=600;centX=400;centY=339;scale=viewScale=1;online=false;settle()');return g
 }
 // The old game rolls its dice in the middle of a condition. Both get the same roll for the same moment.

@@ -8,8 +8,6 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-MODULES = ['game', 'hud', 'local', 'law', 'small', 'places', 'atlas', 'memory', 'spirit', 'expanse', 'belt', 'lens', 'home', 'chase', 'sun', 'radio', 'friends', 'chat', 'move', 'qr', 'sync', 'main']
-
 RULES = ['common', 'flight', 'rings', 'sun', 'light', 'raiders', 'planet']
 
 
@@ -64,8 +62,8 @@ def metadata():
     return json.loads(read('release.json'))
 
 
-def render(world=None, bench=None, rules_text=None):
-    """The game as one page. With bench, a token, it is the page of dev.py instead."""
+def render(world=None, code=None, rules_text=None):
+    """The game as one page. The tests put their own build of the code into it."""
     meta = metadata()
     world = slug(world or meta['world'])
     version = meta['version']
@@ -75,20 +73,14 @@ def render(world=None, bench=None, rules_text=None):
     offset = spec['skyOffset']
     if type(offset) is not int or not 0 <= offset <= 1000:
         raise ValueError('Invalid sky index')
-    parts = [read('client/'+m+'.js') for m in MODULES]
-    if bench:
-        parts.insert(-1, read('dev/page.js'))
-    js = '\n'.join(parts)
-    js = "'use strict';\n(()=>{\n"+js+"\n})();"
-    html = read('client/shell.html.in')
     small = lambda d: json.dumps(d,ensure_ascii=False,separators=(',',':'))
-    fields = dict(WORLD=world+'-dev' if bench else world,TOKEN=bench or '',VERSION=version,OFFSET=str(offset),
-                  TITLE=label(spec['title']),ATLAS=small(assets(world)),RULES=small(rules_text or rules()))
+    constants = dict(OFFSET=offset, TITLE=label(spec['title']), ATLAS=assets(world), RULES=rules_text or rules())
+    js = ("'use strict';(()=>{const "+','.join(k+'='+small(v) for k,v in constants.items())+';\n'
+          +(code or read('client/umbra.js'))+'\numbra.main.start()})();')
+    fields = dict(WORLD=world,VERSION=version)
     def expand(source):
         return re.sub(r'__([A-Z]+)__',lambda match:fields[match[1]],source)
-    js = re.sub('(?m)^// .*\n| // .*$','',re.sub('(?m)^ +','',expand(js)))
-    # Line breaks after punctuation carry no meaning in these sources.
-    js = re.sub(r'\n(?=\})','',re.sub(r'(?<=[;{},])\n','',js))
+    html = read('client/shell.html.in')
     # One synchronous snapshot of the clean DOM precedes asynchronous unpacking.
     bundle = packed(js.encode())
     engine = packed((ROOT/'engine/clips.wasm').read_bytes())

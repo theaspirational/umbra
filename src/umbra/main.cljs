@@ -1,0 +1,182 @@
+;; SPDX-License-Identifier: MPL-2.0
+(ns umbra.main
+  "Buttons, keys, and the frame that calls everything else."
+  (:require [umbra.base :refer [$ on arr sub white save-local]]
+            [umbra.canvas :refer [label paint-stones] :refer-macros [saved]]
+            [umbra.devices :refer [hand keep-up show-chain wake-link]]
+            [umbra.flight :refer [flight]]
+            [umbra.friends :as friends :refer [callsign chat-on set-online sweep transmit]]
+            [umbra.helm :refer [stop]]
+            [umbra.home :refer [forge save-home settle]]
+            [umbra.hud :as hud :refer [hud stat show-perf]]
+            [umbra.lang :refer [ceil round sets! +!]]
+            [umbra.lens :refer [home-view resize set-depth]]
+            [umbra.paint.map :refer [build-chart chart-ready? chart-row]]
+            [umbra.paint.spirit :refer [dawn]]
+            [umbra.paint.world :refer [world]]
+            [umbra.panels :as panels :refer [panel clear-input text!]]
+            [umbra.radio :refer [connected? maintain]]
+            [umbra.sky :refer [memory-note open-memory]]
+            [umbra.sound :refer [actx hum listen toggle-sound]]
+            [umbra.space :refer [adrift deepest sx sy waygate wealth]]
+            [umbra.state :refer [canvas c W H home stage age clock scale view-scale want held boost-finger hover visible low
+                                 clean muted link online pilots pilot-id resting?]]
+            [umbra.talk :refer [open-talk close-talk nearby]]
+            [umbra.touch]
+            [umbra.travel :refer [go-home hit-gate open-gate]]))
+
+(defonce last-frame 0)
+
+;; ---------- the page over the game ----------
+(defn- who-is-here []
+  (cond
+    (not online) (if link "Only your own devices hear from this one." "Offline. Nothing is sent.")
+    (connected?) (str "You are " (callsign pilot-id) ". "
+                      (if (pos? (.-size pilots))
+                        (str "Here now: " (.join (.map (.slice (arr (.values pilots)) 0 12) #(.-call %)) ", ") ".")
+                        "Nobody else is here right now."))
+    :else "Connecting…"))
+(defn info []
+  (when (not= visible "") (text! "stats" stat))
+  (case visible
+    "journey" (memory-note)
+    "carry" (show-chain)
+    "help" (let [s (who-is-here)] (when (not= (.-textContent ($ "who")) s) (text! "who" s)))
+    nil))
+(set! panels/refresh #(info))
+
+(defn toggle-map [] (if (adrift) (home-view) (set-depth (deepest))))
+
+(defn ^:async share-home "A picture of the planet without buttons, to show a friend." []
+  (set! clean true)
+  (world)
+  (set! clean false)
+  (saved
+   (set! (.-shadowColor c) "#000")
+   (set! (.-shadowBlur c) 9)
+   (label (.-name home) (/ W 2) (- H 100) 30 white "center" 700)
+   (label (str "✦ " (wealth) " light gathered  ·  UMBRA") (/ W 2) (- H 68) 14 sub "center" 500))
+  (let [blob (await (js/Promise. (fn [done] (.toBlob canvas done))))]
+    (hand (js/File. #js [blob] "my-planet.png" #js {:type "image/png"}) "Picture saved")))
+
+(defn- tap-boost "A boost from the keyboard has no finger to lift." []
+  (set! boost-finger -1)
+  (js/setTimeout #(when (= boost-finger -1) (set! boost-finger nil)) 420))
+
+(defn- press [id e]
+  (case id
+    "help" (panel "help")
+    "audio" (toggle-sound)
+    "home" (home-view)
+    "nest" (go-home)
+    "forge" (forge)
+    "friend" (share-home)
+    "chat" (open-talk)
+    "boost" (when (zero? (.-detail e)) (tap-boost)))
+  (when (not= id "chat") (.blur ($ id))))
+(doseq [id ["help" "audio" "boost" "home" "nest" "friend" "forge" "chat"]]
+  (let [b ($ id)]
+    (set! (.-onmouseenter b) #(set! hover id))
+    (set! (.-onmouseleave b) #(set! hover ""))
+    (set! (.-oncontextmenu b) #(.preventDefault %))
+    (set! (.-onclick b) #(press id %))))
+
+(let [boost ($ "boost") shade ($ "shade")
+      tick (fn [id value f] (when (some? value) (set! (.-checked ($ id)) value)) (set! (.-onchange ($ id)) #(f (.-checked ($ id)))))]
+  (set! (.-onpointerdown boost)
+        #(when (= (.-button %) 0) (set! boost-finger (.-pointerId %)) (.setPointerCapture boost (.-pointerId %))))
+  (set! (.-onlostpointercapture boost) #(set! boost-finger nil))
+  (set! (.-onclick ($ "journey")) #(panel "journey"))
+  (set! (.-onclick ($ "close")) #(panel))
+  (set! (.-onclick ($ "back")) #(panel))
+  (set! (.-onclick shade) #(when (identical? (.-target %) shade) (panel)))
+  (tick "meter" nil #(set! hud/show-perf %))
+  (tick "net" online #(set-online %))
+  (tick "talks" chat-on #(do (set! friends/chat-on %) (save-local "chat" (if % "1" "0"))))
+  (tick "eco" nil #(do (set! low %) (resize))))
+
+;; ---------- keys ----------
+(defn- key-down [e]
+  (let [code (.-code e)]
+    (cond
+      (identical? (.-target e) ($ "say")) (when (= code "Escape") (close-talk))
+      (= code "Escape") (cond (not= visible "") (panel) (adrift) (toggle-map) :else (stop))
+      (or (not= visible "") (resting?) (.-metaKey e) (.-ctrlKey e) (.-altKey e)) nil
+      (= code "KeyX") (stop)
+      :else
+      (do
+        (when (#{"ArrowUp" "ArrowDown" "ArrowRight" "ArrowLeft" "Minus" "Equal"} code) (.preventDefault e))
+        (.add held code)
+        (when-not (.-repeat e)
+          (case code
+            "KeyE" (let [p (waygate stage)] (when (hit-gate (sx (.-x p)) (sy (.-y p))) (open-gate)))
+            ("Equal" "NumpadAdd") (set-depth (- want 0.86))
+            ("Minus" "NumpadSubtract") (set-depth (+ want 0.86))
+            "Digit0" (home-view)
+            "KeyM" (toggle-map)
+            "KeyH" (panel "help")
+            "KeyG" (panel "journey")
+            "KeyB" (go-home)
+            "KeyV" (toggle-sound)
+            ("Enter" "KeyT") (do (.preventDefault e) (open-talk))
+            "KeyF" (do (set! hud/show-perf (not show-perf)) (set! (.-checked ($ "meter")) show-perf))
+            nil))))))
+(on js/globalThis "keydown" :keys #(key-down %))
+(on js/globalThis "keyup" :keys-up #(.delete held (.-code %)))
+(let [release #(when (= (.-pointerId %) boost-finger) (set! boost-finger nil))]
+  (on js/globalThis "pointerup" :boost release)
+  (on js/globalThis "pointercancel" :boost-lost release))
+(on js/globalThis "blur" :input #(clear-input))
+(on js/globalThis "pagehide" :save #(save-home))
+(on js/globalThis "resize" :size #(resize))
+(on js/document "visibilitychange" :main
+    (fn []
+      (clear-input)
+      (set! last-frame 0)
+      (when (.-hidden js/document) (save-home))
+      (when (and actx (not muted)) (if (.-hidden js/document) (.suspend actx) (.resume actx)))))
+
+;; ---------- a frame ----------
+(defonce ^:private frame-count 0)
+(defonce ^:private measured-at 0)
+
+(defn- count-frame [t]
+  (+! frame-count 1)
+  (when (zero? measured-at) (set! measured-at t))
+  (when (>= (- t measured-at) 1000)
+    (set! hud/stat (str (round (/ (* frame-count 1000) (- t measured-at))) " FPS  ·  " (.-width canvas) "×" (.-height canvas)
+                        "  ·  " (if js/CLIPS "CLIPS" "small engine")))
+    (sets! frame-count 0, measured-at t)
+    (hum)))
+
+(defn draw [t]
+  (js/requestAnimationFrame #(draw %))
+  (when-not (or (.-hidden js/document) (and low (< (- t last-frame) 31)))
+    (let [seconds (if (zero? last-frame) 0.016 (min 0.14 (/ (- t last-frame) 1000)))
+          steps (ceil (* seconds 90))]
+      (sets! last-frame t, clock t)
+      (count-frame t)
+      (dotimes [_ steps] (flight (/ seconds steps)))
+      (world)
+      (hud)
+      (dawn)
+      (when (and (not (chart-ready?)) (> age 1)) (build-chart chart-row)))))
+
+(defonce ^:private beat
+  (js/setInterval (fn [] (maintain) (transmit) (sweep) (nearby) (keep-up)) 120))
+
+(defn ^:export start []
+  (paint-stones)
+  (resize)
+  (set! view-scale scale)
+  (listen)
+  (open-memory)
+  (settle)
+  (world)
+  (hud)
+  (dawn)
+  (set! (.-hidden ($ "issue")) true)
+  (wake-link)
+  (maintain)
+  (js/setInterval #(info) 500)
+  (js/requestAnimationFrame #(draw %)))

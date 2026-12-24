@@ -1,0 +1,96 @@
+# SPDX-License-Identifier: MPL-2.0
+"""Runs the ClojureScript compiler. Needs Java 11 or newer, and the network once.
+
+The seven libraries below come from Maven Central and are checked by hash. They
+are tools: nothing of the REPL or the compiler gets into the game.
+"""
+import concurrent.futures
+import hashlib
+import os
+import shutil
+import subprocess
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+WORK = ROOT/'.dev'
+CENTRAL = 'https://repo1.maven.org/maven2/'
+JARS = {
+    'org/clojure/clojure/1.12.8/clojure-1.12.8.jar':
+        '7fbd2337e34ac57cb501d1b2238ca2544535e2cd62de271d3800f8d2afcfffb7',
+    'org/clojure/clojurescript/1.12.145/clojurescript-1.12.145.jar':
+        'cc8795a3f7a0238d4a7b69413b969cb12ed8ccb7a9991e9e06d107743f8d55e7',
+    'com/google/javascript/closure-compiler/v20250820/closure-compiler-v20250820.jar':
+        '171d24354ffe7dcd378fe4dfb30e4673859391f4da11a70ba04fdac0dd4d82d2',
+    'org/clojure/core.specs.alpha/0.4.74/core.specs.alpha-0.4.74.jar':
+        'eb73ac08cf49ba840c88ba67beef11336ca554333d9408808d78946e0feb9ddb',
+    'org/clojure/google-closure-library/0.0-20250515-f04e4c0e/google-closure-library-0.0-20250515-f04e4c0e.jar':
+        '451cc32a6897448c925a9c72338a7a573a874bd3da0b385eda87e81c060d7e1a',
+    'org/clojure/google-closure-library-third-party/0.0-20250515-f04e4c0e/google-closure-library-third-party-0.0-20250515-f04e4c0e.jar':
+        '499a8b5ee6ffc63632bde745a98023967a7a66ccb6ad76411121fb2745d8d3a3',
+    'org/clojure/spec.alpha/0.5.238/spec.alpha-0.5.238.jar':
+        '94cd99b6ea639641f37af4860a643b6ed399ee5a8be5d717cff0b663c8d75077',
+}
+
+
+def fetch(path, digest):
+    """One library, from this computer or from Maven Central."""
+    target = WORK/'lib'/path.rpartition('/')[2]
+    own = Path.home()/'.m2/repository'/path
+    for known in (target, own):
+        if known.is_file() and hashlib.sha256(known.read_bytes()).hexdigest() == digest:
+            return known
+    for wait in (2, 5, 10, 20, 40, None):
+        try:
+            with urllib.request.urlopen(CENTRAL+path, timeout=60) as answer:
+                data = answer.read()
+            break
+        except urllib.error.HTTPError as error:
+            if error.code not in (429, 503) or wait is None:
+                raise ValueError(f'{path}: {error}') from None
+        except OSError as error:
+            if wait is None:
+                raise ValueError(f'{path}: {error}') from None
+        time.sleep(wait)
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError(path+' is not the expected file')
+    target.parent.mkdir(parents=True, exist_ok=True)
+    part = target.with_suffix('.part')
+    part.write_bytes(data)
+    part.replace(target)
+    return target
+
+
+def java():
+    for home in (os.environ.get('JAVA_HOME'), '/opt/homebrew/opt/openjdk', '/usr/local/opt/openjdk'):
+        if home and (Path(home)/'bin/java').is_file():
+            return str(Path(home)/'bin/java')
+    found = shutil.which('java')
+    # macOS has a java command that only says where to get one.
+    if not found or subprocess.run([found, '-version'], capture_output=True).returncode:
+        raise ValueError('The game is compiled with Java 11 or newer. On a Mac: brew install openjdk')
+    return found
+
+
+def command(*args, dirs=('src', 'dev')):
+    """The command line of a Clojure program with these source folders."""
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        jars = list(pool.map(fetch, JARS, JARS.values()))
+    path = os.pathsep.join([*dirs, *map(str, jars)])
+    return [java(), '-XX:+UseSerialGC', '-Xss4m', '-cp', path, 'clojure.main', *args]
+
+
+def compiled(target, fresh=True):
+    """The compiled game ('game') or the build the tests look into ('tests')."""
+    out = WORK/'compiled'/target
+    if fresh:
+        shutil.rmtree(out, ignore_errors=True)  # so that every build starts the same
+    result = WORK/(target+'.js')
+    run = subprocess.run(command('-m', 'umbra.build', target, str(out), str(result),
+                                 dirs=('src', 'dev', 'tests')), cwd=ROOT, capture_output=True, text=True)
+    noise = [line for line in run.stderr.splitlines() if line and not line.startswith('Picked up JAVA')]
+    if run.returncode or any('WARNING' in line for line in noise):
+        raise ValueError('\n'.join(noise[:60]))
+    return result.read_text(encoding='utf-8')

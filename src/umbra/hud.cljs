@@ -1,0 +1,257 @@
+;; SPDX-License-Identifier: MPL-2.0
+(ns umbra.hud
+  "Everything that lies over the world: numbers, buttons, bubbles. The buttons
+  are real ones in the page, invisible, moved under what is drawn here."
+  (:require [umbra.base :refer [$ PI T now clamp gold ice white sub dark]]
+            [umbra.canvas :refer [flare arc box label text-width diamond stroke!] :refer-macros [saved at path]]
+            [umbra.friends :refer [callsign hue-of chat-on mutes mine audible]]
+            [umbra.home :refer [grown-count here]]
+            [umbra.lang :refer [sin pow floor log10 each]]
+            [umbra.paint.planet :refer [house]]
+            [umbra.paint.sun :refer [tone]]
+            [umbra.radio :refer [brokers connected?]]
+            [umbra.rules :refer [rings armour]]
+            [umbra.space :refer [span sx sy edge ring-of deep-at free adrift at-home look-world title-of wealth ripe]]
+            [umbra.state :refer [c W H me home age port cx cy scale view-scale compact coarse hover visible clean muted flash notice
+                                 map-open cargo shards pilots pilot-id online]]
+            [umbra.talk :refer [talking?]]))
+
+(defonce show-perf false)
+(defonce stat "")                        ; frames per second, for the help page
+
+(defn- region "Puts a real button under a drawing." [id x y w h]
+  (let [b ($ id) place (str x " " y " " w " " h)]
+    (when (not= (.-place b) place)
+      (set! (.-place b) place)
+      (js/Object.assign (.-style b) #js {:left (str x "px") :top (str y "px") :width (str w "px") :height (str h "px")}))))
+(defn- hide "Says whether a button is hidden." [id hidden] (set! (.-hidden ($ id)) hidden))
+
+(defn- round-button [id x y r]
+  (let [h (= hover id)]
+    (arc x y r (if h "#233546e8" "#08101cc9") (if h "#cffaffae" "#c4e5ff42"))
+    (region id (- x r 2) (- y r 2) (+ (* 2 r) 4) (+ (* 2 r) 4))))
+
+(defn- corner "Where the round buttons at the bottom sit: distance from the side, height, radius." []
+  (let [r (if compact 24 27)]
+    [(+ (if compact 23 41) r) (- H r (cond (< H 460) 18 compact 43 :else 47)) r]))
+
+;; ---------- the top of the screen ----------
+(defn- who-line "Who you are to the others, and how many of them there are." [y]
+  (when online
+    (let [on (connected?) n (.-size pilots)]
+      (arc 4 y 3.4 (if on (hue-of pilot-id) (str sub "88")))
+      (label (cond on (str (callsign pilot-id) " · " (if (pos? n) (str n (if (> n 1) " others" " other")) "online"))
+                   (.every brokers #(> (.-fail %) 1)) "No signal"
+                   :else "Connecting…")
+             15 y 11 sub "left" 500 true))))
+
+(defn- where-line [y]
+  (let [far (< (* view-scale span) 100)
+        name (cond far js/TITLE (at-home) (.-name home) :else (title-of (look-world)))
+        ring (ring-of (if (free) (deep-at cx cy) (deep-at (.-x me) (.-y me))))
+        size (if compact 14 17)]
+    (at [(if compact 17 30) y]
+        (set! (.-font c) (str "600 " size "px DejaVu Sans, sans-serif"))
+        (let [fit (min 1 (max 0.65 (/ (- W (if compact 210 326)) (max 1 (text-width name)))))]
+          (set! (.-shadowColor c) "#000")
+          (set! (.-shadowBlur c) 5)
+          (label name 0 -8 (* size fit) white "left" 600))
+        (label (if far (str "✦ " (wealth) " light gathered") (rings ring))
+               0 12 (cond (< W 360) 9 compact 10 :else 11) (if far sub (tone ring)) "left" 500 true)
+        (house 5 32 0.5 ice)
+        (label shards 17 32 13 ice "left" 600 true)
+        (when (pos? cargo)
+          (let [x (+ 30 (text-width shards))]
+            (diamond x 32 4 "#80ffd5" true)
+            (label cargo (+ x 10) 32 13 "#80ffd5" "left" 600 true)))
+        (who-line 53))))
+
+(defn- sound-button [x y r]
+  (round-button "audio" x y r)
+  (at [x y 0 0.87]
+      (path [-10 -3, -6 -3, -1 -8, -1 8, -6 3, -10 3, -10 -3] nil white 1.8)
+      (if muted
+        (do (path [4 -3, 11 4] nil white 1.8) (path [4 4, 11 -3] nil white 1.8))
+        (do (arc 0 0 6 nil white 1.6 -0.84 0.84) (arc 0 0 11 nil white 1.6 -0.84 0.84)))))
+
+(defn- chat-button [x y r]
+  (let [hidden (or (not chat-on) (not online) (not= visible "") (talking?) (zero? (.-size pilots)) (zero? (.-length (audible))))]
+    (hide "chat" hidden)
+    (when-not hidden
+      (round-button "chat" x y r)
+      (at [x y]
+          (doto c (.beginPath) (.moveTo -4 4) (.lineTo -5 9) (.lineTo 1 5) (.ellipse 0 -1 9 6.5 0 1.4 (+ 1.4 (* T 0.93))) (.closePath))
+          (stroke! white 1.7)))))
+
+(defn- message "The line that says what just happened." []
+  (when (and (pos? notice) (not map-open))
+    (let [w (min (- W 18) (+ (* (count flash) 8.8) 30))
+          y (if compact (min (* H 0.71) (- H 154)) (* H 0.795))]
+      (saved
+       (set! (.-globalAlpha c) (min 1 (* notice 3)))
+       (box (- (/ W 2) (/ w 2)) (- y 17) w 34 17 "#05111fed" "#71dff76e")
+       (label flash (/ W 2) (+ y 0.5) (if (< W 375) 12 14) white "center" 600)))))
+
+(defn- status []
+  (let [y (cond (< H 500) 27 compact 34 :else 46)
+        r (if compact 17 20)
+        x (- W (if compact 17 34) r)
+        step (if compact 43 51)]
+    (where-line y)
+    (round-button "help" x y r)
+    (label "?" x (+ y 0.7) 18 white "center" 600)
+    (sound-button (- x step) y r)
+    (chat-button x (+ y step) r)
+    (message)))
+
+;; ---------- chat bubbles ----------
+(defn- wrap-line "Three rows at most. A word that is too long for a row is cut." [s width]
+  (let [fits #(<= (text-width %) width)
+        cut (fn [word] (if (fits word) [word]
+                           (let [n (loop [n (count word)] (if (and (> n 1) (not (fits (subs word 0 n)))) (recur (dec n)) n))]
+                             [(subs word 0 n) (subs word n)])))
+        rows (loop [[word & more] (.split s " ") rows [] row ""]
+               (cond
+                 (nil? word) (if (= row "") rows (conj rows row))
+                 (and (not= row "") (fits (str row " " word))) (recur more rows (str row " " word))
+                 (not= row "") (recur (cons word more) (conj rows row) "")
+                 :else (let [[head tail] (cut word)]
+                         (if tail (recur (cons tail more) (conj rows head) "") (recur more rows head)))))]
+    (to-array (if (> (count rows) 3)
+                (conj (subvec rows 0 2) (str (.slice (rows 2) 0 -1) "…"))
+                rows))))
+
+(defn- bubble [p line color]
+  (let [t (/ (- (now) (.-t line)) 1000) life (+ 4 (* (count (.-s line)) 0.07)) x (sx (.-x p)) y (sy (.-y p))]
+    (when-not (or (> t life) (edge x y -20))
+      (saved
+       (set! (.-globalAlpha c) (max 0 (min 1 (* t 6) (* (- life t) 2))))
+       (set! (.-font c) "500 13px -apple-system,\"Segoe UI\",sans-serif")
+       (when-not (.-rows line) (set! (.-rows line) (wrap-line (.-s line) (min 210 (- W 60)))))
+       (let [rows (.-rows line)
+             w (+ 22 (reduce max (map text-width rows)))
+             h (+ (* (.-length rows) 17) 13)
+             u (clamp x (+ (/ w 2) 8) (- W (/ w 2) 8))
+             v (max (+ 118 h) (- y (* 34 (max 1 (/ view-scale scale)))))
+             rim (str color "aa")]
+         (box (- u (/ w 2)) (- v h) w h 13 "#0a1626f2" rim)
+         (path [(- x 5) (- v 0.5), x (+ v 6), (+ x 5) (- v 0.5)] "#0a1626" rim)
+         (each [row rows i] (label row u (+ (- v h) 15 (* i 17)) 13 white "center" 500)))))))
+
+(defn- bubbles []
+  (when (and chat-on (= visible ""))
+    (.forEach pilots (fn [p] (when (and (.-line p) (not (.has mutes (.-id p)))) (bubble (here p) (.-line p) (.-col p)))))
+    (when mine (bubble me mine ice))))
+
+;; ---------- the bottom of the screen ----------
+(defn- boost-button []
+  (let [[side y r] (corner) x (- W side) p (or (= hover "boost") (.-boost me)) energy (.-energy me) top (/ PI -2)]
+    (region "boost" (- x r 4) (- y r 5) (+ (* 2 r) 8) (+ (* 2 r) 32))
+    (at [x y]
+        (arc 0 0 (+ r 2) (if p "#1b3444ec" "#070d19db") "#afddfc34")
+        (arc 0 0 (- r 2) nil (str ice "30") 2)
+        (arc 0 0 (- r 2) nil ice 2.3 top (+ top (max 0.005 (* energy T))))
+        (let [color (if (< energy 0.05) "#4d5365" ice)]
+          (path [-10 2, 0 -8, 10 2] nil color 2.5)
+          (path [-10 10, 0 0, 10 10] nil color 2.5)))))
+
+(defn- ruler "How long a stretch of the map is." [y]
+  (let [d (pow 10 (floor (log10 (/ 105 view-scale)))) w (* d view-scale)
+        k (cond (< w 21) 5 (< w 50) 2 :else 1) d (* d k) w (* w k) x (/ W 2)]
+    (path [(- x (/ w 2)) (- y 3), (- x (/ w 2)) y, (+ x (/ w 2)) y, (+ x (/ w 2)) (- y 3)] nil (str sub "aa"))
+    (label (if (>= d 1000) (str (/ d 1000) " km") (str d " m")) x (- y 11) 10 sub "center" 500 true)))
+
+(defn- find-me []
+  (let [x (- (/ W 2) 62) y (- H (if (< H 455) 38 66))]
+    (region "home" x (- y 23) 124 46)
+    (at [x y]
+        (box 0 -21 124 42 21 "#05171de8" (str ice "99"))
+        (arc 24 0 7 nil ice 1.4)
+        (arc 24 0 2 ice)
+        (path [24 -10, 24 -6] nil ice 1.3)
+        (path [24 6, 24 10] nil ice 1.3)
+        (label "Find me" 43 0 14 white "left" 600))
+    (when (> H 425) (ruler (- y 41)))))
+
+(defonce ^:private left-at 0)
+(defn- first-steps "How to fly, once, for nine seconds." []
+  (when (and (> H 450) (< (.-flew home) 2) (<= notice 0) (< cargo 9))
+    (when (zero? left-at) (set! left-at age))
+    (when (> (- age left-at) 9) (set! (.-flew home) 2))
+    (let [y (if compact (- H 125) (- H 69)) x (* W 0.5)]
+      (saved
+       (set! (.-shadowColor c) "#000")
+       (set! (.-shadowBlur c) 6)
+       (set! (.-globalAlpha c) (clamp (/ (- (+ left-at 9) age) 2) 0 1))
+       (label (if coarse "Tap to fly  ·  Drag to look around" "Click to fly  ·  Drag to look around") x y 13 "#dbe6f4" "center" 500)
+       (label (if coarse "Zoom: pinch, or double tap and slide" "Scroll to zoom") x (+ y 21) 12 sub "center" 500)))))
+
+(defn- pill [text y]
+  (set! (.-font c) "600 14px sans-serif")
+  (let [w (+ (text-width text) 34)]
+    (box (- (/ W 2) (/ w 2)) (- y 18) w 36 18 "#060c18e2" "#71dff76e")
+    (label text (/ W 2) (+ y 0.5) 14 white "center" 600)))
+
+(defn- advice "One hint at a time, for a new player." [here y]
+  (let [verb (if coarse "Tap" "Click") trips (pos? (or (.-trips home) 0))]
+    (cond
+      (and here (pos? (ripe)) (< (grown-count) 3)) (pill (str verb " a +") y)
+      (and here (not trips)) (pill (str verb " space to fly and gather light") y)
+      (and here (zero? (.-arm home)) (>= shards (aget armour 0))) (pill "Armour lets you nearer the sun" (if compact (- y 70) y))
+      (and (not here) (not (adrift)) (not trips) (> cargo 8)) (pill "Now take it home" (if compact (- y 64) y)))))
+
+(defn- home-buttons []
+  (let [here (at-home) no-friend (or (not here) clean (< (grown-count) 3)) [x y r] (corner)]
+    (hide "nest" here)
+    (hide "friend" no-friend)
+    (when-not (or (not= visible "") clean)
+      (cond
+        (not here)
+        (do (region "nest" (- x r 4) (- y r 5) (+ (* 2 r) 8) (+ (* 2 r) 10))
+            (when (pos? (ripe)) (flare x y (* r (+ 1.7 (* 0.15 (sin (* age 3))))) "#80ffd5" 0.6))
+            (arc x y (+ r 2) (if (= hover "nest") "#1b3444ec" "#070d19db") "#afddfc34")
+            (arc x y (- r 2) nil ice 2.3)
+            (house x (+ y 1) 1 ice))
+        (not no-friend)
+        (let [w 132 x (- (/ W 2) (/ w 2))]
+          (region "friend" x (- y 21) w 42)
+          (box x (- y 21) w 42 21 (if (= hover "friend") "#143038ee" "#05171de8") (str ice "88"))
+          (label "Show a friend" (/ W 2) (+ y 0.5) 14 white "center" 600)))
+      (when (<= notice 0) (advice here y)))))
+
+(defn- shield [x y color fill]
+  (at [x y] (path [0 -11, 9 -7, 8 3, 0 11, -8 3, -9 -7, 0 -11] fill color 2)))
+
+(defn- forge-button "Sits where the boost button is while you are at home." []
+  (let [hidden (or (not (at-home)) clean (zero? (or (.-trips home) 0)))]
+    (hide "forge" hidden)
+    (when-not hidden
+      (let [[side y r] (corner) x (- W side) level (.-arm home)
+            price (aget armour level) enough (and price (<= price shards)) top (/ PI -2)]
+        (region "forge" (- x r 4) (- y r 5) (+ (* 2 r) 8) (+ (* 2 r) 30))
+        (when enough (flare x y (* r (+ 1.75 (* 0.15 (sin (* age 3))))) gold 0.7))
+        (arc x y (+ r 2) (if (= hover "forge") "#3a2a16ec" "#0f0d10e6") (if enough gold (str gold "44")))
+        (when price (arc x y (- r 2) nil gold 2.4 top (+ top (* (min 1 (max 0.004 (/ shards price))) T))))
+        (shield x y (if (or enough (not price)) gold (str gold "90")) (when-not price (str gold "33")))
+        (when price (label "+" x (+ y 0.5) 14 (if enough white sub) "center" 700))
+        (dotimes [i 4] (diamond (+ (- x 15) (* i 10)) (+ y r 12) 3.2 (if (< i level) gold (str gold "55")) (< i level)))
+        (when price (label price x (- y r 11) 12 (if enough white sub) "center" 600 true))))))
+
+(defn- flight-stats []
+  (when show-perf
+    (let [y (- H (if compact 151 125))]
+      (box (- (/ W 2) 127) (- y 14) 254 28 7 dark "#70859a80")
+      (label stat (/ W 2) y 11.5 ice "center" 600 true))))
+
+(defn hud []
+  (bubbles)
+  (status)
+  (let [off (adrift) docked (pos? port)]
+    (hide "home" (not off))
+    (hide "boost" (or off docked))
+    (cond
+      off (find-me)
+      (not docked) (do (boost-button) (first-steps))))
+  (home-buttons)
+  (forge-button)
+  (flight-stats))

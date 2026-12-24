@@ -1,0 +1,54 @@
+;; SPDX-License-Identifier: MPL-2.0
+(ns umbra.build
+  "Compiles the game. Called by cljs.py, never by hand."
+  (:require [cljs.build.api :as cljs]
+            [clojure.java.io :as io]
+            [clojure.string :as str]))
+
+(def constants "What build.py puts in front of the compiled code."
+  ["WORLD" "EDITION" "OFFSET" "TITLE" "ATLAS" "RULES" "CLIPS"])
+
+(defn- sources [dirs]
+  (for [dir dirs f (file-seq (io/file dir)) :when (re-find #"\.clj[sc]?$" (.getName f))] f))
+
+(defn- field-names
+  "Every field and method the sources mention: (.-x p), (.. p -x -y), (.push a b),
+  #js {:x 1}, (put! p x 1)."
+  [text]
+  (let [text (str/replace text #"(?m);.*$" "")]
+    (concat (map second (re-seq #"\(\.-?([A-Za-z_][\w$]*)" text))
+            (map second (re-seq #"[.\s]-([A-Za-z_][\w$]*)" text))
+            (mapcat #(rest (str/split % #"\.")) (re-seq #"js/[\w$.]+" text))
+            (map second (re-seq #":([A-Za-z_][\w$]*)(?=[\s}])" text))
+            (mapcat (fn [[_ body]] (re-seq #"[A-Za-z_][\w$]*" body)) (re-seq #"(?s)\(put! (.*?)\)" text)))))
+
+(defn externs
+  "The compiler shortens names of fields. These keep theirs, so that a saved
+  planet, a packet and the file format can never change by accident."
+  [dirs]
+  (let [names (sort (distinct (mapcat (comp field-names slurp) (sources dirs))))]
+    (str "/** @externs */\n"
+         (str/join (map #(str "/** @const */ var " % ";\n") constants))
+         (str/join (map #(str "Object.prototype." % ";\n") names)))))
+
+(defn compile-game "One file with everything the main namespace needs." [{:keys [dirs main out to]}]
+  (let [externs-file (io/file out "externs.js")]
+    (io/make-parents externs-file)
+    (spit externs-file (externs dirs))
+    (cljs/build (apply cljs/inputs dirs)
+                {:main main
+                 :optimizations :advanced
+                 :output-dir out
+                 :output-to to
+                 :output-wrapper true
+                 :externs [(str externs-file)]
+                 :language-out :es-next
+                 :parallel-build false
+                 :warnings {:munged-namespace false}
+                 :closure-warnings {:externs-validation :off}})))
+
+(defn -main [target out to]
+  (compile-game (case target
+                  "game" {:dirs ["src"] :main 'umbra.main :out out :to to}
+                  "tests" {:dirs ["src" "tests"] :main 'umbra.door :out out :to to}))
+  (shutdown-agents))

@@ -17,8 +17,16 @@ function load(file,copy=null,url='file:///universe.html',extras={}){
   document:{documentElement:{outerHTML:html.slice(html.indexOf("<html"))},hidden:false,getElementById:id=>nodes[id]||=({getContext:()=>({}),textContent:"",value:"",style:{},focus(){},blur(){},replaceChildren(){}}),addEventListener(){}},
   addEventListener(){},setInterval(){},window:{},...extras,CLIPS
  });
- const run=s=>vm.runInContext(s,env);
+ let run=s=>vm.runInContext(s,env);
  new vm.Script(body);
+ // The ClojureScript game: everything but the start. Its names are behind a door (tests/umbra).
+ const start='umbra.main.start()';
+ if(src.includes(start)){
+  run('var self=globalThis');run(src.slice(0,src.lastIndexOf(start)));
+  assert(run('typeof umbraDoor')==='object','The tests need the build from cljs.py tests');
+  const inside=run;
+  return run=s=>inside('with(Math)with(umbraDoor){'+s+'}')
+ }
  assert(src.includes('space();resize();viewScale=scale;'));
  run(src.slice(0,src.lastIndexOf('space();resize();viewScale=scale;')));
  return run
