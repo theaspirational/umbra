@@ -4,8 +4,8 @@ const load=require('./compat.cjs'),assert=require('node:assert/strict');
 const [,,file,fork]=process.argv;
 const shelf=()=>{const m=new Map;return{m,get length(){return m.size},key:i=>[...m.keys()][i],getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v))}};
 function device(localStorage=shelf(),path=file){
- const heard={},seen={reloads:0},g=load(path,null,'https://pilot.example/',{localStorage,location:{reload(){seen.reloads++}},addEventListener:(e,f)=>(heard[e]||=[]).push(f)});
- g('W=800;H=600;centX=400;centY=339;scale=viewScale=1;openMemory();settle()');g.heard=heard;g.seen=seen;g.disk=localStorage;return g
+ const heard={},g=load(path,null,'https://pilot.example/',{localStorage,addEventListener:(e,f)=>(heard[e]||=[]).push(f)});
+ g('W=800;H=600;centX=400;centY=339;scale=viewScale=1;openMemory();settle()');g.heard=heard;g.disk=localStorage;return g
 }
 const text=(g,stars='...skies')=>g(`pack([${stars}])`);
 const open=async(g,data)=>{const b=Buffer.from(data);g.file={size:b.length,arrayBuffer:async()=>new Uint8Array(b).buffer};
@@ -54,8 +54,8 @@ const rich=(g,light=1240)=>g(`home.name='Нова ✦';shards=${light};home.spen
  // A second window with the old planet must not save it over the new one.
  const disk=shelf(),a=device(disk);rich(a);const b=device(disk);
  await open(a,text(mac));a('moveIn()');const saved=disk.getItem('umbra/p3/rings/home');
- for(const f of b.heard.storage)f({key:'umbra/p3/rings/moved'});
- b('saveHome()');assert(b.seen.reloads===1&&disk.getItem('umbra/p3/rings/home')===saved);
+ b('wakeLink()');for(const f of b.heard.storage)f({key:'umbra/p3/rings/open',newValue:'another'});
+ b('saveHome()');assert(b('gone&&resting()')&&disk.getItem('umbra/p3/rings/home')===saved);
  console.log('PASS conflict, warning, way back, no room and a second window');
 
  // Damaged, foreign, newer and hostile files.

@@ -33,12 +33,13 @@ for(let event of ['pointerdown','pointerup','keydown','touchend'])addEventListen
 function clearInput(){keys.clear();boostFinger=null;touches.clear();pinch=slide=tapped=null}
 function info(){
  if(visible==='journey')memoryNote();
- if(visible)$('stats').textContent=stat;
- if(visible==='help'){let s=!online?'Offline. Nothing is sent.':connected()?'You are '+callsign(pilotID)+'. '+(pilots.size?'Here now: '+[...pilots.values()].slice(0,12).map(p=>p.call).join(', ')+'.':'Nobody else is here right now.'):'Connecting…';if($('who').textContent!==s)$('who').textContent=s}
+ if(visible)$('stats').textContent=stat;if(visible==='carry')showChain();
+ if(visible==='help'){let s=!online?link?'Only your own devices hear from this one.':'Offline. Nothing is sent.':connected()?'You are '+callsign(pilotID)+'. '+(pilots.size?'Here now: '+[...pilots.values()].slice(0,12).map(p=>p.call).join(', ')+'.':'Nobody else is here right now.'):'Connecting…';if($('who').textContent!==s)$('who').textContent=s}
 }
 function panel(x=''){
  visible=x;clearInput();$('shade').hidden=!visible;$('guide').hidden=x!=='help';
- $('buttons').inert=!!x;$('universe').hidden=x!=='journey';$('passage').hidden=x!=='gate';$('move').hidden=x!=='carry';
+ $('buttons').inert=!!x||resting();$('universe').hidden=x!=='journey';$('passage').hidden=x!=='gate';$('move').hidden=x!=='carry';
+ if(choice&&x!=='carry'){choice=null;leave('Not linked. Open Your devices to try again.')}
  offer=0;$('back').hidden=false;
  if(x==='journey')showArchive();if(x==='carry')carry();
  if(x){$('panel').scrollTop=0;$('close').focus();info()}
@@ -74,7 +75,7 @@ $('eco').onchange=()=>{low=$('eco').checked;resize()};
 addEventListener('keydown',e=>{
  if(e.target===$('say')){if(e.code==='Escape')closeTalk();return}
  if(e.code==='Escape'){if(visible)panel();else if(adrift())toggleMap();else brakeFlight();return}
- if(visible||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(visible||resting()||e.metaKey||e.ctrlKey||e.altKey)return;
  if(e.code==='KeyX'){brakeFlight();return}
  if(['ArrowUp','ArrowDown','ArrowRight','ArrowLeft','Minus','Equal'].includes(e.code))e.preventDefault();
  keys.add(e.code);if(e.repeat)return;
@@ -116,5 +117,5 @@ function draw(t){
  let steps=Math.ceil(d*90);for(let j=0;j<steps;j++)flight(d/steps);
  world();hud();dawn();if(chartRow<50&&age>1)buildChart(chartRow)
 }
-space();resize();viewScale=scale;listen();openMemory();settle();world();hud();dawn();$('issue').hidden=true;maintain();
+space();resize();viewScale=scale;listen();openMemory();settle();world();hud();dawn();$('issue').hidden=true;wakeLink();maintain();
 setInterval(info,500);requestAnimationFrame(draw);

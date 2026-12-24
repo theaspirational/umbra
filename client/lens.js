@@ -74,7 +74,7 @@ function lateTap(){
  if(act&&!touches.size&&now()-tapped.t>300){tapped=null;act()}
 }
 function startTouch(e){
- if(e.button!==0||visible)return;
+ if(e.button!==0||visible||resting())return;
  let id=e.pointerId,x=e.clientX,y=e.clientY,last=tapped;
  canvas.setPointerCapture(id);
  if(!touches.size)dragged=multi=false;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Your planet is home and wallet. Everything gathered in flight is its light:
 // the balance to spend, while the planet keeps the glow of all it ever got.
-const home={n:0,name:'',spent:0,shown:0,grown:[],flew:0,used:0};
+const home={id:'',n:0,name:'',spent:0,shown:0,grown:[],flew:0,used:0};
 const titles={0:'Peak',1:'Waterfall',2:'Mushrooms',3:'Mill',4:'Lighthouse',11:'Pond',12:'Lotus',13:'Forest',14:'Rainbow',22:'Blossom',23:'Cottage',24:'Crystals',33:'Meadow',34:'World tree',44:'Lanterns'};
 let port=0,taps=[],bornAt=-9,born=-1,clean=false,homeSave=0,savedAt=0,tick=0,leftAt=0,ground=null,groundKey='',met=0,gone=false;
 const wealth=()=>shards+home.spent;
@@ -22,6 +22,7 @@ function saveHome(){
  // Wherever the flight stops is where it goes on. At home there is nothing to note.
  home.at=port?0:[cargo,stage,round(me.x),round(me.y),rare,+vital.toFixed(2)];let s=JSON.stringify({...home,shards});
  if(!saveLocal('home',s))try{window.name='home'+s}catch{}
+ note()
 }
 function settle(){ // a square of one's own, chosen once and kept on this device
  try{
@@ -31,7 +32,7 @@ function settle(){ // a square of one's own, chosen once and kept on this device
  if(!home.n){
   let r=rng(pilotID),n;
   do n=1+floor(r()*cols*rows);while(zone(n)||hypot(gx(n),gy(n))<6.6||hypot(gx(n),gy(n))>8.2);
-  port=home.n=n;home.name=titleOf(n);saveHome()
+  port=home.n=n;home.id=token(12);home.name=titleOf(n);saveHome()
  }
  wake()
 }

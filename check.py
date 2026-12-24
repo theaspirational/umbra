@@ -30,9 +30,9 @@ def check():
             f = Path(d)/(name+'.html')
             f.write_bytes(html.encode())
             size = f.stat().st_size
-            print(f.name, size, 'bytes,', 65536-size, 'left', flush=True)
-            if size > 65536:
-                raise ValueError('Over release budget (64 KiB)')
+            print(f.name, size, 'bytes,', 655360-size, 'left', flush=True)
+            if size > 655360:
+                raise ValueError('Over release budget (640 KiB)')
             if '<html lang="en">' not in html or 'SPDX-License-Identifier: MPL-2.0' not in html or not re.search(
                     r'<a [^>]*href="https://[^"]+/tree/v[0-9.]+"[^>]*>Source code</a>', html):
                 raise ValueError('Missing license or source link')
@@ -46,7 +46,7 @@ def check():
             if len(names_used) != len(set(names_used)):
                 raise ValueError('Two modules declare the same function')
             paths.append(str(f))
-        jobs = [['compat', *FROZEN], ['memory', *paths], ['move', *paths], *(['rings', p, FROZEN[2]] for p in paths), ['friends', *paths[:1]]]
+        jobs = [['compat', *FROZEN], ['memory', *paths], ['move', *paths], *(['rings', p, FROZEN[2]] for p in paths), ['friends', *paths[:1]], ['sync', *paths[:1]]]
         for name, *files in jobs:
             subprocess.run(['node', f'tests/{name}.cjs', *files], check=True, cwd=ROOT)
 

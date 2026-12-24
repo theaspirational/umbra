@@ -27,7 +27,7 @@ addEventListener('storage',e=>{if(e.key===root+'relics')restoreArchive()});
 function salvage(){
  if(!artifact||artifact.n!==stage)artifact=relic(stage);
  if(archive.has(stage)||distance(me,artifact)>48)return;
- let prior=level();restoreArchive();if(!remember(stage))return;
+ let prior=level();restoreArchive();if(!remember(stage))return;stir(stage);
  stored=saveLocal('relics',JSON.stringify([...archive]));
  let g=artifact.grade;
  light=.28;ping(artifact,tint[g]);

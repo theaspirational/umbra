@@ -7,7 +7,7 @@ const tame=(v,top=1e9)=>min(top,max(0,floor(+v)||0)),sumOf=o=>checkSky(enc.encod
 function planetOf(v){ // whatever a file or an old save says becomes a planet that can be played
  let a=v.at,there=n=>Number.isInteger(n)&&n>0&&n<=cols*rows&&inside(n);
  if(!there(v.n))throw 0;
- return{n:v.n,name:tidy(String(v.name||'').slice(0,16))||titleOf(v.n),shards:tame(v.shards),spent:tame(v.spent),shown:tame(v.shown),
+ return{id:/^[a-z0-9]{4,64}$/.test(v.id)?v.id:token(12),n:v.n,name:tidy(String(v.name||'').slice(0,16))||titleOf(v.n),shards:tame(v.shards),spent:tame(v.spent),shown:tame(v.shown),
   grown:[...v.grown||[]].slice(0,12).map(g=>g&&titles[tame(g.k)]?{k:tame(g.k),l:max(1,tame(g.l,5))}:null),
   used:tame(v.used,60),flew:tame(v.flew,2),trips:tame(v.trips),arm:tame(v.arm,4),met:tame(v.met,1),
   at:there(a?.[1])?[tame(a[0]),a[1],cl(+a[2]||0,-2100,2100),cl(+a[3]||0,-2100,2100),min(tame(a[4]),tame(a[0])),cl(+(a[5]??1)||0,.6,1)]:0}
@@ -29,30 +29,31 @@ function unpack(text){
 function shelf(){try{return[...JSON.parse(readLocal('shelf')||'[]')]}catch{return[]}}
 const untouched=()=>!wealth()&&!cargo&&home.name===titleOf(home.n);
 function moveIn(){ // the present planet goes to the shelf first, or nothing happens at all
+ if(offer.chain)return settleWith(choice,true);
  let{planet,relics,stars,text}=offer,list=shelf().filter(t=>t!==text),bare=untouched();
- if(!bare)list.unshift(pack());
- if(!saveLocal('shelf',JSON.stringify(list.slice(0,12)))&&!bare){offer=0;carry('This browser has no room to keep your present planet, so nothing has changed.');return}
- cargo=rare=warm=hotAt=0;vital=1;calm=age+5;belts.clear();shots=[];
- shards=planet.shards;delete planet.shards;Object.assign(home,planet);
+ if(bare)saveLocal('shelf',JSON.stringify(list));
+ else if(!shelved(list)){offer=0;carry('This browser has no room to keep your present planet, so nothing has changed.');return}
+ if(link&&!link.fresh&&!gone){takeTurn();settling=0} // linked devices follow
+ become(planet);
  for(let n of relics)remember(n);for(let[n,a]of stars)absorb(n,a);
  saveLocal('relics',JSON.stringify([...archive]));
- wake();saveHome();saveLocal('shards',String(shards));saveLocal('moved',String(now()+random()));
+ saveHome();saveLocal('shards',String(shards));if(link)shareSky();
  panel();light=.7;alertMe(home.name+' is here',3);for(let i=0;i<5;i++)bell(262*2**([0,4,7,12,16][i]/12),1.4,i*.09)
 }
-// The same game open twice would write the old planet back over the new one.
-addEventListener('storage',e=>{if(e.key===root+'moved'){gone=true;location.reload()}});
 function propose(o){offer=o;if(untouched())moveIn();else carry()}
 function carry(say=''){
- let tell=(id,p,when)=>$(id).textContent=p.name+'\n✦ '+(p.shards+p.spent)+' light gathered, '+p.shards+' left\nArmour '+p.arm+' · '+p.grown.filter(Boolean).length+' things grown'+(p.at?'\n'+p.at[0]+' light on the way':'')+when;
+ let show=(id,p,when)=>$(id).textContent=p.name+'\n✦ '+(p.shards+p.spent)+' light gathered, '+p.shards+' left\nArmour '+p.arm+' · '+p.grown.filter(Boolean).length+' things grown'+(p.at?'\n'+p.at[0]+' light on the way':'')+when;
  $('carried').textContent=say;$('pick').hidden=$('back').hidden=!!offer;$('swap').hidden=!offer;
  if(offer){
   let p=offer.planet;saveHome();
-  tell('mine',{...home,shards},'');tell('theirs',p,'\nSaved '+new Date(offer.saved).toLocaleString('en',{dateStyle:'medium',timeStyle:'short'}));
-  $('older').hidden=p.shards+p.spent>=wealth()
+  $('source').textContent=offer.chain?'On your other device':'In the file';
+  $('after').textContent=offer.chain?'Both devices will play the planet you choose. The other one waits on the shelf of its device. Stars and relics add up.':'Your present planet will wait on this screen and can come back. Stars and relics add up.';
+  show('mine',{...home,shards},'');show('theirs',p,offer.chain?'':'\nSaved '+new Date(offer.saved).toLocaleString('en',{dateStyle:'medium',timeStyle:'short'}));
+  $('older').hidden=offer.chain||p.shards+p.spent>=wealth()
  }
  $('shelf').replaceChildren(...shelf().flatMap(t=>{try{
   let o=unpack(t),b=document.createElement('button');b.textContent='Bring back '+o.planet.name+' · ✦ '+(o.planet.shards+o.planet.spent);b.onclick=()=>propose(o);return b
- }catch{return[]}}))
+ }catch{return[]}}));showChain()
 }
 async function receive(file){
  if(!file)return;
@@ -68,6 +69,6 @@ $('pack').textContent=coarse?'Send a copy':'Save a copy';
 $('pack').onclick=()=>hand(new File([pack([...skies])],'umbra-planet-'+new Date().toISOString().slice(0,10)+'.txt',{type:'text/plain'}),'Planet saved to a file');
 $('open').onclick=()=>$('file').click();
 $('file').onchange=e=>{receive(e.target.files[0]);e.target.value=''};
-$('take').onclick=moveIn;$('keep').onclick=()=>{offer=0;carry('Your planet stays as it was.')};
+$('take').onclick=moveIn;$('keep').onclick=()=>{if(offer.chain)return settleWith(choice,false);offer=0;carry('Your planet stays as it was.')};
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();panel('carry');receive(e.dataTransfer.files[0])});
