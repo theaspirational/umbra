@@ -2,10 +2,11 @@
 (ns umbra.paint.life
   "Asteroids, creatures and what falls out of them. Creatures come from five
   body plans with different proportions, without a stored picture."
+  (:refer-clojure :exclude [min max abs])
   (:require [umbra.base :refer [PI T gold white clamp]]
             [umbra.belt :refer [belt]]
             [umbra.canvas :refer [stones flare arc ellipse box diamond fill! stroke! glitter] :refer-macros [saved at path]]
-            [umbra.lang :refer [cos sin exp sqrt each each-back *!]]
+            [umbra.lang :refer [min max abs cos sin exp sqrt each each-back *!]]
             [umbra.space :refer [each-world near sx sy edge zone]]
             [umbra.state :refer [c W H wisp stage age less-motion view-scale map-mix cx cy drops sparks beam]]))
 

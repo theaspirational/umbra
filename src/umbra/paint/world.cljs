@@ -1,9 +1,10 @@
 ;; SPDX-License-Identifier: MPL-2.0
 (ns umbra.paint.world
   "One picture of the world, from the back to the front."
+  (:refer-clojure :exclude [min max])
   (:require [umbra.base :refer [T ice white clamp]]
             [umbra.canvas :refer [flare arc label diamond stroke! glitter] :refer-macros [saved at path]]
-            [umbra.lang :refer [cos sin floor each]]
+            [umbra.lang :refer [min max cos sin floor each]]
             [umbra.paint.life :refer [draw-belt]]
             [umbra.paint.map :refer [universe-map markers draw-others]]
             [umbra.paint.planet :refer [draw-home map-home way-home]]

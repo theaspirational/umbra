@@ -2,12 +2,13 @@
 (ns umbra.paint.map
   "The galaxy from afar. Below 30 pixels per square it is one picture of a star
   field, painted once, in which every point is the actual gate of a square."
+  (:refer-clojure :exclude [min max abs])
   (:require [umbra.base :refer [T ice white clamp rng meters]]
             [umbra.canvas :refer [new-canvas flare arc label glitter text-width] :refer-macros [saved at path]]
             [umbra.flight :refer [record]]
             [umbra.friends :refer [apart crowd visit]]
             [umbra.home :refer [here]]
-            [umbra.lang :refer [cos sin atan2 hypot exp pow floor imul each +! -! *!]]
+            [umbra.lang :refer [min max abs cos sin atan2 hypot exp pow floor imul each +! -! *!]]
             [umbra.paint.spirit :refer [spirit draw-tail guide]]
             [umbra.paint.sun :refer [draw-sun draw-rings heat-line]]
             [umbra.sky :refer [lit-count]]

@@ -1,8 +1,9 @@
 ;; SPDX-License-Identifier: MPL-2.0
 (ns umbra.canvas
   "Lines, circles, letters and the soft light everything here is made of."
+  (:refer-clojure :exclude [max])
   (:require [umbra.base :refer [T clamp white rng]]
-            [umbra.lang :refer [cos sin hypot floor put!]]
+            [umbra.lang :refer [max cos sin hypot floor put!]]
             [umbra.state :refer [c]])
   (:require-macros [umbra.canvas :refer [path]]))
 

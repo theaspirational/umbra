@@ -3,8 +3,9 @@
   "Stars and relics: what stays found. A square has 4,096 stars in 512 bytes,
   and bit i belongs to star i forever. Stars only ever light up, so two skies
   merge with OR in any order."
+  (:refer-clojure :exclude [min])
   (:require [umbra.base :refer [$ T encode-text root read-local read-json save-local check-sum rng on]]
-            [umbra.lang :refer [cos sin sqrt floor round pow imul attempt +!]]
+            [umbra.lang :refer [min cos sin sqrt floor round pow imul attempt +!]]
             [umbra.rules :refer [law]]
             [umbra.sound :refer [bell say-line]]
             [umbra.space :refer [distance title-of axis]]

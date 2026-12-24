@@ -3,12 +3,13 @@
   "Other pilots. A packet holds where a spirit is, how it moves and how it looks.
   Light, health, the planet and its name never leave the device. Anyone can send
   anything here: whatever does not fit the format of PROTOCOL.md is dropped."
+  (:refer-clojure :exclude [min max abs])
   (:require [umbra.base :refer [now save-local read-local arr plain tidy encode-text joined on some-text?]]
             [umbra.chain :refer [hail]]
             [umbra.familiar :refer [swing]]
             [umbra.helm :refer [steer-to]]
             [umbra.home :refer [beside]]
-            [umbra.lang :refer [cos sin atan2 hypot exp floor round sets! put! +!]]
+            [umbra.lang :refer [min max abs cos sin atan2 hypot exp floor round sets! put! +!]]
             [umbra.lens :refer [home-view]]
             [umbra.radio :as radio :refer [connected? broadcast wires channel tune redial]]
             [umbra.road :refer [follow tail-look]]

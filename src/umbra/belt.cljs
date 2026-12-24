@@ -3,8 +3,9 @@
   "What there is to gather. A square is generated from its number, so everyone
   finds the same rocks and creatures in it. Every square made so far is kept:
   the whole system is 233 short lists."
+  (:refer-clojure :exclude [min max abs])
   (:require [umbra.base :refer [T clamp rng]]
-            [umbra.lang :refer [cos sin hypot floor round pow imul +!]]
+            [umbra.lang :refer [min max abs cos sin hypot floor round pow imul +!]]
             [umbra.rules :refer [asteroid-law decide]]
             [umbra.sound :refer [bell]]
             [umbra.space :refer [span sun-r gx gy zone inside waygate planet-at square-rule first-names lights]]

@@ -2,11 +2,12 @@
 (ns umbra.hud
   "Everything that lies over the world: numbers, buttons, bubbles. The buttons
   are real ones in the page, invisible, moved under what is drawn here."
+  (:refer-clojure :exclude [min max])
   (:require [umbra.base :refer [$ PI T now clamp gold ice white sub dark]]
             [umbra.canvas :refer [flare arc box label text-width diamond stroke!] :refer-macros [saved at path]]
             [umbra.friends :refer [callsign hue-of chat-on mutes mine audible]]
             [umbra.home :refer [grown-count here]]
-            [umbra.lang :refer [sin pow floor log10 each]]
+            [umbra.lang :refer [min max sin pow floor log10 each]]
             [umbra.paint.planet :refer [house]]
             [umbra.paint.sun :refer [tone]]
             [umbra.radio :refer [brokers connected?]]
@@ -129,7 +130,7 @@
        (set! (.-font c) "500 13px -apple-system,\"Segoe UI\",sans-serif")
        (when-not (.-rows line) (set! (.-rows line) (wrap-line (.-s line) (min 210 (- W 60)))))
        (let [rows (.-rows line)
-             w (+ 22 (reduce max (map text-width rows)))
+             w (+ 22 (apply js/Math.max (map text-width rows)))
              h (+ (* (.-length rows) 17) 13)
              u (clamp x (+ (/ w 2) 8) (- W (/ w 2) 8))
              v (max (+ 118 h) (- y (* 34 (max 1 (/ view-scale scale)))))

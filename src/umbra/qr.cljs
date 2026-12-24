@@ -2,8 +2,9 @@
 (ns umbra.qr
   "One size of QR code: version 5, level L, mask 0, up to 106 bytes. A phone
   camera reads it by itself, so the game needs no scanner."
+  (:refer-clojure :exclude [min max abs])
   (:require [umbra.base :refer [encode-text]]
-            [umbra.lang :refer [put!]]))
+            [umbra.lang :refer [min max abs put!]]))
 
 (def ^:private N 37)
 

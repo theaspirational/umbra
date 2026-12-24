@@ -3,7 +3,9 @@
   "Everything that changes while the game runs, in one place. The other files
   hold functions, so they can be loaded again in the middle of a flight and
   nothing here is lost. From the REPL: (set! cargo 300), (set! (.-x me) 0)."
-  (:require [umbra.base :refer [$ read-local]]))
+  (:refer-clojure :exclude [min max])
+  (:require [umbra.base :refer [$ read-local]]
+            [umbra.lang :refer [min max]]))
 
 ;; ---------- the screen ----------
 (defonce canvas ($ "view"))

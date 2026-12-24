@@ -1,8 +1,9 @@
 ;; SPDX-License-Identifier: MPL-2.0
 (ns umbra.sound
   "A few oscillators, and the line of text that goes with them."
+  (:refer-clojure :exclude [min])
   (:require [umbra.base :refer [$ on]]
-            [umbra.lang :refer [pow hypot each attempt sets!]]
+            [umbra.lang :refer [min pow hypot each attempt sets!]]
             [umbra.state :refer [me flash notice muted]]))
 
 (defonce actx nil)

@@ -1,9 +1,10 @@
 ;; SPDX-License-Identifier: MPL-2.0
 (ns umbra.paint.sun
   "The sun, its light, its heat, and the lines around it on the map."
+  (:refer-clojure :exclude [min max])
   (:require [umbra.base :refer [T clamp rng]]
             [umbra.canvas :refer [flare arc label fill! halo glitter] :refer-macros [saved path]]
-            [umbra.lang :refer [cos sin sqrt hypot each]]
+            [umbra.lang :refer [min max cos sin sqrt hypot each]]
             [umbra.rules :refer [limits ring-start rings]]
             [umbra.space :refer [span rim sun-r gx gy near sx sy edge]]
             [umbra.state :refer [c W H home stage age less-motion view-scale map-mix rays warm vital]]))

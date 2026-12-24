@@ -1,12 +1,13 @@
 ;; SPDX-License-Identifier: MPL-2.0
 (ns umbra.paint.spirit
   "A spirit with its wings, trail, armour and companion, and the tail of light."
+  (:refer-clojure :exclude [min max])
   (:require [umbra.base :refer [T ice gold white clamp digits16 meters]]
             [umbra.belt :refer [belt]]
             [umbra.canvas :refer [flare arc ellipse label diamond fill! stroke! glitter] :refer-macros [saved at path]]
             [umbra.familiar :as familiar :refer [cells-around prepare-field spark spark-time]]
             [umbra.flight :refer [record]]
-            [umbra.lang :refer [cos sin sqrt atan2 ceil each *!]]
+            [umbra.lang :refer [min max cos sin sqrt atan2 ceil each *!]]
             [umbra.rules :refer [familiar-law]]
             [umbra.sky :refer [skies lit? lit-count]]
             [umbra.space :refer [distance near sx sy edge zone lights at-home adrift]]

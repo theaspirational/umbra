@@ -4,14 +4,16 @@
   they cost nothing in flight.
 
   Things that move every frame are plain JavaScript objects and arrays, read
-  with (.-x me) and changed in place. Everything else is ordinary Clojure data.")
+  with (.-x me) and changed in place. Everything else is ordinary Clojure data."
+  (:refer-clojure :exclude [min max abs]))
 
-;; (cos a) is Math.cos(a), without a function in between.
+;; (cos a) is Math.cos(a), without a function in between. That goes for min, max and
+;; abs too: the ones of ClojureScript ask more questions and took a tenth of a frame.
 (defmacro ^:private defmath [& names]
   `(do ~@(for [n names]
            `(defmacro ~n [& ~'args] (cons '~(symbol "js" (str "Math." n)) ~'args)))))
 
-(defmath cos sin asin atan2 hypot sqrt exp log log2 log10 floor ceil round pow imul random)
+(defmath min max abs cos sin asin atan2 hypot sqrt exp log log2 log10 floor ceil round pow imul random)
 
 (defmacro +! "Add to a place: (+! age dt), (+! (.-x me) 5)" [place & more] `(set! ~place (+ ~place ~@more)))
 (defmacro -! [place & more] `(set! ~place (- ~place ~@more)))

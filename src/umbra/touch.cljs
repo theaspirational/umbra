@@ -3,10 +3,11 @@
   "Fingers and the mouse. A tap flies, a drag looks around, two fingers or a
   double tap that slides zoom. Taps that open or grow something wait a moment,
   because a second touch in the same place would make them a zoom."
+  (:refer-clojure :exclude [max abs])
   (:require [umbra.base :refer [now clamp some-text?]]
             [umbra.helm :refer [fly-to steer-to]]
             [umbra.home :refer [grow-at save-home]]
-            [umbra.lang :refer [sin cos atan2 hypot log sets! put!]]
+            [umbra.lang :refer [max abs sin cos atan2 hypot log sets! put!]]
             [umbra.lens :refer [home-view set-depth]]
             [umbra.sky :refer [artifact findable]]
             [umbra.sound :refer [bell]]

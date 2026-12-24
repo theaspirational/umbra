@@ -1,11 +1,12 @@
 ;; SPDX-License-Identifier: MPL-2.0
 (ns umbra.travel
   "Gates, and the short way home."
+  (:refer-clojure :exclude [max])
   (:require [umbra.base :refer [$ clamp]]
             [umbra.flight :refer [jump]]
             [umbra.helm :refer [stop steer-to]]
             [umbra.home :refer [enter-home head-home]]
-            [umbra.lang :refer [hypot pow sets!]]
+            [umbra.lang :refer [max hypot pow sets!]]
             [umbra.lens :refer [home-view]]
             [umbra.panels :refer [panel text!]]
             [umbra.sound :refer [bell say-line]]

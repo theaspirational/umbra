@@ -2,10 +2,11 @@
 (ns umbra.home
   "Your planet is home and wallet. Everything gathered in flight is its light:
   the balance to spend, while the planet keeps the glow of all it ever got."
+  (:refer-clojure :exclude [min max abs])
   (:require [umbra.base :refer [clamp rng tidy read-local save-local some-text?]]
             [umbra.chain :refer [token note]]
             [umbra.helm :refer [sector arrive steer-to]]
-            [umbra.lang :refer [cos sin asin atan2 hypot sqrt exp floor round pow sets! put! +! -!]]
+            [umbra.lang :refer [min max abs cos sin asin atan2 hypot sqrt exp floor round pow sets! put! +! -!]]
             [umbra.lens :refer [home-view]]
             [umbra.rules :refer [law limits size-law decide]]
             [umbra.sound :refer [bell chord say-line]]

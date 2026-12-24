@@ -2,9 +2,10 @@
 (ns umbra.familiar
   "The small golden companion. It wakes stars, breaks asteroids, tends creatures
   and turns on raiders, all by itself."
+  (:refer-clojure :exclude [min])
   (:require [umbra.base :refer [clamp rng]]
             [umbra.belt :refer [belt left-by load-up cheer chip]]
-            [umbra.lang :refer [cos sin hypot exp floor round imul each each-back +! put! sets!]]
+            [umbra.lang :refer [min cos sin hypot exp floor round imul each each-back +! put! sets!]]
             [umbra.rules :refer [familiar-law pull-law decide]]
             [umbra.sky :refer [skies lit? lit-count absorb stir]]
             [umbra.sound :refer [bell say-line]]

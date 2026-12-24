@@ -4,8 +4,9 @@
   Every pilot holds both public servers at once, so no two friends can end up
   on different ones, and either server may fail. An unanswered ping means a
   dead link, also after a phone wakes up."
+  (:refer-clojure :exclude [min])
   (:require [umbra.base :refer [now encode-text joined random-bytes digits16 arr]]
-            [umbra.lang :refer [pow random each put!]]))
+            [umbra.lang :refer [min pow random each put!]]))
 
 (defonce brokers #js [#js {:url "wss://broker.emqx.io:8084/mqtt"}
                       #js {:url "wss://broker.hivemq.com:8884/mqtt"}])

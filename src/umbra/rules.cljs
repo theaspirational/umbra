@@ -2,6 +2,8 @@
 (ns umbra.rules
   "The game asks, the rules decide. Every number and decision of the game is in
   rules/*.clp. This file is the only door between them and the code.
+  (:refer-clojure :exclude [min max])
+  (:require [umbra.lang :refer [min max]]))
 
   An engine is one function. It takes the text of the rules and gives back an
   object, or throws an Error with a message for the person who wrote the rules.

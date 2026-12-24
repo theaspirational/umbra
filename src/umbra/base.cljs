@@ -1,7 +1,9 @@
 ;; SPDX-License-Identifier: MPL-2.0
 (ns umbra.base
   "Small tools that know nothing of the game."
-  (:require [clojure.string :as str]))
+  (:refer-clojure :exclude [min max])
+  (:require [clojure.string :as str]
+            [umbra.lang :refer [min max]]))
 
 (def PI js/Math.PI)
 (def T (* 2 PI))

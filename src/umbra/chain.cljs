@@ -2,6 +2,8 @@
 (ns umbra.chain
   "What linked devices tell each other. They share a secret and meet on a topic
   that follows from it. Servers and strangers see blocks of random bytes there.
+  (:refer-clojure :exclude [max])
+  (:require [umbra.lang :refer [max]]))
 
   One device flies, the others rest. A counter per device tells whether one copy
   of the planet already holds everything another one did; if both flew apart,

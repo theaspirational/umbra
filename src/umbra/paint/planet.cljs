@@ -1,11 +1,12 @@
 ;; SPDX-License-Identifier: MPL-2.0
 (ns umbra.paint.planet
   "The planet and the fifteen things that grow on it, all of them luminous lines."
+  (:refer-clojure :exclude [min abs])
   (:require [umbra.base :refer [PI T ice white rng clamp]]
             [umbra.canvas :refer [new-canvas flare arc ellipse label diamond fill! stroke! glitter]
              :refer-macros [saved at path]]
             [umbra.home :refer [born born-at full? head-home]]
-            [umbra.lang :refer [cos sin atan2 sqrt log2 pow floor round each *! sets!]]
+            [umbra.lang :refer [min abs cos sin atan2 sqrt log2 pow floor round each *! sets!]]
             [umbra.sky :refer [archive relic tint]]
             [umbra.space :refer [distance span near sx sy edge away radius slots slot-angle lights at-home adrift wealth ripe]]
             [umbra.state :refer [c W H me home stage age shards less-motion compact view-scale clean taps]]))

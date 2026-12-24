@@ -1,11 +1,12 @@
 ;; SPDX-License-Identifier: MPL-2.0
 (ns umbra.flight
   "One step of the flight: where the keys, the finger or the target lead."
+  (:refer-clojure :exclude [min max])
   (:require [umbra.base :refer [now]]
             [umbra.familiar :refer [wander mining]]
             [umbra.helm :refer [sector arrive]]
             [umbra.home :refer [tend]]
-            [umbra.lang :refer [cos sin atan2 hypot exp floor round pow each each-back +! -! sets! put!]]
+            [umbra.lang :refer [min max cos sin atan2 hypot exp floor round pow each each-back +! -! sets! put!]]
             [umbra.lens :refer [camera home-view]]
             [umbra.road :refer [hunt sunshine]]
             [umbra.rules :refer [flight-law]]

@@ -1,8 +1,9 @@
 ;; SPDX-License-Identifier: MPL-2.0
 (ns umbra.lens
   "Where the view is and how it moves. Depth is a natural log of the zoom."
+  (:refer-clojure :exclude [min max abs])
   (:require [umbra.base :refer [clamp]]
-            [umbra.lang :refer [hypot sqrt exp log round sets! +!]]
+            [umbra.lang :refer [min max abs hypot sqrt exp log round sets! +!]]
             [umbra.space :refer [span cols rows gx gy planet-at free middle mix-at lens-scale whole deepest fit-home hub-lift]]
             [umbra.state :refer [canvas c W H dpr portrait compact low scale me stage target port
                                  cx cy cent-x cent-y view-scale map-open map-mix depth want loose rejoin pan-x pan-y dragged touches]]))

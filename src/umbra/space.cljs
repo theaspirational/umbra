@@ -3,8 +3,9 @@
   "The map. A square's number is its row-major address on a wrapped grid, 1 at
   (0,0). The playable system is the disc inside it: poor and calm at the rim,
   rich and risky toward its sun. The view of all that is at the end."
+  (:refer-clojure :exclude [min max abs])
   (:require [umbra.base :refer [T clamp rng]]
-            [umbra.lang :refer [cos sin hypot floor round exp log log2]]
+            [umbra.lang :refer [min max abs cos sin hypot floor round exp log log2]]
             [umbra.rules :refer [ring-start size-law remembered decide exact]]
             [umbra.state :refer [W H me stage world-offset home shards cargo rare vital cx cy cent-x cent-y view-scale
                                  scale depth loose port portrait]]))

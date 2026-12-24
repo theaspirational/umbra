@@ -1,6 +1,7 @@
 ;; SPDX-License-Identifier: MPL-2.0
 (ns umbra.main
   "Buttons, keys, and the frame that calls everything else."
+  (:refer-clojure :exclude [min])
   (:require [umbra.base :refer [$ on arr sub white save-local]]
             [umbra.canvas :refer [label paint-stones] :refer-macros [saved]]
             [umbra.devices :refer [hand keep-up show-chain wake-link]]
@@ -9,7 +10,7 @@
             [umbra.helm :refer [stop]]
             [umbra.home :refer [forge save-home settle]]
             [umbra.hud :as hud :refer [hud stat show-perf]]
-            [umbra.lang :refer [ceil round sets! +!]]
+            [umbra.lang :refer [min ceil round sets! +!]]
             [umbra.lens :refer [home-view resize set-depth]]
             [umbra.paint.map :refer [build-chart chart-ready? chart-row]]
             [umbra.paint.spirit :refer [dawn]]
