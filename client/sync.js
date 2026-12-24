@@ -87,7 +87,7 @@ function hearState(S){
  if(pair?.guest===S.d)endPair();
  if(!S.p){keepLink();showChain();if(S.ask&&!link.fresh)reply(S);return}
  let was=resting();if(!was&&!link.fresh)saveHome();
- let p=planetOf(S.p),V={};
+ let p=planetOf(S.p),V={},loaded=!was&&!settling&&cargo>0; // a load on the way is worth keeping too
  for(let[k,n]of Object.entries(S.v).slice(0,16))if(/^[a-z0-9]{8}$/.test(k))V[k]=tame(n,1e12);
  if(link.fresh){choose({...S,p,v:V});return}
  let t=tame(S.t,1e14),w=tame(S.w,1e14),l=tame(S.l,1e14);
@@ -101,7 +101,7 @@ function hearState(S){
  if(take){link.vec=V;link.over=S.u||{};link.safe=V[link.id]||0}
  else if(apart)for(let k of ids)if(V[k]>(link.vec[k]||0)){link.over[k]=[link.vec[k]||0,V[k]];link.vec[k]=V[k]}
  if(take){
-  let other=(apart||overruled||p.id!==home.id)&&progress(p,p.shards)!==progress();
+  let other=(apart||overruled||loaded||p.id!==home.id)&&progress(p,p.shards)!==progress();
   if(other&&!shelved(shelf())){leave('There is no room here to keep your present planet, so this device has left.');return}
   become(p);
   link.leg=l;link.when=w;link.mark=progress();settling=0;
@@ -207,7 +207,7 @@ function takeHash(){ // a scanned code opens the game with the code after #. It 
 const ago=t=>{let m=round((Date.now()-t)/6e4);return m<2?'just now':m<90?m+' min ago':m<2880?round(m/60)+' h ago':round(m/1440)+' days ago'};
 function showChain(){
  if(visible!=='carry')return;
- $('chain').hidden=!link||!!link.fresh;$('unlinked').hidden=!!link;$('leave').hidden=!link;
+ $('chain').hidden=!link||!!link.fresh||!!pair;$('unlinked').hidden=!!link;$('leave').hidden=!link&&!pair;$('leave').textContent=pair?'Cancel':'Leave';
  $('members').replaceChildren(...!link?[]:[[link.id,{name:deviceName()+' (this one)'}],...Object.entries(link.peers)].map(([id,p])=>{
   let row=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');
   b.textContent=p.name;s.textContent=id===link.holder?'flying':p.at?ago(p.at):'resting';row.append(b,s);return row
@@ -225,7 +225,7 @@ function showRest(){
 $('flyHere').onclick=()=>{if(gone)location.reload();else takeTurn()};
 $('restMore').onclick=()=>panel('carry');
 $('addDevice').onclick=()=>startPair().catch(()=>carry('Linking does not work in this browser.'));
-$('leave').onclick=()=>leave('This device has left. Its planet stays here.');
+$('leave').onclick=()=>pair&&link&&Object.keys(link.peers).length?endPair():leave(pair?'':'This device has left. Its planet stays here.');
 $('codeForm').onsubmit=e=>{e.preventDefault();let code=readCode($('joinCode').value);$('joinCode').value='';if(code)join(code);else carry('That code has a typing mistake.')};
 $('spoken').onclick=async()=>{try{await navigator.clipboard.writeText(pageLink(pair.code));$('pairNote').textContent='Copied.'}catch{}};
 // The same game open twice on one device: the newer window goes on, the older one stops saving.

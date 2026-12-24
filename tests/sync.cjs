@@ -106,6 +106,13 @@ async function pair(host,guest){host('startPair()');await pass(900);guest(`join(
  // And from the shelf it can come back, for both.
  phone('offer=unpack(shelf()[0]);moveIn()');await pass(4000);
  assert(look(phone).light===1500&&look(again).light===1500&&!look(phone).rest);
+ // A load on the way is not dropped without a trace either.
+ const [fly,rest]=look(phone).rest?[again,phone]:[phone,again];
+ Socket.down=true;for(const g of [fly,rest])sleep(g);for(const g of [fly,rest]){g.me.cut=g.me.asleep=false;g('document.hidden=false;takeTurn()')}
+ await pass(9000);fly('sector(tile(-5,2));resetFlight(0,0);port=0;moved=true;cargo=90;saveHome()');await pass(3000);
+ earn(rest,64);await pass(3000);Socket.down=false;await pass(60000);
+ assert(look(phone).light===1564&&look(again).light===1564);assert(JSON.parse(fly('JSON.stringify(shelf().map(t=>unpack(t).planet.at[0]))')).includes(90),'the load waits on the shelf');
+ rest('takeTurn()');await pass(9000);earn(rest,-64);await pass(3000);
  console.log('PASS two flights apart, stars add up, light does not, and the way back');
 
  // Two people-sized planets meet: nothing happens without a choice, and either can win.
