@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**A whole solar system in one HTML file of 51,021 bytes.** The picture above takes 71,817. Every dot in it is an asteroid or a creature you can find in the game.
+**A whole solar system in one HTML file of 59,914 bytes.** The picture above takes 71,817. Every dot in it is an asteroid or a creature you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -19,8 +19,9 @@ You are a spirit with a planet of your own on the quiet rim. Fly out, gather lig
 2. **Gather.** Your familiar breaks asteroids and tends creatures. The light follows you as a tail.
 3. **Bring it home.** Only delivered light is yours. On the way, raiders may take a third of the load.
 4. **Go closer.** Light at home buys armour. Armour lets you stand the heat longer.
+5. **Meet.** A friend says where they are. Zoom out, find their name, tap it, and your spirit flies there. Say something, and it appears in a bubble above you.
 
-> **v4.0 is a single-player game and works offline.** Co-op, private rooms and shared skies are in [v3.4.0](https://github.com/theaspirational/umbra/releases/tag/v3.4.0), which stays available to download. [Why, and what co-op needs to return](#why-is-this-version-offline).
+> **You are not alone out there.** Open the game and you see everyone else who has it open: on the map, and next to you when you meet. No account, no code, no address. It also plays offline. [What is shared and what is not](#what-do-pilots-share).
 
 ## Decisions and the reasons behind them
 
@@ -78,13 +79,13 @@ The limit is **65,536 bytes for the complete HTML file on disk**. Everything the
 
 | Step | Bytes |
 | --- | ---: |
-| Assembled JavaScript | 75,529 |
-| After DEFLATE | 31,167 |
-| As Base64 text | 41,556 |
-| With the page, styles and help | **51,021** |
-| Left | **14,515** |
+| Assembled JavaScript | 88,564 |
+| After DEFLATE | 36,408 |
+| As Base64 text | 48,544 |
+| With the page, styles and help | **59,914** |
+| Left | **5,622** |
 
-**Removing beats squeezing.** The first build of this version took 70,036 bytes and fitted only through a third-party minifier. That would have broken the promise that anyone can rebuild the file with nothing installed. We removed the code that an offline game cannot reach instead. The file lost 20,669 bytes, and the source stayed readable. To be sure the game was the same, we played both builds with identical input for 9,000 frames and compared 17 million canvas calls. They matched.
+**Removing beats squeezing.** The first build of 4.0 took 70,036 bytes and fitted only through a third-party minifier. That would have broken the promise that anyone can rebuild the file with nothing installed. We removed the code that game could not reach instead. The file lost 20,669 bytes, and the source stayed readable. To be sure the game was the same, we played both builds with identical input for 9,000 frames and compared 17 million canvas calls. They matched.
 
 **No pictures, no audio files.** [Asteroids](client/game.js) are drawn once as a random mesh of triangles and reused. [Creatures](client/belt.js) come from five body plans with different proportions. [Sounds](client/main.js) are a few oscillators, so each star you wake adds a note.
 
@@ -96,19 +97,37 @@ The limit is **65,536 bytes for the complete HTML file on disk**. Everything the
 
 **The build is reproducible.** [build.py](build.py) uses only the Python standard library. [CI](.github/workflows/check.yml) rebuilds the file and compares every byte.
 
-### Why is this version offline?
+<a id="why-is-this-version-offline"></a>
+### What do pilots share?
 
-In v3.4.0 the clients trusted each other. That was fine when all they shared was stars that can only light up. Cargo, theft and health are different. If two phones disagree about who holds the light, it is either copied or lost, and a modified client could simply claim it. That needs rules for agreement which do not exist yet.
+Only what you can see. A packet has 28 bytes: a random number for this launch, where the spirit is, how fast it moves, where it looks, its armour, and how long and how golden its tail is. The [familiar](client/friends.js) flies along by itself on each screen.
 
-So the new loop ships alone first, to find out whether it is fun. The file contains no network code at all. [check.py](check.py) fails the build if a socket, a fetch or a server address appears in it.
+| Shared | Stays on your device |
+| --- | --- |
+| Position and motion | Amount of light, at home and on the way |
+| Look: armour, familiar, tail | Health |
+| A callsign that changes at every launch | Your planet, its name and what grows on it |
+| A line of chat, when you write one | Stars, relics, level |
 
-The network tools are still in this repository and still tested against v3.4.0. The most useful one for later is the [mirror](node/sky.py). It stores a shared sky as a Merkle tree, so two copies compare one hash and skip every branch that matches. If one square changed, that costs at most five blocks of 512 bytes instead of the whole sky. Planets kept on many nodes will need the same trick.
+**Raiders, asteroids and cargo stay your own.** Nobody can take your light, and you cannot take theirs. If two phones disagree about who holds the light, it is either copied or lost, and a modified client could simply claim it. That needs rules for agreement which do not exist yet. A position needs none: a false one harms nobody.
 
-Your v3.4.0 stars, relics and shards are not erased. The new game keeps its own storage under a different name and does not read or change the old one.
+**Two servers at once.** v3.4.0 tried a second public server only when the first was slow, so two friends could end up on different ones and never meet. Now [every pilot holds both](client/radio.js), EMQX and HiveMQ, and drops the copies. Either one is enough. A lost connection comes back without a reload.
+
+**Few packets.** Each side continues the last known motion. A [pilot speaks up](client/friends.js) only when that guess is off by 9 metres near others, or by 90 when alone. At rest that is one packet in four seconds.
+
+**Strangers write packets too.** Whatever does not fit the format is dropped: impossible places, speeds and looks, old numbers, oversized text. Chat is drawn on the canvas as plain text, up to 80 characters, only from pilots within 1.5 km, and it is throttled. You can mute a pilot or switch bubbles off.
+
+**Know the limits.** These are free test servers that we do not run. Nothing is encrypted, so write nothing private. The server sees your network address, as any website does. A packet can be forged, and a determined stranger can crowd the sky with false pilots. Everyone receives everything, which suits groups of friends and some dozens of others. A device follows 160 pilots at most.
+
+**Fly with others** under **?** switches all of it off. Then the game sends nothing. [check.py](check.py) fails the build if the code addresses any other server.
+
+The [relay](node/relay.py) in this repository understands these packets, so a server of our own can replace the public ones. The most useful tool for later is the [mirror](node/sky.py). It stores a shared sky as a Merkle tree, so two copies compare one hash and skip every branch that matches. Planets kept on many nodes will need the same trick.
+
+Your v3.4.0 stars, relics and shards are not erased. The game keeps its own storage under a different name and does not read or change the old one. Pilots of v3.4.0 live on another map and do not appear here.
 
 ## Roadmap
 
-A tick means that it works in v4.0 or that the tool is in this repository. Open items say how far they got.
+A tick means that it works in v4.1 or that the tool is in this repository. Open items say how far they got.
 
 **The flight**
 
@@ -126,7 +145,7 @@ A tick means that it works in v4.0 or that the tool is in this repository. Open 
 
 **The file**
 
-- [x] One HTML file under 64 KiB, 14,515 bytes free
+- [x] One HTML file under 64 KiB, 5,622 bytes free
 - [x] A build without packages, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] Sky export and import
@@ -134,9 +153,13 @@ A tick means that it works in v4.0 or that the tool is in this repository. Open 
 - [ ] Measure real iPhones, Android phones and Macs: frame time, battery, sound. *Next. So far only headless Chromium*
 - [ ] Watch new players in their first minute. *Next*
 
-**Flying together.** *v3.4.0 can do co-op flight, gate meetings, private rooms and a shared sky. v4.0 cannot.*
+**Flying together**
 
-- [ ] Agreement on cargo, theft and health between players who do not trust each other. *Open question, and the key to everything below*
+- [x] See everyone who is in the game, on the map and up close, without a code
+- [x] Fly to a pilot with one tap, around the heat
+- [x] Speech bubbles for pilots nearby, with mute
+- [ ] Private messages and rooms. *Not started. Public servers would need encryption*
+- [ ] Agreement on cargo, theft and health between players who do not trust each other. *Open question, and the key to shared play*
 - [ ] See a friend's planet, also while the friend is away. *Designed: one new message and a copy kept on a node*
 - [ ] Room for many homes. *Now 14 squares can hold one*
 - [ ] Raiders give way to people as more of them play. *Idea*
@@ -168,12 +191,12 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**14,515 bytes are left. What would you add?** [Put a landmark on the map](locations/harbor.json) or make a feature smaller, and write the byte difference in your PR.
+**5,622 bytes are left. What would you add?** [Put a landmark on the map](locations/harbor.json) or make a feature smaller, and write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Your first landmark, your own world in a fork |
 | [HOSTING.md](HOSTING.md) | Publishing, mirrors, updates and offline play |
-| [NODE.md](NODE.md) · [PROTOCOL.md](PROTOCOL.md) · [AWAKENING.md](AWAKENING.md) | Relays, packets and the shared sky of v3.4.0 |
+| [NODE.md](NODE.md) · [PROTOCOL.md](PROTOCOL.md) · [AWAKENING.md](AWAKENING.md) | Relays, packets of 4.1 and 3.4, the shared sky of v3.4.0 |
 
 [Fork UMBRA](https://github.com/theaspirational/umbra/fork) · [Releases](https://github.com/theaspirational/umbra/releases) · [MPL-2.0](LICENSE)

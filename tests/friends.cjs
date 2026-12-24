@@ -31,7 +31,7 @@ const drain=()=>{while(Socket.queue.length)Socket.queue.shift()()};
 const shelf=()=>{const m=new Map;return{m,get length(){return m.size},key:i=>[...m.keys()][i],getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v))}};
 const games=[];
 function pilot(localStorage=shelf()){
- const timers=[],doc={hidden:false,handlers:{}},global={};
+ const timers=[],global={};
  const g=load(file,null,'https://pilot.example/',{localStorage,performance:{now:()=>stamp},WebSocket:Socket,ArrayBuffer,
   setInterval:f=>timers.push(f),addEventListener:(k,f)=>(global[k]||=[]).push(f)});
  g('W=800;H=600;centX=400;centY=339;scale=viewScale=1;settle();maintain()');
@@ -83,7 +83,9 @@ console.log('PASS one server down, both down, silent network, recovery');
 // A phone in a pocket: still there for a while, then gone.
 b('document.hidden=true');pass(1200);b.on=false;pass(60000);assert(peer(a,b)?.away,'a resting pilot stays a while');
 pass(100000);assert(!peer(a,b));b.on=true;b('document.hidden=false;redial()');pass(3000);assert(peer(a,b)&&!peer(a,b).away);
-console.log('PASS sleeping and waking phone');
+for(const f of b.global.pagehide)f();b('document.hidden=true');b.timers.forEach(f=>f());drain();b.on=false;pass(240);
+assert(!peer(a,b),'a closed page leaves no ghost');b.on=true;b('document.hidden=false');for(const f of b.global.pageshow)f();pass(3000);assert(peer(a,b));
+console.log('PASS sleeping, waking, closing and reopening');
 
 // Strangers may send anything.
 const raw=(body,g=a)=>g('hear(Uint8Array.from('+JSON.stringify([...body])+'))');

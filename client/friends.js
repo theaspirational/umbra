@@ -4,7 +4,7 @@
 const pilots=new Map,words='Ash Birch Comet Dune Ember Fern Glow Heron Iris Juniper Kite Lark Moss Nova Onyx Pearl Quill Raven Sable Tide'.split(' ');
 const callsign=id=>words[id%20]+' '+(10+floor(id/20)%90),hueOf=id=>lights[floor(id/1800)%5];
 const HEAR=2600,LIMIT=160; // how far a voice carries, how many pilots a device follows
-let serial=0,last=null,lastSent=-1e5,crowdAt=0;
+let serial=0,last=null,lastSent=-1e5,crowdAt=0,left=false;
 const gX=()=>gx(stage)*span+me.x,gY=()=>gy(stage)*span+me.y;
 const apart=p=>hypot(p.x-gX(),p.y-gY());
 const crowdFactor=()=>max(1,pilots.size/12); // more pilots, fewer packets from each
@@ -24,7 +24,7 @@ function announce(quit){
 function greet(){lastSent=-1e5;if(!readLocal('met')&&saveLocal('met','1'))alertMe('Online · other pilots can see you',4)}
 // Say something only when the others' guess of our flight has gone wrong.
 function transmit(){
- if(!online||!connected())return;
+ if(!online||left||!connected())return;
  let t=now()-lastSent,p=self(),f=crowdFactor(),s=min(t/1000,2.6);
  if(!last)return announce();
  let near=[...pilots.values()].some(p=>apart(p)<HEAR),miss=hypot(last.X+last.vx*s-p.X,last.Y+last.vy*s-p.Y);
@@ -80,9 +80,9 @@ function drawOthers(){
  let body=near(150,330),dot=1-near(190,480);
  for(let [i,p] of list.entries()){
   let x=sx(p.x),y=sy(p.y);
-  if(edge(x,y,-90)&&!p.tail)continue;
+  if(edge(x,y,-90-p.flow*28*viewScale))continue;
   c.save();c.globalAlpha=p.away?.42:1;
-  drawTail(p,p.track,p.flow,p.gold/p.tail);
+  if(i<12)drawTail(p,p.track,p.flow,p.gold/p.tail);
   if(body&&i<12){if(near(420,421)&&stamp===clock)record(p,dt);else p.trail.length=0;spirit(p,false)}
   if(!edge(x,y,-12)){
    let k=body&&i<12?dot:1;
@@ -117,6 +117,7 @@ function setOnline(v){
  if(v)redial();else for(let b of brokers){let ws=b.ws;b.ws=null;b.open=false;ws?.close()}
 }
 setInterval(()=>{maintain();transmit();sweep();nearby()},120);
-document.addEventListener('visibilitychange',()=>{if(online){if(connected())announce();if(!document.hidden)redial()}});
-addEventListener('pagehide',()=>{if(online&&connected())announce(1)});
-addEventListener('pageshow',redial);addEventListener('online',redial);
+document.addEventListener('visibilitychange',()=>{if(online&&!left){if(connected())announce();if(!document.hidden)redial()}});
+// A closing page turns hidden after it says goodbye, and must not say hello again.
+addEventListener('pagehide',()=>{if(online&&connected())announce(1);left=true});
+addEventListener('pageshow',()=>{left=false;redial()});addEventListener('online',redial);

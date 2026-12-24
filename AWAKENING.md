@@ -1,6 +1,6 @@
 # UMBRA 3.4 · Quiet Orbit
 
-> **This guide is for [v3.4.0](https://github.com/theaspirational/umbra/releases/tag/v3.4.0), the last edition with co-op.** The current game is [4.0](README.md). It plays offline, and its sky export uses the same snapshot format under the world name `rings`. [Why it is offline](README.md#why-is-this-version-offline).
+> **This guide is for [v3.4.0](https://github.com/theaspirational/umbra/releases/tag/v3.4.0), the last edition with a shared sky of stars.** The [current game](README.md) shows other pilots but keeps stars on the device. Its sky export uses the same snapshot format under the world name `rings`. [What pilots share now](README.md#what-do-pilots-share).
 
 Download `universe.html` from the v3.4.0 release. Public and solo flights start in **Cinder Belt** at tile **0, 0**. Private rooms keep the five-beacon route for older clients.
 

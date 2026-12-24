@@ -100,6 +100,13 @@ def main():
             b.do('brokers.forEach(b=>{b.url=b.hold});redial();0')
             wait('!!'+other, 'recovery', 40)
             print('PASS lost signal, recovery without a reload', flush=True)
+            old = b.do('pilotID')
+            command('POST', b.path+'/refresh', {})
+            gone = time.monotonic()
+            t = wait(f'!pilots.has({old})', 'the old callsign leaving', 20)
+            until(lambda: b.js('return !!window.E'), 'the reloaded game')
+            wait(f"pilots.has({b.do('pilotID')})", 'the friend after a reload')
+            print(f'PASS reload, the old callsign left after {t-gone:.1f} s', flush=True)
             print('Traffic: '+a.do('JSON.stringify({pilots:pilots.size,errors:window.oops||0})'), flush=True)
     finally:
         for p in pilots:
