@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**A whole solar system in one HTML file of 289,422 bytes.** The picture above takes 71,821. Every dot in it is an asteroid or a creature you can find in the game.
+**A whole solar system in one HTML file of 358,946 bytes.** The picture above takes 71,821. Every dot in it is an asteroid or a creature you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -85,11 +85,11 @@ Every price, chance and decision of the game stands in [seven short files](rules
 ```
 
 - **You can change them while you play.** Start [`python3 dev.py`](DEV.md), edit a number, save, and the open game follows from the same place with the same raiders behind you.
-- **A fork can be another game.** Put a file of your own rules into `rules/`. No JavaScript is needed to make raiders polite or armour free.
+- **A fork can be another game.** Put a file of your own rules into `rules/`. No programming is needed to make raiders polite or armour free.
 - **The same facts give the same answer on every device.** Chance, time and place come from outside, numbers have four decimals at most, and the order in which rules fire does not matter. One day two phones can check each other's result that way. They do not do it yet.
-- **The engine can be replaced.** It sits behind [one small interface](src/umbra/rules.cljs). A [second engine](src/umbra/small.cljs) in plain JavaScript reads the same files. It takes over where a browser has WebAssembly switched off, and the tests compare the two.
+- **The engine can be replaced.** It sits behind [one small interface](src/umbra/rules.cljs). A [second engine](src/umbra/small.cljs) without WebAssembly reads the same files. It takes over where a browser has that switched off, and the tests compare the two.
 
-Motion, drawing, sound and networking stay in JavaScript, because they run on every frame. So does the shape of the map. The game asks the rules ten times a second, and at once when something happens.
+Motion, drawing, sound and networking are [ClojureScript](src/umbra), because they run on every frame. So is the shape of the map. You can change them in flight too: save a file, or send one function from your editor, and the open game goes on with it. The game asks the rules ten times a second, and at once when something happens.
 
 **Did the move change the game?** The [tests](tests/rules.cjs) fly v4.1.0 and this version side by side with the same dice, and they never drift apart. In play there are three small differences: heat and raiders react up to a tenth of a second later, numbers are cut to four decimals, and one asteroid of 13,042 is gone because of that.
 
@@ -102,18 +102,18 @@ Motion, drawing, sound and networking stay in JavaScript, because they run on ev
 
 ## How it fits
 
-The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which now takes seven tenths of the file.
+The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes more than half of the file.
 
 | Step | Bytes |
 | --- | ---: |
-| Assembled JavaScript with the rules | 141,544 |
-| The same after DEFLATE, as Base64 text | 72,684 |
+| The compiled game with the rules | 366,653 |
+| The same after DEFLATE, as Base64 text | 142,208 |
 | CLIPS as WebAssembly | 415,851 |
 | The same after DEFLATE, as Base64 text | 201,932 |
-| With the page, styles and help | **289,422** |
-| Left | **365,938** |
+| With the page, styles and help | **358,946** |
+| Left | **296,414** |
 
-**Removing beats squeezing.** The first build of 4.0 took 70,036 bytes and fitted only through a third-party minifier. That would have broken the promise that anyone can rebuild the file with nothing installed. We removed the code that game could not reach instead. The file lost 20,669 bytes, and the source stayed readable. To be sure the game was the same, we played both builds with identical input for 9,000 frames and compared 17 million canvas calls. They matched.
+**Why ClojureScript costs bytes, and why we pay.** Until 4.3 the game was JavaScript. Finding out how a flight should feel takes hundreds of small changes, and each one meant a reload. In ClojureScript a function is replaced while the raider is still behind you. The price is 70 KB for the language, a few hundredths of a second at the start, and a compiler. A frame takes as long as before. To be sure the game was the same, we played both editions in a real browser with one clock and the same dice, through 44 steps of taps, gestures and keys, and compared the page and every pixel.
 
 **No pictures, no audio files.** [Asteroids](src/umbra/canvas.cljs) are drawn once as a random mesh of triangles and reused. [Creatures](src/umbra/paint/life.cljs) come from five body plans with different proportions. [Sounds](src/umbra/sound.cljs) are a few oscillators, so each star you wake adds a note.
 
@@ -123,7 +123,7 @@ The limit is **655,360 bytes for the complete HTML file on disk**. Everything th
 
 **A star takes one bit.** A square has 4,096 stars in 512 bytes. Stars never go out, so a [bitwise OR](src/umbra/sky.cljs) merges two skies in any order. Linked devices use this to add up what each of them woke, and a star that arrives twice changes nothing.
 
-**The build is reproducible.** [build.py](build.py) uses only the Python standard library. [CI](.github/workflows/check.yml) rebuilds the file and compares every byte. The engine is the one part that needs a compiler, so [clips.wasm](engine/clips.wasm) is kept in the repository. A [second job](.github/workflows/engine.yml) downloads the original CLIPS 6.4.2 source, checks its hash, compiles it and compares every byte too. The module imports nothing: it cannot read a file, open a connection or look at the clock.
+**The build is reproducible.** [build.py](build.py) puts the file together with nothing but Python. Two of its parts come out of a compiler, so both are kept in the repository: the game itself, [umbra.js](client/umbra.js), and the engine, [clips.wasm](engine/clips.wasm). You need not take our word for either. [CI](.github/workflows/check.yml) compiles the [source](src/umbra) again and compares every byte. A [second job](.github/workflows/engine.yml) downloads the original CLIPS 6.4.2 source, checks its hash, compiles it and compares every byte too. The module imports nothing: it cannot read a file, open a connection or look at the clock.
 
 <a id="why-is-this-version-offline"></a>
 ### What do pilots share?
@@ -169,7 +169,7 @@ You scan a code once. After that, the device you opened last flies and the other
 
 ## Roadmap
 
-A tick means that it works in v4.3 or that the tool is in this repository. Open items say how far they got.
+A tick means that it works in v4.4 or that the tool is in this repository. Open items say how far they got.
 
 **The flight**
 
@@ -188,12 +188,13 @@ A tick means that it works in v4.3 or that the tool is in this repository. Open 
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 365,938 bytes free
-- [x] A build without packages, checked byte for byte
+- [x] One HTML file under 640 KiB, 296,414 bytes free
+- [x] A build that needs only Python, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
 - [x] Phone and laptop play the same planet after one scan
 - [x] The rules of the game in readable files, changed while you play
+- [x] Flight, drawing and everything else changed while you play, from an editor
 - [ ] Measure real iPhones, Android phones and Macs: frame time, battery, sound. *Next. So far only headless Chromium*
 - [ ] Watch new players in their first minute. *Next*
 
@@ -229,16 +230,18 @@ Light, relics and stars are part of the game and have no money value.
 
 ## Build it, change it
 
-With Python 3.10+ and Node.js 22+ you can rebuild and check everything without installing packages.
+With Python 3.10+ you can change the rules or a landmark and put the file together. To change the code you also need Java 11+, and Node.js 22+ for the checks.
 
 ```sh
-python3 build.py
+python3 dev.py            # change it while you play
+python3 build.py          # rules, landmarks and the page
+python3 cljs.py           # the code in src/, then the same
 python3 check.py
 node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**365,938 bytes are left. What would you add?** [Change a rule](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
+**296,414 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |

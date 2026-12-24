@@ -126,7 +126,7 @@ def main():
             threading.Thread(target=listen, daemon=True).start()
 
             def until(check, what):
-                for _ in range(100):
+                for _ in range(500):    # a busy computer compiles slowly
                     if check():
                         return
                     time.sleep(.05)
