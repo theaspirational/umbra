@@ -1,43 +1,162 @@
 <p align="center">
-  <a href="https://theaspirational.github.io/umbra/"><img src="art/intro.svg" width="100%" alt="UMBRA · One HTML file under 64 KiB. A spirit and its familiar fly through a torus plotted from 9,999 gates."></a>
+  <a href="https://theaspirational.github.io/umbra/"><img src="art/intro.svg" width="100%" alt="UMBRA · Gather light, carry it home. A tilted solar system plotted from the 13,042 asteroids and creatures in the game."></a>
 </p>
 
 <p align="center">
   <strong><a href="https://theaspirational.github.io/umbra/">Play now</a></strong>　·　
   <a href="https://github.com/theaspirational/umbra/releases/latest/download/universe.html">Download HTML</a>　·　
+  <a href="#roadmap">Roadmap</a>　·　
   <a href="README.uk.md">Українською</a>
 </p>
 
-**This multiplayer game is smaller than the picture above.** [Quiet Orbit v3.4.0](https://github.com/theaspirational/umbra/releases/tag/v3.4.0) fits in **57,331 bytes**. The SVG takes 64,717 bytes. Every dot on its ring marks a gate you can fly to.
+**A whole solar system in one HTML file of 49,367 bytes.** The picture above takes 71,817. Every dot in it is an asteroid or a creature you can find in the game.
 
-In UMBRA you fly as a spirit. Your familiar breaks asteroids, wakes sleeping stars and plays a note for each new light. Fly alone offline, then revisit a sector together to see your skies merge.
+You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
-Tap to fly and stop. Double tap to cruise. Pinch or scroll out to see all 9,999 sectors. **Find me** brings you back.
+![Four scenes from the game: a home planet with a mill and a cottage, a raider stealing light, a flight beside the sun, the map with its rings and heat line](flight.webp)
 
-To meet a friend, use **Public** on the same relay. Tap a gate, share its four digits and choose **Wait here**. Your friend enters the code at another gate. Public flights use test relays by default. Choose **Solo** to stay offline.
+1. **Fly.** Tap to go to a point. Double tap to keep going. Pinch or scroll from your spirit out to other suns.
+2. **Gather.** Your familiar breaks asteroids and tends creatures. The light follows you as a tail.
+3. **Bring it home.** Only delivered light is yours. On the way, raiders may take a third of the load.
+4. **Go closer.** Light at home buys armour. Armour lets you stand the heat longer.
 
-## What fits in 64 KiB?
+> **v4.0 is a single-player game and works offline.** Co-op, private rooms and shared skies are in [v3.4.0](https://github.com/theaspirational/umbra/releases/tag/v3.4.0), which stays available to download. [Why, and what co-op needs to return](#why-is-this-version-offline).
 
-**A map with no edge.** The [101 × 99 grid](client/expanse.js) wraps both ways. The [banner generator](art/intro.cjs) reads gate coordinates from the game and turns those two axes into angles on a torus. In flight, the client [generates habitats from seeds](client/belt.js) and keeps at most 32 in cache. Zoom out far enough and [one cached canvas](client/lens.js) draws the whole chart.
+## Decisions and the reasons behind them
 
-**40,955,904 stars.** A [seeded generator](client/spirit.js) puts the same star in the same place for every pilot. Saving whether it shines takes one bit. A sector holds 4,096 bits in 512 bytes. Stars stay lit, so a [bitwise OR](client/memory.js) merges two skies in any order, even if a packet arrives twice.
+### Why must light be carried?
 
-**12 bytes to find you.** [Public flight](client/commons.js) uses separate MQTT topics for the map and each sector. A global announcement carries your sector in a 12-byte payload. Only pilots in that sector need the 26-byte motion updates.
+Earlier drafts counted light the moment you touched it. Flying back had no purpose, so distance had no meaning. Now [everything you gather](client/chase.js) stays at risk until you reach your planet. That one rule turns an empty stretch of space into a decision: go home, or go a little further?
 
-<details>
-<summary><strong>What survives when the relay disappears?</strong></summary>
+- **The load is visible.** It trails behind the spirit, so you see at a glance how much you can lose.
+- **Gates stay shut while you carry light.** A teleport home would remove the road, and the risk with it.
+- **A raider takes 35% of the load, once, and flees.** You can boost away, or chase it and take the light back. Light at home is out of reach.
+- **Raiders are computer pilots and are labelled NPC.** A new game has few players, and it still has to be interesting on the first day.
 
-Pilots keep their own skies in browser storage. Switch to **Solo**, wake a star and try **Journey → ✦ stars → Export sky**. Import the same file twice on another device. The second import adds zero stars.
+### Why rings around a sun?
 
-An optional [Keeper](AWAKENING.md#run-a-keeper) remembers sectors after the last pilot leaves. The [mirror tool](node/sky.py) uses a Merkle tree to skip identical branches when syncing two copies. A single changed sector costs at most five 512-byte blocks plus the root pointer. At least one copy has to survive.
+Risk needs a place on the map that everyone can see. The [system](client/expanse.js) is a disc with a radius of 36 km and three rings. The rim is empty, slow and calm. The centre is crowded, rich and far from home.
 
-</details>
+| | Quiet Rim | Middle Ring | Sun Ring |
+| --- | ---: | ---: | ---: |
+| Squares | 132 | 80 | 21 |
+| Asteroids and creatures per square | 33 | 81 | 102 |
+| Raiders | few | common | only where it is still cool |
 
-## Try the size challenge
+An asteroid takes about 4 minutes to return on the rim and about 1 minute next to the sun. The previous map needed 14 minutes of flight from edge to centre. This one takes under 2.5, so a whole trip fits into a few minutes.
 
-The [build](build.py) packs JavaScript with DEFLATE. The [browser](client/shell.html.in) unpacks it with `DecompressionStream`, draws with Canvas and [synthesizes sound](client/main.js) with Web Audio. The 65,536-byte limit covers the complete HTML file on disk.
+A [test pilot](tests/rings.cjs) checks the rules on every change. A separate bot with human-like delays flew whole trips to set the numbers. These are simulations, not data from players.
 
-With Python 3.10+ and Node.js 22+ you can reproduce both files without installing packages.
+| Bot trips | Light brought home | Minutes | Robbed on the way |
+| --- | ---: | ---: | ---: |
+| Rim, no armour | 42 | 2.2 | 5% |
+| Middle Ring, no armour | 79 | 1.9 | 33% |
+| Beside the sun, full armour | 367 | 3.1 | 29% |
+
+### Why heat and armour?
+
+The sun throws off the rarest light in the game. One particle is worth eight ordinary ones, and there are more of them the closer you get. [Heat](client/sun.js) is the price. Without armour you last about 3 seconds beside the sun. With all four levels you last about a minute.
+
+- **Armour is the only thing you buy.** Levels cost 80, 260, 700 and 1,600 light. One purchase with one effect is easy to understand without a shop.
+- **Heat never forces a trip home.** Health returns in about 18 seconds in any cool place. Only the load makes you turn back.
+- **Burning out costs the load and nothing else.** You wake up at home. The planet, the armour and the savings stay.
+
+### Why a planet instead of a counter?
+
+A number in a corner is easy to forget. A [planet](client/home.js) is a home, a wallet and something to show a friend. Its glow is your balance. Its size is everything you have ever brought back. Fifteen things can grow on it, from a mill to a world tree, and growing them is free. You never have to choose between a beautiful planet and a stronger spirit.
+
+### What did we try and drop?
+
+- **Unique resources and trade.** Two prototypes gave planets or regions their own materials, with neighbours who bartered and lent. Trade became the centre of the game and pushed flying aside. There is now one resource and nobody to bargain with.
+- **Planets close together.** Neighbours were easy to reach, and the sense of scale was gone. Distance is what this game is about.
+- **Light that counts at once.** See above. It made the way home pointless.
+- **9,999 worlds as a headline.** The old map had that many squares. The number was synthetic, and nobody could feel it. The map now shows where you have been and how brightly your home shines.
+
+## How it fits
+
+The limit is **65,536 bytes for the complete HTML file on disk**. Everything the game needs has to be inside.
+
+| Step | Bytes |
+| --- | ---: |
+| Assembled JavaScript | 73,165 |
+| After DEFLATE | 30,077 |
+| As Base64 text | 40,104 |
+| With the page, styles and help | **49,367** |
+| Left | **16,169** |
+
+**Removing beats squeezing.** The first build of this version took 70,036 bytes and fitted only through a third-party minifier. That would have broken the promise that anyone can rebuild the file with nothing installed. We removed the code that an offline game cannot reach instead. The file lost 20,669 bytes, and the source stayed readable. To be sure the game was the same, we played both builds with identical input for 9,000 frames and compared 17 million canvas calls. They matched.
+
+**No pictures, no audio files.** [Asteroids](client/game.js) are drawn once as a random mesh of triangles and reused. [Creatures](client/belt.js) come from five body plans with different proportions. [Sounds](client/main.js) are a few oscillators, so each star you wake adds a note.
+
+**The map is a formula.** Each square is [generated from its number](client/belt.js). The same number always gives the same rocks, colours, gate and name. Up to 32 squares stay in memory. The [cover](art/intro.cjs) calls the same function for all 233 squares, which is why its dots are real.
+
+**Zoom is a logarithm.** [Depth](client/lens.js) changes by equal steps for equal finger ratios, and the point under your fingers stays where it is. From far away a square is one prepared sprite and the sky is one cached image. The previous version drew up to about 26,000 shapes per frame at that distance.
+
+**A star takes one bit.** A square has 4,096 stars in 512 bytes. Stars never go out, so a [bitwise OR](client/memory.js) merges two skies in any order. Export a sky, import it twice, and the second import adds nothing.
+
+**The build is reproducible.** [build.py](build.py) uses only the Python standard library. [CI](.github/workflows/check.yml) rebuilds the file and compares every byte.
+
+### Why is this version offline?
+
+In v3.4.0 the clients trusted each other. That was fine when all they shared was stars that can only light up. Cargo, theft and health are different. If two phones disagree about who holds the light, it is either copied or lost, and a modified client could simply claim it. That needs rules for agreement which do not exist yet.
+
+So the new loop ships alone first, to find out whether it is fun. The file contains no network code at all. [check.py](check.py) fails the build if a socket, a fetch or a server address appears in it.
+
+Your v3.4.0 stars, relics and shards are not erased. The new game keeps its own storage under a different name and does not read or change the old one.
+
+## Roadmap
+
+A tick means that it works in v4.0 or that the tool is in this repository. Open items say how far they got.
+
+**The flight**
+
+- [x] A planet of your own from the first second, saved on the device
+- [x] Three rings, richer and riskier toward the sun
+- [x] Light carried as a tail, delivered at home, partly stolen on the way
+- [x] Raiders that you can outrun, fight or rob back
+- [x] Sun particles, heat, health and four levels of armour
+- [x] Fifteen things that grow on the planet, relics as its moons, a picture to share
+- [x] Smooth zoom from the spirit to other suns
+- [ ] Other suns that you can fly to. *Now they are only drawn on the far map*
+- [ ] Rival gatherers who compete for the same light. *Idea*
+- [ ] Skills or equipment with a real choice between them. *Idea*
+
+**The file**
+
+- [x] One HTML file under 64 KiB, 16,169 bytes free
+- [x] A build without packages, checked byte for byte
+- [x] Installable web app that plays offline, with updates on the next launch
+- [x] Sky export and import
+- [ ] Move the whole planet to another device. *Next. Export carries only stars today*
+- [ ] Measure real iPhones, Android phones and Macs: frame time, battery, sound. *Next. So far only headless Chromium*
+- [ ] Watch new players in their first minute. *Next*
+
+**Flying together.** *v3.4.0 can do co-op flight, gate meetings, private rooms and a shared sky. v4.0 cannot.*
+
+- [ ] Agreement on cargo, theft and health between players who do not trust each other. *Open question, and the key to everything below*
+- [ ] See a friend's planet, also while the friend is away. *Designed: one new message and a copy kept on a node*
+- [ ] Room for many homes. *Now 14 squares can hold one*
+- [ ] Raiders give way to people as more of them play. *Idea*
+
+**A network without an owner**
+
+- [x] A [relay](node/relay.py) that anyone can run, and links between relays
+- [x] A [Keeper](node/keeper.py) that remembers the shared sky, and [mirrors](node/sky.py) on a Merkle tree
+- [ ] Our first public relay and Keeper. *The code is ready, nothing is deployed*
+- [ ] Nodes that find each other without a fixed list. *Idea*
+- [ ] Turn our node off, and let two new pilots still meet. *The test for all of the above*
+
+**Between planets**
+
+- [ ] Planet keys that survive quantum computers. *Drafted and tested outside the game*
+- [ ] Mutual credit: signed promises between two planets, valid without the internet. *Drafted, not in the game*
+- [ ] A chain of our own. *Idea for later. With few nodes, whoever runs most of them could rewrite history, so signed promises come first*
+
+Light, relics and stars are part of the game and have no money value.
+
+## Build it, change it
+
+With Python 3.10+ and Node.js 22+ you can rebuild and check everything without installing packages.
 
 ```sh
 python3 build.py
@@ -46,6 +165,12 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**8,205 bytes left in v3.4.0.** What would you add? [Add a landmark](locations/harbor.json) or make a feature smaller. Include the byte difference in your PR.
+**16,169 bytes are left. What would you add?** [Put a landmark on the map](locations/harbor.json) or make a feature smaller, and write the byte difference in your PR.
 
-[Fork UMBRA](https://github.com/theaspirational/umbra/fork) · [Contribute](CONTRIBUTING.md) · [Flight guide](AWAKENING.md) · [Run a node](NODE.md) · [Host a mirror](HOSTING.md) · [MPL-2.0](LICENSE)
+| Read next | |
+| --- | --- |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Your first landmark, your own world in a fork |
+| [HOSTING.md](HOSTING.md) | Publishing, mirrors, updates and offline play |
+| [NODE.md](NODE.md) · [PROTOCOL.md](PROTOCOL.md) · [AWAKENING.md](AWAKENING.md) | Relays, packets and the shared sky of v3.4.0 |
+
+[Fork UMBRA](https://github.com/theaspirational/umbra/fork) · [Releases](https://github.com/theaspirational/umbra/releases) · [MPL-2.0](LICENSE)

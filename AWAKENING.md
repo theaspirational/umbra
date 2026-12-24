@@ -1,6 +1,8 @@
 # UMBRA 3.4 · Quiet Orbit
 
-Open this branch’s standalone `universe.html`. Public and solo flights start in **Cinder Belt** at tile **0, 0**. Private rooms keep the five-beacon route for older clients.
+> **This guide is for [v3.4.0](https://github.com/theaspirational/umbra/releases/tag/v3.4.0), the last edition with co-op.** The current game is [4.0](README.md). It plays offline, and its sky export uses the same snapshot format under the world name `rings`. [Why it is offline](README.md#why-is-this-version-offline).
+
+Download `universe.html` from the v3.4.0 release. Public and solo flights start in **Cinder Belt** at tile **0, 0**. Private rooms keep the five-beacon route for older clients.
 
 ## Fly
 
@@ -63,7 +65,7 @@ A Keeper sends stored bits on subscription. A new visitor can recover a sector e
 
 ## Memory protocol M1
 
-Each world has 9,999 sectors. A sector has 64 × 64 cells with stable row-major indices. The frozen seed formula in client/spirit.js gives each cell one star. Bit i uses byte floor(i / 8), mask 1 shifted left by i mod 8. Set bits only accumulate. Changes merge by bitwise OR. Keep this layout stable for M1.
+Each world has 9,999 sectors. A sector has 64 × 64 cells with stable row-major indices. The frozen seed formula in [client/spirit.js](client/spirit.js) gives each cell one star. Bit i uses byte floor(i / 8), mask 1 shifted left by i mod 8. Set bits only accumulate. Changes merge by bitwise OR. Keep this layout stable for M1.
 
 An independent MQTT 3.1.1 connection subscribes to `umbra/m1/{world}/{sector}` over the same broker as open flight. Each QoS 0 publication is 524 bytes with no retain. The 12-byte header uses marker 5, one request byte (0 or 1), a nonzero 32-bit sender ID, a nonzero 32-bit sequence and a 16-bit sector. Integers are big endian. The next 512 bytes hold the sector. Full bitmaps on join, after changes and periodically repair missed updates. Tabs can also use BroadcastChannel. Each pilot uses up to one additional connection. An older relay may reject M1 while the flight continues.
 
@@ -71,7 +73,7 @@ The snapshot starts with UTF-8 `umbra/m1/{world}/` and LF. Each record holds a 1
 
 This is shared scenery for cooperative groups. Public inputs are unverified. Any participant could light an entire sector. The checksum only detects accidental corruption. There is no claim of first discovery, proof of play, reward or currency attached to an M1 bit. Without a surviving copy the sky cannot be recovered.
 
-Run `python3 check.py` and `.venv/bin/python node/test.py` with Node 22.4+ for compatibility, union, live federation, snapshot interchange and cold restart tests.
+Run `.venv/bin/python node/test.py` with Node 22.4+ for live federation, snapshot interchange and cold restart tests against the frozen v3.4.0 client.
 
 ## Mirror a sky without SQLite
 

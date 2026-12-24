@@ -1,30 +1,33 @@
 // SPDX-License-Identifier: MPL-2.0
-// Project every gate in the packaged game onto its torus. No dependencies.
+// Plot everything there is to gather in the packaged game. No dependencies.
 const {writeFileSync} = require('node:fs');
 const {join} = require('node:path');
 const run = require('../tests/compat.cjs')(join(__dirname, '..', 'universe.html'));
-const gates = run(`Array.from({length:cols*rows}, (_,i) => {
-  const n = i+1, p = waygate(n);
-  return [(gx(n)+p.x/span)/cols, (gy(n)+p.y/span)/rows, zone(n)];
-})`);
+// Metres from the sun. belt(n) is the same generator that fills a square in flight.
+const {found, squares, edge, sun, heat} = JSON.parse(run(`(() => {
+  home.n = 0;
+  const all = Array.from({length:cols*rows}, (_,i) => i+1).filter(inside);
+  return JSON.stringify({squares:all.length, edge:rim*span, sun:sunR, heat:limits,
+    found:all.flatMap(n => belt(n).filter(q => q.reset !== 1/0)
+      .map(q => [gx(n)*span+q.x, gy(n)*span+q.y, ringOf(deepAt((gx(n)-gx(stage))*span+q.x, (gy(n)-gy(stage))*span+q.y))]))});
+})()`));
 
-const {sin, cos, PI, round} = Math, tau = 2*PI;
+const {sin, cos, PI, round, hypot} = Math;
 const mint = '#78ffdf', ice = '#edffff', amber = '#ffcf78';
+const count = found.length.toLocaleString('en');
 let out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 440" width="1280" height="440" role="img" aria-labelledby="title desc">
-<title id="title">UMBRA · 9,999 sectors in one HTML file</title>
-<desc id="desc">The game's 101 by 99 map wraps in both directions. Each point on the tilted torus marks one gate. Two lights trace a path through the middle.</desc>
+<title id="title">UMBRA · One sun, ${squares} squares, one HTML file</title>
+<desc id="desc">The game's solar system seen at a tilt. Each of the ${count} dots is an asteroid or a creature a player can gather light from. They crowd toward the sun. A spirit carries a tail of light from there to a small planet on the rim.</desc>
 <defs>
 <linearGradient id="ink" x2="0" y2="1"><stop stop-color="white"/><stop offset=".64" stop-color="#efffff"/><stop offset="1" stop-color="#bcf9ed"/></linearGradient>
-<linearGradient id="thread" x2="1" y2=".25"><stop stop-color="#3f88ee" stop-opacity=".38"/><stop offset=".39" stop-color="#61caff"/><stop offset="1" stop-color="#abffec"/></linearGradient>
-<radialGradient id="air"><stop stop-color="#042937"/><stop offset=".62" stop-color="#031321"/><stop offset="1" stop-color="#000207" stop-opacity="0"/></radialGradient>
+<radialGradient id="air"><stop stop-color="#3a1408"/><stop offset=".3" stop-color="#1c0a12"/><stop offset=".7" stop-color="#040b16"/><stop offset="1" stop-color="#000207" stop-opacity="0"/></radialGradient>
 <radialGradient id="halo"><stop stop-color="#bffff1"/><stop offset=".09" stop-color="#48ffdd" stop-opacity=".7"/><stop offset=".34" stop-color="#21eace" stop-opacity=".22"/><stop offset="1" stop-color="#00b8fa" stop-opacity="0"/></radialGradient>
-<radialGradient id="fire"><stop stop-color="#ffefd4"/><stop offset=".1" stop-color="#ffb339" stop-opacity=".85"/><stop offset=".34" stop-color="#ff8a14" stop-opacity=".25"/><stop offset="1" stop-color="#ff9039" stop-opacity="0"/></radialGradient>
+<radialGradient id="fire"><stop stop-color="#fff6dc"/><stop offset=".13" stop-color="#ffd58a"/><stop offset=".17" stop-color="#ff9a3d" stop-opacity=".75"/><stop offset=".42" stop-color="#ff7a2e" stop-opacity=".2"/><stop offset="1" stop-color="#ff6a26" stop-opacity="0"/></radialGradient>
 </defs>
 <path fill="#000207" d="M0 0h1280v440H0z"/>
-<ellipse cx="944" cy="220" rx="471" ry="315" fill="url(#air)"/>
 `;
-function path(d, stroke, width, opacity=1, fill='none') {
-  out += `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" opacity="${opacity}"/>\n`;
+function path(d, stroke, width, opacity=1, fill='none', more='') {
+  out += `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}" opacity="${opacity}"${more}/>\n`;
 }
 function glow(x,y,r,id='halo',opacity=1) {
   out += `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#${id})" opacity="${opacity}"/>\n`;
@@ -33,55 +36,54 @@ function label(x,y,text,size,spacing,colour) {
   out += `<text x="${x}" y="${y}" font-family="DejaVu Sans Mono,monospace" font-weight="bold" font-size="${size}" letter-spacing="${spacing}" fill="${colour}">${text}</text>\n`;
 }
 
-// The two angles are the horizontal and vertical addresses. Twist the
-// minor circle three turns per lap, so both map seams still meet.
-function project(u,v) {
-  const a = tau*u, b = tau*v + 3*a, r = 201 + 57*cos(b);
-  const x = r*cos(a), y = .55*r*sin(a) + 48*sin(b);
-  return [.925*x+.38*y, -.38*x+.925*y, .84*r*sin(a)-31*sin(b)];
+// Look down at the disc from a low angle, with a slight roll.
+const scale = 322/edge, tilt = .56, roll = -.2;
+function project(x,y) {
+  const u = x*scale, v = y*scale*tilt;
+  return [u*cos(roll)-v*sin(roll), u*sin(roll)+v*cos(roll)];
 }
-out += '<g transform="translate(960 220)" stroke-linecap="round">\n';
-// One closed orbit winds around the ring 13 times. Reflecting the
-// incoming handle (SVG S) saves a control point per cubic segment.
-const orbit = t => project(t, t*3/13);
-const point = t => orbit(t).slice(0,2).map(round);
-const steps = 16;
-function handle(t,sign) {
-  const p = orbit(t), a = orbit(t-.001), b = orbit(t+.001);
-  return [0,1].map(i=>round(p[i]+sign*(b[i]-a[i])/(.006*steps)));
-}
-let route = 'M'+point(0)+'C'+handle(0,1);
-for (let j=1; j<=13*steps; j++) {
-  const t = j/steps;
-  route += (j===2?'S':' ') + handle(t,-1)+' '+point(t);
-}
-path(route,'url(#thread)',1.3,.78);
-const bands = ['#307ca9','#459bd1','#54dbdf','#7bffdc','#c5fff6'];
-const dots = bands.map(()=> []);
-for (const [u,v,zone] of gates) {
-  const [x,y,z] = project(u,v);
-  const band = round(1.88+z/152+(zone-2)*.26);
-  dots[band].push([round(x),round(y)]);
-}
+out += '<ellipse cx="946" cy="220" rx="430" ry="290" fill="url(#air)"/>\n<g transform="translate(946 220)" stroke-linecap="round">\n';
+const ring = (share,colour,width,opacity,dash) => {
+  out += `<ellipse rx="${round(edge*share*scale)}" ry="${round(edge*share*scale*tilt)}" transform="rotate(${round(roll*180/PI)})" fill="none" stroke="${colour}" stroke-width="${width}" opacity="${opacity}"${dash?' stroke-dasharray="2 7"':''}/>\n`;
+};
+ring(1,'#b8c9e0',1.2,.5,true); ring(.66,'#ff9aa4',1.2,.5,true);
 // A closed zero-length subpath with a round cap is a dot. Narrow strips
 // keep successive relative moves small enough for single-digit deltas.
-dots.forEach((points,i)=>{
-  const strip = x => Math.floor(x/10);
-  points.sort(([a,b],[c,d])=>strip(a)-strip(c) || d-b);
+['#6f93c4','#7ff0d8','#ffc07a'].forEach((colour,i) => {
+  const strip = x => Math.floor(x/6);
+  const points = found.filter(q => q[2] === i).map(([x,y]) => project(x,y).map(round));
+  points.sort(([a,b],[c,d]) => strip(a)-strip(c) || d-b || a-c);
   let lastX=0, lastY=0, d='';
   for (const [x,y] of points) {
+    if (d && x===lastX && y===lastY) continue;
     d += 'm'+(x-lastX)+(y<lastY?'':' ')+(y-lastY)+'z';
     lastX=x; lastY=y;
   }
-  path(d,bands[i],1+i*.32,.58+i*.1);
+  path(d,colour,[1.5,1.35,1.4][i],[.8,.62,.8][i]);
 });
-// Light a few addressable gates along the orbit.
-for (const n of [1,1437,2027,3141,6323,7504,8244,9339]) {
-  const [u,v] = gates[n-1];
-  const [x,y] = project(u,v).map(round);
-  glow(x,y,32,'halo',.9);
-  path('M'+(x-5)+' '+y+'h10m-5 -5v10',ice,1.3);
+// How close the bare spirit and the best armour may go.
+ring(heat[0],'#ff7a3c',1.3,.55); ring(heat.at(-1),'#ff7a3c',1.3,.9);
+glow(0,0,round(sun*scale*7),'fire');
+// The road home: bright and full near the sun, a planet waiting on the rim.
+const at = t => {
+  const a = 2.36+.5*sin(t*PI*.5), r = edge*(.13+.76*t);
+  return project(r*cos(a), r*sin(a));
+};
+const [hx,hy] = at(1).map(round);
+glow(hx,hy,40,'halo',.8);
+out += `<circle cx="${hx}" cy="${hy}" r="9" fill="#04121c" stroke="#72f3ff" stroke-width="1.6"/>\n`;
+path(`M${hx-3} ${hy-9}v-7M${hx+3} ${hy-8}l3 -7M${hx-8} ${hy-6}l-6 -6`,mint,1.4);
+const tail = 26;
+for (let i=0; i<tail; i++) {
+  const t = .1+.52*i/tail, [x,y] = at(t), s = 1.3+2.1*i/tail, w = 4*sin(i*2.4);
+  const gold = i%3===0;
+  path(`M${round(x+w)} ${round(y-s*1.4)}l${s.toFixed(1)} ${(s*1.4).toFixed(1)}l-${s.toFixed(1)} ${(s*1.4).toFixed(1)}l-${s.toFixed(1)} -${(s*1.4).toFixed(1)}z`,'none',0,(.45+.55*i/tail).toFixed(2),gold?'#ffe2a0':'#9dffe2');
 }
+const [px,py] = at(.66).map(round), [qx,qy] = at(.7);
+const turn = Math.atan2(qy-py,qx-px)*180/PI;
+glow(px,py,44); glow(px+15,py-13,18,'fire');
+out += `<g transform="translate(${px} ${py}) rotate(${round(turn)})"><path d="M9 0Q-2 -13 -19 -11Q-10 -5 -21 0Q-10 5 -19 11Q-2 13 9 0Z" fill="#72f3ff" opacity=".85"/><circle cx="2" r="4.2" fill="${ice}"/></g>\n`;
+path(`M${px+10} ${py-17}l5 4l6 -5l-3 8h-6z`,amber,1,1,'#ffebbb');
 out += '</g>\n';
 // Hand-drawn logotype. Wide stencil cuts keep the mark legible at mobile widths.
 out+='<g transform="translate(78 162) skewX(-12) scale(.925)" fill-rule="evenodd">\n';
@@ -95,18 +97,8 @@ const letters=[
  out+='<path transform="translate('+x+' 0)" d="'+letters[i]+'" fill="url(#ink)"/>\n'
 });
 out+='</g>\n';
-// A spirit and its familiar travel through the hole in the torus.
-for (let i=0; i<6; i++) {
-  path('M'+(363+i*36)+' 440 Q'+(688+i*66)+' '+(410-i*16)+' 995 199', 'url(#thread)', 1.4, .37);
-}
-path('M518 440 Q848 371 995 199 Q844 381 518 440','none',0,1,ice);
-path('M689 411 Q865 334 981 237 Q863 335 689 411','none',0,1,amber);
-glow(995,199,92);
-glow(995,199,38);
-glow(981,237,33,'fire');
-path('M987 204 Q997 181 1004 191 Q1011 198 987 207Z', ice, 1, 1, ice);
-path('M974 243 L978 233 L987 232 L985 240Z', amber, 1, 1, '#ffebbb');
-label(70,116,'64 KiB  ·  CO-OP FLIGHT',18,3.5,mint);
-path('M418 110H505',mint,1,.65);
-label(68,306,'9,999 SECTORS  /  ONE HTML FILE',22,4.8,mint);
+label(70,116,'64 KiB  ·  ONE HTML FILE',18,3.5,mint);
+path('M442 110H505',mint,1,.65);
+label(68,306,'GATHER LIGHT  /  CARRY IT HOME',22,4.8,mint);
 writeFileSync(join(__dirname,'intro.svg'), out+'</svg>\n');
+console.log(count,'things to gather in',squares,'squares');
