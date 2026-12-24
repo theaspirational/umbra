@@ -4,6 +4,7 @@
 const pilots=new Map,words='Ash Birch Comet Dune Ember Fern Glow Heron Iris Juniper Kite Lark Moss Nova Onyx Pearl Quill Raven Sable Tide'.split(' ');
 const callsign=id=>words[id%20]+' '+(10+floor(id/20)%90),hueOf=id=>lights[floor(id/1800)%5];
 const HEAR=2600,LIMIT=160; // how far a voice carries, how many pilots a device follows
+const parted=new Map; // last number of those who said goodbye: the slower server may still bring older ones
 let serial=0,last=null,lastSent=-1e5,crowdAt=0,left=false;
 const gX=()=>gx(stage)*span+me.x,gY=()=>gy(stage)*span+me.y;
 const apart=p=>hypot(p.x-gX(),p.y-gY());
@@ -39,7 +40,8 @@ function hear(a){
  if(!id||id===pilotID||!n)return;
  if(a[0]===7){if(p&&n>p.said){p.said=n;listenTo(p,a.subarray(10))}return}
  if(a[0]!==6||a.length!==28||a[1]>7||p&&n<=p.n)return;
- if(a[1]&2){pilots.delete(id);return}
+ if(n<=(parted.get(id)||0))return;
+ if(a[1]&2){pilots.delete(id);parted.set(id,n);if(parted.size>500)parted.delete(parted.keys().next().value);return}
  let X=d.getInt32(10)/10,Y=d.getInt32(14)/10,vx=d.getInt16(18)/10,vy=d.getInt16(20)/10,r=hypot(X,Y);
  if(r>(rim+.2)*span||r<sunR||hypot(vx,vy)>700||a[24]>4||a[25]>60||a[26]>a[25])return;
  if(!p){

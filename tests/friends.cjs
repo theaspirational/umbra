@@ -109,6 +109,9 @@ const count=()=>a('pilots.size'),was=count();
 for(const o of [{size:27},{size:29},{size:4},{kind:3},{id:0},{n:0},{id:a('pilotID')},{x:2**31-1},{x:0,y:0},{vx:32000},{arm:5},{tail:61},{tail:2,gold:3},{flags:8}]){raw(forge(o));assert.equal(count(),was,JSON.stringify(o))}
 raw(forge({n:9}));assert.equal(count(),was+1);raw(forge({n:8,x:-200000}));assert.equal(a('pilots.get(77).tX'),-25000,'old packets lose');
 raw(forge({n:10,flags:2}));assert.equal(count(),was);
+// The slower server may bring an older packet after the goodbye. It must not wake a ghost.
+raw(forge({n:11,flags:4}));raw(forge({n:12,flags:2}));raw(forge({n:11,flags:4}));raw(forge({n:12,flags:2}));raw(forge({n:10}));assert.equal(count(),was,'no ghost after a goodbye');
+raw(forge({n:13}));assert.equal(count(),was+1,'but a pilot who comes back is seen');raw(forge({n:14,flags:2}));assert.equal(count(),was);
 for(let i=0;i<400;i++)raw(forge({id:1000+i}));
 assert.equal(count(),a('LIMIT'));pass(200000);assert.equal(count(),was,'a crowd of ghosts leaves');
 assert(peer(a,b));
