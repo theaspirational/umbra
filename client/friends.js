@@ -120,4 +120,4 @@ setInterval(()=>{maintain();transmit();sweep();nearby()},120);
 document.addEventListener('visibilitychange',()=>{if(online&&!left){if(connected())announce();if(!document.hidden)redial()}});
 // A closing page turns hidden after it says goodbye, and must not say hello again.
 addEventListener('pagehide',()=>{if(online&&connected())announce(1);left=true});
-addEventListener('pageshow',()=>{left=false;redial()});addEventListener('online',redial);
+addEventListener('pageshow',()=>{left=false;lastSent=-1e5;redial()});addEventListener('online',redial);
