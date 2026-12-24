@@ -75,7 +75,7 @@ function giveUp(){ // someone else flies now
 }
 function become(planet){ // the planet of a file, the shelf or another device takes the place of this one
  let n=home.n;
- cargo=rare=warm=hotAt=0;vital=1;calm=age+5;shots=[];
+ cargo=rare=warm=hotAt=0;vital=1;wokeAt=age;shots=[];
  shards=planet.shards;delete planet.shards;Object.assign(home,planet);if(home.n!==n)belts.clear();
  wake()
 }

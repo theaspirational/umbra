@@ -23,7 +23,7 @@ function wander(dt){
  let a=skies.get(stage),p=wisp.star;
  if(p&&(lit(a,p.i)||distance(p,me)>205))p=wisp.star=null;
  if(moved&&!visible&&!p&&age>=wisp.next){
-  let near=137;
+  let near=familiarLaw.wake.reach;
   cellsAround(me.x,me.y,near,near,s=>{
    let d=hypot(me.x+me.vx*.21-s.x,me.y+me.vy*.21-s.y);
    if(!lit(a,s.i)&&d<near){near=d;p=wisp.star=s}
@@ -47,7 +47,7 @@ function wander(dt){
   const k=litCount.get(stage);
   if(k===1||k%64===0)alertMe(k===1?'First light · ✦ 1':'✦ '+k+' stars awake')
  }
- wisp.star=null;wisp.next=age+.55
+ wisp.star=null;wisp.next=age+familiarLaw.wake.pause
 }
 function constellations(){
  if(wisp.sector!==stage)prepareField();

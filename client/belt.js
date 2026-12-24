@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Every square made so far is kept: the whole system is 233 short lists, and
 // neighbours stay the same rocks and creatures however far the view backs away.
-const belts=new Map,refill=n=>250-215*deepOf(n);
+const belts=new Map;
 // A palette, a spatial rhythm and a set of body proportions per habitat.
 // No stored textures or per-world asset files.
 function habitat(n){
@@ -23,7 +23,7 @@ function belt(n){
  let r=rng(Math.imul(n+71,2230291)),portal=waygate(n),land=n===home.n?planetAt(n):{x:1e9,y:0};
  list=[];let h=list.h=habitat(n);
  function add(x,y,radius){
-  let cap=3+floor((radius-25)/11);
+  let cap=max(1,asteroidLaw.hits+floor((radius-asteroidLaw.from)/asteroidLaw.step));
   list.push({n,x,y,r:radius,i:list.length+1,cap,hp:cap,spin:r()-.5,angle:r()*T,reset:0,flash:0});
   if(hypot(x-land.x,y-land.y)<230||hypot(gx(n)*span+x,gy(n)*span+y)<sunR+500)Object.assign(list.at(-1),{hp:0,reset:1/0})
  }
@@ -61,20 +61,22 @@ function belt(n){
  }
  if(n===home.n)for(let i=0;i<4;i++){let a=n+i*1.7,d=430+i*85;add(land.x+d*cos(a),land.y+d*sin(a),36);list.at(-1).own=1} // the first light is always close by
  // The rim is thin and slow to refill, the heart is crowded.
- let d=deepOf(n),keep=max(.08+1.05*d,n===home.n?.2:0);
+ let keep=squareRule(n).share;
  list=list.filter(q=>(r()<keep||q.own)&&inside(n));list.h=h;
  belts.set(n,list);return list
 }
+const leftBy=(kind,hits)=>decide(['finished',{kind,hits}]).leaves?.[0]||{pieces:0,energy:0};
 function chip(p){
  p.hp--;p.flash=age+.115;
  if(p.hp)return;
- p.reset=age+refill(p.n);
+ p.reset=age+squareRule(p.n).back;
+ let{pieces,energy}=leftBy('asteroid',p.cap);me.energy=min(1,me.energy+energy);
  let r=rng(p.n*991+p.i);
  for(let i=0;i<13;i++){
   let a=i*2.4,s=57+190*r();
   sparks.push({n:p.n,x:p.x,y:p.y,vx:s*cos(a),vy:s*sin(a),start:age,f:i})
  }
- for(let i=0;i<p.cap+1;i++){
+ for(let i=0;i<pieces;i++){
   let a=T*(i+r()*.5)/p.cap,s=56+r()*118;
   drops.push({n:p.n,x:p.x,y:p.y,vx:cos(a)*s,vy:sin(a)*s,start:age})
  }
@@ -85,7 +87,7 @@ function mining(dt){
  if(!moved&&!reduced&&age<2.1)return;
  let list=belt(stage),kind=zone(stage);
  if(age>=nextFire&&!fightBack()){
-  let best=kind?147:321,p;
+  let does=kind?familiarLaw.tend:familiarLaw.mine,best=does.reach,p;
   for(let q of list){
    if(!q.hp&&age>=q.reset)q.hp=q.cap;
    if(!q.hp)continue;
@@ -94,15 +96,15 @@ function mining(dt){
   }
   nextFire=age+.12;
   if(p){
-   nextFire=age+(kind?.83:.29);
+   nextFire=age+does.pause;
    beam={n:stage,x:wisp.x,y:wisp.y,p,t:age};
    if(!kind){
     chip(p);
     bell(138+18*p.hp,.22)
    }else{
-    p.hp=0;p.reset=age+refill(p.n);p.flash=age+1.2;
-    bell(440+kind*110,1.1);me.energy=min(1,me.energy+.28);
-    for(let i=0;i<3;i++)drops.push({n:p.n,x:p.x,y:p.y,vx:70*cos(i*2.1),vy:70*sin(i*2.1),start:age})
+    let{pieces,energy}=leftBy('creature',1);p.hp=0;p.reset=age+squareRule(p.n).back;p.flash=age+1.2;
+    bell(440+kind*110,1.1);me.energy=min(1,me.energy+energy);
+    for(let i=0;i<pieces;i++)drops.push({n:p.n,x:p.x,y:p.y,vx:70*cos(i*2.1),vy:70*sin(i*2.1),start:age})
    }
   }
  }
@@ -111,7 +113,7 @@ function mining(dt){
   let q=drops[i],life=age-q.start;
   if(life>38){drops.splice(i,1);continue}
   if(q.n!==stage)continue;
-  let d=distance(q,me),take=life>.24&&d<(q.v?420:163),k=exp(-dt*(take?8:3.1));
+  let d=distance(q,me),take=life>.24&&d<(q.v?pullLaw.stolen:pullLaw.light).reach,k=exp(-dt*(take?8:3.1));
   q.vx*=k;q.vy*=k;
   if(take){
    q.vx+=(me.x-q.x)*dt*108;q.vy+=(me.y-q.y)*dt*108;
@@ -120,7 +122,7 @@ function mining(dt){
   q.x+=q.vx*dt;q.y+=q.vy*dt
  }
  if(picked){
-  cargo+=picked;harvested=age;homeSave||=age+2;
+  loadUp('light',picked);
   bell([660,784,880,988,1175][cargo%5],.34)
  }
 }

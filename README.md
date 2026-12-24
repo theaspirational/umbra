@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://theaspirational.github.io/umbra/"><img src="art/intro.svg" width="100%" alt="UMBRA · Gather light, carry it home. A tilted solar system plotted from the 13,042 asteroids and creatures in the game."></a>
+  <a href="https://theaspirational.github.io/umbra/"><img src="art/intro.svg" width="100%" alt="UMBRA · Gather light, carry it home. A tilted solar system plotted from the 13,041 asteroids and creatures in the game."></a>
 </p>
 
 <p align="center">
@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**A whole solar system in one HTML file of 72,551 bytes.** The picture above takes 71,826. Every dot in it is an asteroid or a creature you can find in the game.
+**A whole solar system in one HTML file of 289,474 bytes.** The picture above takes 71,821. Every dot in it is an asteroid or a creature you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -68,6 +68,31 @@ The sun throws off the rarest light in the game. One particle is worth eight ord
 
 A number in a corner is easy to forget. A [planet](client/home.js) is a home, a wallet and something to show a friend. Its glow is your balance. Its size is everything you have ever brought back. Fifteen things can grow on it, from a mill to a world tree, and growing them is free. You never have to choose between a beautiful planet and a stronger spirit.
 
+### Why are the rules not code?
+
+Every price, chance and decision of the game stands in [seven short files](rules): what a raider takes, how heat grows, when the planet is ripe. They are written for [CLIPS](https://www.clipsrules.net/), a rule engine that began at NASA, and the game carries the engine inside.
+
+```clips
+(defrule heat-burns
+  (sunshine (awake ?awake))
+  (pilot (armour ?level))
+  (place (sun ?at))
+  (waking (calm ?calm&:(>= ?awake ?calm)))
+  (armour (level ?level) (holds ?holds&:(< ?at ?holds)))
+  (heat (start ?start) (rise ?rise) (step ?step) (curve ?curve))
+  =>
+  (assert (burns (rate (+ ?start (* ?rise (** (/ (- ?holds ?at) ?step) ?curve)))))))
+```
+
+- **You can change them while you play.** Start [`python3 dev.py`](DEV.md), edit a number, save, and the open game follows from the same place with the same raiders behind you.
+- **A fork can be another game.** Put a file of your own rules into `rules/`. No JavaScript is needed to make raiders polite or armour free.
+- **The same facts give the same answer on every device.** Chance, time and place come from outside, numbers have four decimals at most, and the order in which rules fire does not matter. One day two phones can check each other's result that way. They do not do it yet.
+- **The engine can be replaced.** It sits behind [one small interface](client/law.js). A [second engine](client/small.js) in plain JavaScript reads the same files. It takes over where a browser has WebAssembly switched off, and the tests compare the two.
+
+Motion, drawing, sound and networking stay in JavaScript, because they run on every frame. So does the shape of the map. The game asks the rules ten times a second, and at once when something happens.
+
+**Did the move change the game?** The [tests](tests/rules.cjs) fly v4.1.0 and this version side by side with the same dice, and they never drift apart. In play there are three small differences: heat and raiders react up to a tenth of a second later, numbers are cut to four decimals, and one asteroid of 13,042 is gone because of that.
+
 ### What did we try and drop?
 
 - **Unique resources and trade.** Two prototypes gave planets or regions their own materials, with neighbours who bartered and lent. Trade became the centre of the game and pushed flying aside. There is now one resource and nobody to bargain with.
@@ -77,15 +102,16 @@ A number in a corner is easy to forget. A [planet](client/home.js) is a home, a 
 
 ## How it fits
 
-The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together.
+The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which now takes seven tenths of the file.
 
 | Step | Bytes |
 | --- | ---: |
-| Assembled JavaScript | 107,927 |
-| After DEFLATE | 43,446 |
-| As Base64 text | 57,928 |
-| With the page, styles and help | **72,551** |
-| Left | **582,809** |
+| Assembled JavaScript with the rules | 141,677 |
+| The same after DEFLATE, as Base64 text | 72,736 |
+| CLIPS as WebAssembly | 415,851 |
+| The same after DEFLATE, as Base64 text | 201,932 |
+| With the page, styles and help | **289,474** |
+| Left | **365,886** |
 
 **Removing beats squeezing.** The first build of 4.0 took 70,036 bytes and fitted only through a third-party minifier. That would have broken the promise that anyone can rebuild the file with nothing installed. We removed the code that game could not reach instead. The file lost 20,669 bytes, and the source stayed readable. To be sure the game was the same, we played both builds with identical input for 9,000 frames and compared 17 million canvas calls. They matched.
 
@@ -97,7 +123,7 @@ The limit is **655,360 bytes for the complete HTML file on disk**. Everything th
 
 **A star takes one bit.** A square has 4,096 stars in 512 bytes. Stars never go out, so a [bitwise OR](client/memory.js) merges two skies in any order. Linked devices use this to add up what each of them woke, and a star that arrives twice changes nothing.
 
-**The build is reproducible.** [build.py](build.py) uses only the Python standard library. [CI](.github/workflows/check.yml) rebuilds the file and compares every byte.
+**The build is reproducible.** [build.py](build.py) uses only the Python standard library. [CI](.github/workflows/check.yml) rebuilds the file and compares every byte. The engine is the one part that needs a compiler, so [clips.wasm](engine/clips.wasm) is kept in the repository. A [second job](.github/workflows/engine.yml) downloads the original CLIPS 6.4.2 source, checks its hash, compiles it and compares every byte too. The module imports nothing: it cannot read a file, open a connection or look at the clock.
 
 <a id="why-is-this-version-offline"></a>
 ### What do pilots share?
@@ -143,7 +169,7 @@ You scan a code once. After that, the device you opened last flies and the other
 
 ## Roadmap
 
-A tick means that it works in v4.2 or that the tool is in this repository. Open items say how far they got.
+A tick means that it works in v4.3 or that the tool is in this repository. Open items say how far they got.
 
 **The flight**
 
@@ -162,11 +188,12 @@ A tick means that it works in v4.2 or that the tool is in this repository. Open 
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 582,809 bytes free
+- [x] One HTML file under 640 KiB, 365,886 bytes free
 - [x] A build without packages, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
 - [x] Phone and laptop play the same planet after one scan
+- [x] The rules of the game in readable files, changed while you play
 - [ ] Measure real iPhones, Android phones and Macs: frame time, battery, sound. *Next. So far only headless Chromium*
 - [ ] Watch new players in their first minute. *Next*
 
@@ -211,12 +238,13 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**582,809 bytes are left. What would you add?** [Put a landmark on the map](locations/harbor.json) or make a feature smaller, and write the byte difference in your PR.
+**365,886 bytes are left. What would you add?** [Change a rule](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Your first landmark, your own world in a fork |
+| [DEV.md](DEV.md) | Changing the rules in a running game, by hand or with Claude Code |
 | [HOSTING.md](HOSTING.md) | Publishing, mirrors, updates and offline play |
 | [NODE.md](NODE.md) · [PROTOCOL.md](PROTOCOL.md) · [AWAKENING.md](AWAKENING.md) | Relays, packets of 4.x and 3.4, linked devices, the planet file, the shared sky of v3.4.0 |
 
-[Fork UMBRA](https://github.com/theaspirational/umbra/fork) · [Releases](https://github.com/theaspirational/umbra/releases) · [MPL-2.0](LICENSE)
+[Fork UMBRA](https://github.com/theaspirational/umbra/fork) · [Releases](https://github.com/theaspirational/umbra/releases) · [MPL-2.0](LICENSE) · CLIPS: [MIT No Attribution](engine/CLIPS-LICENSE.txt)

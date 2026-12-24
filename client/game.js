@@ -148,7 +148,7 @@ function flight(dt){
  lateTap();
  let x=+(keys.has('KeyD')||keys.has('ArrowRight'))-+(keys.has('KeyA')||keys.has('ArrowLeft'));
  let y=+(keys.has('KeyS')||keys.has('ArrowDown'))-+(keys.has('KeyW')||keys.has('ArrowUp'));
- let speed=248;
+ let{cruise,boost,drain,recover}=flightLaw,speed=cruise;
  if(x||y){pendingGate=0;target=null;rejoin=true}
  if(target){
   let d=distance(me,target);
@@ -159,8 +159,8 @@ function flight(dt){
  if(L>.05){x/=L;y/=L;moved=true}
  let push=boostFinger!=null||keys.has('ShiftLeft')||keys.has('ShiftRight');
  me.boost=push&&me.energy>.01;
- if(me.boost){me.energy=max(0,me.energy-dt*.287);if(speed===248)speed=target?min(660,distance(me,target)*5):660}
- else if(me.energy>.01||!push)me.energy=min(1,me.energy+dt*.18);
+ if(me.boost){me.energy=max(0,me.energy-dt*drain);if(speed===cruise)speed=target?min(boost,distance(me,target)*5):boost}
+ else if(me.energy>.01||!push)me.energy=min(1,me.energy+dt*recover);
  let brake=target?(distance(me,target)<125?17:7.8):!L?7:6.1;
  if(x||y){
   let a=atan2(y,x)-me.a;me.a+=atan2(sin(a),cos(a))*(1-exp(-dt*13))

@@ -29,7 +29,7 @@ function parse(b,chunk){
   off=i+n;
   // A busy server may confirm the subscription many seconds late, and already
   // passes packets on by then. So talk at once, and greet again when it confirms.
-  if(head===32){if(a[i+1])return b.ws.close();b.open=true;b.fail=b.ping=0;enlist(b);greet()}
+  if(head===32){if(a[i+1])return b.ws.close();b.open=true;b.fail=0;b.ping=now();enlist(b);greet()}
   else if(head===144){if(a[i+2])return b.ws.close();b.asked=0;greet()}
   else if(head===48&&n>2){let k=i+2+a[i]*256+a[i+1];if(k<off)wires.get(String.fromCharCode(...a.subarray(i+2,k)))?.(a.subarray(k,off))}
  }
@@ -50,7 +50,7 @@ function drop(b){ // back off up to half a minute, a little different for everyo
 function maintain(){
  if(wires.size)for(let b of brokers){
   if(!b.ws){if(now()>=(b.retry||0))connect(b)}
-  else if(b.due&&now()-b.due>(b.open?6000:12000))drop(b)
+  else if(b.due&&now()-b.due>(b.open&&!b.asked?6000:20000))drop(b)
   else if(b.asked&&now()-b.asked>9000)enlist(b); // no answer yet: ask again
   else if(b.open&&!b.due&&now()-b.ping>7000){b.due=b.ping=now();emit(b,new Uint8Array([192,0]))}
  }

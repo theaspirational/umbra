@@ -8,9 +8,9 @@ function planetOf(v){ // whatever a file or an old save says becomes a planet th
  let a=v.at,there=n=>Number.isInteger(n)&&n>0&&n<=cols*rows&&inside(n);
  if(!there(v.n))throw 0;
  return{id:/^[a-z0-9]{4,64}$/.test(v.id)?v.id:token(12),n:v.n,name:tidy(String(v.name||'').slice(0,16))||titleOf(v.n),shards:tame(v.shards),spent:tame(v.spent),shown:tame(v.shown),
-  grown:[...v.grown||[]].slice(0,12).map(g=>g&&titles[tame(g.k)]?{k:tame(g.k),l:max(1,tame(g.l,5))}:null),
-  used:tame(v.used,60),flew:tame(v.flew,2),trips:tame(v.trips),arm:tame(v.arm,4),met:tame(v.met,1),
-  at:there(a?.[1])?[tame(a[0]),a[1],cl(+a[2]||0,-2100,2100),cl(+a[3]||0,-2100,2100),min(tame(a[4]),tame(a[0])),cl(+(a[5]??1)||0,.6,1)]:0}
+  grown:[...v.grown||[]].slice(0,sizeLaw.places).map(g=>g&&titles[tame(g.k)]?{k:tame(g.k),l:max(1,tame(g.l,law.growth[0].most))}:null),
+  used:tame(v.used,law.steps[0].most),flew:tame(v.flew,2),trips:tame(v.trips),arm:tame(v.arm,limits.length-1),met:tame(v.met,1),
+  at:there(a?.[1])?[tame(a[0]),a[1],cl(+a[2]||0,-2100,2100),cl(+a[3]||0,-2100,2100),min(tame(a[4]),tame(a[0])),cl(+(a[5]??1)||0,law.waking[0].health,1)]:0}
 }
 function pack(stars=[]){
  saveHome();

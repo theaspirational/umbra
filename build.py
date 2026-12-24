@@ -8,7 +8,9 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-MODULES = ['game', 'hud', 'local', 'places', 'atlas', 'memory', 'spirit', 'expanse', 'belt', 'lens', 'home', 'chase', 'sun', 'radio', 'friends', 'chat', 'move', 'qr', 'sync', 'main']
+MODULES = ['game', 'hud', 'local', 'law', 'small', 'places', 'atlas', 'memory', 'spirit', 'expanse', 'belt', 'lens', 'home', 'chase', 'sun', 'radio', 'friends', 'chat', 'move', 'qr', 'sync', 'main']
+
+RULES = ['common', 'flight', 'rings', 'sun', 'light', 'raiders', 'planet']
 
 
 def read(path):
@@ -25,6 +27,16 @@ def label(s, maximum=16):
     if not re.fullmatch(r"[\w’ -]{1,"+str(maximum)+"}", s):
         raise ValueError('Invalid label: '+str(s))
     return s
+
+
+def rules():
+    """The rule files as one text each, without the licence lines. Your own files come last."""
+    names = RULES + sorted(p.stem for p in (ROOT/'rules').glob('*.clp') if p.stem not in RULES)
+    return {slug(name): re.sub(r'\A; SPDX.*\n', '', read('rules/'+name+'.clp')).strip() for name in names}
+
+
+def packed(data):
+    return base64.b64encode(zlib.compress(data, 9)).decode()
 
 
 def assets(world):
@@ -52,7 +64,8 @@ def metadata():
     return json.loads(read('release.json'))
 
 
-def render(world=None):
+def render(world=None, bench=None, rules_text=None):
+    """The game as one page. With bench, a token, it is the page of dev.py instead."""
     meta = metadata()
     world = slug(world or meta['world'])
     version = meta['version']
@@ -62,21 +75,25 @@ def render(world=None):
     offset = spec['skyOffset']
     if type(offset) is not int or not 0 <= offset <= 1000:
         raise ValueError('Invalid sky index')
-    js = '\n'.join(read('client/'+m+'.js') for m in MODULES)
+    parts = [read('client/'+m+'.js') for m in MODULES]
+    if bench:
+        parts.insert(-1, read('dev/page.js'))
+    js = '\n'.join(parts)
     js = "'use strict';\n(()=>{\n"+js+"\n})();"
     html = read('client/shell.html.in')
     small = lambda d: json.dumps(d,ensure_ascii=False,separators=(',',':'))
-    fields = dict(WORLD=world,VERSION=version,OFFSET=str(offset),
-                  TITLE=label(spec['title']),ATLAS=small(assets(world)))
+    fields = dict(WORLD=world+'-dev' if bench else world,TOKEN=bench or '',VERSION=version,OFFSET=str(offset),
+                  TITLE=label(spec['title']),ATLAS=small(assets(world)),RULES=small(rules_text or rules()))
     def expand(source):
         return re.sub(r'__([A-Z]+)__',lambda match:fields[match[1]],source)
     js = re.sub('(?m)^// .*\n| // .*$','',re.sub('(?m)^ +','',expand(js)))
     # Line breaks after punctuation carry no meaning in these sources.
     js = re.sub(r'\n(?=\})','',re.sub(r'(?<=[;{},])\n','',js))
     # One synchronous snapshot of the clean DOM precedes asynchronous unpacking.
-    bundle = base64.b64encode(zlib.compress(js.encode(), 9)).decode()
+    bundle = packed(js.encode())
+    engine = packed((ROOT/'engine/clips.wasm').read_bytes())
     html = re.sub('<style>.*?</style>',lambda m:re.sub(r'(?<=[;{},>])\n+','',m[0]),html,flags=re.S)
-    html = expand(html).replace('/*SOURCE*/',bundle)
+    html = expand(html).replace('/*SOURCE*/',bundle).replace('/*ENGINE*/',engine)
     # One SPDX notice remains on the assembled page for all bundled modules.
     return re.sub('(?m)^// .*\n','',re.sub('(?m)^ +','',html))
 

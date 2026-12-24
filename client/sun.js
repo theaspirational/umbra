@@ -1,48 +1,52 @@
 // SPDX-License-Identifier: MPL-2.0
 // The sun sits at the centre of the map. It throws off the rarest light there
 // is, and its heat wears a spirit down. Armour, made at home, moves the line.
-const sunR=2500,limits=[.5,.385,.275,.175,.1],armour=[80,260,700,1600];
-let vital=1,warm=0,rays=[],rare=0,beat=0,hotAt=0,calm=5;
+const sunR=2500;
+let vital=1,warm=0,rays=[],rare=0,beat=0,hotAt=0,wokeAt=0,sunTime=0,sunSays={};
 home.arm=0;
-const burn=(x,a=home.arm)=>{let k=(limits[a]-x)/.1;return k>0?.012+.043*k**1.5:0}; // share of health per second
-const rayRate=x=>.62*cl((.6-x)/.5,0,1)**2; // particles a second near the spirit
 function sunshine(dt){
- let X=gx(stage)*span+me.x,Y=gy(stage)*span+me.y,r=hypot(X,Y)||1,x=r/(rim*span),q=age<calm?0:burn(x),low=sunR+70;
+ let X=gx(stage)*span+me.x,Y=gy(stage)*span+me.y,r=hypot(X,Y)||1,low=sunR+70,fresh=(sunTime+=dt)>=pace;
+ if(fresh){
+  sunSays=decide(['sunshine',{seconds:sunTime,chance:roll(),awake:age-wokeAt,docked:port?1:0}],pilotFact(),placeFact());sunTime=0
+ }
+ let q=sunSays.burns?.[0].rate||0;
  if(r<low){me.x+=X/r*(low-r);me.y+=Y/r*(low-r)}
  warm+=(cl(q*9,0,1)-warm)*(1-exp(-dt*3));
- // Cool space heals: only the load, never the health, should force a trip home.
- vital=cl(vital+(q?-q*dt:dt*(port?.6:.055)),0,1);
+ vital=cl(vital+((sunSays.heals?.[0].rate||0)-q)*dt,0,1);
  if(q){
   if(!hotAt){hotAt=1;alertMe('Too hot · your glow is fading',3);bell(784,.5);bell(740,.8,.12)}
-  if(vital<.4&&age>beat){beat=age+.35+vital;bell(92,.3);bell(82,.35,.15);if(hotAt<2){hotAt=2;alertMe('Turn back to the dark',2.4)}}
+  if(sunSays.weak&&age>beat){beat=age+.35+vital;bell(92,.3);bell(82,.35,.15);if(hotAt<2){hotAt=2;alertMe('Turn back to the dark',2.4)}}
   if(!vital)return burnout()
- }else if(x>limits[home.arm]+.012)hotAt=0;
- if(random()<dt*rayRate(x)){ // born between the spirit and the sun, blown outward
+ }else if(sunSays.relief)hotAt=0;
+ if(fresh)for(let k=round(sunSays['sunlight-falls']?.[0].pieces||0);k--;){ // born between the spirit and the sun, blown outward
   let a=atan2(Y,X)+(random()-.5)*.5,w=(random()-.5)*900,d=min(760,r-sunR),s=130+random()*150,b=atan2(Y,X);
-  rays.push({x:me.x-d*cos(b)-w*sin(b),y:me.y-d*sin(b)+w*cos(b),vx:s*cos(a),vy:s*sin(a),t:0,v:8,i:random()*9})
+  rays.push({x:me.x-d*cos(b)-w*sin(b),y:me.y-d*sin(b)+w*cos(b),vx:s*cos(a),vy:s*sin(a),t:0,i:random()*9})
  }
  for(let i=rays.length-1;i>=0;i--){
   let p=rays[i],d=distance(p,me);p.t+=dt;
   if(p.t>15||d>1900){rays.splice(i,1);continue}
-  if(d<185){let k=1-exp(-dt*9);p.vx+=((me.x-p.x)*5-p.vx)*k;p.vy+=((me.y-p.y)*5-p.vy)*k}
+  if(d<pullLaw.sunlight.reach){let k=1-exp(-dt*9);p.vx+=((me.x-p.x)*5-p.vx)*k;p.vy+=((me.y-p.y)*5-p.vy)*k}
   p.x+=p.vx*dt;p.y+=p.vy*dt;
   if(d<30){
-   rays.splice(i,1);cargo+=p.v;rare+=p.v;harvested=age;homeSave||=age+2;
+   rays.splice(i,1);loadUp('sunlight',1);
    if(!home.met){home.met=1;alertMe('Sunlight · the rarest light',3)}
    for(let j=0;j<3;j++)bell(784*2**(j/3),1.1,j*.06)
   }
  }
 }
 function burnout(){ // the load is gone, the planet and the armour are not
- let n=cargo;cargo=rare=0;track=[];hunters=[];rays=[];vital=1;warm=0;hotAt=0;home.at=0;
+ let n=cargo,then=decide(['burned-out'],pilotFact())['wakes-at-home']?.[0]||{load:0,health:1};
+ cargo=min(n,round(then.load));rare=min(rare,cargo);n-=cargo;track=[];hunters=[];rays=[];vital=cl(then.health,.01,1);warm=0;hotAt=0;home.at=0;
  enterHome();light=1;shots=[];saveHome();
  alertMe(n?'Burned out · '+n+' light lost to the sun':'Burned out · you wake at home',4);
  for(let i=0;i<5;i++)bell(392/2**(i/3),1.2,i*.12)
 }
 function forge(){
- let p=armour[home.arm];if(!p||!port)return;
- if(p>shards){bell(165,.3);alertMe('Armour needs '+p+' light · you have '+shards,2.4);return}
- shards-=p;home.spent+=p;home.arm++;saveLocal('shards',String(shards));saveHome();light=.5;
+ if(!port)return;
+ let said=decide(['purse',{light:shards}],pilotFact()),made=said['armour-made']?.[0],p=made?.price??said['armour-short']?.[0].price;
+ if(p===undefined)return;
+ if(!made){bell(165,.3);alertMe('Armour needs '+p+' light · you have '+shards,2.4);return}
+ shards-=p;home.spent+=p;home.arm=made.level;saveLocal('shards',String(shards));saveHome();light=.5;
  shots.push({x:me.x,y:me.y,r:150,max:1.1,life:1.1,col:gold});
  alertMe('Armour '+home.arm+' · you can go closer to the sun',3.4);
  for(let i=0;i<5;i++)bell(196*2**([0,7,12,16,19][i]/12),1.5,i*.1)

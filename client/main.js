@@ -110,7 +110,7 @@ function draw(t){
  if(!perfStart)perfStart=t;
  if(t-perfStart>=1000){
    fps=round(frameCount*1000/(t-perfStart));
-   stat=fps+' FPS  ·  '+canvas.width+'×'+canvas.height;
+   stat=fps+' FPS  ·  '+canvas.width+'×'+canvas.height+'  ·  '+(CLIPS?'CLIPS':'small engine');
    frameCount=0;perfStart=t;
    if(!muted&&thrum&&voice){thrum.gain.setTargetAtTime(.011+hypot(me.vx,me.vy)*.000043,actx.currentTime,.36);voice.frequency.setTargetAtTime(55+min(55,hypot(me.vx,me.vy)*.09),actx.currentTime,.3)}
  }
