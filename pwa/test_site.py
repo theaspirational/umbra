@@ -161,16 +161,6 @@ def test(site):
                 post('url', {'url': origin})
                 until(check_game, 'initial install')
                 print('PASS first flight and offline cache', flush=True)
-                # A returning 3.4 pilot has relics, shards and a sky on this device.
-                js("""
-                    localStorage.setItem('umbra/p3/umbra/relics','[2,503]');
-                    localStorage.setItem('umbra/p3/umbra/shards','77');
-                    const open=indexedDB.open('umbra/m1/umbra/',1);
-                    open.onsuccess=()=>open.result.transaction('skies','readwrite')
-                      .objectStore('skies').put(new Uint8Array(512).fill(3),9999).transaction
-                      .oncomplete=()=>window.skySaved=true;
-                """)
-                until(lambda: js('return !!window.skySaved'), 'saving a 3.4 sky')
                 shutil.copytree(site, webroot, dirs_exist_ok=True)
                 if (site / 'universe.html').read_bytes() != older.read_bytes():
                     # Chrome can coalesce a single update request with initial
@@ -190,6 +180,18 @@ def test(site):
                     until(announced, 'new version announcement')
                     assert js("return document.querySelector('iframe').contentDocument.title.includes('3.4.0')")
                     print('PASS update preserved the running flight', flush=True)
+                # A returning 3.4 pilot has relics, shards and a sky on this device.
+                # The open guide pauses that flight, so it cannot save over them.
+                js("""
+                    document.querySelector('iframe').contentDocument.getElementById('help').click();
+                    localStorage.setItem('umbra/p3/umbra/relics','[2,503]');
+                    localStorage.setItem('umbra/p3/umbra/shards','77');
+                    const open=indexedDB.open('umbra/m1/umbra/',1);
+                    open.onsuccess=()=>open.result.transaction('skies','readwrite')
+                      .objectStore('skies').put(new Uint8Array(512).fill(3),9999).transaction
+                      .oncomplete=()=>window.skySaved=true;
+                """)
+                until(lambda: js('return !!window.skySaved'), 'saving a 3.4 sky')
                 post('refresh')
                 until(check_game, 'new flight')
                 expected = (site / 'index.html').read_text().split('<title>')[1].split('</title>')[0]
