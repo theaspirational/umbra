@@ -3,7 +3,7 @@
   "name": "UMBRA",
   "short_name": "UMBRA",
   "lang": "en",
-  "description": "Explore 9,999 sectors around a black hole, solo or with friends.",
+  "description": "Gather light near a sun and carry it home to your own planet. Plays offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 // One bounded cache includes the next square so its rocks do not pop into view.
-const belts=new Map;
+const belts=new Map,refill=n=>250-215*deepOf(n);
 // A palette, a spatial rhythm and a set of body proportions per habitat.
 // No stored textures or per-world asset files.
 function habitat(n){
@@ -14,7 +14,7 @@ function habitat(n){
   variant:floor(r()*5),lobes:3+floor(r()*9),a:r()*T,shift:r()*T,
   stretch:.65+r()*.9,density:62+floor(r()*112),wind:r()*.85+.18}
 }
-let shards=max(0,min(1e9,parseInt(readLocal('shards'))||0)),harvested=0,recentHit=null,beam=null,nextFire=0;
+let shards=max(0,min(1e9,parseInt(readLocal('shards'))||0)),harvested=0,beam=null,nextFire=0;
 const drops=[],sparks=[];
 function belt(n){
  let list=belts.get(n);
@@ -24,14 +24,14 @@ function belt(n){
   if(old===stage){let v=belts.get(old);belts.delete(old);belts.set(old,v);old=belts.keys().next().value}
   belts.delete(old)
  }
- let r=rng(Math.imul(n+71,2230291)),portal=waygate(n);
+ let r=rng(Math.imul(n+71,2230291)),portal=waygate(n),land=n===home.n?planetAt(n):{x:1e9,y:0};
  list=[];let h=list.h=habitat(n);
  function add(x,y,radius){
   let cap=3+floor((radius-25)/11);
-  list.push({n,x,y,r:radius,i:list.length+1,cap,hp:cap,spin:r()-.5,angle:r()*T,reset:0,flash:0})
+  list.push({n,x,y,r:radius,i:list.length+1,cap,hp:cap,spin:r()-.5,angle:r()*T,reset:0,flash:0});
+  if(hypot(x-land.x,y-land.y)<230||hypot(gx(n)*span+x,gy(n)*span+y)<sunR+500)Object.assign(list.at(-1),{hp:0,reset:1/0})
  }
  if(zone(n)===0){
-  // Keep the 3.3 asteroid order and positions for shared hit IDs.
   add(157,-64,39);add(-174,99,48);add(71,254,32);add(-110,-252,54)
  for(let i=0;i<144;i++){
   let x=-2100+(i%12+.22+r()*.56)*350,y=-2100+(floor(i/12)+.22+r()*.56)*350;
@@ -63,42 +63,35 @@ function belt(n){
    if(hypot(x-portal.x,y-portal.y)>140)add(x,y,27+36*r())
   }
  }
+ if(n===home.n)for(let i=0;i<4;i++){let a=n+i*1.7,d=430+i*85;add(land.x+d*cos(a),land.y+d*sin(a),36);list.at(-1).own=1} // the first light is always close by
+ // The rim is thin and slow to refill, the heart is crowded.
+ let d=deepOf(n),keep=max(.08+1.05*d,n===home.n?.2:0);
+ list=list.filter(q=>(r()<keep||q.own)&&inside(n));list.h=h;
  belts.set(n,list);return list
 }
-function chip(p,hp,self){
- if(!p||hp>=p.hp||hp<0)return;
- p.hp=hp;p.flash=age+.115;
- if(self){recentHit={p,until:age+(hp?.38:2)};p.claimed=true;airDue=0}
- if(hp)return;
- p.reset=age+48;
+function chip(p){
+ p.hp--;p.flash=age+.115;
+ if(p.hp)return;
+ p.reset=age+refill(p.n);
  let r=rng(p.n*991+p.i);
  for(let i=0;i<13;i++){
   let a=i*2.4,s=57+190*r();
   sparks.push({n:p.n,x:p.x,y:p.y,vx:s*cos(a),vy:s*sin(a),start:age,f:i})
  }
- if(p.claimed){
-  for(let i=0;i<p.cap+1;i++){
-   let a=T*(i+r()*.5)/p.cap,s=56+r()*118;
-   drops.push({n:p.n,x:p.x,y:p.y,vx:cos(a)*s,vy:sin(a)*s,start:age})
-  }
-  bell(246,1);bell(494,.9,.1)
+ for(let i=0;i<p.cap+1;i++){
+  let a=T*(i+r()*.5)/p.cap,s=56+r()*118;
+  drops.push({n:p.n,x:p.x,y:p.y,vx:cos(a)*s,vy:sin(a)*s,start:age})
  }
+ bell(246,1);bell(494,.9,.1);
  if(sparks.length>144)sparks.splice(0,sparks.length-144)
-}
-// Two formerly reserved p3 bytes mirror recent damage. Hits grant no remote loot.
-function shareHit(a){
- if(recentHit&&recentHit.p.n===stage&&recentHit.until>age){a[24]=recentHit.p.i;a[25]=recentHit.p.hp}
-}
-function readHit(i,hp){
- if(i&&zone(stage)===0)chip(belt(stage)[i-1],hp,false)
 }
 function mining(dt){
  if(!moved&&!reduced&&age<2.1)return;
  let list=belt(stage),kind=zone(stage);
- if(age>=nextFire){
+ if(age>=nextFire&&!fightBack()){
   let best=kind?147:321,p;
   for(let q of list){
-   if(!q.hp&&age>=q.reset){q.hp=q.cap;q.claimed=false}
+   if(!q.hp&&age>=q.reset)q.hp=q.cap;
    if(!q.hp)continue;
    let d=distance(me,q);
    if(d<best){p=q;best=d}
@@ -108,11 +101,12 @@ function mining(dt){
    nextFire=age+(kind?.83:.29);
    beam={n:stage,x:wisp.x,y:wisp.y,p,t:age};
    if(!kind){
-    chip(p,p.hp-1,true);
+    chip(p);
     bell(138+18*p.hp,.22)
    }else{
-    p.hp=0;p.reset=age+35;p.flash=age+1.2;
-    bell(440+kind*110,1.1);me.energy=min(1,me.energy+.28)
+    p.hp=0;p.reset=age+refill(p.n);p.flash=age+1.2;
+    bell(440+kind*110,1.1);me.energy=min(1,me.energy+.28);
+    for(let i=0;i<3;i++)drops.push({n:p.n,x:p.x,y:p.y,vx:70*cos(i*2.1),vy:70*sin(i*2.1),start:age})
    }
   }
  }
@@ -121,17 +115,17 @@ function mining(dt){
   let q=drops[i],life=age-q.start;
   if(life>38){drops.splice(i,1);continue}
   if(q.n!==stage)continue;
-  let d=distance(q,me),take=life>.24&&d<163,k=exp(-dt*(take?8:3.1));
+  let d=distance(q,me),take=life>.24&&d<(q.v?420:163),k=exp(-dt*(take?8:3.1));
   q.vx*=k;q.vy*=k;
   if(take){
    q.vx+=(me.x-q.x)*dt*108;q.vy+=(me.y-q.y)*dt*108;
-   if(d<26){drops.splice(i,1);picked++;continue}
+   if(d<26){drops.splice(i,1);picked+=q.v||1;continue}
   }
   q.x+=q.vx*dt;q.y+=q.vy*dt
  }
  if(picked){
-  shards=min(1e9,shards+picked);harvested=age;saveLocal('shards',String(shards));
-  bell([660,784,880,988,1175][shards%5],.34)
+  cargo+=picked;harvested=age;homeSave||=age+2;
+  bell([660,784,880,988,1175][cargo%5],.34)
  }
 }
 function rock(q,x,y,z,h){
@@ -156,6 +150,7 @@ function rock(q,x,y,z,h){
  path([1,1,0,2,1,3],null,col,.26);
  if(q.flash>age)flare(0,0,14,'#ff9658',.9);
  done();
+ if(q.hp===q.cap)return;
  let bar=cl(r*1.1,24,52),t=y+r+6;
  box(x-bar/2-1,t-1,bar+2,5,2,'#151923','#343742');
  box(x-bar/2,t,bar*k,3,1.5,k<=.33?'#ff6c51':q.n===1?'#ffb775':h.col);
@@ -169,7 +164,7 @@ function lifeform(q,x,y,z,k,h){
  let f=h.lobes,phase=q.angle+t;
  x+=z*12*cos(phase);y+=z*15*sin(phase);
  local(x,y,q.angle+t*q.spin*.25,r/20);
- c.globalAlpha=q.hp?.76:1;
+ c.globalAlpha*=q.hp?.76:1;
  flare(0,0,q.flash>age?100:41,col,q.hp?.39:.9);
  if(k===1){
   for(let j=0;j<f;j++){
@@ -215,10 +210,10 @@ function drawBelt(){
   let kind=zone(n);
   // At low magnification only the local belt is interactive. Other
   // habitats are sampled without evicting the recently visited squares.
-  if((z<.11||abs(u)>span||abs(v)>span)&&n!==stage){
+  if((z<.11||abs(u-cx)>span*1.5||abs(v-cy)>span*1.5)&&n!==stage){
    let r=rng(Math.imul(n,178921)),col=lights[kind]+'72';
    c.fillStyle=col;
-   for(let i=0;i<32;i++)c.fillRect(sx(u+3900*(r()-.5)),sy(v+3900*(r()-.5)),1.2,1.2);
+   for(let i=0;i<3+42*deepOf(n);i++){let x=sx(u+3900*(r()-.5)),y=sy(v+3900*(r()-.5));i%3?c.fillRect(x,y,1.2,1.2):flare(x,y,max(3,60*z),lights[kind],.7)}
    return
   }
   let list=belt(n),h=list.h;
@@ -235,11 +230,17 @@ function drawBelt(){
    c.restore()
   }
   for(let q of list){
-   if(abs(q.x+u-cx)>dx||abs(q.y+v-cy)>dy)continue;
+   if(q.reset===1/0||abs(q.x+u-cx)>dx||abs(q.y+v-cy)>dy)continue;
    let x=sx(q.x+u),y=sy(q.y+v);
-   if(mapMix>.55){
-    if(kind||q.hp){c.fillStyle=kind?h.col+'a0':'#e3b687aa';c.fillRect(x-1,y-1,2,2)}
-   }else if(kind)lifeform(q,x,y,z,kind,h);else rock(q,x,y,z,h)
+   let far=cl(mapMix*4-1.6,0,1);
+   if(far&&(kind||q.hp)){
+    let col=kind?q.i%4?h.col:h.ink:gold,w=max(4,q.r*z*(kind?1.5:.9));
+    flare(x,y,w,col,far*(kind?.95:.6));c.globalAlpha=far;arc(x,y,max(.7,w*.1),col);c.globalAlpha=1
+   }
+   if(far<1){
+    c.save();c.globalAlpha=1-far;
+    if(kind)lifeform(q,x,y,z,kind,h);else rock(q,x,y,z,h);c.restore()
+   }
   }
  });
  if(mapMix<.46&&beam&&beam.n===stage&&age-beam.t<.15){

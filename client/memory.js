@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // M1. Bit i belongs to cell i forever. Public art never changes private progress.
 const skies=new Map,litCount=new Map,memKey='umbra/m1/'+WORLD+'/',magic=enc.encode(memKey+'\n');
-let totalStars=0,memoryDB,storageKind='Opening…',dirtySky=false,memRadio,sendAt=0,memSeq=0,lastSync=0;
+let totalStars=0,memoryDB,storageKind='Opening…';
 const lit=(a,i)=>a&&(a[i>>3]&(1<<(i&7)));
 function unite(a,b){
  let count=0;
@@ -14,7 +14,7 @@ function unite(a,b){
 function memoryNote(){
  $('saveSky').disabled=$('loadSky').disabled=storageKind==='Opening…';
  $('memoryCount').textContent='✦ '+totalStars.toLocaleString('en')+' stars · '+skies.size+' sectors';
- $('memoryMode').textContent=storageKind+' · '+(!isPublic()?'Offline':lastSync?'Sky received':memRadio?.open?'Listening':'Local sky');
+ $('memoryMode').textContent=storageKind
 }
 function absorb(n,data,write=true){
  if(!(n>=1&&n<=9999&&Number.isInteger(n)&&data?.length===512))return 0;
@@ -22,7 +22,6 @@ function absorb(n,data,write=true){
  if(!added)return 0;
  totalStars+=added;skies.set(n,a);litCount.set(n,(litCount.get(n)||0)+added);
  if(write)persistSky(n);
- if(stage===n)dirtySky=true;
  if(visible==='journey')memoryNote();
  return added
 }
@@ -109,43 +108,3 @@ $('skyFile').onchange=async e=>{
  }catch{$('memoryResult').textContent='Invalid file or different world.'}
  e.target.value=''
 };
-// A separate socket keeps old relays and p3 movement independent.
-function startMemory(){
- let b=memRadio={air:true,memory:true,url:(radios.find(r=>r.open)||radios[0]).url,topic:utf(memKey+airStage)};
- lastSync=0;sendAt=0;
- dialBroker(b);sendSky(true,true)
-}
-function stopMemory(){
- let b=memRadio;memRadio=null;
- if(b){let ws=b.ws;b.ws=null;try{ws?.close()}catch{}}
- lastSync=0
-}
-function sendSky(ask=false,tabOnly=false){
- if(!isPublic()||stage!==airStage||!memRadio)return;
- let a=new Uint8Array(524),d=new DataView(a.buffer);
- a[0]=5;a[1]=+ask;d.setUint32(2,airID);d.setUint32(6,++memSeq);d.setUint16(10,stage);
- if(skies.has(stage))a.set(skies.get(stage),12);
- try{channel?.postMessage(a)}catch{}
- if(!tabOnly&&memRadio.open)emit(memRadio,packet(48,memRadio.topic,a))
-}
-function hearSky(a){
- if(!isPublic()||a.length!==524||a[0]!==5||a[1]>1)return;
- let d=new DataView(a.buffer,a.byteOffset,a.length),id=d.getUint32(2);
- if(!id||id===airID||!d.getUint32(6)||d.getUint16(10)!==stage||stage!==airStage)return;
- let data=a.subarray(12),fresh=absorb(stage,data);
- lastSync=now();
- let own=skies.get(stage);
- if(own&&(a[1]||!fresh&&own.some((v,i)=>v&~data[i])))dirtySky=true
-}
-function syncSky(t){
- let b=memRadio;
- if(!b)return;
- let flightRadio=radios.find(r=>r.open);
- if(flightRadio&&flightRadio.url!==b.url){stopMemory();startMemory();return}
- if(!b.ws){if(t>(b.retry||0))dialBroker(b)}
- else if(!b.open&&t-b.since>12000||t-b.read>42000){try{b.ws.close()}catch{}}
- else if(b.open&&t-(b.probe||0)>15000){b.probe=t;emit(b,new Uint8Array([192,0]))}
- if(t>=sendAt&&(dirtySky||t>=sendAt+12000)){
-  sendSky();dirtySky=false;sendAt=t+1200
- }
-}

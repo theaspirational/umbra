@@ -14,7 +14,7 @@ def build(asset, dest, tag=None, digest=None):
     game = asset.read_bytes()
     html = game.decode('utf-8')
     version = re.search(r"EDITION='([0-9]+\.[0-9]+\.[0-9]+)'", html)
-    if not version or html.count(",invite='';") != 1 or "WORLD='umbra'" not in html:
+    if not version or re.search("invite='[^']", html) or not re.search("WORLD='(umbra|rings)'", html):
         raise ValueError('Expected a public UMBRA build without an invitation')
     expected = 'v' + version[1]
     if tag is not None and tag != expected:

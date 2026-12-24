@@ -2,7 +2,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const load=require('../tests/compat.cjs');
 const [url,mode,path]=process.argv.slice(2);
-const g=load('universe.html',null,'https://fresh.example/',{WebSocket,ArrayBuffer});
+const g=load('tests/v3.html.in',null,'https://fresh.example/',{WebSocket,ArrayBuffer});
 g('custom='+JSON.stringify(url)+';arrival();startPublic()');
 const interval=setInterval(()=>g('syncSky(now())'),80);
 (async()=>{

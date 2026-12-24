@@ -22,15 +22,11 @@ section{position:relative;max-height:100%;overflow:auto;width:min(430px,100%);bo
 section button{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;line-height:1.35;font-family:inherit;font-weight:600;font-size:14px;color:#e7f3ff;background:#16263a;border:1px solid #a7d4fa36;border-radius:11px;padding:11px 14px;min-height:42px}
 section button:hover{background:#243f56}
 section button:disabled{opacity:.58;cursor:default}
-#network>.row button:disabled{opacity:1;color:#93f4ff;background:#123542;border-color:#4c9dac}
-#network>.row button:disabled:before{content:"✓";margin-right:6px}
 .steps{display:grid;grid-template-columns:32px 1fr;gap:13px 10px;align-items:center;padding:8px 0}
 .steps span{text-align:center;font:26px/1 system-ui;color:#89efff}
 .steps span:first-child{color:#ffbe71}
 .steps span:last-of-type{color:#d5e3f5}
 .steps b{font-size:14px}
-#contacts button,#traffic button{justify-content:space-between;gap:8px;font-size:13px}
-#contacts button:after,#traffic button:after{content:"↗";color:#ff92b1;font-size:17px}
 #collection div{gap:8px}
 #collection span{text-align:right}
 #close{position:absolute;right:16px;top:15px;padding:0;width:36px;height:36px;min-height:36px;border-radius:50%;font-weight:400;font-size:22px}
@@ -44,34 +40,25 @@ section .go:hover{background:#bdf6ff}
 details{padding:14px 0 0;border-top:1px solid #c7e8ff22;margin-top:14px}
 summary{cursor:pointer;color:#f2f6ff;font-weight:550}
 small{display:block;color:#a1b7cf;font-size:12px;line-height:1.52}
-.list{border-left:2px solid #ffbe71;padding-left:15px;margin:20px 0}
-#pilot,#link,#directstate,#stats{color:#83f4ff;font:500 13px/1.5 ui-monospace,monospace}
+#stats{color:#83f4ff;font:500 13px/1.5 ui-monospace,monospace}
 .toggle,.row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:5px 0}
 .row button{flex:1}
 input[type=checkbox]{width:20px;height:20px;accent-color:#79e2f7;cursor:pointer}
-textarea{display:block;width:100%;height:56px;resize:none;border:1px solid #3c566e;outline-color:#65e8ff;background:#040c19;color:#ddecff;padding:8px;font-size:16px;border-radius:8px;margin:10px 0;user-select:text}
-code{font:600 12px ui-monospace,monospace;color:#ffca87}
-#directstate{padding:9px 0}
 #stats{min-height:20px}
 kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 
-#rankline{display:flex;justify-content:space-between}
 #gateCode{font:600 44px ui-monospace,monospace;letter-spacing:.16em;color:#9cf8ff;display:block;margin:5px 0 12px}
 #gateDest{display:block;text-align:center;width:100%;font:600 22px ui-monospace,monospace;letter-spacing:.25em;padding:12px 4px;background:#060f1b;color:#f5fbff;border:1px solid #51859d;border-radius:12px;margin:6px 0}
 #gateError{color:#ffc183}
 #gateForm{border-top:1px solid #c7e8ff22;padding-top:14px;margin-top:10px}
 #gateForm button{margin-top:8px}
 #journey{margin-top:12px}
-#rankline{display:flex;gap:8px;align-items:center;justify-content:space-between}
-#pageLine button{min-width:44px}
-#rankline{font-size:13px;color:#b7d9ec}
+#rankline{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;color:#b7d9ec}
 #rank{font-weight:640;color:#86f6ff}
 #rankbar{height:3px;background:#26435c;margin:7px 0 14px}
 #rankfill{background:linear-gradient(90deg,#478cf7,#86f8ff);height:100%}
-#collection,#contacts{display:grid;gap:5px;margin-top:8px;max-height:158px;overflow:auto}
+#collection{display:grid;gap:5px;margin-top:8px;max-height:158px;overflow:auto}
 #collection div{display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:13px}
-#node{border:1px solid #425b75;background:#091526;border-radius:8px;color:#effaff;padding:10px;width:100%;font:16px monospace;margin:9px 0}
-#nodeNote{margin-top:6px}
 </style>
 </head>
 <body>
@@ -79,10 +66,12 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <div id="issue">Open this file in a browser with JavaScript enabled.</div>
 <canvas id="view" aria-label="UMBRA. Tap to stop at a point. Double tap to cruise. Pinch to zoom. Steer with touch, mouse or arrow keys."></canvas>
 <main id="buttons" aria-label="Flight controls">
-<button id="crew" title="Pilots" aria-label="Pilots"></button>
 <button id="audio" title="Sound · V" aria-label="Sound" aria-pressed="true"></button>
 <button id="help" title="Help · H" aria-label="Help and settings"></button>
 <button id="home" hidden title="Return to flight · 0" aria-label="Find me"></button>
+<button id="nest" hidden title="Go home · B" aria-label="Go home"></button>
+<button id="friend" hidden aria-label="Show a friend a picture of your planet"></button>
+<button id="forge" hidden aria-label="Make armour from light"></button>
 <button id="boost" title="Hold to boost · Shift" aria-label="Boost"></button>
 </main>
 <div id="shade" hidden>
@@ -91,9 +80,9 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <header id="panelTitle">UMBRA &nbsp;/&nbsp; __WORLD__ · __VERSION__</header>
 <div id="passage" hidden>
 <h2 id="gateTitle">Gate</h2>
-<small>Your gate code</small><output id="gateCode"></output>
+<small>This gate</small><output id="gateCode"></output>
 <div class="row"><button id="copyGate">Copy code</button><button id="moor">Wait here</button></div>
-<small id="gateNote">Share this code. Choose Wait here to fly to this gate.</small>
+<small id="gateNote"></small>
 <form id="gateForm">
 <label for="gateDest">Destination gate</label>
 <input id="gateDest" type="text" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="0000" enterkeyhint="go">
@@ -106,63 +95,34 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <p id="journeyInfo"></p>
 <div id="rankline"><span id="rank"></span><span id="xp"></span></div>
 <div id="rankbar"><div id="rankfill"></div></div>
-<details id="skyBook"><summary id="memoryCount">Star memory</summary>
+<details><summary id="memoryCount">Star memory</summary>
 <small id="memoryMode"></small>
-<small>Carry the sky between devices. Import adds lights permanently. Public flight shares the current sector, including stars you lit solo. No profile or relics.</small>
+<small>Carry the sky between devices. Import adds lights permanently.</small>
 <div class="row"><button id="saveSky">Export sky</button><button id="loadSky">Import sky</button></div>
 <input type="file" id="skyFile" hidden><small id="memoryResult" role="status"></small>
 </details>
-
-<details id="album"><summary id="count"></summary><div id="collection"></div></details>
-</div>
-<div id="network" hidden>
-<h2>Pilots</h2>
-<div class="list"><div id="pilot"></div><div id="link" aria-live="polite"></div></div>
-<div id="contacts"></div>
-<div class="row"><button id="everyone">Public</button><button id="alone">Solo</button></div>
-<small id="publicnote">Public flight shares your temporary ID, sector, movement, sector lights, asteroid hits and level via EMQX, Mosquitto or your chosen node. No GPS.</small>
-<details id="privateControls"><summary>Private flight · v1 / v2 / v3</summary>
-<div id="hint">
-<p>Share a room code or invite file with one friend. You’ll start in sector 01.</p>
-<button id="saveRoom">Save invite as HTML</button>
-<div class="row"><button id="copyRoom">Copy code</button><button id="joinRoom">Join room</button></div>
-<textarea style="height:40px" id="ticket" spellcheck="false" autocapitalize="off" maxlength="75" placeholder="Room code" aria-label="Room code"></textarea>
-<small id="roomNote" aria-live="polite"></small></div>
-<button id="meet" hidden>Fly to friend</button>
-<label class="toggle">Enable private flight<input id="live" type="checkbox"></label>
-<small>__WORLD__ · 2 pilots · <code id="room"></code>. Anyone with the invite can join. Discovery uses EMQX and Mosquitto. WebRTC with Cloudflare STUN may reveal your IP address to your friend.</small>
-<details id="planb"><summary>Manual WebRTC link</summary>
-<p>Join the same room. One pilot creates an invite. The other accepts it and sends a reply. The first pilot accepts that reply.</p>
-<small>Codes contain network addresses. Share privately.</small>
-<textarea id="incode" maxlength="26000" spellcheck="false" autocapitalize="off" aria-label="Invite or reply" placeholder="Paste invite or reply"></textarea>
-<div class="row"><button id="offer">Create invite</button><button id="apply">Accept</button></div>
-<div id="directstate" aria-live="polite"></div>
-<div id="codebox" hidden><textarea id="outcode" aria-label="Your code" readonly></textarea><button id="copy">Copy code</button></div>
-</details>
-</details>
-<details><summary>Custom node</summary>
-<small>Use the same MQTT WebSocket address as your friends. Clear the field to use the default network.</small>
-<input id="node" type="url" placeholder="wss://node.example/mqtt" aria-label="Node address" autocomplete="off">
-<button id="useNode">Connect</button><small id="nodeNote" role="status"></small>
-</details>
+<details><summary id="count"></summary><div id="collection"></div></details>
 </div>
 <div id="guide" hidden>
 <h2>Flight guide</h2>
 <div class="steps">
 <span>↗</span><div><b>Tap to fly to a point</b><small>Double tap to keep flying. Tap your spirit to stop.</small></div>
 <span>⤢</span><div><b>Pinch to zoom</b><small>Use two fingers or the wheel. Drag to explore. Find me returns to your spirit.</small></div>
-<span>◎</span><div><b>Meet at a gate</b><small>Zoom out a little. Tap the bright ring to share its code or enter a friend's code. Choose Wait here to meet them.</small></div>
+<span>◎</span><div><b>Gates</b><small>Tap the bright ring to jump to another gate by its number. Gates stay shut while you carry light.</small></div>
+<span>⌂</span><div><b>Your planet</b><small>Light counts once you carry it home. Tap a + there to grow something new.</small></div>
+<span>◉</span><div><b>The sun</b><small>It throws off the rarest light. Its heat wears down your glow: turn back to the dark and it returns. Armour, made at home from light, lets you closer.</small></div>
+<span>▲</span><div><b>Raiders</b><small>They wait on the road home and take part of your load. Boost away, or flee slowly and let your familiar fight.</small></div>
 </div>
 <button id="journey">Journey · Stars &amp; relics</button>
 <details><summary>Life and light</summary>
-<p>Your familiar breaks asteroids and wakes stars. Fly near mint shards and hidden relics to gather them. Pickups stay on this device. Export your sky from Journey.</p>
-<p>Meet pink spirits in public flight. Private flights use five gold beacons and a central gate.</p>
+<p>Your familiar breaks asteroids, tends creatures and wakes stars. Mint shards follow you as a tail of light until you bring them home. Relics become moons of your planet. The light is part of the game and has no money value. The game makes no network requests. Everything stays on this device.</p>
+<p>Raiders are NPCs. What you left at home is always safe.</p>
 </details>
 <details><summary>Controls</summary>
 <p><kbd>WASD / ↑ ← ↓ →</kbd> Steer　<kbd>Shift</kbd> Boost<br>
 <kbd>X</kbd> Stop　<kbd>E</kbd> Visible gate<br>
-<kbd>− / +</kbd> Zoom　<kbd>M</kbd> Universe　<kbd>0</kbd> Find me<br>
-<kbd>R</kbd> Meet a pilot　<kbd>V</kbd> Sound　<kbd>H</kbd> Help</p>
+<kbd>− / +</kbd> Zoom　<kbd>M</kbd> Universe　<kbd>0</kbd> Find me　<kbd>B</kbd> Home<br>
+<kbd>V</kbd> Sound　<kbd>H</kbd> Help</p>
 </details>
 <label class="toggle">Flight stats · F<input type="checkbox" id="meter"></label>
 <label class="toggle">Save power · 30 fps<input type="checkbox" id="eco"></label>
@@ -174,8 +134,7 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 </div>
 <script>
 'use strict';
-const WORLD='__WORLD__',EDITION='__VERSION__',invite='';
-const original='<!doctype html>\n'+document.documentElement.outerHTML;
+const WORLD='__WORLD__',EDITION='__VERSION__';
 const packed='/*SOURCE*/';
 (async()=>{
  try{

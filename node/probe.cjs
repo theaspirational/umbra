@@ -3,7 +3,7 @@
 const load=require('../tests/compat.cjs'),assert=require('node:assert/strict');
 const urls=process.argv.slice(2),clients=[];
 function client(index,url=urls[index]){
- const game=load('universe.html',null,'https://pilot'+index+'.example/',{WebSocket,ArrayBuffer});
+ const game=load('tests/v3.html.in',null,'https://pilot'+index+'.example/',{WebSocket,ArrayBuffer});
  game('custom='+JSON.stringify(url)+';arrival();startPublic()');clients.push(game);
  return game
 }

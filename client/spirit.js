@@ -19,7 +19,6 @@ function cellsAround(x,y,rx,ry,visit){
   for(let col=a;col<=b;col++)visit(field[(row<<6)+col])
 }
 function wander(dt){
- if(!publicMode)return;
  if(wisp.sector!==stage)prepareField();
  let a=skies.get(stage),p=wisp.star;
  if(p&&(lit(a,p.i)||distance(p,me)>205))p=wisp.star=null;
@@ -50,7 +49,6 @@ function wander(dt){
  wisp.star=null;wisp.next=age+.55
 }
 function constellations(){
- if(!publicMode)return;
  if(wisp.sector!==stage)prepareField();
  let a=skies.get(stage),col=lights[zone(stage)],z=viewScale;
  c.save();
@@ -74,9 +72,9 @@ function constellations(){
  c.restore()
 }
 function spirit(p,self){
- let x=sx(p.x),y=sy(p.y),sz=cl(scale,.77,1.34)*max(1,viewScale/scale)*(1-.56*mapMix);
+ let x=sx(p.x),y=sy(p.y),sz=cl(scale,.77,1.34)*max(1,port&&!depth?1.15:viewScale/scale)*(1-.56*mapMix);
  if(x< -150||y< -150||x>W+150||y>H+150)return;
- let col=self?ice:pink,accent=self?(stage===1?'#7f8bff':belt(stage).h.ink):pink;
+ let col=self?ice:p.col,accent=self?(stage===1?'#7f8bff':belt(stage).h.ink):col;
  c.save();c.globalCompositeOperation='lighter';
  if(!reduced&&mapMix<.5){
   let trail=p.trail;
@@ -88,7 +86,7 @@ function spirit(p,self){
   c.globalAlpha=1
  }
  local(x,y,p.a,sz);
- flare(0,0,72,accent,.7);
+ flare(0,0,72*(self?.55+.45*vital:1),self&&vital<.5?gold:accent,self?.25+.45*vital:.7);
  let n=3+belt(stage).h.lobes%6;
  for(let i=0;i<n;i++){
   let phase=i*T/n+age*1.8,wing=sin(phase),h=15+4*cos(age*3+i);
@@ -99,10 +97,12 @@ function spirit(p,self){
  }
  arc(0,0,14+sin(age*3)*1.5,null,col+'80',1.3,-2.4,2.4);
  arc(0,0,9+sin(age*3),col+'88',col,1);
- arc(2,0,5.4,white);done();done();
- let u=self?sx(wisp.x):x+36*cos(.61*age+p.id),v=self?sy(wisp.y):y+30*sin(.61*age+p.id);
+ arc(2,0,5.4,white);if(self)plates();done();done();
+ if(self&&mapMix<.5)vitals(x,y,sz);
+ if(p.name){label(p.name+' · NPC',x,y+34*sz,11,col,'center',600);return}
  if(mapMix>.45)return;
- if(self&&wisp.star){
+ let u=sx(wisp.x),v=sy(wisp.y);
+ if(wisp.star){
   let a=sx(wisp.star.x),b=sy(wisp.star.y);
   c.save();c.globalAlpha=.36*cl((age-wisp.next+.24)*5,0,1);
   c.beginPath();c.moveTo(u,v);c.quadraticCurveTo((a+u)/2,(b+v)/2-14,a,b);
@@ -117,6 +117,6 @@ function spirit(p,self){
  arc(0,0,5.6,'#fff1a7',gold);arc(-2,0,1,'#5c321b');arc(2,0,1,'#5c321b');done()
 }
 function dawn(){
- if(!publicMode||reduced||age>=2.1||moved||visible||depth||mapMix>.1)return;
+ if(reduced||age>=2.1||moved||visible||depth||mapMix>.1)return;
  c.save();c.globalAlpha=cl((2.1-age)/1.3,0,1);c.fillStyle='#000';c.fillRect(0,0,W,H);spirit(me,true);c.restore()
 }
