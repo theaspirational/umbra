@@ -30,21 +30,21 @@ function sound(){
 for(let event of ['pointerdown','pointerup','keydown','touchend'])addEventListener(event,e=>{
  if(e.target!==$('audio')&&e.code!=='KeyV')listen()
 },{passive:true});
-function clearInput(){keys.clear();boostFinger=null;touches.clear();pinch=null;lastTap=null}
+function clearInput(){keys.clear();boostFinger=null;touches.clear();pinch=slide=tapped=null}
 function info(){
  if(visible==='journey')memoryNote();
  if(visible)$('stats').textContent=stat;
  if(visible==='help'){let s=!online?'Offline. Nothing is sent.':connected()?'You are '+callsign(pilotID)+'. '+(pilots.size?'Here now: '+[...pilots.values()].slice(0,12).map(p=>p.call).join(', ')+'.':'Nobody else is here right now.'):'Connecting…';if($('who').textContent!==s)$('who').textContent=s}
 }
 function panel(x=''){
- visible=x;lastTap=null;clearInput();$('shade').hidden=!visible;$('guide').hidden=x!=='help';
+ visible=x;clearInput();$('shade').hidden=!visible;$('guide').hidden=x!=='help';
  $('buttons').inert=!!x;$('universe').hidden=x!=='journey';$('passage').hidden=x!=='gate';
  if(x==='journey')showArchive();
  if(x){$('panel').scrollTop=0;$('close').focus();info()}
  else{document.activeElement?.blur();lastFrame=0}
 }
 function toggleMap(){
- if(depth)homeView();else setDepth(deepest())
+ if(adrift())homeView();else setDepth(deepest())
 }
 $('journey').onclick=()=>panel('journey');
 for(let id of ['help','audio','boost','home','nest','friend','forge','chat']){
@@ -72,15 +72,15 @@ $('talks').checked=chatOn;$('talks').onchange=()=>{chatOn=$('talks').checked;sav
 $('eco').onchange=()=>{low=$('eco').checked;resize()};
 addEventListener('keydown',e=>{
  if(e.target===$('say')){if(e.code==='Escape')closeTalk();return}
- if(e.code==='Escape'){if(visible)panel();else if(map)toggleMap();else brakeFlight();return}
+ if(e.code==='Escape'){if(visible)panel();else if(adrift())toggleMap();else brakeFlight();return}
  if(visible||e.metaKey||e.ctrlKey||e.altKey)return;
  if(e.code==='KeyX'){brakeFlight();return}
  if(['ArrowUp','ArrowDown','ArrowRight','ArrowLeft','Minus','Equal'].includes(e.code))e.preventDefault();
  keys.add(e.code);if(e.repeat)return;
  switch(e.code){
   case 'KeyE':{let p=waygate(stage);if(hitGate(sx(p.x),sy(p.y)))openGate();break}
-  case 'Equal':case 'NumpadAdd':setDepth(depth-.86);break;
-  case 'Minus':case 'NumpadSubtract':setDepth(depth+.86);break;
+  case 'Equal':case 'NumpadAdd':setDepth(want-.86);break;
+  case 'Minus':case 'NumpadSubtract':setDepth(want+.86);break;
   case 'Digit0':homeView();break;
   case 'KeyM':toggleMap();break;
   case 'KeyH':panel('help');break;
@@ -94,9 +94,9 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>keys.delete(e.code));
 function release(e){if(e.pointerId===boostFinger)boostFinger=null}
 addEventListener('pointerup',release);addEventListener('pointercancel',release);
-addEventListener('blur',clearInput);addEventListener('resize',()=>resize());
+addEventListener('blur',clearInput);addEventListener('pagehide',saveHome);addEventListener('resize',()=>resize());
 document.addEventListener('visibilitychange',()=>{
- clearInput();lastFrame=0;
+ clearInput();lastFrame=0;if(document.hidden)saveHome();
  if(actx&&!muted){if(document.hidden)actx.suspend();else actx.resume()}
 });
 function draw(t){

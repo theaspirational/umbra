@@ -43,7 +43,7 @@ function hear(a){
  if(r>(rim+.2)*span||r<sunR||hypot(vx,vy)>700||a[24]>4||a[25]>60||a[26]>a[25])return;
  if(!p){
   if(pilots.size>=LIMIT)return;
-  p={id,x:X,y:Y,a:0,trail:[],track:[],said:0,call:callsign(id),col:hueOf(id),wisp:{dx:36,dy:-24,vx:0,vy:0}};pilots.set(id,p);
+  p={id,x:X,y:Y,a:0,trail:[],track:[],said:0,flow:0,call:callsign(id),col:hueOf(id),wisp:{dx:36,dy:-24,vx:0,vy:0}};pilots.set(id,p);
   if(connected()&&pilots.size<4){alertMe(p.call+' is here',2.4);bell(659,.5);bell(988,.6,.15)}
   lastSent=min(lastSent,t-3500) // answer a newcomer soon
  }
@@ -60,14 +60,14 @@ function crowd(dt){ // glide toward where the last packet says each pilot should
   p.x+=(p.tX+p.vx*s-p.x)*k;p.y+=(p.tY+p.vy*s-p.y)*k;p.a+=atan2(sin(p.ta-p.a),cos(p.ta-p.a))*k;
   w.vx+=((49*cos(q)-p.vx*.076-w.dx)*19-8.4*w.vx)*dt;w.vy+=((39*sin(q)-p.vy*.076-w.dy)*19-8.4*w.vy)*dt;
   w.dx+=w.vx*dt;w.dy+=w.vy*dt;w.x=p.x+w.dx;w.y=p.y+w.dy;
-  follow(p.track,p)
+  follow(p.track,p);p.flow+=(p.tail-p.flow)*(1-exp(-dt*2.5))
  }
 }
 const here=p=>({x:p.x-gx(stage)*span,y:p.y-gy(stage)*span});
 function beside(p){ // a spot next to a pilot, on our side
  let q=here(p),d=distance(me,q)||1;return{x:q.x+(me.x-q.x)/d*70,y:q.y+(me.y-q.y)/d*70}
 }
-function flyTo(p){
+function visit(p){
  if(burn(hypot(p.x,p.y)/(rim*span))){alertMe('Too hot there for your armour',2.4);bell(165,.4);return}
  homeView();steerTo(beside(p));homing=p;moved=true;alertMe('Flying to '+p.call,2)
 }
@@ -77,24 +77,23 @@ function drawOthers(){
  crowd(dt/2);crowd(dt/2);
  let list=[...pilots.values()].sort((a,b)=>apart(a)-apart(b)),u=gx(stage)*span,v=gy(stage)*span,arrows=0;
  cx+=u;cy+=v; // pilots live in coordinates around the sun
+ let body=near(150,330),dot=1-near(190,480);
  for(let [i,p] of list.entries()){
   let x=sx(p.x),y=sy(p.y);
   if(edge(x,y,-90)&&!p.tail)continue;
   c.save();c.globalAlpha=p.away?.42:1;
-  drawTail(p.track,p.tail,p.gold);
-  if(viewScale*span>=520&&i<12){
-   if(stamp===clock)record(p,dt);
-   spirit(p,false)
-  }else if(!edge(x,y,-12)){
-   flare(x,y,22,p.col,.8);arc(x,y,6,'#021017',p.col,1.4);
-   local(x,y,p.a);path([4,0,-2,-2,-1,0,-2,2],white);done()
+  drawTail(p,p.track,p.flow,p.gold/p.tail);
+  if(body&&i<12){if(near(420,421)&&stamp===clock)record(p,dt);else p.trail.length=0;spirit(p,false)}
+  if(!edge(x,y,-12)){
+   let k=body&&i<12?dot:1;
+   if(k){c.save();c.globalAlpha*=k;flare(x,y,22,p.col,.8);arc(x,y,6,'#021017',p.col,1.4);local(x,y,p.a);path([4,0,-2,-2,-1,0,-2,2],white);done();c.restore()}
+   if(i<24)label(p.call,x,y+18+22*near(330,900)*max(1,viewScale/scale),11,p.col,'center',600)
   }
-  if(i<24)label(p.call,x,y+(viewScale*span>=520?40*max(1,viewScale/scale):18),11,p.col,'center',600);
   c.restore();
-  if(!(port&&!depth))taps.push({x,y,r:22,f:()=>flyTo(p)})
+  if(!atHome())taps.push({x,y,r:22,f:()=>visit(p)})
  }
  cx-=u;cy-=v;
- if(port&&!depth||mapMix>.8)return;
+ if(atHome()||mapMix>.8)return;
  for(let p of list)if(!p.away&&arrows<3){ // where the nearest pilots are when they are out of sight
   let q=here(p),x=sx(q.x),y=sy(q.y),d=apart(p),m=30,t=compact?120:110,b=H-(compact?132:140);
   if(x>8&&x<W-8&&y>70&&y<H-90)continue;
@@ -102,7 +101,7 @@ function drawOthers(){
   arrows++;for(let n=0;n<6&&taps.some(v=>abs(v.x-px)<60&&abs(v.y-py)<44);n++)py+=py<V?46:-46;
   local(px,py,atan2(dy,dx));flare(0,0,18,p.col,.5);path([13,-4,18,0,13,4],null,p.col,1.7);done();arc(px,py,5,p.col+'55',p.col,1.6);
   let s=p.call+' '+(d<1e3?meters(d):(d/1e3).toFixed(1)+' km');c.font='600 10.5px ui-monospace,Menlo,monospace';let w=c.measureText(s).width/2+8;
-  label(s,cl(px,w,W-w),py+18,10.5,p.col,'center',600,true);taps.push({x:px,y:py,r:24,f:()=>flyTo(p)})
+  label(s,cl(px,w,W-w),py+18,10.5,p.col,'center',600,true);taps.push({x:px,y:py,r:24,f:()=>visit(p)})
  }
 }
 function status2(y){ // who you are to the others, and how many of them there are

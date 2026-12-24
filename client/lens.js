@@ -1,27 +1,37 @@
 // SPDX-License-Identifier: MPL-2.0
 // Depth is a natural log, so equal finger ratios cover equal distances.
 let depth=0,panX=0,panY=0,chart,dragged=false,pinch=null,multi=false;
+// want is depth before it snaps to flight, so slow gestures still add up.
+// loose means the view was dragged off the spirit and stays where it was put.
+let want=0,loose=false,rejoin=false,tapped=null,slide=null;
 const touches=new Map;
+const free=()=>loose||depth>0,adrift=()=>loose||abs(depth)>.025,atHome=()=>port&&!adrift();
 // Past the edge of the galaxy the view keeps opening, onto others like it.
 const whole=()=>max(.0001,min((W-30)/(cols*span),(H-160)/(rows*span)))/4.5;
 const deepest=()=>max(0,Math.log(scale/whole()));
 const lensScale=()=>scale*exp(-depth);
 const mixAt=z=>cl((1-z/scale)*1.45,0,1),middle=z=>{let m=mixAt(z);return H*((portrait?.56:.565)*(1-m)+.5*m)};
-const lookWorld=()=>depth>0?adjacent(floor(cx/span+.5),floor(cy/span+.5)):stage;
+// How much of a detail is left while a square shrinks from b pixels to a.
+const near=(a,b)=>cl((viewScale*span-a)/(b-a),0,1);
+const lookWorld=()=>free()?adjacent(floor(cx/span+.5),floor(cy/span+.5)):stage;
 function homeView(snap=false){
- depth=0;map=false;lastTap=null;panX=panY=0;
+ depth=want=panX=panY=0;map=loose=rejoin=false;
  if(snap){cx=me.x;cy=me.y;viewScale=scale;mapMix=0}
 }
-function setDepth(v,x=W/2,y=H/2,fromX=x,fromY=y){
- let before=depth>0?lensScale():viewScale;
- if(port&&!depth)v+=Math.log(scale/viewScale);
- let a=(depth>0?panX:cx)+(fromX-centX)/before,b=(depth>0?panY:cy)+(fromY-(depth>0?middle(before):centY))/before;
- let free=depth>0&&hypot(a-(x-W/2)/scale-me.x,b-(y-middle(scale))/scale-me.y)*scale>min(W,H)*.42;
- depth=cl(v,free?.03:port?-1.3:-.86,deepest());lastTap=null;
- if(port&&abs(depth)<=.025&&abs(depth-v)<1e-9)depth=.03;
+function setDepth(v,x=W/2,y=H/2,fromX=x,fromY=y,drag=false){
+ let held=free(),before=held?lensScale():viewScale;
+ if(port&&!depth&&!loose)v+=Math.log(scale/viewScale);
+ let a=(held?panX:cx)+(fromX-centX)/before,b=(held?panY:cy)+(fromY-(held?middle(before):centY))/before;
+ let far=hypot(a-(x-W/2)/scale-me.x,b-(y-middle(scale))/scale-me.y)*scale>min(W,H)*.42;
+ v=cl(v,port||loose?-1.3:-.86,deepest());
+ // Out on the map a drag is only looking around. Near the spirit it lets go of it.
+ if(v>1)loose=false;
+ else if(drag||depth>0&&v<=.025&&far)loose=true;
+ rejoin=false;depth=v;
+ if(!loose&&abs(v)<=.025){if(port)depth=.03;else homeView()}
+ want=v;if(!depth&&!loose)return;
  map=abs(depth)>.025;
- if(!map){homeView();return}
- if(depth<0){panX=me.x;panY=me.y;return}
+ if(!free()){panX=me.x;panY=me.y;return}
  panX=a-(x-W/2)/lensScale();panY=b-(y-middle(lensScale()))/lensScale();
  boundCamera()
 }
@@ -32,28 +42,48 @@ function boundCamera(){
  panX=cl(panX+x,-u,u)-x;panY=cl(panY+y,-v,v)-y
 }
 function camera(dt){
- if(depth>0){depth=min(depth,deepest());boundCamera()}
- let k=1-exp(-dt*(pinch?26:9)),old=viewScale;
- let hub=port&&depth<=0?planetAt(port):0,z=depth?lensScale():hub?fitHome():scale*(me.boost?.83:1);
+ // A tap in a dragged view lets the spirit fly in, then the view goes along.
+ if(loose&&rejoin&&depth<=.025&&(!target||hypot(me.x-panX,me.y-panY)*viewScale<min(W,H)*.25)){
+  loose=rejoin=false;if(!map)homeView()
+ }
+ if(free()){depth=min(depth,deepest());boundCamera()}
+ let k=1-exp(-dt*(dragged&&touches.size?26:9)),old=viewScale;
+ let hub=port&&!free()?planetAt(port):0,z=depth||loose?lensScale():hub?fitHome():scale*(me.boost?.83:1);
  viewScale=exp(Math.log(max(old,.0001))*(1-k)+Math.log(z)*k);
  if(abs(viewScale-z)<z*.001)viewScale=z;
  mapMix=mixAt(viewScale);centY=middle(viewScale);
- let a=depth>0?panX:hub?hub.x:me.x+me.vx*.17,b=depth>0?panY:hub?hub.y+(centY-H/2+hubLift())/z:me.y+me.vy*.17;
+ let a=free()?panX:hub?hub.x:me.x+me.vx*.17,b=free()?panY:hub?hub.y+(centY-H/2+hubLift())/z:me.y+me.vy*.17;
  // Re-centre early on the way back in so a distant pan cannot whip past.
- let gap=1/z-1/old,stick=depth>0&&abs(gap)>1e-9*abs(1/z)?1-(1/z-1/viewScale)/gap:depth?k:1-exp(-dt*(viewScale<scale*.8?27:7));
+ let gap=1/z-1/old,stick=free()&&abs(gap)>1e-9*abs(1/z)?1-(1/z-1/viewScale)/gap:free()||depth?k:1-exp(-dt*(viewScale<scale*.8?27:7));
  cx+=(a-cx)*stick;cy+=(b-cy)*stick
 }
 function two(){
  let [a,b]=touches.values();
  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:max(9,hypot(a.x-b.x,a.y-b.y))}
 }
+// Flying to a point starts at once: a second touch in the same place takes it
+// back and turns into a zoom slide. Taps that open or grow something wait for it.
+function tap(x,y){
+ let act=touched(x,y),t=now();
+ if(!act&&port){let p=spot(x,y);act=()=>flyTo(p)}
+ tapped={x,y,t,act,back:[target,homing,pendingGate]};
+ if(!act)flyTo(spot(x,y))
+}
+function lateTap(){
+ let act=tapped?.act;
+ if(act&&!touches.size&&now()-tapped.t>300){tapped=null;act()}
+}
 function startTouch(e){
  if(e.button!==0||visible)return;
- let id=e.pointerId,x=e.clientX,y=e.clientY;
+ let id=e.pointerId,x=e.clientX,y=e.clientY,last=tapped;
  canvas.setPointerCapture(id);
  if(!touches.size)dragged=multi=false;
  touches.set(id,{x,y,sx:x,sy:y});
- if(touches.size>=2){dragged=multi=true;lastTap=null;pinch=two()}
+ tapped=null;
+ if(touches.size>=2){dragged=multi=true;slide=null;pinch=two()}
+ else if(last&&now()-last.t<=300&&hypot(x-last.x,y-last.y)<=40){
+  slide=last;if(!last.act)[target,homing,pendingGate]=last.back
+ }else last?.act?.()
 }
 function moveTouch(e){
  let id=e.pointerId,x=e.clientX,y=e.clientY,p=touches.get(id);
@@ -61,25 +91,30 @@ function moveTouch(e){
  let a=p.x,b=p.y;p.x=x;p.y=y;
  if(touches.size>=2){
   let q=two();
-  setDepth(depth+2.18*Math.log(pinch.d/q.d),q.x,q.y,pinch.x,pinch.y);pinch=q
+  setDepth(want+2.18*Math.log(pinch.d/q.d),q.x,q.y,pinch.x,pinch.y);pinch=q
+ }else if(slide){ // up comes closer, down backs away, around the touched point
+  if(dragged)setDepth(want+(y-b)*10/max(H,600),p.sx,p.sy);
+  else if(abs(y-p.sy)>14)dragged=true
  }else{
   if(hypot(x-p.sx,y-p.sy)>9)dragged=true;
-  if(!multi&&dragged&&depth>0)setDepth(depth,x,y,a,b)
+  if(!multi&&dragged)setDepth(want,x,y,a,b,true)
  }
 }
 function endTouch(e){
- let id=e.pointerId,p=touches.get(id);
+ let id=e.pointerId,p=touches.get(id),s=slide;
  if(!p)return;
- touches.delete(id);
+ touches.delete(id);slide=null;
  pinch=touches.size>=2?two():null;
- if(!visible&&e.type==='pointerup'&&!touches.size&&!dragged&&hypot(e.clientX-p.sx,e.clientY-p.sy)<12)aim(e.clientX,e.clientY)
+ if(visible||e.type!=='pointerup'||touches.size||dragged)return;
+ s?.act?.();
+ if(!visible&&(s||hypot(e.clientX-p.sx,e.clientY-p.sy)<12))tap(p.sx,p.sy)
 }
 canvas.onpointerdown=startTouch;canvas.onpointermove=moveTouch;
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=endTouch;
 canvas.onwheel=e=>{
  if(visible)return;
  e.preventDefault();
- setDepth(depth+cl(e.deltaY*(e.deltaMode?.14:e.ctrlKey?.024:.005),-1.25,1.25),e.clientX,e.clientY)
+ setDepth(want+cl(e.deltaY*(e.deltaMode?.14:e.ctrlKey?.024:.005),-1.25,1.25),e.clientX,e.clientY)
 };
 // Below 30 pixels per tile composite a cached star field. Every point is
 // the actual gate of a tile. Only the active pilots and route stay dynamic.
@@ -170,14 +205,16 @@ function eachWorld(pad,visit){
  for(let j=max(-9-v,round((cy-dy)/span));j<=min(9-v,round((cy+dy)/span));j++)
   for(let i=l;i<=r;i++){let n=adjacent(i,j);if(inside(n))visit(n,i*span,j*span)}
 }
-function markers(){
+function markers(m){
  let x=sx(me.x),y=sy(me.y);
  if(target){
-  ray(me,target,ice,1,.67);
   let u=sx(target.x),v=sy(target.y);
-  arc(u,v,7,null,white,1.4);arc(u,v,2,white)
+  ray(me,target,ice,1.1,.7);
+  if(m<1&&edge(u,v,22))guide(target,ice,meters(distance(me,target)));
+  arc(u,v,10-3*m+(1-m)*sin(age*4)*2,null,m>.5?white:ice,1+.4*m);
+  c.globalAlpha=m;arc(u,v,2,white);c.globalAlpha=1
  }
- if(edge(x,y,-12))return;
- flare(x,y,26,ice,.8);arc(x,y,8,'#021017',ice,1.4);
- local(x,y,me.a);path([5,0,-3,-3,-2,0,-3,3],white);done()
+ if(!m||edge(x,y,-12))return;
+ c.save();c.globalAlpha=m;flare(x,y,26,ice,.8);arc(x,y,8,'#021017',ice,1.4);
+ local(x,y,me.a);path([5,0,-3,-3,-2,0,-3,3],white);done();c.restore()
 }

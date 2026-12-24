@@ -3,7 +3,7 @@
 // the balance to spend, while the planet keeps the glow of all it ever got.
 const home={n:0,name:'',spent:0,shown:0,grown:[],flew:0,used:0};
 const titles={0:'Peak',1:'Waterfall',2:'Mushrooms',3:'Mill',4:'Lighthouse',11:'Pond',12:'Lotus',13:'Forest',14:'Rainbow',22:'Blossom',23:'Cottage',24:'Crystals',33:'Meadow',34:'World tree',44:'Lanterns'};
-let port=0,taps=[],bornAt=-9,born=-1,clean=false,homeSave=0,tick=0,leftAt=0,ground=null,groundKey='',met=0;
+let port=0,taps=[],bornAt=-9,born=-1,clean=false,homeSave=0,savedAt=0,tick=0,leftAt=0,ground=null,groundKey='',met=0;
 const wealth=()=>shards+home.spent;
 const planetAt=n=>{let p=waygate(n),k=2+n%3*.6;return{x:round(p.x*cos(k)-p.y*sin(k)),y:round(p.x*sin(k)+p.y*cos(k))}};
 const radius=()=>min(118,46+13*Math.log2(1+home.shown/20)),slots=()=>min(12,floor(radius()/8.5));
@@ -17,7 +17,9 @@ function away(){ // the way home from this square
  return{x:(gx(home.n)-gx(stage))*span+p.x,y:(gy(home.n)-gy(stage))*span+p.y}
 }
 function saveHome(){
- homeSave=0;home.at=cargo?[cargo,stage,round(me.x),round(me.y)]:0;let s=JSON.stringify({...home,shards});
+ homeSave=0;savedAt=age;
+ // Wherever the flight stops is where it goes on. At home there is nothing to note.
+ home.at=port?0:[cargo,stage,round(me.x),round(me.y),rare,+vital.toFixed(2)];let s=JSON.stringify({...home,shards});
  if(!saveLocal('home',s))try{window.name='home'+s}catch{}
 }
 function settle(){ // a square of one's own, chosen once and kept on this device
@@ -28,10 +30,13 @@ function settle(){ // a square of one's own, chosen once and kept on this device
  if(!home.n){
   let r=rng(pilotID),n;
   do n=1+floor(r()*cols*rows);while(zone(n)||hypot(gx(n),gy(n))<6.6||hypot(gx(n),gy(n))>8.2);
-  home.n=n;home.name=titleOf(n);saveHome()
+  port=home.n=n;home.name=titleOf(n);saveHome()
  }
  enterHome();
- if(home.at){let [k,n,x,y]=home.at;cargo=k;sector(n);resetFlight(x,y);updateSky();moved=true;port=0;homeView(true)}
+ if(home.at?.[1]>0&&home.at[1]<=cols*rows&&inside(home.at[1])){ // raiders are gone, and the heat waits a moment before it bites again
+  let [k,n,x,y,g=0,v=1]=home.at;cargo=k;rare=min(k,g);vital=max(.6,v);
+  sector(n);resetFlight(x,y);updateSky();me.a=-.58;moved=true;port=0;homeView(true)
+ }
 }
 function enterHome(){
  sector(home.n);let m=mooring(),p=planetAt(stage);resetFlight(m.x,m.y);updateSky();me.a=-.9;port=home.n;homeView();
@@ -71,24 +76,24 @@ function growAt(i){ // growing costs nothing: every load brought home ripens the
  for(let j=0;j<4;j++)bell(330*2**([0,4,7,12][j]/12),1.3,j*.09);
  saveHome()
 }
-function hitHome(x,y){ // taps that belong to the planet
- for(let t of taps)if(hypot(x-t.x,y-t.y)<t.r){t.f();return true}
- if(stage!==home.n)return false;
+function hitHome(x,y){ // what a tap on the planet or the way home would do
+ for(let t of taps)if(hypot(x-t.x,y-t.y)<t.r)return t.f;
+ if(stage!==home.n)return;
  let p=planetAt(stage),u=x-sx(p.x),v=y-sy(p.y),d=hypot(u,v),r=radius(),z=viewScale;
- if(!port||depth>0){
-  if(z*span<200||d>max(24,(r+26)*z))return false;
-  homeView();steerTo(mooring());bell(392,.5);return true
+ if(!port||free()){
+  if(z*span<200||d>max(24,(r+26)*z))return;
+  return()=>{homeView();steerTo(mooring());bell(392,.5)}
  }
- if(findable()&&hypot(sx(artifact.x)-x,sy(artifact.y)-y)<26||d>(r+66)*z)return false;
- if(d<r*.5*z){let t=prompt('Name your planet',home.name);if(t?.trim()){home.name=t.trim().slice(0,16);saveHome()}return true}
+ if(findable()&&hypot(sx(artifact.x)-x,sy(artifact.y)-y)<26||d>(r+66)*z)return;
+ if(d<r*.5*z)return()=>{let t=prompt('Name your planet',home.name);if(t?.trim()){home.name=t.trim().slice(0,16);saveHome()}};
  let best=-1,near=1;
  for(let i=0;i<slots();i++){let a=atan2(v,u)-slotAngle(i),e=abs(atan2(sin(a),cos(a)))*r/34;if(e<near){near=e;best=i}}
- if(best>=0)growAt(best);return true
+ return()=>{if(best>=0)growAt(best)}
 }
 function tend(dt){
  course();
  let p=planetAt(stage),was=port;
- port=stage===home.n&&!heading&&!target&&distance(me,p)<radius()+108&&hypot(me.vx,me.vy)<60?stage:0;
+ port=stage===home.n&&!target&&distance(me,p)<radius()+108&&hypot(me.vx,me.vy)<60?stage:0;
  if(!port&&!home.flew&&distance(me,p)>radius()+240){home.flew=1;homeSave=age+1}
  if(port&&!was&&wealth()>home.shown+5)bell(392,1.6);
  if(port&&distance(me,p)<radius()+64){let m=mooring(),k=1-exp(-dt*.9);me.x+=(m.x-me.x)*k;me.y+=(m.y-me.y)*k}
@@ -97,7 +102,8 @@ function tend(dt){
   home.shown=gap<.3?wealth():home.shown+gap*(1-exp(-dt*.9));homeSave||=age+1.5;
   if(age>tick&&gap>1){tick=age+.09;met++;if(met%3===0)bell(392*2**((met/3%5)*2/12),.5)}
  }
- if(homeSave&&age>homeSave)saveHome()
+ // Android may close a page without a word, so a flight is noted every two seconds.
+ if(homeSave&&age>homeSave||!port&&age-savedAt>2||port&&home.at)saveHome()
 }
 // ---------- drawing ----------
 function thing(id,t){ // luminous line drawings, 0,0 is the ground, up is negative
@@ -130,7 +136,8 @@ function drawHome(){
  if(stage!==home.n&&viewScale*span<170)return;
  let q=away(),x=sx(q.x),y=sy(q.y),z=viewScale,r=radius(),n=slots(),t=reduced?0:age,life=min(1,shards/900);
  if(edge(x,y,-(r*3+60)*z)||z*span<150)return;
- let here=port&&!depth;
+ let here=atHome();
+ let seen=stage===home.n?1:near(170,300);c.save();c.globalAlpha=seen*=near(150,230);
  local(x,y,0,z);
  flare(0,0,r*(2+life*1.6),ice,.25+life*.45);
  arc(0,0,r,'#04070f');
@@ -139,13 +146,13 @@ function drawHome(){
   groundKey=key;ground=el(256,256);let b=ground.getContext('2d');b.beginPath();b.arc(128,128,127,0,T);b.clip();
   home.grown.forEach((g,i)=>{if(!g)return;let a=slotAngle(i);for(let k of new Set([floor(g.k/10),g.k%10]))flare(128+cos(a+k*.07)*104,128+sin(a+k*.07)*104,64+g.l*9,lights[k],.4+g.l*.06,64+g.l*9,b)})
  }
- c.globalAlpha=1;c.drawImage(ground,-r,-r,2*r,2*r);
+ c.drawImage(ground,-r,-r,2*r,2*r);
  flare(0,0,r*.95,'#80ffd5',.2+life*.5+.05*sin(t*1.3)); // the savings glow from inside
  let q2=rng(home.n*77+5);for(let i=0;i<9;i++){let a=q2()*T,d=sqrt(q2())*r*.9,w=3+q2()*r*.16;arc(cos(a)*min(d,r-w),sin(a)*min(d,r-w),w,'#00000040',ice+'26',1)}
  arc(0,0,r,null,ice+'b0',1.3);
- if(z>.16)home.grown.forEach((g,i)=>{
+ let life2=cl(z*12-.6,0,1);if(life2)home.grown.forEach((g,i)=>{
   if(!g)return;let a=here&&i===born?cl((age-bornAt)*1.6,0,1):1,e=(a<1?1-(1-a)**3*cos(a*9):1)*(.72+g.l*.16);
-  local(0,0,slotAngle(i)+PI/2);c.translate(0,-r);c.scale(e,e);thing(g.k,t+i*1.9);done()
+  local(0,0,slotAngle(i)+PI/2);c.globalAlpha*=life2;c.translate(0,-r);c.scale(e,e);thing(g.k,t+i*1.9);done()
  });
  if(here&&!clean){
   for(let i=0;i<n;i++){
@@ -157,7 +164,7 @@ function drawHome(){
   if(gap>1)for(let i=0;i<min(26,gap);i++){let k=mod(age*.7+i*.37,1),a=i*2.4+k,d=r+(1-k)*120;flare(cos(a)*d,sin(a)*d,8,'#53eabd',k);diamond(cos(a)*d,sin(a)*d,2.4,'#80ffd5',true)}
  }
  [...archive].slice(-8).forEach((m,i)=>{let a=t*.16+i*T/8,g=tint[relic(m).grade];flare(cos(a)*(r+64),sin(a)*(r+64),11,g,.7);arc(cos(a)*(r+64),sin(a)*(r+64),2.6,g)});
- done();
+ done();c.restore();
  if(!here&&z*span>=260)label(home.name,x,y+(r+62)*z+10,12,ice,'center',600)
 }
 const shine=()=>13+9*Math.log2(1+shards/25); // light kept, not light spent
@@ -168,12 +175,12 @@ function mapHome(){ // on the far map the planet is a star, as bright as it is r
  label(home.name,x,y+w*.35+17,12,'#d8fff6','center',600)
 }
 function wayHome(){ // home is always somewhere on the rim when it is out of sight
- if(port&&!depth)return;
+ if(atHome())return;
  let q=away(),x=sx(q.x),y=sy(q.y),m=30,l=m,t=compact?92:110,b=H-(compact?132:140);
  if(x>8&&x<W-8&&y>70&&y<H-90)return;
  let u=W/2,v=(t+b)/2,dx=x-u,dy=y-v,k=min((u-m)/abs(dx||1),(b-t)/2/abs(dy||1)),px=u+dx*k,py=v+dy*k,d=distance(me,q);
  local(px,py,atan2(dy,dx));flare(0,0,22,ice,.55);path([15,-5,21,0,15,5],null,ice,1.8);done();house(px,py,.8,ice);
- label(depth?home.name:d>=1000?(d/1000).toFixed(1)+' km':round(d/10)*10+' m',cl(px,38,W-38),py+(dy>abs(dx)?-20:19),10.5,ice,'center',600,true);
+ label(adrift()?home.name:d>=1000?(d/1000).toFixed(1)+' km':round(d/10)*10+' m',cl(px,38,W-38),py+(dy>abs(dx)?-20:19),10.5,ice,'center',600,true);
  taps.push({x:px,y:py,r:27,f:headHome})
 }
 function house(x,y,s,g){local(x,y,0,s);path([-10,0,0,-10,10,0],null,g,2.2);path([-7,-1,-7,9,7,9,7,-1],null,g,2);path([-2,9,-2,3,2,3,2,9],null,g,1.5);done()}
@@ -181,7 +188,7 @@ function pill(s,y){
  c.font='600 14px sans-serif';let w=c.measureText(s).width+34;box(W/2-w/2,y-18,w,36,18,'#060c18e2','#71dff76e');label(s,W/2,y+.5,14,white,'center',600)
 }
 function homeHud(){
- let here=port&&!depth;
+ let here=atHome();
  $('nest').hidden=!!here;$('friend').hidden=!here||clean||home.grown.filter(Boolean).length<3;
  if(visible||clean)return;
  let r=compact?24:27,y=H-r-(H<460?18:compact?43:47);
@@ -198,7 +205,7 @@ function homeHud(){
  if(here&&ripe()&&n<3)pill(verb+' a +',y);
  else if(here&&!home.trips)pill(verb+' space to fly and gather light',y);
  else if(here&&!home.arm&&shards>=armour[0])pill('Armour lets you nearer the sun',compact?y-70:y);
- else if(!here&&!depth&&!home.trips&&cargo>8)pill('Now take it home',compact?y-64:y)
+ else if(!here&&!adrift()&&!home.trips&&cargo>8)pill('Now take it home',compact?y-64:y)
 }
 async function shareHome(){
  clean=true;world();clean=false;

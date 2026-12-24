@@ -23,13 +23,16 @@ assert(g('[...Array(60)].every(()=>{home.n=0;settle();let d=hypot(gx(home.n),gy(
 console.log('PASS 233 named squares, landmarks and a home on the quiet rim');
 
 // Light counts only once it is home.
-const disk=shelf(),a=start(disk);
-a('settle()');fly(a,3);
-assert(a('port===home.n&&shards===0&&cargo===0'));
-// Rocks close to the planet would deliver themselves, so pick one further out.
-a('steerTo(belt(stage).filter(q=>q.hp&&distance(q,planetAt(stage))>420).sort((p,q)=>distance(p,me)-distance(q,me))[0])');
-for(let i=0;i<40&&a('cargo')<4;i++)fly(a,1);
-const load0=a('cargo');
+let disk,a,load0;
+for(;;){ // one home has a rock on its doorstep that delivers itself, so try another
+ disk=shelf();a=start(disk);
+ a('settle()');fly(a,3);
+ if(a('cargo||home.trips'))continue;
+ assert(a('port===home.n&&shards===0'));
+ a('steerTo(belt(stage).filter(q=>q.hp&&distance(q,planetAt(stage))>420).sort((p,q)=>distance(p,me)-distance(q,me))[0])');
+ for(let i=0;i<40&&a('cargo')<4;i++)fly(a,1);
+ load0=a('cargo');if(!a('home.trips'))break
+}
 assert(load0>=4&&a('shards')===0,'a load is not a balance');
 a('brakeFlight();openGate()');assert(a("visible===''"),'gates stay shut under load');
 a('saveHome()');
@@ -43,6 +46,29 @@ a('home.shown=8;growAt(0)');assert(!a('home.grown[0]'));
 a('home.shown=9;growAt(0)');
 assert(a('home.grown[0].l===1&&Object.keys(titles).length===15')&&a('shards')===kept,'growth is free');
 console.log('PASS load, closed gate, resumed flight, delivery and growth');
+
+// Leaving without a word loses two seconds at most, with a load or without.
+for(const load of [0,37]){
+ const d=shelf(),x=start(d);
+ x(`settle();home.trips=1;shards=12;home.shown=12;sector(tile(-5,2));resetFlight(300,-200);port=0;moved=true;cargo=${load};rare=${load&&9};belts.set(stage,Object.assign([],{h:habitat(stage)}));steerTo({x:900,y:-200})`);
+ fly(x,2);const at=x('me.x');fly(x,2.1);
+ const y=start(d);y('settle()');
+ assert(y('stage===tile(-5,2)&&!port&&shards===12')&&y('cargo')===load&&y('rare')===(load&&9));
+ assert(y('me.x')>=at-1&&y('me.x')<=x('me.x')+1&&Math.abs(y('me.y')+200)<2&&y('abs(cx-me.x)<1&&!hunters.length'));
+}
+// A 3.x-style note without health or sunlight still opens, and so does a bad one.
+const early=start(disk);early('settle()');const n0=early('home.n');
+for(const [note,ok] of [['[5,tile(-5,2),10,20]','stage===tile(-5,2)&&cargo===5&&rare===0&&vital===1'],['[5,9999,0,0]','port===home.n&&cargo===0'],['0','port===home.n']]){
+ early(`saveLocal('home',JSON.stringify({...home,at:${note}}))`);
+ const y=start(disk);y('settle()');assert(y(ok)&&y('home.n')===n0,note)
+}
+early('saveHome()');
+// Reopened in the worst heat, the glow holds long enough to turn back.
+const hot=shelf(),h1=start(hot);
+h1('settle();sector(tile(1,0));resetFlight(0,0);port=0;moved=true;cargo=50;vital=.05;saveHome()');
+const h2=start(hot);h2('settle()');fly(h2,4.8);
+assert(h2('stage===tile(1,0)&&cargo>=50&&vital>=.6'));
+console.log('PASS the flight goes on where it stopped');
 
 // Raiders take a part of the load, never the light at home.
 // A maths library that never rolls low keeps other raiders away.
@@ -68,13 +94,13 @@ for(let i=0;i<60&&s('stage!==home.n');i++)fly(s,1);
 assert(s('stage===home.n&&cargo===0&&shards===19&&home.arm===1&&vital>.99'));
 s('sector(1);resetFlight(0,900);home.arm=4;vital=1');fly(s,.1);
 assert(s('hypot(gx(stage)*span+me.x,gy(stage)*span+me.y)>=sunR'));
-s('sector(tile(8,3));resetFlight(1500,0);heading={x:1,y:0}');fly(s,30);
+s('sector(tile(8,3));resetFlight(1500,0);keys.add("KeyD")');fly(s,30);
 assert(s('hypot(gx(stage)*span+me.x,gy(stage)*span+me.y)<=(rim+.11)*span'));
 console.log('PASS heat, armour, burnout, the sun and the edge');
 
 // Gates check the address and the heat behind it.
 const t=start();
-t('sector(tile(6,2));resetFlight(0,0);globalThis.door=waygate(stage);resetFlight(door.x+270,door.y);point(sx(door.x),sy(door.y))');
+t('sector(tile(6,2));resetFlight(0,0);globalThis.door=waygate(stage);resetFlight(door.x+270,door.y);aim(sx(door.x),sy(door.y))');
 assert(t('visible==="gate"&&$("gateCode").textContent===gateCode(stage)'));
 const dial=v=>t('$("gateDest").value='+JSON.stringify(v)+';$("gateForm").onsubmit({preventDefault(){}})');
 for(const v of ['0','121','99999','1e03','0000','3.10','0001','9999',t('gateCode(stage)'),t('gateCode(tile(9,9))')]){
@@ -82,26 +108,73 @@ for(const v of ['0','121','99999','1e03','0000','3.10','0001','9999',t('gateCode
 }
 dial(t('gateCode(tile(1,0))'));assert(t('$("gateError").textContent').startsWith('Too hot'));
 dial(t('gateCode(tile(-6,2))'));assert(t('pendingGate&&target&&!visible'));
-t('point(540,310)');assert(t('!pendingGate'),'a tap cancels the approach');
+t('aim(540,310)');assert(t('!pendingGate'),'a tap cancels the approach');
 t('openGate();travel(tile(-6,2))');for(let i=0;i<9&&t('stage!==tile(-6,2)');i++)fly(t,1);
 assert(t('stage===tile(-6,2)&&!target&&atGate()'));
 console.log('PASS gate addresses, heat check, cancel and arrival');
 
-// Tap, double tap, pinch, wheel and Find me.
+// Tap, drag, the one-finger zoom, pinch, wheel and Find me.
 const f=start();
-f('sector(tile(-6,2));resetFlight(0,0);belts.set(stage,Object.assign([],{h:habitat(stage)}));aim(623,339);flight(.1)');
-assert(f('target.x===223&&!heading'));
-stamp+=182;f('aim(621,341)');fly(f,10.2);
-assert(f('heading&&!target&&stage===tile(-5,2)&&me.vx>240'));
-f('brakeFlight()');stamp+=9000;
+f('sector(tile(-6,2));resetFlight(0,0);belts.set(stage,Object.assign([],{h:habitat(stage)}))');
 f('function touch(id,x,fn,y=300){fn({type:"pointerup",pointerId:id,clientX:x,clientY:y,button:0})}');
+f('function press(x,y,...path){touch(1,x,startTouch,y);for(let [u,v] of path)touch(1,u,moveTouch,v);touch(1,...(path.at(-1)||[x]).slice(0,1),endTouch,(path.at(-1)||[x,y])[1])}');
+f('press(623,339);flight(.1)');assert(f('target.x===223'));
+stamp+=182;f('press(621,341)');assert(f('abs(target.x-223)<30&&!map&&!loose'),'a double tap is only a second tap');
+fly(f,9);assert(f('!target&&abs(me.x-223)<30'),'and never a cruise');
+// A dragged view lets go of the spirit at flight zoom and stays there.
+stamp+=9000;const x0=f('cx');
+f('press(400,300,[390,300],[350,300],[300,300])');fly(f,2);
+assert(f('loose&&!target&&depth===0&&abs(viewScale-1)<.001')&&Math.abs(f('cx')-x0-100)<2);
+f('steerTo({x:-900,y:0})');fly(f,8);assert(Math.abs(f('cx')-x0-100)<2,'flight does not pull it back');
+stamp+=9000;f('press(400,300)');fly(f,.5);assert(f('loose&&target'));
+fly(f,9);assert(f('!loose&&!target&&hypot(cx-me.x,cy-me.y)<1'),'a tap brings the spirit, then the view goes along');
+stamp+=9000;f('press(400,300,[390,300],[300,300]);homeView()');fly(f,3);assert(f('!loose&&hypot(cx-me.x,cy-me.y)<1'));
+// Double tap, hold and slide: down backs away, up comes closer.
+const slide=(...ys)=>{stamp+=9000;f('press(500,300)');stamp+=150;f(`press(503,302,${ys.map(y=>`[503,${y}]`)})`)};
+slide(308,296,310);assert(f('depth===0&&!!target'),'a wobble is a tap');f('brakeFlight()');
+slide(320,330,420);assert(f('!target')&&Math.abs(f('depth')-1.5)<.2&&f('map'),'down zooms out and the first tap is taken back');
+slide(284,270,200);
+assert(f('depth')<.5&&f('depth')>0);f('homeView()');fly(f,3);
+slide(284,270,200);assert(f('depth<-.8&&!target'),'up zooms in');
+f('homeView()');fly(f,3);
+stamp+=9000;f('press(500,300)');stamp+=400;f('press(503,302,[503,330],[503,420])');assert(f('depth===0&&loose'),'too late for a zoom');
+f('homeView();brakeFlight()');fly(f,3);
+// At home a tap waits, so a zoom slide opens and grows nothing.
+const e=start();e('settle();home.trips=1;shards=home.shown=99');fly(e,3);
+e('function press(x,y,...path){let t=(fn,x,y)=>fn({type:"pointerup",pointerId:1,clientX:x,clientY:y,button:0});t(startTouch,x,y);for(let p of path)t(moveTouch,...p);t(endTouch,...(path.at(-1)||[x,y]))}');
+const plus=e('(()=>{let p=planetAt(stage),a=slotAngle(0),r=radius()+15;return [sx(p.x+cos(a)*r),sy(p.y+sin(a)*r)]})()');
+const grow=(...more)=>e(`press(${plus[0]},${plus[1]}${more.map(p=>`,[${p}]`).join("")})`);
+grow();stamp+=150;grow([plus[0],plus[1]+20],[plus[0],plus[1]+90]);stamp+=900;fly(e,.1);
+assert(e('!home.grown[0]&&depth!==0'));e('homeView()');fly(e,3);
+stamp+=9000;grow();assert(e('!home.grown[0]'));stamp+=310;fly(e,.1);assert(e('home.grown[0].l===1'));
+stamp+=9000;grow();stamp+=150;grow();assert(e('home.grown[0].l===2'));stamp+=310;fly(e,.1);assert(e('home.grown[0].l===3'),'quick taps all count');
+// Pinch out to everything and back.
+stamp+=9000;
 f('for(let i=0;i<4;i++){touch(1,20,startTouch);touch(2,780,startTouch);touch(1,360,moveTouch);touch(2,440,moveTouch);touch(1,360,endTouch);touch(2,440,endTouch)}');fly(f,3);
-assert(f('!target&&!heading&&map&&depth===deepest()&&abs(viewScale-whole())<.00001'));
+assert(f('!target&&map&&depth===deepest()&&abs(viewScale-whole())<.00001'));
 f('homeView()');fly(f,3);
 assert(f('abs(viewScale-scale)<.001&&depth===0&&hypot(cx-me.x,cy-me.y)<1'));
+f('touch(1,400,startTouch);touch(2,500,startTouch);for(let i=1;i<=40;i++)touch(2,500-i*.5,moveTouch)');assert(f('depth>.4'),'a slow pinch adds up');
+f('touch(1,400,endTouch);touch(2,480,endTouch);homeView()');fly(f,3);
 f('touch(1,312,startTouch);endTouch({pointerId:1,type:"pointercancel"})');assert(f('!target&&!touches.size'));
 f('canvas.onwheel({preventDefault(){},deltaY:100,clientX:194,clientY:414})');assert(f('depth>0&&!target'));
-console.log('PASS tap, cruise, pinch, Find me and wheel');
+console.log('PASS tap, drag, one-finger zoom, pinch, Find me and wheel');
+
+// The tail glides: between frames no light moves much further than the spirit.
+for(const load of [6,900]){
+ const q=start();
+ q(`settle();home.trips=1;port=0;sector(tile(-5,2));resetFlight(0,0);moved=true;belts.set(stage,Object.assign([],{h:habitat(stage)}));cargo=${load};steerTo({x:3000,y:0});globalThis.seen=[];diamond=(x,y)=>seen.push([(x-centX)/viewScale+cx,(y-centY)/viewScale+cy]);flare=()=>{};for(let k of ['save','restore','beginPath','lineTo','stroke'])c[k]=()=>{}`);
+ let last,worst=0,moves=0;
+ for(let i=0;i<60*9;i++){
+  if(i===300)q('steerTo({x:me.x-200,y:900})');if(i===400)q('boostFinger=1');
+  const x=q('me.x'),y=q('me.y');fly(q,1/60*1.0001);q('hunters=[];seen=[];drawTail()');
+  const now=JSON.parse(q('JSON.stringify(seen)')),step=Math.hypot(q('me.x')-x,q('me.y')-y);
+  if(last&&i>180)for(let j=0;j<Math.min(now.length,last.length);j++){worst=Math.max(worst,Math.hypot(now[j][0]-last[j][0],now[j][1]-last[j][1])-step);moves++}
+  last=now
+ }
+ assert(moves>1000&&worst<1.5,'tail of '+load+' jumps '+worst)
+}
+console.log('PASS a short and a long tail without jumps');
 
 // One relic per square, kept as a moon.
 const k=start(disk);

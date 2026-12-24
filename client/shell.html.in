@@ -69,7 +69,7 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <body>
 <noscript><style>canvas,main{display:none}</style></noscript>
 <div id="issue">Open this file in a browser with JavaScript enabled.</div>
-<canvas id="view" aria-label="UMBRA. Tap to stop at a point. Double tap to cruise. Pinch to zoom. Steer with touch, mouse or arrow keys."></canvas>
+<canvas id="view" aria-label="UMBRA. Tap to fly to a point. Drag to look around. Pinch, or double tap and slide, to zoom. Steer with touch, mouse or arrow keys."></canvas>
 <main id="buttons" aria-label="Flight controls">
 <button id="audio" title="Sound · V" aria-label="Sound" aria-pressed="true"></button>
 <button id="help" title="Help · H" aria-label="Help and settings"></button>
@@ -117,8 +117,9 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <div id="guide" hidden>
 <h2>Flight guide</h2>
 <div class="steps">
-<span>↗</span><div><b>Tap to fly to a point</b><small>Double tap to keep flying. Tap your spirit to stop.</small></div>
-<span>⤢</span><div><b>Pinch to zoom</b><small>Use two fingers or the wheel. Drag to explore. Find me returns to your spirit.</small></div>
+<span>↗</span><div><b>Tap to fly to a point</b><small>Tap your spirit to stop.</small></div>
+<span>✥</span><div><b>Drag to look around</b><small>The view stays where you put it. Find me or a tap to fly brings it back.</small></div>
+<span>⤢</span><div><b>Pinch to zoom</b><small>Or use the wheel. With one finger: double tap, hold and slide up to come closer, down to back away.</small></div>
 <span>◎</span><div><b>Gates</b><small>Tap the bright ring to jump to another gate by its number. Gates stay shut while you carry light.</small></div>
 <span>⌂</span><div><b>Your planet</b><small>Light counts once you carry it home. Tap a + there to grow something new.</small></div>
 <span>◉</span><div><b>The sun</b><small>It throws off the rarest light. Its heat wears down your glow: turn back to the dark and it returns. Armour, made at home from light, lets you closer.</small></div>
@@ -134,7 +135,7 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 </details>
 <button id="journey">Journey · Stars &amp; relics</button>
 <details><summary>Life and light</summary>
-<p>Your familiar breaks asteroids, tends creatures and wakes stars. Mint shards follow you as a tail of light until you bring them home. Relics become moons of your planet. The light is part of the game and has no money value.</p>
+<p>Your familiar breaks asteroids, tends creatures and wakes stars. Mint shards follow you as a tail of light until you bring them home. Relics become moons of your planet. The light is part of the game and has no money value. Everything you own stays on this device, and the next visit goes on where you left.</p>
 <p>Raiders are NPCs. What you left at home is always safe.</p>
 </details>
 <details><summary>Controls</summary>

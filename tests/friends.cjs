@@ -129,8 +129,8 @@ console.log('PASS offline switch');
 
 // Fly to a friend: beside them, around the heat, and after them if they move.
 a('sector(tile(-6,2));resetFlight(0,0);port=0;home.arm=0;hunters=[]');b('sector(tile(6,-1));resetFlight(0,0);port=0');pass(3000);
-a(`flyTo(pilots.get(${id}))`);assert(a('homing.id')===id);
+a(`visit(pilots.get(${id}))`);assert(a('homing.id')===id);
 let hot=0;for(let i=0;i<4200&&a('!!target');i++){a('hunters=[];for(let i=0;i<9;i++)flight(1/90)');if(i%2)pass(120);hot=Math.max(hot,1-a('vital'))}
 assert(a(`apart(pilots.get(${id}))`)<90&&hot<.05,'arrived cool: '+a(`apart(pilots.get(${id}))`)+' '+hot);
-b('sector(tile(1,0));resetFlight(0,0)');pass(3000);a(`flyTo(pilots.get(${id}))`);assert(!a('homing'),'too hot to follow');
+b('sector(tile(1,0));resetFlight(0,0)');pass(3000);a(`visit(pilots.get(${id}))`);assert(!a('homing'),'too hot to follow');
 console.log('PASS flight to a friend');

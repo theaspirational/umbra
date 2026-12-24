@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Light is only yours once it is home. On the way it trails behind the spirit
 // for all to see, and the closer to the heart, the more raiders look for it.
-let cargo=0,track=[],hunters=[],ringNow=-1,homing=0,edgeAt=-9;
+let cargo=0,track=[],hunters=[],ringNow=-1,homing=0,edgeAt=-9,flown=0;
 const homeward=()=>hypot((gx(stage)-gx(home.n))*span+me.x,(gy(stage)-gy(home.n))*span+me.y);
 const tone=['#b8c9e0','#ff9aa4','#ffb25e'];
 // Raiders keep to the road home. The heat is no place for them.
@@ -37,6 +37,7 @@ function hunt(dt){
   if(ringNow>=0)alertMe(rings[k]+(k>ringNow?(k===1?' · more light, and raiders':' · rare light, and heat'):(k?' · cooler, but raiders wait':' · calm here')),3.2);
   ringNow=k
  }
+ flown=cargo?flown+(min(56,cargo**.8)-flown)*(1-exp(-dt*2.5)):0; // grows in, never jumps
  follow(track,me);
  if(cargo&&stage===home.n&&distance(me,planetAt(stage))<radius()+150)deliver();
  let safe=homeward()<span*.8;
@@ -57,15 +58,29 @@ function hunt(dt){
  }
 }
 const tailLook=()=>{let n=min(56,Math.ceil(cargo**.8));return{tail:n,gold:cargo?round(n*rare/cargo):0}};
-function follow(track,p){let q=track.at(-1);if(!q||distance(q,p)>13){track.push({x:p.x,y:p.y});if(track.length>130)track.shift()}}
-function drawTail(track,n,gold){ // the longer the tail, the more there is to lose
- if(!n||mapMix>.6)return;
- let z=viewScale,step=max(1,min(2.2,track.length/n));
- c.save();c.globalAlpha*=1-mapMix*1.6;
- for(let i=0;i<n;i++){
-  let p=track[floor(track.length-3-i*step)];if(!p)break;
-  let a=i*2.4+age*1.4,o=5+3*sin(i*1.7),x=sx(p.x+cos(a)*o),y=sy(p.y+sin(a)*o),s=max(.8,z*(4.6-2.4*i/n));
-  let g=i<gold;flare(x,y,s*4.5,g?'#ffb347':'#53eabd',.75);diamond(x,y,s*(g?1.25:1),g?'#ffe2a0':'#9dffe2',true)
+function follow(path,p){let q=path.at(-1);if(!q||distance(q,p)>13){path.push({x:p.x,y:p.y});if(path.length>130)path.shift()}}
+// The longer the tail, the more there is to lose. It hangs on any flown path:
+// a head, the points behind it, a number of lights and the share of sunlight.
+function drawTail(p=me,path=track,flow=flown,hot=rare/cargo){
+ let seen=near(36,130),n=Math.ceil(flow),q=path.length-1;
+ if(!seen||q<0||!n)return;
+ // Walk back along the flown path by distance, not by recorded point, so
+ // every light glides. Bunched up at rest, the tail unrolls in flight.
+ let u=p,v=path[q],run=0,long=distance(u,v),all=long;
+ for(let i=q;i;i--)all+=distance(path[i],path[i-1]);
+ let step=min(28,max(0,all-40)/flow)/2,z=viewScale,line=[];
+ for(let i=0;i<=2*n;i++){
+  let s=30+i*step;
+  while(s>run+long&&q){run+=long;u=v;v=path[--q];long=distance(u,v)}
+  let f=long?min(1,(s-run)/long):1;line.push([u.x+(v.x-u.x)*f,u.y+(v.y-u.y)*f])
+ }
+ let at=(i,k)=>(line[max(0,i-1)][k]+2*line[i][k]+line[min(2*n,i+1)][k])/4;
+ c.save();c.globalAlpha*=seen;c.beginPath();
+ for(let i=0;i<=2*n;i++)c.lineTo(sx(at(i,0)),sy(at(i,1)));
+ c.strokeStyle='#53eabd1c';c.lineWidth=max(1.5,z*9);if(z>.2)c.stroke();c.strokeStyle='#9dffe238';c.lineWidth=max(.7,z*1.6);c.stroke();
+ for(let i=0,hop=Math.ceil(4/max(.1,56*z));i<n;i+=hop){
+  let a=i*2.4+age*1.4,o=5+3*sin(i*1.7),x=sx(at(2*i,0)+cos(a)*o),y=sy(at(2*i,1)+sin(a)*o),s=max(1,z*(4.6-2.4*i/n))*min(1,flow-i);
+  let g=i<flow*hot;flare(x,y,s*4.5,g?'#ffb347':'#53eabd',.75);diamond(x,y,s*(g?1.25:1),g?'#ffe2a0':'#9dffe2',true)
  }
  c.restore()
 }
@@ -73,7 +88,8 @@ function loot(h){for(let i=0;i<min(9,h.loot);i++){let a=i*.7+age*3,p=h.trail[max
 function drawHunters(){
  for(let h of hunters){
   let x=sx(h.x),y=sy(h.y);
-  if(mapMix>.5){arc(x,y,3.2,h.col);arc(x,y,7+2*sin(age*6),null,h.col+'aa');continue}
+  let dot=1-near(300,560);
+  if(dot){c.save();c.globalAlpha=dot;arc(x,y,3.2,h.col);arc(x,y,7+2*sin(age*6),null,h.col+'aa');c.restore();if(dot===1)continue}
   record(h);guide(h,h.col,'Raider '+meters(distance(h,me)/10));
   if(!edge(x,y,-60)&&distance(h,me)<330)arc(sx(me.x),sy(me.y),330*viewScale,null,gold+'30',1);
   spirit(h,false);loot(h)

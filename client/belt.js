@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
-// One bounded cache includes the next square so its rocks do not pop into view.
+// Every square made so far is kept: the whole system is 233 short lists, and
+// neighbours stay the same rocks and creatures however far the view backs away.
 const belts=new Map,refill=n=>250-215*deepOf(n);
 // A palette, a spatial rhythm and a set of body proportions per habitat.
 // No stored textures or per-world asset files.
@@ -19,11 +20,6 @@ const drops=[],sparks=[];
 function belt(n){
  let list=belts.get(n);
  if(list)return list;
- if(belts.size>=32){
-  let old=belts.keys().next().value;
-  if(old===stage){let v=belts.get(old);belts.delete(old);belts.set(old,v);old=belts.keys().next().value}
-  belts.delete(old)
- }
  let r=rng(Math.imul(n+71,2230291)),portal=waygate(n),land=n===home.n?planetAt(n):{x:1e9,y:0};
  list=[];let h=list.h=habitat(n);
  function add(x,y,radius){
@@ -130,7 +126,7 @@ function mining(dt){
 }
 function rock(q,x,y,z,h){
  if(!q.hp)return;
- let r=max(10,q.r*z),k=q.hp/q.cap;
+ let r=max(4,q.r*z),k=q.hp/q.cap;
  let angle=q.angle+(reduced?0:age*q.spin*.28);
  local(x,y,angle);
  let w=r*1.29;
@@ -141,7 +137,7 @@ function rock(q,x,y,z,h){
  let col=k<.5?'#ff8058':q.n===1?'#ffce97':h.col;
  let l=sin(q.i+h.shift)*1.7;
  path([-4,-2+l,-2,-3,-1,-1+l,1,-2,1,1,4,2-l],null,col+'ce',.33);
- if(q.n!==1){
+ if(q.n!==1&&r>11){
   for(let i=0;i<h.lobes;i++){
    let a=i*T/h.lobes+h.a;
    arc(cos(a)*5,sin(a)*5,.28,h.ink+'ad')
@@ -161,7 +157,7 @@ function rock(q,x,y,z,h){
 }
 function lifeform(q,x,y,z,k,h){
  let col=q.i%4?h.col:h.ink,r=cl(q.r*z*.59,3,56),t=reduced?0:age*h.wind;
- let f=h.lobes,phase=q.angle+t;
+ let fine=r>8,f=fine?h.lobes:min(5,h.lobes),phase=q.angle+t; // small bodies drop their beads
  x+=z*12*cos(phase);y+=z*15*sin(phase);
  local(x,y,q.angle+t*q.spin*.25,r/20);
  c.globalAlpha*=q.hp?.76:1;
@@ -172,10 +168,10 @@ function lifeform(q,x,y,z,k,h){
    c.beginPath();c.moveTo(u,0);
    c.bezierCurveTo(u+7*sin(phase),8,u-6*cos(phase),l*.67,u+6*sin(phase+u*.1),l);
    c.strokeStyle=col+'99';c.lineWidth=1;c.stroke();
-   if(j%2===0)arc(u+6*sin(phase+u*.1),l,1.1,h.ink)
+   if(fine&&j%2===0)arc(u+6*sin(phase+u*.1),l,1.1,h.ink)
   }
   arc(0,0,17,col+'48',col,1.35,PI,T);
-  arc(0,0,12,null,col+'8e',.9,PI,T);
+  if(fine)arc(0,0,12,null,col+'8e',.9,PI,T);
   arc(0,-4,4,h.ink+'b5')
  }else if(k===2){
   for(let i=0;i<f;i++){
@@ -183,21 +179,21 @@ function lifeform(q,x,y,z,k,h){
    let l=20+4*cos(phase+i*.8),w=9*h.stretch;
    c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-w,9,-w,l,0,l+2);c.bezierCurveTo(w,l,w,9,0,0);
    c.fillStyle=col+'38';c.fill();c.strokeStyle=col;c.lineWidth=.9;c.stroke();
-   arc(0,l*.7,1,h.ink)
+   if(fine)arc(0,l*.7,1,h.ink)
   }
-  glitter(c,0,0,6,h.ink)
+  if(fine)glitter(c,0,0,6,h.ink)
  }else if(k===3){
   for(let j=0;j<f;j++){
    local(0,0,j*2.4+sin(phase+j)*.12,1-j/(f+1)*.6);
    let w=6*h.stretch;
    path([0,0,-w,-10,0,-26,w,-13],col+'34',col,.9);
-   path([0,0,0,-23],null,h.ink,.85);arc(0,-26,1.35,h.ink);done()
+   if(fine){path([0,0,0,-23],null,h.ink,.85);arc(0,-26,1.35,h.ink)}done()
   }
  }else{
   for(let i=0;i<2+f%5;i++){
    c.rotate(PI/(2+f%5));c.beginPath();c.ellipse(0,0,24,7*h.stretch,0,0,T);
    c.strokeStyle=col+'cb';c.lineWidth=1.3;c.stroke();
-   arc(24*cos(phase+i),7*h.stretch*sin(phase+i),2,h.ink)
+   if(fine)arc(24*cos(phase+i),7*h.stretch*sin(phase+i),2,h.ink)
   }
   flare(0,0,13,h.ink,1)
  }
@@ -205,21 +201,14 @@ function lifeform(q,x,y,z,k,h){
  done()
 }
 function drawBelt(){
- let z=viewScale,dx=(W*.5+96)/z,dy=(H*.6+96)/z;
+ let z=viewScale,dx=(W*.5+96)/z,dy=(H*.6+96)/z,veins=near(520,1300),thin=near(230,520),least=5.5*cl(sqrt(W*H/3e5),1,1.7);
+ c.save();c.globalAlpha=near(150,270);let all=c.globalAlpha;
  eachWorld(55,(n,u,v)=>{
   let kind=zone(n);
-  // At low magnification only the local belt is interactive. Other
-  // habitats are sampled without evicting the recently visited squares.
-  if((z<.11||abs(u-cx)>span*1.5||abs(v-cy)>span*1.5)&&n!==stage){
-   let r=rng(Math.imul(n,178921)),col=lights[kind]+'72';
-   c.fillStyle=col;
-   for(let i=0;i<3+42*deepOf(n);i++){let x=sx(u+3900*(r()-.5)),y=sy(v+3900*(r()-.5));i%3?c.fillRect(x,y,1.2,1.2):flare(x,y,max(3,60*z),lights[kind],.7)}
-   return
-  }
   let list=belt(n),h=list.h;
-  if(!kind&&n!==1&&mapMix<.5){
+  if(!kind&&n!==1&&veins){
    // Sparse, curved veins of mineral dust wind between rock formations.
-   c.save();c.fillStyle=h.ink+'52';
+   c.save();c.globalAlpha*=veins;c.fillStyle=h.ink+'52';
    for(let j=0;j<4;j++){
     for(let l=0;l<62;l++){
      let t=(l+sin(n+l)*.72)/62,angle=h.a+t*h.stretch*3.6+j*1.57;
@@ -232,20 +221,24 @@ function drawBelt(){
   for(let q of list){
    if(q.reset===1/0||abs(q.x+u-cx)>dx||abs(q.y+v-cy)>dy)continue;
    let x=sx(q.x+u),y=sy(q.y+v);
-   let far=cl(mapMix*4-1.6,0,1);
-   if(far&&(kind||q.hp)){
-    let col=kind?q.i%4?h.col:h.ink:gold,w=max(4,q.r*z*(kind?1.5:.9));
-    flare(x,y,w,col,far*(kind?.95:.6));c.globalAlpha=far;arc(x,y,max(.7,w*.1),col);c.globalAlpha=1
+   // A body keeps its shape until it is a few pixels wide, then turns into a
+   // light. A wide screen shows more bodies, so it
+   // lets go of the shapes sooner. Two in three of those lights fade before squares become sprites.
+   let far=cl((least+3-q.r*z)/3,0,1),k=q.i%3?thin:1;
+   if(far&&k&&(kind||q.hp)){
+    let col=kind?q.i%4?h.col:h.ink:gold,w=max(4,q.r*z*(kind?1.5:.9)),s=max(1.6,w*.24);
+    if(q.i%3===0)flare(x,y,w,col,far*k*(kind?.95:.8));c.globalAlpha=all*far*k;c.fillStyle=col;c.fillRect(x-s/2,y-s/2,s,s);c.globalAlpha=all
    }
    if(far<1){
-    c.save();c.globalAlpha=1-far;
+    c.save();c.globalAlpha*=1-far;
     if(kind)lifeform(q,x,y,z,kind,h);else rock(q,x,y,z,h);c.restore()
    }
   }
  });
- if(mapMix<.46&&beam&&beam.n===stage&&age-beam.t<.15){
+ let ray=near(420,900);
+ if(ray&&beam&&beam.n===stage&&age-beam.t<.15){
   let a=sx(wisp.x),b=sy(wisp.y),x=sx(beam.p.x),y=sy(beam.p.y),t=(age-beam.t)/.15;
-  local(0,0);c.globalAlpha=1-t;
+  local(0,0);c.globalAlpha=ray*(1-t);
   path([a,b,x,y],null,'#ffa34255',6);path([a,b,x,y],null,'#ffe7aa',1.6);
   glitter(c,x,y,24,gold);done()
  }
@@ -264,4 +257,5 @@ function drawBelt(){
   local(x,y,age*1.8+q.x,.95-.58*mapMix);
   flare(0,0,18,'#53eabd',.86);diamond(0,0,5,'#80ffd5',true);path([-3,0,0,-4,0,4],white);done()
  }
+ c.restore()
 }

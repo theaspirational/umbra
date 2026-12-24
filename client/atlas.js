@@ -40,13 +40,13 @@ function drawRelic(){
  if(!findable())return;
  let p=artifact,x=sx(p.x),y=sy(p.y),col=tint[p.grade];
  if(edge(x,y,-22))return;
- local(x,y,reduced?0:age*.75,mapMix>.5?.52:1);
+ c.save();c.globalAlpha=near(150,330);local(x,y,reduced?0:age*.75,1-.48*mapMix);
  flare(0,0,72,col,.88);
  for(let i=0;i<6;i++){
   path([0,-22,19,-11],null,col,1.7);
   path([0,-17,8,-6,0,0],i%2?col:white);c.rotate(T/6)
  }
- done()
+ done();c.restore()
 }
 function jump(n){
  if(n===stage||n===1)return;

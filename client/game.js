@@ -23,6 +23,7 @@ function label(s,x,y,size,color=white,align='left',weight=500,mono=false){
 }
 function local(x,y,a=0,s=1){c.save();c.translate(x,y);if(a)c.rotate(a);if(s!=1)c.scale(s,s)}
 function done(){c.restore()}
+const digits16=v=>(256+floor(v)).toString(16).slice(1);
 function series(v){return v<10?'0'+v:String(v)}
 function meters(v){return Math.abs(round(v))+' m'}
 const sprites=new Map;
@@ -83,17 +84,18 @@ function sy(y){return centY+(y-cy)*viewScale}
 function edge(x,y,r=0){return x<r||y<r||x>W-r||y>H-r}
 function guide(p,color,labelText){
  let x=sx(p.x),y=sy(p.y),u=sx(me.x),v=sy(me.y);
- if(!edge(x,y,24)||mapMix>.5)return;
+ let seen=near(300,700);
+ if(!edge(x,y,24)||!seen)return;
  let dx=x-u,dy=y-v,a=atan2(dy,dx);
  let tx=cl(u,55,W-55),ty=cl(v,84,H-85);
  let t=min((dx>0?W-45-tx:45-tx)/(dx||.01),(dy>0?H-115-ty:85-ty)/(dy||.01));
  if(!dx||!dy)t=dx?(dx>0?W-45-tx:45-tx)/dx:(dy>0?H-115-ty:85-ty)/dy;
  let px=tx+dx*t,py=ty+dy*t;
  if(py<210&&px<255)py=min(compact?201:229,H*.5);
- local(px,py,a);
+ c.save();c.globalAlpha=seen;local(px,py,a);
  flare(0,0,18,color,.5);path([10,-5,16,0,10,5],null,color,1.7);done();
  arc(px,py,5,null,color,1.8);
- label(labelText,px,py+17,10,color,'center',600,true)
+ label(labelText,px,py+17,10,color,'center',600,true);c.restore()
 }
 function ray(a,b,g,width=1,alpha=.55){
  let dx=sx(b.x)-sx(a.x),dy=sy(b.y)-sy(a.y);
@@ -106,16 +108,12 @@ function world(){
  let size=viewScale*span;
  drawSpace();if(size>=60)drawSun(size);
  if(size<260)universeMap(size);
- if(size>172)drawBelt();
- if(size>340)constellations();
- taps.length=0;drawGate();if(size>=150)drawHome();if(size<260)mapHome();let look=tailLook();drawTail(track,look.tail,look.gold);drawRays();drawHunters();wayHome();drawOthers();
- if(size<520){markers();bubbles();return}
- places();
- if(target){
-  ray(me,target,ice,1.15,.77);
-  if(edge(sx(target.x),sy(target.y),22))guide(target,ice,meters(distance(me,target)));
-  arc(sx(target.x),sy(target.y),10+sin(age*4)*2,null,ice,1)
- }
+ if(size>150)drawBelt();
+ if(size>200)constellations();
+ taps.length=0;drawGate();if(size>=150)drawHome();if(size<260)mapHome();drawTail();drawRays();drawHunters();wayHome();drawOthers();
+ if(size>170)places();
+ markers(1-near(190,480));
+ if(size<150)return;
  drawRelic();spirit(me,true);
  for(let v of shots){
   let f=1-v.life/v.max,rad=v.r*f*viewScale;
@@ -127,29 +125,31 @@ function world(){
     path([cos(a)*l,sin(a)*l,cos(a)*(l+9),sin(a)*(l+9)],null,v.col,1.55)}
   done()
  }
- bubbles();glare();
+ glare();
  if(light>.01){c.fillStyle='rgba(136,235,255,'+light*.31+')';c.fillRect(0,0,W,H)}
 }
 function ping(p,g){shots.push({x:p.x,y:p.y,r:250,max:1.24,life:1.24,col:g,burst:true})}
 function alertMe(msg,t=2.6){flash=msg;notice=t}
-function updateSky(){heading=null;lastTap=null;wisp.sector=0;pendingGate=0}
+function updateSky(){wisp.sector=0;pendingGate=0}
 function resetFlight(x,y){
- ringNow=-1;track=[];hunters=[];rays=[];pendingGate=0;wisp.sector=0;heading=null;lastTap=null;me.x=cx=x;me.y=cy=y;me.vx=me.vy=0;me.trail.length=0;target=null
+ ringNow=-1;track=[];hunters=[];rays=[];pendingGate=0;wisp.sector=0;me.x=cx=x;me.y=cy=y;me.vx=me.vy=0;me.trail.length=0;target=null
 }
 function record(p,dt){
  if(hypot(p.vx,p.vy)<15){p.trail.length=0;return}
  p.trail.push({x:p.x-cos(p.a)*22*cl(scale,.77,1.4)/viewScale,y:p.y-sin(p.a)*22*cl(scale,.77,1.4)/viewScale,a:p.a,t:age});
  while(p.trail.length>2&&(p.trail[0].t<age-.43||p.trail.length>37))p.trail.shift()
 }
-function aim(x,y){if(!hitHome(x,y))point(x,y)}
+// What a tap would open, grow or start. Empty space is a point to fly to.
+const touched=(x,y)=>hitHome(x,y)||(hitGate(x,y)?openGate:null);
+function aim(x,y){let act=touched(x,y);if(act)act();else flyTo(spot(x,y))}
 function flight(dt){
  age+=dt;notice-=dt;light=max(0,light-2.3*dt);
  if(visible){me.vx=me.vy=0;me.boost=false;return}
+ lateTap();
  let x=+(keys.has('KeyD')||keys.has('ArrowRight'))-+(keys.has('KeyA')||keys.has('ArrowLeft'));
  let y=+(keys.has('KeyS')||keys.has('ArrowDown'))-+(keys.has('KeyW')||keys.has('ArrowUp'));
  let speed=248;
- if(x||y){pendingGate=0;heading=target=lastTap=null}
- if(heading&&!target){x=heading.x;y=heading.y}
+ if(x||y){pendingGate=0;target=null;rejoin=true}
  if(target){
   let d=distance(me,target);
   if(d<2){me.x=target.x;me.y=target.y;me.vx=me.vy=0;target=null}
@@ -171,6 +171,6 @@ function flight(dt){
  if(pendingGate&&atGate()){jump(pendingGate);return}
  if(hypot(me.vx,me.vy)<.35)me.vx=me.vy=0;
  salvage();wander(dt);mining(dt);tend(dt);camera(dt);
- if(stamp!==clock){stamp=clock;if(mapMix<.04)record(me,dt);else me.trail.length=0}
+ if(stamp!==clock){stamp=clock;if(near(300,301))record(me,dt);else me.trail.length=0}
  for(let i=shots.length-1;i>=0;i--){shots[i].life-=dt;if(shots[i].life<=0)shots.splice(i,1)}
 }

@@ -44,33 +44,23 @@ const waygate=n=>{
  return {x:round(cos(a)*r),y:round(sin(a)*r)}
 };
 const atGate=()=>distance(me,waygate(stage))<94;
-let heading=null,lastTap=null,pendingGate=0;
+let pendingGate=0;
 function brakeFlight(){
- pendingGate=0;target=null;heading=null;lastTap=null;me.vx=me.vy=0
+ pendingGate=0;target=null;me.vx=me.vy=0
 }
 function steerTo(p){
- homing=pendingGate=0;heading=null;lastTap=null;target={x:p.x,y:p.y}
+ homing=pendingGate=0;target={x:p.x,y:p.y}
 }
-function point(x,y){
- let t=now();
- if(lastTap&&t-lastTap.t<=355&&hypot(x-lastTap.x,y-lastTap.y)<=34){
-  heading=lastTap.dir;lastTap=null;target=null;pendingGate=0;
-  bell(440,.6);return
- }
- if(hitGate(x,y)){openGate();return}
- let a=cx+(x-centX)/viewScale,b=cy+(y-centY)/viewScale;
- let dx=a-me.x,dy=b-me.y;
- let d=hypot(dx,dy);
- if(d*viewScale<10){brakeFlight();return}
- steerTo({x:me.x+dx,y:me.y+dy});
- lastTap={x,y,t,dir:{x:dx/d,y:dy/d}}
+const spot=(x,y)=>({x:cx+(x-centX)/viewScale,y:cy+(y-centY)/viewScale});
+function flyTo(p){
+ if(distance(p,me)*viewScale<10)brakeFlight();else{steerTo(p);rejoin=true}
 }
 function crossTile(){
  let dx=floor((me.x+2100)/span),dy=floor((me.y+2100)/span);
  if(!dx&&!dy)return;
  let n=adjacent(dx,dy),u=dx*span,v=dy*span;
  for(let p of [me,...me.trail,...shots,...track,...rays,...hunters,...hunters.flatMap(h=>h.trail),target,wisp])if(p){p.x-=u;p.y-=v}
- if(depth>0){u=(gx(n)-gx(stage))*span;v=(gy(n)-gy(stage))*span}
+ if(free()){u=(gx(n)-gx(stage))*span;v=(gy(n)-gy(stage))*span}
  cx-=u;cy-=v;panX-=u;panY-=v;
  let wide=map;
  sector(n);map=wide;pendingGate=0;
@@ -115,47 +105,42 @@ $('gateForm').onsubmit=e=>{
 };
 function gateSize(){return cl(viewScale,.28,1.65)}
 function drawGate(){
- if(span*viewScale>=132)eachWorld(115,gateOf)
+ if(span*viewScale>=112)eachWorld(115,gateOf)
 }
 function gateOf(n,ox,oy){
- if(n!==stage&&viewScale<scale*.5)return;
+ let far=n!==stage,seen=far?near(260,620):near(112,170);if(!seen)return;
  let p=waygate(n),x=sx(p.x+ox),y=sy(p.y+oy),z=gateSize();
  if(edge(x,y,-115))return;
- local(x,y,0,z);
+ c.save();c.globalAlpha=seen;local(x,y,0,z);
  flare(0,0,108,ice,.62);
  arc(0,0,41,'#030e19',ice+'8a',1.5);
  // The rotating, lacy rim is the fingerprint of this particular address.
  let t=reduced?0:age*.15,f=4+n%9,m=7+floor(n/9)%13;
  c.beginPath();
- for(let j=0;j<=232;j++){
-  let a=j*T/232,r=50+7*cos(f*a+t)+4*cos(m*a-t+n);
+ let m2=z<.46?116:232;for(let j=0;j<=m2;j++){
+  let a=j*T/m2,r=50+7*cos(f*a+t)+4*cos(m*a-t+n);
   c.lineTo(r*cos(a+t),r*sin(a+t))
  }
  c.strokeStyle=ice;c.lineWidth=1.55;c.stroke();
- for(let j=0;j<5;j++){
+ for(let j=0;j<(far?2:5);j++){
   let a=j*2.4+t*(j%2?1:-1);
   arc(0,0,24+j*3,null,j%2?ice:white,1.7,a,a+1.55)
  }
- for(let j=0;j<32;j++){
+ if(!far||z>.4)for(let j=0;j<32;j++){
   let a=j*61.3+t*2,r=57+21*sin(j*n+t*3);
   arc(r*cos(a),r*sin(a),1.5,ice)
  }
- glitter(c,0,0,18,ice);done();
+ if(!far)glitter(c,0,0,18,ice);done();
  if(z<.46)arc(x,y,15,null,ice+'96',1.3);
- label('GATE',x,y+max(25,z*81),11,ice,'center',600,true)
+ label('GATE',x,y+max(25,z*81),11,ice,'center',600,true);c.restore()
 }
 function drawSpace(){
  if(mapMix<.8){
-  c.save();c.fillStyle='#738398';c.globalAlpha=.36*(1-mapMix);
+  c.save();c.fillStyle='#738398';c.globalAlpha=.36-.45*mapMix;
   for(let i=0;i<66;i++){
    let x=mod(i*987.73-(gx(stage)*span+cx)*viewScale,W),y=mod(i*i*13.73-(gy(stage)*span+cy)*viewScale,H);
    c.fillRect(x,y,1,1)
   }
   c.restore()
- }
- if(heading&&mapMix<.5){
-  local(sx(me.x),sy(me.y),atan2(heading.y,heading.x));
-  let d=37+(reduced?0:mod(age*9,9));
-  path([d,-4,d+5,0,d,4],null,ice+'ac',1.6);done()
  }
 }

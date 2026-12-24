@@ -9,13 +9,13 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**A whole solar system in one HTML file of 49,367 bytes.** The picture above takes 71,817. Every dot in it is an asteroid or a creature you can find in the game.
+**A whole solar system in one HTML file of 51,021 bytes.** The picture above takes 71,817. Every dot in it is an asteroid or a creature you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
 ![Four scenes from the game: a home planet with a mill and a cottage, a raider stealing light, a flight beside the sun, the map with its rings and heat line](flight.webp)
 
-1. **Fly.** Tap to go to a point. Double tap to keep going. Pinch or scroll from your spirit out to other suns.
+1. **Fly.** Tap to go to a point. Drag to look around. Pinch, scroll, or double tap and slide one finger to zoom from your spirit out to other suns.
 2. **Gather.** Your familiar breaks asteroids and tends creatures. The light follows you as a tail.
 3. **Bring it home.** Only delivered light is yours. On the way, raiders may take a third of the load.
 4. **Go closer.** Light at home buys armour. Armour lets you stand the heat longer.
@@ -78,19 +78,19 @@ The limit is **65,536 bytes for the complete HTML file on disk**. Everything the
 
 | Step | Bytes |
 | --- | ---: |
-| Assembled JavaScript | 73,165 |
-| After DEFLATE | 30,077 |
-| As Base64 text | 40,104 |
-| With the page, styles and help | **49,367** |
-| Left | **16,169** |
+| Assembled JavaScript | 75,529 |
+| After DEFLATE | 31,167 |
+| As Base64 text | 41,556 |
+| With the page, styles and help | **51,021** |
+| Left | **14,515** |
 
 **Removing beats squeezing.** The first build of this version took 70,036 bytes and fitted only through a third-party minifier. That would have broken the promise that anyone can rebuild the file with nothing installed. We removed the code that an offline game cannot reach instead. The file lost 20,669 bytes, and the source stayed readable. To be sure the game was the same, we played both builds with identical input for 9,000 frames and compared 17 million canvas calls. They matched.
 
 **No pictures, no audio files.** [Asteroids](client/game.js) are drawn once as a random mesh of triangles and reused. [Creatures](client/belt.js) come from five body plans with different proportions. [Sounds](client/main.js) are a few oscillators, so each star you wake adds a note.
 
-**The map is a formula.** Each square is [generated from its number](client/belt.js). The same number always gives the same rocks, colours, gate and name. Up to 32 squares stay in memory. The [cover](art/intro.cjs) calls the same function for all 233 squares, which is why its dots are real.
+**The map is a formula.** Each square is [generated from its number](client/belt.js). The same number always gives the same rocks, colours, gate and name. Squares you have seen stay in memory, 233 short lists at most. The [cover](art/intro.cjs) calls the same function for all 233 squares, which is why its dots are real.
 
-**Zoom is a logarithm.** [Depth](client/lens.js) changes by equal steps for equal finger ratios, and the point under your fingers stays where it is. From far away a square is one prepared sprite and the sky is one cached image. The previous version drew up to about 26,000 shapes per frame at that distance.
+**Zoom is a logarithm.** [Depth](client/lens.js) changes by equal steps for equal finger ratios, and the point under your fingers stays where it is. From far away a square is one prepared sprite and the sky is one cached image. The previous version drew up to about 26,000 shapes per frame at that distance. Bodies, trails and the tail fade by their size on screen, never at a switch, and a wide screen lets go of the shapes sooner.
 
 **A star takes one bit.** A square has 4,096 stars in 512 bytes. Stars never go out, so a [bitwise OR](client/memory.js) merges two skies in any order. Export a sky, import it twice, and the second import adds nothing.
 
@@ -113,6 +113,7 @@ A tick means that it works in v4.0 or that the tool is in this repository. Open 
 **The flight**
 
 - [x] A planet of your own from the first second, saved on the device
+- [x] The next visit goes on from the exact place you left
 - [x] Three rings, richer and riskier toward the sun
 - [x] Light carried as a tail, delivered at home, partly stolen on the way
 - [x] Raiders that you can outrun, fight or rob back
@@ -125,7 +126,7 @@ A tick means that it works in v4.0 or that the tool is in this repository. Open 
 
 **The file**
 
-- [x] One HTML file under 64 KiB, 16,169 bytes free
+- [x] One HTML file under 64 KiB, 14,515 bytes free
 - [x] A build without packages, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] Sky export and import
@@ -167,7 +168,7 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**16,169 bytes are left. What would you add?** [Put a landmark on the map](locations/harbor.json) or make a feature smaller, and write the byte difference in your PR.
+**14,515 bytes are left. What would you add?** [Put a landmark on the map](locations/harbor.json) or make a feature smaller, and write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |

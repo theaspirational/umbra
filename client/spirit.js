@@ -51,40 +51,44 @@ function wander(dt){
 function constellations(){
  if(wisp.sector!==stage)prepareField();
  let a=skies.get(stage),col=lights[zone(stage)],z=viewScale;
- c.save();
+ c.save();c.globalAlpha=near(200,340);
+ let t0=near(560,1300),crowd=low||t0<1||litCount.get(stage)>650,web=[],thread=cl(t0*2-1,0,1);
  cellsAround(cx,cy,(W*.5+16)/z,(H*.62+16)/z,p=>{
   let x=sx(p.x),y=sy(p.y);
   if(x< -24||x>W+24||y< -24||y>H+24)return;
   if(!lit(a,p.i)){
-   if(mapMix<.5&&distance(p,me)<234)arc(x,y,.9,'#ffe5b51b');
+   if(t0&&distance(p,me)<234)arc(x,y,.9,'#ffe5b51b');
    return
   }
-  if(mapMix>.5||z<.32){c.fillStyle=col;c.fillRect(x-1,y-1,2,2);return}
-  for(let j of [p.i-1,p.i-64]){
+  if(!t0){c.fillStyle=col;c.fillRect(x-1,y-1,2,2);return}
+  if(thread)for(let j of [p.i-1,p.i-64]){
    if(j>=0&&lit(a,j)&&distance(field[j],p)<93)
-    path([x,y,sx(field[j].x),sy(field[j].y)],null,col+'61',.85)
+    web.push(x,y,sx(field[j].x),sy(field[j].y))
   }
   const t=p===spark?max(0,1-(age-sparkTime)*1.4):0;
   if(t&&!reduced)arc(x,y,4+42*(1-t),null,col+'81',1.3);
-  if(low||litCount.get(stage)>650&&p.i%3){arc(x,y,1.65,col);return}
-  glitter(c,x,y,5.2+1.25*sin(p.i+age*2)+t*23,col)
+  if(crowd&&(p.i%3||t0<1)){let s=2+1.2*t0;c.fillStyle=col;c.fillRect(x-s/2,y-s/2,s,s);if(p.i%3===0)flare(x,y,10,col,t0);return}
+  glitter(c,x,y,(5.2+1.25*sin(p.i+age*2)+t*23),col)
  });
- c.restore()
+ // One stroke for the whole web costs far less than one per thread.
+ c.beginPath();for(let i=0;i<web.length;i+=4){c.moveTo(web[i],web[i+1]);c.lineTo(web[i+2],web[i+3])}
+ c.strokeStyle=col+digits16(97*thread);c.lineWidth=.85;c.stroke();c.restore()
 }
 function spirit(p,self){
- let x=sx(p.x),y=sy(p.y),sz=cl(scale,.77,1.34)*max(1,port&&!depth?1.15:viewScale/scale)*(1-.56*mapMix);
+ let x=sx(p.x),y=sy(p.y),sz=cl(scale,.77,1.34)*max(1,atHome()?1.15:viewScale/scale)*(1-.56*mapMix);
  if(x< -150||y< -150||x>W+150||y>H+150)return;
  let col=self?ice:p.col,accent=self?(stage===1?'#7f8bff':belt(stage).h.ink):col;
  c.save();c.globalCompositeOperation='lighter';let al=c.globalAlpha;
- if(!reduced&&mapMix<.5){
+ let wake=near(420,1000),here=near(150,330);
+ if(!reduced&&wake){
   let trail=p.trail;
   for(let i=1;i<trail.length;i++){
    let u=trail[i-1],v=trail[i],f=i/trail.length;
-   c.globalAlpha=f*f*.68*al;
+   c.globalAlpha=f*f*.68*wake*al;
    path([sx(u.x),sy(u.y),sx(v.x),sy(v.y)],null,accent,sz*f*12)
   }
-  c.globalAlpha=al
  }
+ c.globalAlpha=here*al;
  local(x,y,p.a,sz);
  flare(0,0,72*(self?.55+.45*vital:1),self&&vital<.5?gold:accent,self?.25+.45*vital:.7);
  let n=3+(self||p.name?belt(stage).h.lobes:p.id)%6;
@@ -98,13 +102,14 @@ function spirit(p,self){
  arc(0,0,14+sin(age*3)*1.5,null,col+'80',1.3,-2.4,2.4);
  arc(0,0,9+sin(age*3),col+'88',col,1);
  arc(2,0,5.4,white);plates(self?home.arm:p.arm);done();done();
- if(self&&mapMix<.5)vitals(x,y,sz);
- if(p.name){label(p.name+' · NPC',x,y+34*sz,11,col,'center',600);return}
- if(mapMix>.45)return;
+ if(self)vitals(x,y,sz);
+ if(p.name){if(wake)label(p.name+' · NPC',x,y+34*sz,11,col,'center',600);return}
+ let close=near(380,900);if(!close)return;
+ c.save();c.globalAlpha*=close;
  let w=self?wisp:p.wisp,u=sx(w.x),v=sy(w.y);
  if(self&&wisp.star){
   let a=sx(wisp.star.x),b=sy(wisp.star.y);
-  c.save();c.globalAlpha=.36*cl((age-wisp.next+.24)*5,0,1);
+  c.save();c.globalAlpha*=.36*cl((age-wisp.next+.24)*5,0,1);
   c.beginPath();c.moveTo(u,v);c.quadraticCurveTo((a+u)/2,(b+v)/2-14,a,b);
   c.strokeStyle=gold;c.lineWidth=.75;c.stroke();flare(a,b,7,gold,.58);c.restore()
  }
@@ -114,9 +119,9 @@ function spirit(p,self){
   let h=8+2.4*sin(age*3.3);
   path([k*2,-3,k*13,-h,k*9,0,k*2,4],'#ffe5a2',gold)
  }
- arc(0,0,5.6,'#fff1a7',gold);arc(-2,0,1,'#5c321b');arc(2,0,1,'#5c321b');done()
+ arc(0,0,5.6,'#fff1a7',gold);arc(-2,0,1,'#5c321b');arc(2,0,1,'#5c321b');done();c.restore()
 }
 function dawn(){
- if(reduced||age>=2.1||moved||visible||depth||mapMix>.1)return;
+ if(reduced||age>=2.1||moved||visible||adrift()||mapMix>.1)return;
  c.save();c.globalAlpha=cl((2.1-age)/1.3,0,1);c.fillStyle='#000';c.fillRect(0,0,W,H);spirit(me,true);c.restore()
 }
