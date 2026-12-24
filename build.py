@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Assemble the game without a package registry or a network connection."""
+"""Assemble the game. Python is all it takes: no packages, no network, no compiler."""
 import argparse
 import base64
 import zlib
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -93,12 +94,16 @@ def render(world=None, code=None):
     return re.sub('(?m)^// .*\n','',re.sub('(?m)^ +','',html))
 
 
-if __name__=='__main__':
+def main(arguments=()):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('world',nargs='?',help='Build a separate world into dist/')
-    options=parser.parse_args()
+    options=parser.parse_args(arguments)
     html=render(options.world)
     output=ROOT/'dist'/(options.world+'.html') if options.world else ROOT/'universe.html'
     output.parent.mkdir(exist_ok=True)
     output.write_bytes(html.encode())
     print(output.name,output.stat().st_size,'bytes')
+
+
+if __name__=='__main__':
+    main(sys.argv[1:])

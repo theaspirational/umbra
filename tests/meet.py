@@ -15,15 +15,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT/'pwa')]
+import cljs  # noqa: E402
 from build import render  # noqa: E402
 from test_site import command, running, until  # noqa: E402
 
 
-def hooked(html):
-    """The same page with one line added, so that the test can look inside."""
+def hooked():
+    """The game with a door for the test, as tests/umbra/door.cljs makes it."""
+    html = render('pelagos', cljs.compiled('tests')+"\nself.E=s=>new Function('d','with(Math)with(d){return eval('+JSON.stringify(s)+')}')(umbraDoor);")
     packed = re.search("const packed='([^']+)'", html)[1]
-    js = zlib.decompress(base64.b64decode(packed)).decode()
-    js = re.sub(r'\}\)\(\);\s*$', 'window.E=s=>eval(s)})();', js)
+    js = zlib.decompress(base64.b64decode(packed)).decode().replace("'use strict';", '', 1)     # for with
     return html.replace(packed, base64.b64encode(zlib.compress(js.encode())).decode())
 
 
@@ -52,7 +53,7 @@ def main():
     try:
         until(running, 'ChromeDriver')
         with tempfile.TemporaryDirectory() as folder:
-            Path(folder, 'index.html').write_text(hooked(render('pelagos')))
+            Path(folder, 'index.html').write_text(hooked())
             handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=folder)
             server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), handler)
             threading.Thread(target=server.serve_forever, daemon=True).start()

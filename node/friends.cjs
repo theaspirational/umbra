@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
-// The packaged 4.1 game in two VMs, meeting over real WebSockets through two of our relays.
+// The game of today in two VMs, meeting over real WebSockets through two of our relays. It needs the build from python3 cljs.py tests.
 const load=require('../tests/compat.cjs'),assert=require('node:assert/strict');
 const urls=process.argv.slice(2),timers=[],games=[];
 for(let i=0;i<2;i++){
- const g=load('universe.html',null,'https://pilot'+i+'.example/',{WebSocket,ArrayBuffer,setInterval:(f,ms)=>timers.push(setInterval(f,ms))});
+ const g=load('.dev/tests.html',null,'https://pilot'+i+'.example/',{WebSocket,ArrayBuffer,setInterval:(f,ms)=>timers.push(setInterval(f,ms))});
  g(`brokers[0].url='${urls[0]}';brokers[1].url='${urls[1]}';W=800;H=600;centX=400;centY=339;scale=viewScale=1;settle();maintain()`);games.push(g)
 }
 const [a,b]=games,wait=async(test,title)=>{

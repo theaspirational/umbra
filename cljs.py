@@ -1,5 +1,10 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Runs the ClojureScript compiler. Needs Java 11 or newer, and the network once.
+"""Compiles the game from src/ into client/umbra.js and universe.html.
+
+  python3 cljs.py           after a change in src/
+  python3 cljs.py tests     the build that the tests look into, .dev/tests.html
+
+It needs Java 11 or newer, and the network once.
 
 The seven libraries below come from Maven Central and are checked by hash. They
 are tools: nothing of the REPL or the compiler gets into the game.
@@ -9,12 +14,15 @@ import hashlib
 import os
 import shutil
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+import build
+
+ROOT = build.ROOT
 WORK = ROOT/'.dev'
 CENTRAL = 'https://repo1.maven.org/maven2/'
 JARS = {
@@ -106,3 +114,12 @@ def live():
     if run.returncode:
         raise ValueError(run.stderr[-3000:])
     done.touch()
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] == ['tests']:
+        code = compiled('tests')
+        (WORK/'tests.html').write_text(build.render(code=code), encoding='utf-8')
+    else:
+        (ROOT/'client/umbra.js').write_text(compiled('game'), encoding='utf-8')
+        build.main()
