@@ -46,11 +46,11 @@ function pass(ms){
  }
 }
 const peer=(g,o)=>g(`(()=>{let p=pilots.get(${o('pilotID')});return p&&JSON.parse(JSON.stringify(p))})()`);
-const [emqx,mosquitto]=['wss://broker.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const [emqx,hivemq]=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 
 const a=pilot(),b=pilot();pass(1500);
 assert(peer(a,b)&&peer(b,a),'pilots meet without a code');
-assert.deepEqual([...hubs.keys()].sort(),[emqx,mosquitto].sort());
+assert.deepEqual([...hubs.keys()].sort(),[emqx,hivemq].sort());
 assert.equal(a('channel'),'umbra/p4/rings/sky');
 console.log('PASS two pilots see each other within 1.5 s');
 
@@ -74,10 +74,10 @@ console.log('PASS place, look, motion across squares, and private numbers kept p
 // Each server alone is enough, and pilots come back by themselves.
 const cut=(url,up)=>{const h=hubs.get(url);h.up=up;if(!up)for(const s of [...h.peers])s.end()};
 cut(emqx,false);b('me.x=0;me.y=0');pass(5000);assert(Math.abs(peer(a,b).y-b('gY()'))<1,'one server is enough');
-cut(mosquitto,false);pass(16000);assert(!peer(a,b)&&!a('connected()'),'a lost friend fades');
-cut(emqx,true);cut(mosquitto,true);pass(36000);assert(peer(a,b)&&peer(b,a),'found again without a reload');
-hubs.get(emqx).mute=hubs.get(mosquitto).mute=true;pass(16000);assert(!a('connected()'),'a silent link is a dead link');
-hubs.get(emqx).mute=hubs.get(mosquitto).mute=false;pass(36000);assert(peer(a,b));
+cut(hivemq,false);pass(16000);assert(!peer(a,b)&&!a('connected()'),'a lost friend fades');
+cut(emqx,true);cut(hivemq,true);pass(36000);assert(peer(a,b)&&peer(b,a),'found again without a reload');
+hubs.get(emqx).mute=hubs.get(hivemq).mute=true;pass(16000);assert(!a('connected()'),'a silent link is a dead link');
+hubs.get(emqx).mute=hubs.get(hivemq).mute=false;pass(36000);assert(peer(a,b));
 console.log('PASS one server down, both down, silent network, recovery');
 
 // A phone in a pocket: still there for a while, then gone.

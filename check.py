@@ -11,7 +11,7 @@ from build import MODULES, ROOT, render, read, metadata
 # Frozen copies of v1.0.0, v2.0.0 and v3.4.0 hold the older room and relay protocols still.
 FROZEN = ['tests/v1.html.in', 'tests/v2.html.in', 'tests/v3.html.in']
 # The game promises to talk to these two servers and to nothing else.
-SERVERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt']
+SERVERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt']
 NETWORK = r'RTCPeer|WebTransport|XMLHttpRequest|EventSource|BroadcastChannel|sendBeacon|\bfetch\(|\bimport\('
 
 

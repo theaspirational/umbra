@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 // MQTT 3.1.1 over WebSocket: one clean session, one QoS 0 topic, nothing retained.
 // Every pilot holds both public servers at once, so no two friends can end up
-// on different ones. An unanswered ping means a dead link, also after a phone wakes up.
-const brokers=[{url:'wss://broker.emqx.io:8084/mqtt'},{url:'wss://test.mosquitto.org:8081/mqtt'}];
+// on different ones, and either server may fail. An unanswered ping means a dead link, also after a phone wakes up.
+const brokers=[{url:'wss://broker.emqx.io:8084/mqtt'},{url:'wss://broker.hivemq.com:8884/mqtt'}];
 const channel=`umbra/p4/${WORLD}/sky`;
 let online=readLocal('solo')!=='1';
 const connected=()=>brokers.some(b=>b.open);

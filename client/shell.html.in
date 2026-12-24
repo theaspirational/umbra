@@ -131,7 +131,7 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <details><summary>What others see</summary>
 <p>Everyone who opens the game can see where your spirit is, how it moves, its armour, its familiar and its tail, under a name that changes at every launch. Tap a pilot to fly to them.</p>
 <p>Your light, health, planet and its name stay on this device. Raiders, asteroids and stars are your own: others do not see them, and nobody can take your light.</p>
-<p>Chat is a short line above your spirit for pilots nearby. All of this passes through two free public servers, EMQX and Mosquitto, without encryption. They see your network address, as any website does. Switch off <b>Fly with others</b> and the game sends nothing.</p>
+<p>Chat is a short line above your spirit for pilots nearby. All of this passes through two free public servers, EMQX and HiveMQ, without encryption. They see your network address, as any website does. Switch off <b>Fly with others</b> and the game sends nothing.</p>
 </details>
 <button id="journey">Journey · Stars &amp; relics</button>
 <details><summary>Life and light</summary>

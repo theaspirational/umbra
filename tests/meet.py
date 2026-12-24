@@ -66,7 +66,7 @@ def main():
             print(f'PASS met without a code, {t-started:.1f} s after the second page opened', flush=True)
             time.sleep(4)
             print('Servers: '+', '.join(f"{name} {'open' if up else 'NOT open'}" for name, up in zip(
-                ('EMQX', 'Mosquitto'), json.loads(a.do('JSON.stringify(brokers.map(b=>!!b.open))')))), flush=True)
+                ('EMQX', 'HiveMQ'), json.loads(a.do('JSON.stringify(brokers.map(b=>!!b.open))')))), flush=True)
             for p, x in ((a, 0), (b, 300)):
                 p.do(f'sector(tile(-6,2));resetFlight({x},0);port=0;homeView(true);moved=true;0')
             wait(f'!!{other}&&Math.abs({other}.tX-gX()-300)<40', 'positions')
@@ -79,7 +79,7 @@ def main():
             b.do('say("Привіт, Umbra")')
             t = wait(f'{other}.line?.s==="Привіт, Umbra"', 'chat')
             print(f'PASS chat, {t-sent:.2f} s', flush=True)
-            for i, name in enumerate(('EMQX', 'Mosquitto')):
+            for i, name in enumerate(('EMQX', 'HiveMQ')):
                 for p in pilots:  # leave only this server to both
                     p.do(f'brokers[{1-i}].hold||=brokers[{1-i}].url;brokers[{1-i}].url="wss://127.0.0.1:1/mqtt";brokers[{1-i}].ws?.close();'
                          f'if(brokers[{i}].hold)brokers[{i}].url=brokers[{i}].hold;redial();0')
