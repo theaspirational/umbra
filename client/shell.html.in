@@ -156,12 +156,15 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 'use strict';
 const WORLD='__WORLD__',EDITION='__VERSION__';
 const packed='/*SOURCE*/';
+const engine='/*ENGINE*/';
+let CLIPS=null;
 (async()=>{
  try{
-  const data=Uint8Array.from(atob(packed),s=>s.charCodeAt(0));
-  const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate'));
+  const unpack=text=>new Response(new Blob([Uint8Array.from(atob(text),s=>s.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate')));
   const code=document.createElement('script');
-  code.textContent=await new Response(stream).text();
+  code.textContent=await unpack(packed).text();
+  // Without WebAssembly the game goes on with its own small engine.
+  try{CLIPS=(await WebAssembly.instantiate(await unpack(engine).arrayBuffer(),{})).instance.exports}catch{}
   document.body.append(code);code.remove()
  }catch{
   document.getElementById('issue').textContent='Update your browser to play UMBRA. This edition needs DecompressionStream.'

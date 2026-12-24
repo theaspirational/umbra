@@ -7,14 +7,15 @@ function load(file,copy=null,url='file:///universe.html',extras={}){
  const nodes={};
  const boot=html.split('<script>')[1].split('</script>')[0];
  new vm.Script(boot);
- const payload=boot.match(/const packed='([^']+)'/);
+ const payload=boot.match(/const packed='([^']+)'/),engine=boot.match(/const engine='([^']+)'/);
+ const CLIPS=engine&&extras.CLIPS!==null?new WebAssembly.Instance(new WebAssembly.Module(require('node:zlib').inflateSync(Buffer.from(engine[1],'base64')))).exports:null;
  const body=payload?boot.slice(0,boot.indexOf('const packed='))+require('node:zlib').inflateSync(Buffer.from(payload[1],'base64')).toString():boot;
  const src=body.replace('(()=>{','').replace(/\}\)\(\);\s*$/,'');
  const env=vm.createContext({
   location:new URL(url),performance,crypto:webcrypto,atob,btoa,TextEncoder,TextDecoder,console,URL,
   matchMedia:()=>({matches:false}),clearTimeout(){},setTimeout(){},
   document:{documentElement:{outerHTML:html.slice(html.indexOf("<html"))},hidden:false,getElementById:id=>nodes[id]||=({getContext:()=>({}),textContent:"",value:"",style:{},focus(){},blur(){},replaceChildren(){}}),addEventListener(){}},
-  addEventListener(){},setInterval(){},window:{},...extras
+  addEventListener(){},setInterval(){},window:{},...extras,CLIPS
  });
  const run=s=>vm.runInContext(s,env);
  new vm.Script(body);

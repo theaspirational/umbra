@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: MPL-2.0
+# Proves that the engine in the repository comes from the original CLIPS source.
+name: Engine from source
+on:
+  push:
+    paths: ['engine/**', '.github/workflows/engine.yml']
+  pull_request:
+    paths: ['engine/**', '.github/workflows/engine.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download CLIPS and the compiler, build, compare every byte
+        run: python3 engine/build.py "$RUNNER_TEMP/engine"

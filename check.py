@@ -12,6 +12,7 @@ from build import MODULES, ROOT, render, read, metadata
 FROZEN = ['tests/v1.html.in', 'tests/v2.html.in', 'tests/v3.html.in']
 # The game promises to talk to these two servers and to nothing else.
 SERVERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt']
+LIMIT = 640*1024
 NETWORK = r'RTCPeer|WebTransport|XMLHttpRequest|EventSource|BroadcastChannel|sendBeacon|\bfetch\(|\bimport\('
 
 
@@ -30,14 +31,16 @@ def check():
             f = Path(d)/(name+'.html')
             f.write_bytes(html.encode())
             size = f.stat().st_size
-            print(f.name, size, 'bytes,', 65536-size, 'left', flush=True)
-            if size > 65536:
-                raise ValueError('Over release budget (64 KiB)')
+            print(f.name, size, 'bytes,', LIMIT-size, 'left', flush=True)
+            if size > LIMIT:
+                raise ValueError('Over release budget (640 KiB)')
             if '<html lang="en">' not in html or 'SPDX-License-Identifier: MPL-2.0' not in html or not re.search(
                     r'<a [^>]*href="https://[^"]+/tree/v[0-9.]+"[^>]*>Source code</a>', html):
                 raise ValueError('Missing license or source link')
             script = zlib.decompress(base64.b64decode(re.search("const packed='([^']+)'", html)[1])).decode()
             boot = html.split('<script>')[1].split('const packed=')[0]
+            if re.search('umbraDev|bench', script + boot, re.I) or '__TOKEN__' in html:
+                raise ValueError('The workbench of dev.py must stay out of the game')
             if (re.search(NETWORK, script + boot) or script.count('new WebSocket(') != 1
                     or re.findall(r'wss?://[^\'"`]*', script + boot) != SERVERS):
                 raise ValueError('Unexpected network access')

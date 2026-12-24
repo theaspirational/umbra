@@ -6,11 +6,11 @@ const titles={0:'Peak',1:'Waterfall',2:'Mushrooms',3:'Mill',4:'Lighthouse',11:'P
 let port=0,taps=[],bornAt=-9,born=-1,clean=false,homeSave=0,savedAt=0,tick=0,leftAt=0,ground=null,groundKey='',met=0;
 const wealth=()=>shards+home.spent;
 const planetAt=n=>{let p=waygate(n),k=2+n%3*.6;return{x:round(p.x*cos(k)-p.y*sin(k)),y:round(p.x*sin(k)+p.y*cos(k))}};
-const radius=()=>min(118,46+13*Math.log2(1+home.shown/20)),slots=()=>min(12,floor(radius()/8.5));
+const radius=()=>min(sizeLaw.most,sizeLaw.start+sizeLaw.more*Math.log2(1+home.shown/sizeLaw.light)),slots=()=>min(sizeLaw.places,floor(radius()/sizeLaw.place));
 const mooring=()=>{let p=planetAt(home.n),r=radius()+74;return{x:p.x+r*.74,y:p.y-r*.67}};
 const fitHome=()=>min(W,H-(H<460?120:230))/2/(radius()+80);
 const slotAngle=i=>i*2.39996-PI/2; // sunflower order: new room never moves what has grown
-const ripe=()=>max(0,min(60,floor((sqrt(64+3*home.shown)-8)/1.5))-home.used); // steps earned: 9 light, 19, 31, 44...
+const full=g=>g?.l>=law.growth[0].most;
 const affordable=()=>ripe()>0;
 function away(){ // the way home from this square
  let p=planetAt(home.n);
@@ -34,7 +34,7 @@ function settle(){ // a square of one's own, chosen once and kept on this device
  }
  enterHome();
  if(home.at?.[1]>0&&home.at[1]<=cols*rows&&inside(home.at[1])){ // raiders are gone, and the heat waits a moment before it bites again
-  let [k,n,x,y,g=0,v=1]=home.at;cargo=k;rare=min(k,g);vital=max(.6,v);
+  let [k,n,x,y,g=0,v=1]=home.at;cargo=k;rare=min(k,g);vital=max(law.waking[0].health,v);
   sector(n);resetFlight(x,y);updateSky();me.a=-.58;moved=true;port=0;homeView(true)
  }
 }
@@ -62,13 +62,14 @@ function course(){ // the way home bends around the heat instead of through it
 }
 function growAt(i){ // growing costs nothing: every load brought home ripens the planet
  let g=home.grown[i];
- if(!ripe()||g?.l>4){if(g)alertMe(titles[g.k],1.6);return}
+ let then=decide(planetFact(),['tend',{level:g?.l||0}]).grows?.[0].level;
+ if(!then){if(g)alertMe(titles[g.k],1.6);return}
  home.used++;
- if(g)g.l++;
+ if(g)g.l=then;
  else{ // what sprouts is a surprise: all fifteen appear before any repeats
   let r=rng(home.n*7919+floor(home.grown.filter(Boolean).length/15)),deck=Object.keys(titles).map(Number);
   for(let j=14;j;j--){let k=floor(r()*(j+1));[deck[j],deck[k]]=[deck[k],deck[j]]}
-  g=home.grown[i]={k:deck[home.grown.filter(Boolean).length%15],l:1}
+  g=home.grown[i]={k:deck[home.grown.filter(Boolean).length%15],l:then}
  }
  born=i;bornAt=age;alertMe(titles[g.k]+(g.l>1?' · '+'✦'.repeat(g.l):''),2.2);
  let p=planetAt(stage),a=slotAngle(i),r=radius();
@@ -156,7 +157,7 @@ function drawHome(){
  });
  if(here&&!clean){
   for(let i=0;i<n;i++){
-   let g=home.grown[i],a=slotAngle(i),h=r+(g?16+38*(.72+g.l*.16):15);if(g?.l>4||!ripe())continue;
+   let g=home.grown[i],a=slotAngle(i),h=r+(g?16+38*(.72+g.l*.16):15);if(full(g)||!ripe())continue;
    local(cos(a)*h,sin(a)*h);flare(0,0,15+3*sin(age*3.5+i),'#80ffd5',.75);
    label('+',0,.5,12,white,'center',700);done()
   }

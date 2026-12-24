@@ -9,3 +9,5 @@ __pycache__/
 # Local playtests and exported invitations
 *.html
 !/universe.html
+# The workbench of dev.py
+/.dev/

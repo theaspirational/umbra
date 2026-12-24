@@ -75,11 +75,12 @@ console.log('PASS the flight goes on where it stopped');
 const calm=Object.create(Math,{random:{value:()=>.999}});
 for(const name of Object.getOwnPropertyNames(Math))if(name!=='random')calm[name]=Math[name];
 const r=start(shelf(),file,{Math:calm});
-r('settle();home.trips=1;shards=50;sector(tile(-4,3));resetFlight(0,0);port=0;moved=true;cargo=100;rare=40;belts.set(stage,Object.assign([],{h:habitat(stage)}));raider();hunters[0].x=me.x+60;hunters[0].y=me.y;hunters[0].hp=99');
+r('settle();home.trips=1;shards=50;sector(tile(-4,3));resetFlight(0,0);port=0;moved=true;cargo=100;rare=40;belts.set(stage,Object.assign([],{h:habitat(stage)}));raider({strength:8,speed:400});hunters[0].x=me.x+60;hunters[0].y=me.y;hunters[0].hp=99');
 fly(r,.4);
 assert(r('cargo===65&&hunters[0].loot===35&&rare===26&&shards===50'));
 r('hunters[0].hp=1;hunters[0].x=me.x+40;hunters[0].y=me.y;nextFire=0');fly(r,5);
 assert(r('!hunters.length&&cargo>=100'),'beaten raiders drop what they took');
+r('globalThis.peril=sun=>decide(["road",{seconds:.1,chance:1,raiders:0}],["place",{sun,home:3,surface:9999}]).danger?.[0].rate||0');
 assert(r('peril(.2)===0&&peril(.5)>peril(.9)&&peril(1)<.005'));
 console.log('PASS raiders, stolen share and recovery');
 
@@ -179,7 +180,7 @@ console.log('PASS a short and a long tail without jumps');
 // One relic per square, kept as a moon.
 const k=start(disk);
 k('sector(tile(-6,2));artifact=relic(stage);resetFlight(artifact.x+155,artifact.y);steerTo(artifact)');fly(k,3);
-assert(k('archive.size===1&&!findable()&&experience===points[artifact.grade]'));
+assert(k('archive.size===1&&!findable()&&experience===graded(artifact.grade).points'));
 k('salvage()');assert.equal(k('archive.size'),1);
 assert.equal(start(disk)('archive.size'),1);
 console.log('PASS relics');

@@ -4,7 +4,7 @@
 const span=4200,cols=19,rows=19,rim=8.6;
 const inside=n=>hypot(gx(n),gy(n))<=rim;
 const deepAt=(x,y)=>cl(1-hypot(gx(stage)+x/span,gy(stage)+y/span)/rim,0,1),deepOf=n=>cl(1-hypot(gx(n),gy(n))/rim,0,1);
-const rings=['Quiet Rim','Middle Ring','Sun Ring'],ringOf=d=>d<.34?0:d<.68?1:2;
+const ringOf=d=>max(0,ringStart.findLastIndex(a=>a<=d));
 const wrap=(v,n)=>mod(v+floor(n/2),n)-floor(n/2);
 const tile=(x,y)=>1+mod(x,cols)+cols*mod(y,rows);
 const gx=n=>wrap((n-1)%cols,cols),gy=n=>wrap(floor((n-1)/cols),rows);
@@ -45,6 +45,7 @@ const waygate=n=>{
 };
 const atGate=()=>distance(me,waygate(stage))<94;
 let pendingGate=0;
+const shutBy=(why,sun)=>decide(['gate',{sun}],pilotFact()).shut?.some(s=>s.why===why);
 function brakeFlight(){
  pendingGate=0;target=null;me.vx=me.vy=0
 }
@@ -75,7 +76,7 @@ function hitGate(x,y){
 }
 function openGate(){
  brakeFlight();
- if(cargo){alertMe('Gates stay shut while you carry light',3);bell(165,.4);return}
+ if(shutBy('load',1)){alertMe('Gates stay shut while you carry light',3);bell(165,.4);return}
  panel('gate');
  $('gateTitle').textContent=titleOf(stage);
  $('gateCode').textContent=gateCode(stage);
@@ -98,7 +99,7 @@ $('copyGate').onclick=async()=>{
 $('gateForm').onsubmit=e=>{
  e.preventDefault();
  let value=$('gateDest').value.trim(),n=Number(value);
- if(!/^[0-9]{4}$/.test(value)||!n||n===stage||n>cols*rows||!inside(n)||n===1||burn(hypot(gx(n),gy(n))/rim)){
+ if(!/^[0-9]{4}$/.test(value)||!n||n===stage||n>cols*rows||!inside(n)||n===1||shutBy('heat',hypot(gx(n),gy(n))/rim)){
   $('gateError').textContent=n===stage?'You are already here.':n>1&&n<=cols*rows&&inside(n)?'Too hot there for your armour.':'There is no such gate.';return
  }
  travel(n)

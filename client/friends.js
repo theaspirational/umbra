@@ -68,7 +68,7 @@ function beside(p){ // a spot next to a pilot, on our side
  let q=here(p),d=distance(me,q)||1;return{x:q.x+(me.x-q.x)/d*70,y:q.y+(me.y-q.y)/d*70}
 }
 function visit(p){
- if(burn(hypot(p.x,p.y)/(rim*span))){alertMe('Too hot there for your armour',2.4);bell(165,.4);return}
+ if(shutBy('heat',hypot(p.x,p.y)/(rim*span))){alertMe('Too hot there for your armour',2.4);bell(165,.4);return}
  homeView();steerTo(beside(p));homing=p;moved=true;alertMe('Flying to '+p.call,2)
 }
 function drawOthers(){
