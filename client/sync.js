@@ -219,7 +219,7 @@ function showChain(){
  if(show&&$('spoken')._code!==pair.code){$('spoken')._code=pair.code;$('spoken').textContent=pair.code.match(/.{4}/g).join(' ');drawCode(pageLink(pair.code),$('qr'))}
 }
 function showRest(){
- let r=resting();$('rest').hidden=!r;$('buttons').inert=r||!!visible;
+ let r=resting();$('rest').hidden=!r;$('restMore').hidden=gone;$('buttons').inert=r||!!visible;
  if(r)$('restNote').textContent=gone?'Umbra is open in another window':'Flying on your '+(link.peers[link.holder]?.name||'other device')
 }
 $('flyHere').onclick=()=>{if(gone)location.reload();else takeTurn()};
@@ -229,7 +229,7 @@ $('leave').onclick=()=>pair&&link&&Object.keys(link.peers).length?endPair():leav
 $('codeForm').onsubmit=e=>{e.preventDefault();let code=readCode($('joinCode').value);$('joinCode').value='';if(code)join(code);else carry('That code has a typing mistake.')};
 $('spoken').onclick=async()=>{try{await navigator.clipboard.writeText(pageLink(pair.code));$('pairNote').textContent='Copied.'}catch{}};
 // The same game open twice on one device: the newer window goes on, the older one stops saving.
-const stepAside=()=>{if(gone)return;gone=true;if(connected())announce(1);clearInput();showRest()};
+const stepAside=()=>{if(gone)return;gone=true;endPair();if(connected())announce(1);panel();showRest()};
 addEventListener('storage',e=>{if(e.key===root+'open'&&e.newValue!==nonce)stepAside()});
 async function wakeLink(){
  saveLocal('open',nonce);

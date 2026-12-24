@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**A whole solar system in one HTML file of 72,543 bytes.** The picture above takes 71,826. Every dot in it is an asteroid or a creature you can find in the game.
+**A whole solar system in one HTML file of 72,551 bytes.** The picture above takes 71,826. Every dot in it is an asteroid or a creature you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -81,11 +81,11 @@ The limit is **655,360 bytes for the complete HTML file on disk**. Everything th
 
 | Step | Bytes |
 | --- | ---: |
-| Assembled JavaScript | 107,896 |
-| After DEFLATE | 43,438 |
-| As Base64 text | 57,920 |
-| With the page, styles and help | **72,543** |
-| Left | **582,817** |
+| Assembled JavaScript | 107,927 |
+| After DEFLATE | 43,446 |
+| As Base64 text | 57,928 |
+| With the page, styles and help | **72,551** |
+| Left | **582,809** |
 
 **Removing beats squeezing.** The first build of 4.0 took 70,036 bytes and fitted only through a third-party minifier. That would have broken the promise that anyone can rebuild the file with nothing installed. We removed the code that game could not reach instead. The file lost 20,669 bytes, and the source stayed readable. To be sure the game was the same, we played both builds with identical input for 9,000 frames and compared 17 million canvas calls. They matched.
 
@@ -162,7 +162,7 @@ A tick means that it works in v4.2 or that the tool is in this repository. Open 
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 582,817 bytes free
+- [x] One HTML file under 640 KiB, 582,809 bytes free
 - [x] A build without packages, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
@@ -211,7 +211,7 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**582,817 bytes are left. What would you add?** [Put a landmark on the map](locations/harbor.json) or make a feature smaller, and write the byte difference in your PR.
+**582,809 bytes are left. What would you add?** [Put a landmark on the map](locations/harbor.json) or make a feature smaller, and write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |
