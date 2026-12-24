@@ -24,6 +24,7 @@ NETWORK = r'RTCPeer|WebTransport|XMLHttpRequest|EventSource|BroadcastChannel|sen
 
 
 def check():
+    cljs.libraries()
     with ThreadPoolExecutor(2) as pool:
         game, tests = pool.map(cljs.compiled, ('game', 'tests'))
     if game != read('client/umbra.js'):

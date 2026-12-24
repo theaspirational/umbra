@@ -112,6 +112,11 @@
 
 ;; ---------- code while the game runs ----------
 (set! js/goog.isProvided_ (fn [_] false)) ; the same file may come again
+(when-not js/globalThis.CLOSURE_IMPORT_SCRIPT ; and may need a library that was not here before
+  (set! js/globalThis.CLOSURE_IMPORT_SCRIPT
+        (fn [name text]
+          (js/globalThis.eval (or text (let [r (js/XMLHttpRequest.)] (.open r "GET" name false) (.send r) (.-responseText r))))
+          true)))
 
 (defn- bring "One compiled file. What it defines takes the place of what was there." [name]
   (js/Promise. (fn [done fail]
@@ -158,6 +163,7 @@
    "js" (fn ^:async js [o] (plain (await (js/eval (.-text o)))))
    "eval" (fn [o] (run (.-text o)))
    "code" (fn ^:async code [o]
+            (await (bring "cljs_deps.js"))
             (doseq [f (.-changed o)] (await (bring f)))
             (set! trouble "")
             (set! note (str/join ", " (map #(.replace % (js/RegExp. "^umbra/|\\.js$" "g") "") (.-changed o))))

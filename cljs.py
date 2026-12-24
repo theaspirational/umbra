@@ -12,6 +12,7 @@ are tools: nothing of the REPL or the compiler gets into the game.
 import concurrent.futures
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -65,29 +66,35 @@ def fetch(path, digest):
     if hashlib.sha256(data).hexdigest() != digest:
         raise ValueError(path+' is not the expected file')
     target.parent.mkdir(parents=True, exist_ok=True)
-    part = target.with_suffix('.part')
+    part = target.with_suffix(f'.{os.getpid()}')
     part.write_bytes(data)
     part.replace(target)
     return target
 
 
+def libraries():
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        return [str(jar) for jar in pool.map(fetch, JARS, JARS.values())]
+
+
 def java():
-    for home in (os.environ.get('JAVA_HOME'), '/opt/homebrew/opt/openjdk', '/usr/local/opt/openjdk'):
-        if home and (Path(home)/'bin/java').is_file():
-            return str(Path(home)/'bin/java')
-    found = shutil.which('java')
-    # macOS has a java command that only says where to get one.
-    if not found or subprocess.run([found, '-version'], capture_output=True).returncode:
-        raise ValueError('The game is compiled with Java 11 or newer. On a Mac: brew install openjdk')
-    return found
+    """The start of a command that runs Java."""
+    places = [os.environ.get('JAVA_HOME'), '/opt/homebrew/opt/openjdk', '/usr/local/opt/openjdk']
+    for name in [str(Path(home)/'bin/java') for home in places if home]+['java']:
+        # macOS has a java command that only says where to get one.
+        if shutil.which(name):
+            told = subprocess.run([name, '-version'], capture_output=True, text=True)
+            version = re.search(r'version "(\d+)', told.stderr)
+            if version and int(version[1]) >= 11:
+                # A library in the compiler does what newer versions complain about.
+                quiet = ['--sun-misc-unsafe-memory-access=allow'] if int(version[1]) > 22 else []
+                return [name, *quiet]
+    raise ValueError('The game is compiled with Java 11 or newer. On a Mac: brew install openjdk')
 
 
 def command(*args, dirs=('src', 'dev')):
     """The command line of a Clojure program with these source folders."""
-    with concurrent.futures.ThreadPoolExecutor(4) as pool:
-        jars = list(pool.map(fetch, JARS, JARS.values()))
-    path = os.pathsep.join([*dirs, *map(str, jars)])
-    return [java(), '-XX:+UseSerialGC', '-Xss4m', '-cp', path, 'clojure.main', *args]
+    return [*java(), '-XX:+UseSerialGC', '-Xss4m', '-cp', os.pathsep.join([*dirs, *libraries()]), 'clojure.main', *args]
 
 
 def compiled(target, fresh=True):
@@ -99,7 +106,7 @@ def compiled(target, fresh=True):
     run = subprocess.run(command('-m', 'umbra.build', target, str(out), str(result),
                                  dirs=('src', 'dev', 'tests')), cwd=ROOT, capture_output=True, text=True)
     noise = [line for line in run.stderr.splitlines() if line and not line.startswith('Picked up JAVA')]
-    if run.returncode or any('WARNING' in line for line in noise):
+    if run.returncode or any(line.startswith('WARNING - ') for line in noise):
         raise ValueError('\n'.join(noise[:60]))
     return result.read_text(encoding='utf-8')
 

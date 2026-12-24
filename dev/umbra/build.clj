@@ -1,7 +1,8 @@
 ;; SPDX-License-Identifier: MPL-2.0
 (ns umbra.build
   "Compiles the game. Called by cljs.py, never by hand."
-  (:require [cljs.build.api :as cljs]
+  (:require [cljs.analyzer :as ana]
+            [cljs.build.api :as cljs]
             [clojure.java.io :as io]
             [clojure.string :as str]))
 
@@ -55,9 +56,13 @@
                  :warnings {:munged-namespace false}
                  :closure-warnings {:externs-validation :off}})))
 
-(defn -main [target out to]
-  (case target
-    "game" (compile-game {:dirs ["src"] :main 'umbra.main :out out :to to})
-    "tests" (compile-game {:dirs ["src" "tests"] :main 'umbra.door :out out :to to})
-    "live" (cljs/build (cljs/inputs "src" "dev") (live-options out)))
+(defn -main "A warning is a mistake here, so it ends the build." [target out to]
+  (let [wrong (atom 0)]
+    (ana/with-warning-handlers [ana/default-warning-handler
+                                (fn [type _ _] (when (ana/*cljs-warnings* type) (swap! wrong inc)))]
+      (case target
+        "game" (compile-game {:dirs ["src"] :main 'umbra.main :out out :to to})
+        "tests" (compile-game {:dirs ["src" "tests"] :main 'umbra.door :out out :to to})
+        "live" (cljs/build (cljs/inputs "src" "dev") (live-options out))))
+    (when (pos? @wrong) (System/exit 1)))
   (shutdown-agents))

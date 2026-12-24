@@ -117,6 +117,23 @@
 
 (def ^:private page (->Page))
 (def ^:private wrap @#'repl/wrap-fn)
+(def ^:private repl-options (assoc options :def-emits-var true))
+
+(defn- meaning "What the compiler knows about a name in a namespace." [space sym]
+  (binding [env/*compiler* compiler]
+    (let [env (assoc (ana/empty-env) :ns (ana/get-namespace space))
+          {:keys [name doc arglists file line column]} (try (ana/no-warn (ana/resolve-existing-var env sym)) (catch Throwable _))]
+      (when line
+        {:ns (namespace name) :name (clojure.core/name name) :doc doc :line line :column column
+         :file (some->> file (#(or (some-> (io/resource %) str) (str (.toURI (io/file %))))))
+         :arglists (when arglists (if (= 'quote (first arglists)) (second arglists) arglists))}))))
+
+(def ^:private specials "What is done here and not in the page."
+  (assoc repl/default-special-fns
+         'doc (fn [_ _ [_ sym] _]
+                (if-let [{:keys [ns name arglists doc]} (meaning ana/*cljs-ns* sym)]
+                  (println (str ns "/" name "\n" (pr-str arglists) "\n  " doc))
+                  (println "Nothing is known about" sym)))))
 
 (defn evaluate
   "Evaluates every form of a text in the page. Calls say with each value and
@@ -127,32 +144,22 @@
               ana/*cljs-file* file
               ana/*unchecked-if* false
               env/*compiler* compiler
-              repl/*repl-opts* options
+              repl/*repl-opts* repl-options
               repl/*repl-env* page]
       (ana/with-warning-handlers [(fn [type env extra]
                                     (when-let [text (and (ana/*cljs-warnings* type) (not= type :private-var-access) (ana/error-message type extra))]
                                       (binding [*out* *err*] (println (str "WARNING line " (:line env) ": " text)) (flush))))]
         (let [text (str (str/join (repeat (dec (or line 1)) "\n")) (str/join (repeat (dec (or column 1)) " ")) code)]
-          (doseq [form (ana/forms-seq* (BufferedReader. (StringReader. text)) file)]
-            (if-let [special (and (seq? form) (get repl/default-special-fns (first form)))]
-              (do (special page (assoc (ana/empty-env) :ns (ana/get-namespace ana/*cljs-ns*)) form options) (say "nil"))
-              (say (repl/evaluate-form page (assoc (ana/empty-env) :ns (ana/get-namespace ana/*cljs-ns*)) (or file "<repl>")
-                                       form
-                                       (wrap form) options)))))
+          (doseq [form (ana/forms-seq* (BufferedReader. (StringReader. text)) file)
+                  :let [env (assoc (ana/empty-env) :ns (ana/get-namespace ana/*cljs-ns*))]]
+            (if-let [special (and (seq? form) (specials (first form)))]
+              (do (special page env form repl-options) (say "nil"))
+              (say (repl/evaluate-form page env (or file "<repl>") form (wrap form) repl-options)))))
         ana/*cljs-ns*))))
 
 (defn cljs "What an editor sends to turn its Clojure session into one for the game." []
   (nrepl/switch! 'umbra.bench)
   (println "To quit, type: :cljs/quit"))
-
-(defn- meaning "What the compiler knows about a name in a namespace." [space sym]
-  (binding [env/*compiler* compiler]
-    (let [env (assoc (ana/empty-env) :ns (ana/get-namespace space))
-          {:keys [name doc arglists file line column]} (try (ana/no-warn (ana/resolve-existing-var env sym)) (catch Throwable _))]
-      (when line
-        {:ns (namespace name) :name (clojure.core/name name) :doc doc :line line :column column
-         :file (some->> file (#(or (some-> (io/resource %) str) (str (.toURI (io/file %))))))
-         :arglists (when arglists (if (= 'quote (first arglists)) (second arglists) arglists))}))))
 
 (defn- known-names [space start]
   (let [{:keys [defs uses requires]} (get-in @compiler [:cljs.analyzer/namespaces space])

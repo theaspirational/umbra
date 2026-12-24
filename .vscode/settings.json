@@ -1,0 +1,16 @@
+{
+  "calva.replConnectSequences": [
+    {
+      "name": "Umbra, the open game",
+      "projectType": "generic",
+      "autoSelectForConnect": true,
+      "nReplPortFile": [".nrepl-port"],
+      "cljsType": {
+        "dependsOn": "User provided",
+        "isStarted": true,
+        "connectCode": "(umbra.dev/cljs)",
+        "isConnectedRegExp": "To quit, type: :cljs/quit"
+      }
+    }
+  ]
+}
