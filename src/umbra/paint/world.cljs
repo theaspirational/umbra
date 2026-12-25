@@ -6,6 +6,7 @@
             [umbra.canvas :refer [flare arc label diamond stroke! glitter] :refer-macros [saved at path]]
             [umbra.lang :refer [min max cos sin floor each]]
             [umbra.paint.crew :refer [draw-guards draw-escort draw-courier draw-lamplight]]
+            [umbra.paint.estate :refer [draw-estate]]
             [umbra.paint.life :refer [draw-belt]]
             [umbra.paint.map :refer [universe-map markers draw-others]]
             [umbra.paint.planet :refer [draw-home map-home way-home]]
@@ -121,6 +122,7 @@
     (when (> size 200) (constellations))
     (set! (.-length taps) 0)
     (when (>= size 112) (each-world 115 draw-gate))
+    (draw-estate (- 1 (near 190 480)))
     (when (>= size 150) (draw-home))
     (draw-lamplight)
     (when (< size 260) (map-home))

@@ -10,7 +10,7 @@
             [umbra.crew :refer [jobs crew-size]]
             [umbra.paint.crew :refer [draw-orbits colour-of]]
             [umbra.lang :refer [min abs cos sin atan2 sqrt log2 pow floor round each *! sets!]]
-            [umbra.sky :refer [archive relic tint]]
+            [umbra.sky :refer [moons relic tint]]
             [umbra.space :refer [distance span near sx sy edge away radius lights at-home adrift wealth]]
             [umbra.state :refer [c W H me home stage age shards less-motion compact view-scale clean taps]]))
 
@@ -193,7 +193,7 @@
              (draw-orbits r t true 1)
              (when (and here (not clean)) (draw-stream r))
              ;; Relics became moons.
-             (each [m (.slice (js/Array.from archive) -8) i]
+             (each [m (moons) i]
                (let [a (+ (* t 0.16) (/ (* i T) 8)) color (tint (.-grade (relic m)))
                      mx (* (cos a) (+ r 64)) my (* (sin a) (+ r 64))]
                  (flare mx my 11 color 0.7)

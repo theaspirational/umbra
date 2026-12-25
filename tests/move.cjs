@@ -32,7 +32,7 @@ const rich=(g,light=1240)=>g(`home.name='Нова ✦';shards=${light};home.spen
  assert(phone('shards===1740&&cargo===0&&port===home.n&&shelf().length===1'));
  console.log('PASS phone to Mac and back: light, armour, planet, relics, stars, place and load');
 
- // A device that already has a planet keeps it on the shelf, and gets it back whole.
+ // A device that already has a planet keeps it among its planets, and goes back to it whole.
  const other=device();rich(other,90);other('home.name="Mine";home.arm=1;saveHome()');const mine=own(other);
  await open(other,sent);
  assert(other("$('mine').textContent.startsWith('Mine\\n')&&$('theirs').textContent.startsWith('Нова')&&$('older').hidden&&!$('swap').hidden"));
@@ -40,13 +40,16 @@ const rich=(g,light=1240)=>g(`home.name='Нова ✦';shards=${light};home.spen
  other("panel('carry')");assert(other('!offer&&!shelf().length'));
  await open(other,sent);other('moveIn()');assert(other('home.arm===2&&shards===1240'));
  const later=device(other.disk);
- assert(later('home.name')==='Нова ✦'&&later('shelf().length')===1);
- later('propose(unpack(shelf()[0]))');assert(later("offer&&!$('older').hidden"),'a poorer planet comes with a warning');
- later('moveIn()');same(own(later),mine);
- assert(later('unpack(shelf()[0]).planet.arm===2&&shelf().length===1'),'the way back leads both ways');
+ assert(later('home.name')==='Нова ✦'&&later('shelf().length===0&&others.size===1'));
+ later('cargo=0;travelTo([...others.keys()][0])');same(own(later),mine);
+ assert(later('[...others.values()][0].p.arm===2&&others.size===1'),'the way back leads both ways');
+ // The same planet from an older file: one of two copies goes to the shelf, after a warning.
+ const poorer=text(later);later('cargo=0;shards+=60;saveHome();saveShards()');await open(later,poorer);assert(later("offer&&!$('older').hidden"),'a poorer copy comes with a warning');
+ later('moveIn()');assert(later('shards===90&&others.size===1&&shelf().length===1'));
+ later('propose(unpack(shelf()[0]))');later('moveIn()');assert(later('shards===150&&others.size===1&&shelf().length===1'),'and both ways again');
  // Two wrong files in a row, and the first planet is still there.
  for(const k of [1,2]){const x=device();x(`shards=${k};saveHome()`);await open(later,text(x));later('moveIn()')}
- assert(later('shelf().map(t=>unpack(t).planet.name).includes("Mine")'));
+ assert(later('others.size===3&&[...others.values()].some(r=>r.p.name==="Mine")'));
  // Without room for the present planet nothing changes.
  const full=shelf(),tight=device(full);rich(tight);full.setItem=()=>{throw Error('quota')};
  const kept=own(tight);await open(tight,text(mac));tight('moveIn()');
@@ -68,7 +71,7 @@ const rich=(g,light=1240)=>g(`home.name='Нова ✦';shards=${light};home.spen
   assert(!name||(await open(safe,data)).includes('Nothing has changed'),name);same(own(safe),JSON.parse(JSON.stringify(was)));assert(safe('!offer'))
  }
  const big={size:7e6,arrayBuffer(){throw Error('read')}};await safe('f=>receive(f)')(big);assert(safe("$('carried').textContent").includes('Nothing'));
- assert((await open(safe,JSON.stringify({umbra:2,planets:[{key:'…'}]}))).includes('newer Umbra'));
+ assert((await open(safe,JSON.stringify({umbra:3,planets:[{key:'…'}]}))).includes('newer Umbra'));
  const odd=device();
  await open(odd,forge(x=>{x.planets[0]={n:o.planets[0].n,name:'\u202e<b>'+'x'.repeat(99),shards:'1e99',spent:-5,shown:null,arm:77,used:{},grown:[{k:'constructor',l:99},{k:99},5],at:[1e999,9999,'x']};x.relics=[-1,'a',1e9,7,null]}));
  assert(odd("shards===1e9&&home.spent===0&&home.arm===4&&home.used===0&&home.name.length<=16&&!/[\\p{C}]/u.test(home.name)&&archive.size===1&&port===home.n"));

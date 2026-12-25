@@ -16,7 +16,7 @@
   rules/credit.clp, the formats are in PROTOCOL.md."
   (:refer-clojure :exclude [min max])
   (:require [umbra.base :refer [joined encode-text random-bytes check-sum read-json save-local arr tidy]]
-            [umbra.keys :refer [own own-keys spell unspell four four-at head starts? same? day-key SIGNATURE KEY]]
+            [umbra.keys :refer [own own-keys keys-of address-of spell unspell four four-at head starts? same? day-key SIGNATURE KEY]]
             [umbra.lang :refer [min max floor attempt put!]]
             [umbra.lattice :refer [sha3 sign valid?]]
             [umbra.met :refer [planets]]
@@ -144,30 +144,44 @@
     (doseq [r (list-of (.-rows v) #(read-row me %) ROWS)] (.set rows (.-a r) r))
     #js {:line (let [n (whole (.-line v) 4294967295)] (if (zero? n) (four-at (random-bytes 4) 0) n))
          :pot (if (some? (.-pot v)) (whole (.-pot v) TOP) (:together (first (:trust law)))) :pt (whole (.-pt v) 1e14) :rows rows}))
+;; Every planet of yours has a book of its own, because a promise is made by a planet.
+(defonce ^:private opened (js/Map.))     ; those that were read since the start
+(defonce ^:private holder nil)           ; another planet than the one at home, while its book is open
+(defn- me [] (or holder (own-keys)))
 (defn open-book "The book of the planet at home." []
-  (when-let [me (own-keys)]
-    (when-not (= whose (str (.-id me) (.-address me)))
-      (set! whose (str (.-id me) (.-address me)))
-      (set! book (read-book (.-address me) (or (aget (all-books) (.-id me)) #js {}))))
-    book))
-(defonce ^:private marked nil)           ; the number of the whole book, until something changes
+  (when-let [me (me)]
+    (let [name (str (.-id me) (.-address me))]
+      (when-not (= whose name)
+        (when-not (.has opened name) (.set opened name (read-book (.-address me) (or (aget (all-books) (.-id me)) #js {}))))
+        (set! whose name)
+        (set! book (.get opened name)))
+      book)))
+(defn in-book "Does something with the book of any planet of yours. Nil if it has no keys, so nobody could promise it anything." [id f]
+  (if (= id (.-id home))
+    (when (open-book) (f))
+    (when-let [k (keys-of id)]
+      (let [was holder]
+        (set! holder #js {:id id :address (address-of k)})
+        (open-book)
+        (try (f) (finally (set! holder was) (open-book)))))))
 (defn- save-book "False if this browser has no room, and then nothing may be said to others." []
-  (set! marked nil)
+  (set! (.-mark book) nil)
   (and (not gone)
        (let [all (all-books)]
-         (aset all (.-id home) (plain-book))
+         (aset all (.-id (me)) (plain-book))
          (save-local "promises" (js/JSON.stringify all)))))
 
 (defn row-of "What is known about a planet, an empty row if nothing is." [address] (or (.get (.-rows (open-book)) address) (new-row address)))
 (defn rows-kept [] (arr (.values (.-rows (open-book)))))
 (defonce book-changed (fn []))           ; the page and the linked devices listen here
+(defn- say-changed [] (when (nil? holder) (book-changed)))
 (defn keep-row "Files a row in place of the one before. False if there was no room, and then nothing has changed." [r]
   (let [rows (.-rows (open-book)) old (.get rows (.-a r))]
     (if (and (nil? old) (>= (.-size rows) ROWS))
       false
       (do (.set rows (.-a r) r)
           (if (save-book)
-            (do (book-changed) true)
+            (do (say-changed) true)
             (do (if old (.set rows (.-a r) old) (.delete rows (.-a r))) false))))))
 
 ;; ---------- how far trust goes ----------
@@ -327,16 +341,23 @@
 (defn row-mark [r] (check-sum (encode-text (js/JSON.stringify (plain-row r)))))
 (defn book-mark "One number for the whole book." []
   (let [rows (rows-kept)]
-    (when (or (nil? marked) (not (identical? (aget marked 0) book)))
-      (set! marked #js [book (reduce (fn [h r] (bit-xor h (row-mark r))) (if (zero? (.-pt book)) 0 (check-sum (encode-text (str (.-pot book) (.-pt book))))) rows)]))
-    (aget marked 1)))
+    (when (nil? (.-mark book))
+      (set! (.-mark book) (reduce (fn [h r] (bit-xor h (row-mark r))) (if (zero? (.-pt book)) 0 (check-sum (encode-text (str (.-pot book) (.-pt book))))) rows)))
+    (.-mark book)))
 (defn share-row [address] (plain-row (row-of address)))
-(defn share-book "For a file. The line stays with this device, so a copy starts a line of its own." []
-  (let [b (when (open-book) (plain-book))] (when b (js-delete b "line") b)))
+(defn share-book "For a file. The line stays with this device, so a copy starts a line of its own." [id]
+  (in-book id #(let [b (plain-book)] (js-delete b "line") b)))
+(defn book-lists "Notes that say which rows of this planet's book are here." [id]
+  (or (in-book id (fn []
+                    (let [rows (.map (rows-kept) (fn [r] #js [(.slice (.-a r) 0 10) (row-mark r)])) n (max 1 (js/Math.ceil (/ (.-length rows) 35)))]
+                      (js/Array.from #js {:length n} (fn [_ i] #js {:bk #js [i n (.slice rows (* i 35) (+ (* i 35) 35)) (.-pot book) (.-pt book)] :i id})))))
+      #js []))
 (defn adopt-rows "Rows from a linked device or from a file. Nothing gets lost, whichever is older. True if they brought news." [v]
-  (let [me (.-address (own-keys)) rows (list-of v #(read-row me %) ROWS)
+  (let [me (.-address (me)) rows (list-of v #(read-row me %) ROWS)
         news (.filter rows (fn [r] (let [old (.get (.-rows (open-book)) (.-a r)) all (weigh-up (if old (merge-row old r) r))]
                                      (when (or (nil? old) (not= (row-mark all) (row-mark old))) (keep-row all)))))]
     (pos? (.-length news))))
 (defn adopt-pot [pot pt]
-  (when (> (whole pt 1e14) (.-pt (open-book))) (put! book pot (whole pot TOP) pt (whole pt 1e14)) (save-book) (book-changed) true))
+  (when (> (whole pt 1e14) (.-pt (open-book))) (put! book pot (whole pot TOP) pt (whole pt 1e14)) (save-book) (say-changed) true))
+(defn adopt-book "The promises of a planet, from a file." [id b]
+  (when b (in-book id #(do (adopt-rows (.-rows b)) (adopt-pot (.-pot b) (.-pt b))))))

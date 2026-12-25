@@ -68,7 +68,7 @@ def check():
             f.write_text(render(name, tests), encoding='utf-8')
             paths.append(str(f))
         jobs = [['rules', paths[0], LAST, '8', '3'], ['compat', *FROZEN], ['memory', *paths], ['move', *paths],
-                *(['rings', p, FROZEN[2]] for p in paths), ['friends', *paths[:1]], ['sync', *paths[:1]], ['keys', *paths[:1]], ['passport', paths[0], LAST],
+                *(['rings', p, FROZEN[2]] for p in paths), ['friends', *paths[:1]], ['sync', *paths[:1]], ['keys', *paths[:1]], ['estate', *paths[:1]], ['passport', paths[0], LAST],
                 *([name, paths[0]] for name in ('promises', 'parley', 'flicker', 'kem')), ['engine', paths[0], LAST]]
         jobs = [['node', f'tests/{name}.cjs', *files] for name, *files in jobs]+[[sys.executable, 'tests/bench.py']]
 

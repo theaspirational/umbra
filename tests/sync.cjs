@@ -117,7 +117,7 @@ async function pair(host,guest){await ready(host);guest(`join(readCode(${JSON.st
  rest('takeTurn()');await pass(9000);earn(rest,-64);await pass(3000);
  console.log('PASS two flights apart, stars add up, light does not, and the way back');
 
- // Two people-sized planets meet: nothing happens without a choice, and either can win.
+ // Two people-sized planets meet: nothing happens without a choice, and either can be flown from.
  for(const keep of [false,true]){
   const a=await open('laptop'),b=await open('phone');a('home.name="Alpha"');earn(a,500);b('home.name="Beta"');earn(b,70);
   await pair(a,b);assert(look(a).light===500&&look(b).light===70&&b('offer.chain')&&b("visible==='carry'&&!$('swap').hidden"),'a choice first');
@@ -125,8 +125,8 @@ async function pair(host,guest){await ready(host);guest(`join(readCode(${JSON.st
   b(keep?"$('keep').onclick()":"$('take').onclick()");await pass(4000);
   const want=keep?['Beta',70]:['Alpha',500];
   for(const g of [a,b])assert.deepEqual([look(g).name,look(g).light],want);
-  assert.deepEqual([look(a).shelf,look(b).shelf],keep?[1,0]:[0,1]);
-  assert.equal((keep?a:b)('unpack(shelf()[0]).planet.name'),keep?'Alpha':'Beta');close(a);close(b)
+  // The other planet is nobody's loss: it waits on both devices, with its light.
+  for(const g of [a,b])assert.deepEqual([look(g).shelf,g('[...others.values()].map(r=>r.p.name+r.p.shards).join()')],[0,keep?'Alpha500':'Beta70']);close(a);close(b)
  }
  const a=await open('laptop'),b=await open('phone');earn(a,500);earn(b,70);await pair(a,b);b('panel()');await pass(3000);
  assert(!b('link')&&look(b).light===70&&look(a).light===500,'closing the question links nothing');
@@ -167,7 +167,7 @@ async function pair(host,guest){await ready(host);guest(`join(readCode(${JSON.st
  assert(look(c1).light===80&&look(c2).light===80&&look(c1).rest&&look(c1).shelf+look(c2).shelf===0);
  // No room for the present planet: nothing is replaced.
  const full=await open('phone');earn(full,33);full('home.name="Kept"');const host=await open('laptop');earn(host,500);await pair(host,full);
- const set=full.disk.setItem;full.disk.setItem=(k,v)=>{if(k.endsWith('shelf'))throw Error('quota');set(k,v)};full("$('take').onclick()");await pass(1500);
+ const set=full.disk.setItem;full.disk.setItem=(k,v)=>{if(/shelf|estate/.test(k))throw Error('quota');set(k,v)};full("$('take').onclick()");await pass(1500);
  assert(look(full).name==='Kept'&&look(full).light===33&&!full('link'));
  // The file never carries the secret.
  assert(!phone('pack([...skies])').includes(phone('link.code')));

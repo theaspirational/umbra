@@ -2,22 +2,19 @@
 (ns umbra.chain
   "What linked devices tell each other. They share a secret and meet on a topic
   that follows from it. Servers and strangers see blocks of random bytes there.
-  (:refer-clojure :exclude [max])
-  (:require [umbra.lang :refer [max]]))
-
   One device flies, the others rest. A counter per device tells whether one copy
   of the planet already holds everything another one did; if both flew apart,
   the later flight counts and the other copy goes to the shelf. Light never adds
   up. How devices find each other is in devices.cljs."
-  (:require [umbra.base :refer [$ now encode-text plain joined random-bytes digits16 check-sum save-local arr marks check2 checked]]
+  (:require [umbra.base :refer [$ now encode-text plain joined random-bytes digits16 check-sum save-local read-local read-json arr marks check2 checked]]
             [umbra.keys :refer [link-keys]]
-            [umbra.lang :refer [imul put! sets!]]
+            [umbra.lang :refer [imul min put! sets! attempt]]
             [umbra.ledger :refer [book-mark]]
             [umbra.met :refer [met-mark]]
             [umbra.radio :refer [connected? broadcast tune]]
             [umbra.sky :refer [skies archive absorb remember save-relics]]
             [umbra.space :refer [cols rows wealth title-of]]
-            [umbra.state :refer [link gone queue home shards cargo visible coarse resting?]]))
+            [umbra.state :refer [link gone queue home others shards cargo visible coarse resting?]]))
 
 (defonce lanes (js/Map.))                ; code to its topic and key
 (defonce known (js/Set.))                ; messages heard already: both servers bring them
@@ -95,35 +92,82 @@
     (.delete lanes code)
     (when lane (tune (.-name lane)))))
 
-(defn ^:async seal "Says something on a lane. A byte array goes as it is, an object as JSON." [code body]
+(defn- ^:async post [code body]
   (let [lane (.get lanes code)]
-    (when (and lane (connected?))
-      ;; Every note has the same length, so its size tells nothing.
-      (let [body (if (instance? js/Uint8Array body)
-                   body
-                   (joined #js [1] (encode-text (.padEnd (js/JSON.stringify body) 1200))))
-            iv (random-bytes 12)
+    (when lane
+      (let [iv (random-bytes 12)
             box (await (.encrypt js/crypto.subtle
                                  #js {:name "AES-GCM" :iv iv :additionalData (encode-text (.-name lane))}
                                  (.-key lane) body))]
         (.add known (.join iv))
         (broadcast (joined #js [8 1] iv (js/Uint8Array. box)) (.-name lane))))))
+(defn seal
+  "Says something on a lane. A byte array goes as it is, an object as JSON. It is
+  written down here and now: whatever happens before it leaves must not get in."
+  [code body]
+  (if (connected?)
+    ;; Every note has the same length, so its size tells nothing. Until 4.7 it was 1,200.
+    (post code (if (instance? js/Uint8Array body) body (joined #js [1] (encode-text (.padEnd (js/JSON.stringify body) 1700)))))
+    (js/Promise.resolve)))
 
 ;; ---------- the planet they share ----------
 (defn planet-now [] (js/Object.assign #js {} home #js {:shards shards}))
-(defn untouched? "Nothing was gathered here yet." []
-  (and (zero? (wealth)) (zero? cargo) (= (.-name home) (title-of (.-n home)))))
+(defn untouched? "Nothing was gathered here yet, nobody has seen it, and it is the only one." []
+  (and (zero? (wealth)) (zero? cargo) (= (.-name home) (title-of (.-n home)))
+       (zero? (.-size others)) (zero? (.-t (link-keys)))))
 
 (defn progress "One number for all that matters about a planet."
   ([] (progress home shards))
   ([p light]
    (check-sum (encode-text (js/JSON.stringify
                             #js [(.-id p) (.-name p) (+ light (or (.-sent p) 0)) (.-spent p) (.-used p) (.-arm p) (or (.-trips p) 0) (.-grown p) (.-crew p)])))))
+
+;; Whether one copy of a planet holds all that another one does, however they
+;; travelled: v counts the changes each device made to it, w is the time of the last
+;; one. When two copies that flew apart met, one had to go. The other remembers in u
+;; which counts of a device it never had: after the first number, up to the second.
+(def ^:private maker "This device, in those counts."
+  (let [s (read-local "maker")]
+    (if (and s (.test (js/RegExp. "^[a-z0-9]{8}$") s)) s (let [s (token 8)] (save-local "maker" s) s))))
+(defn blank-tally [id] #js {:id id :v #js {} :w 0 :u #js {} :m nil})
+(defonce tally (blank-tally ""))         ; the counts of the planet at home, m its last progress
+(defn keep-tally [t] (set! tally t) (save-local "tally" (js/JSON.stringify t)))
+(defn count-change "Counts a change of the planet at home." []
+  (when-not (= (.-id tally) (.-id home)) (set! tally (blank-tally (.-id home))))
+  (let [m (progress)]
+    (when (not= m (.-m tally))
+      ;; What an older version left here is not news.
+      (set! (.-w tally) (if (nil? (.-m tally)) (or (some-> link .-when) 0) (max (js/Date.now) (inc (.-w tally)))))
+      (aset (.-v tally) maker (inc (or (aget (.-v tally) maker) 0)))
+      (set! (.-m tally) m)
+      (keep-tally tally))))
+
+(defn holds? "Does the first copy contain everything that the second one had?" [a b]
+  (.every (js/Object.entries (.-v b))
+          (fn [[k n]]
+            (let [never (aget (.-u a) k) lost (aget (.-u b) k)
+                  n (if (and lost (= n (aget lost 1))) (aget lost 0) n)] ; b never had the last ones itself
+              (and (<= n (or (aget (.-v a) k) 0))
+                   (not (and never (< (aget never 0) n) (<= n (aget never 1)))))))))
+(defn overrule "The counts of a copy that goes on after it met one that does not." [winner loser]
+  (let [v (js/Object.assign #js {} (.-v winner)) u (js/Object.assign #js {} (.-u winner))]
+    (doseq [[k n] (js/Object.entries (.-v loser))]
+      (let [had (or (aget v k) 0) never (aget u k)]
+        (when (> n had)
+          (aset u k #js [(if (and never (= (aget never 1) had)) (aget never 0) had) n])
+          (aset v k n))))
+    #js {:v v :u u :w (max (.-w winner) (.-w loser))}))
+(defn both "The counts of two equal copies." [a b]
+  (let [v (js/Object.assign #js {} (.-v a))]
+    (doseq [[k n] (js/Object.entries (.-v b))] (aset v k (max n (or (aget v k) 0))))
+    #js {:v v :u (js/Object.assign #js {} (.-u b) (.-u a)) :w (max (.-w a) (.-w b))}))
+
 (defn sky-mark "One number for all stars and relics." []
   (let [h (reduce (fn [h [n sky]] (bit-xor h (imul (bit-xor (check-sum sky) n) 2654435761))) 0 (arr skies))
         h (reduce (fn [h n] (bit-xor h (imul (+ n 7) 1640531527))) h (arr archive))]
     (unsigned-bit-shift-right h 0)))
 
+(defonce estate-mark (fn [] 0))          ; one number for your other planets, see estate.cljs
 (defn keep-link [] (save-local "link" (js/JSON.stringify link)))
 (defn count-up "Never the same number twice." []
   (let [id (.-id link) n (inc (max (or (.-n link) 0) (or (aget (.-vec link) id) 0)))]
@@ -142,7 +186,8 @@
        (when-not (.-fresh link)
          (put! o t (.-turn link), h (.-holder link), v (.-vec link), l (.-leg link), w (.-when link), u (.-over link)
                b (if (untouched?) 1 0), s (sky-mark), p (planet-now)
-               k (link-keys), m (met-mark), q (book-mark)))
+               k (link-keys), m (met-mark), q (book-mark)
+               y #js {:v (.-v tally) :u (.-u tally) :w (.-w tally)}, e (estate-mark)))
        (set! told (js/JSON.stringify #js [(.-p o) (.-t o) (.-q o)]))
        (seal (.-code link) o)))))
 (defn whisper "A note without the planet." [more]
@@ -151,6 +196,7 @@
 (defn hail "Asks the others to answer." [] (tell #js {:ask 1}))
 
 (defn note "Called with every save." []
+  (when-not (resting?) (count-change))
   (when (and link (not (.-fresh link)) (not (resting?)))
     (let [mark (progress) grew (not= mark (.-mark link))]
       (when (and (pos? settling) (or grew (and (> (- (now) settling) 8000) (> cargo start-load)))) (set! settling 0))

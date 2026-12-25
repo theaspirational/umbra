@@ -3,7 +3,9 @@
 // firing, and the same one that v4.1.0 worked out in code.
 const load=require('./compat.cjs'),assert=require('node:assert/strict'),fs=require('node:fs'),zlib=require('node:zlib');
 const {open}=require('./rules.cjs');
-const [,,file,before]=process.argv,big=open(file,1),small=open(file,1,{CLIPS:null}),old=open(before,1);
+const [,,file,before]=process.argv,old=open(before,1);
+// Both live on the planet that the old game chose, since the new one knows more squares.
+const planet=old('JSON.stringify(home)'),big=open(file,1,{},s=>s,planet),small=open(file,1,{CLIPS:null},s=>s,planet);
 assert(big('!!program.say')&&!small('program.say'));
 const wasm=new WebAssembly.Module(zlib.inflateSync(Buffer.from(fs.readFileSync(file,'utf8').match(/const engine='([^']+)'/)[1],'base64')));
 assert.deepEqual(WebAssembly.Module.imports(wasm),[],'the engine cannot reach anything outside');

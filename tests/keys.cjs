@@ -45,10 +45,12 @@ async function pair(host,guest){host('startPair()');await net.until(5000,()=>hos
  const text=phone('pack([...skies])'),o=JSON.parse(text);assert(o.note.includes('holds the planet')&&o.keys.d&&o.keys.s);
  const first=addr(mac);await open(mac,phone('absorb(9,new Uint8Array(512).fill(1));pack([...skies])'));
  assert(addr(mac)===addr(phone)&&proves(mac,phone)&&mac('planets.size')===1,'the file brings the keys');
- // The planet that waits on the shelf keeps its own keys, and no list of friends goes there.
+ // The planet that was here waits with its own keys. An older copy on the shelf has keys too, and no list of friends goes there.
  const other=await net.open(file);earn(other,50);const mine=addr(other);await open(other,text);other('moveIn()');assert.equal(addr(other),addr(phone));
- assert(!other('shelf()[0]').includes(addr(mac)));other.disk.setItem(KEYS,'{}');
- other('propose(unpack(shelf()[0]));moveIn()');assert.equal(addr(other),mine,'keys come back from the shelf');
+ other('travelTo([...others.keys()][0])');assert.equal(addr(other),mine);assert.equal(other('planets.size'),0,'each planet has friends of its own');
+ other('travelTo([...others.keys()][0])');assert(addr(other)===addr(phone)&&other('planets.size')===1);
+ earn(other,7);await open(other,text);other('moveIn()');assert(other('shelf().length')===1&&!other('shelf()[0]').includes(addr(mac)));other.disk.setItem(KEYS,'{}');
+ other('propose(unpack(shelf()[0]));moveIn()');assert(addr(other)===addr(phone)&&proves(other),'keys come back from the shelf');
  // Files of 4.2 to 4.4 have no keys. A planet that is known here keeps its own, another one gets new ones.
  const forge=change=>{const x=JSON.parse(text);delete x.sum;change(x);return phone('o=>JSON.stringify({...o,sum:sumOf(o)})')(x)};
  const bare=forge(x=>{delete x.keys;delete x.friends});
