@@ -80,6 +80,10 @@ def main():
             b.do('say("Привіт, Umbra")')
             t = wait(f'{other}.line?.s==="Привіт, Umbra"', 'chat')
             print(f'PASS chat, {t-sent:.2f} s', flush=True)
+            sent = time.monotonic()
+            b.do('home.name="Borshch";showPlanet();0')
+            t = wait(f'{other}.title==="Borshch"', 'the proof of a planet', 30)
+            print(f'PASS planet shown and proved, {t-sent:.2f} s', flush=True)
             for i, name in enumerate(('EMQX', 'HiveMQ')):
                 for p in pilots:  # leave only this server to both
                     p.do(f'brokers[{1-i}].hold||=brokers[{1-i}].url;brokers[{1-i}].url="wss://127.0.0.1:1/mqtt";brokers[{1-i}].ws?.close();'
@@ -120,6 +124,7 @@ def main():
             print(f'PASS news in {t-sent:.2f} s, and the flight changes hands', flush=True)
             for p in pilots:
                 p.do('panel();leave();0')
+            other = f"pilots.get({b.do('pilotID')})"      # another planet, another callsign
             wait('!!'+other, 'both flying again', 30)
             old = b.do('pilotID')
             command('POST', b.path+'/refresh', {})

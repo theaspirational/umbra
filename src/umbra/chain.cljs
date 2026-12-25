@@ -9,8 +9,10 @@
   of the planet already holds everything another one did; if both flew apart,
   the later flight counts and the other copy goes to the shelf. Light never adds
   up. How devices find each other is in devices.cljs."
-  (:require [umbra.base :refer [$ now encode-text plain joined random-bytes digits16 check-sum save-local arr]]
+  (:require [umbra.base :refer [$ now encode-text plain joined random-bytes digits16 check-sum save-local arr marks check2 checked]]
+            [umbra.keys :refer [link-keys]]
             [umbra.lang :refer [imul put! sets!]]
+            [umbra.met :refer [met-mark]]
             [umbra.radio :refer [connected? broadcast tune]]
             [umbra.sky :refer [skies archive absorb remember save-relics]]
             [umbra.space :refer [cols rows wealth title-of]]
@@ -24,19 +26,10 @@
 (defonce told "")
 (defonce ^:private place-was "")
 
-(def ^:private marks "0123456789abcdefghjkmnpqrstvwxyz") ; no i, l, o or u to misread
 (defn token [n] (.join (.map (arr (random-bytes n)) #(.charAt marks (bit-and % 31))) ""))
 (defonce nonce (token 12))               ; this window
-(defn- check2 [s]
-  (let [h (check-sum (encode-text s))]
-    (str (.charAt marks (bit-and h 31)) (.charAt marks (bit-and (bit-shift-right h 5) 31)))))
 (defn new-code "130 random bits and a check." [] (let [s (token 26)] (str s (check2 s))))
-(defn read-code "A code that was typed, pasted or came as the whole address. \"\" if it is none." [text]
-  (let [s (-> (js/String text) (.split "#") .pop .toLowerCase
-              (.replace (js/RegExp. "[^a-z0-9]" "g") "")
-              (.replace (js/RegExp. "o" "g") "0")
-              (.replace (js/RegExp. "[il]" "g") "1"))]
-    (if (and (= (count s) 28) (= (check2 (.slice s 0 26)) (.slice s 26))) s "")))
+(defn read-code "The code that links devices, or \"\"." [text] (checked text 26))
 
 (defn device-name []
   (let [agent (.-userAgent js/navigator) is? #(.includes agent %)]
@@ -57,9 +50,9 @@
         (absorb n (.slice b 4))
         (when (and (= (aget b 3) 1) (remember n)) (save-relics))))))
 
-(defn- opener "What to do with a message on this lane." [lane listener]
+(defn- opener "What to do with a message on this lane." [lane]
   (^:async fn [a]
-    (when (and (<= 46 (.-length a) 4000) (= (aget a 0) 8) (= (aget a 1) 1))
+    (when (and (<= 46 (.-length a) 16000) (= (aget a 0) 8) (= (aget a 1) 1))
       (let [a (.slice a) iv (.slice a 2 14) id (.join iv)]
         (when-not (.has known id)
           (try
@@ -70,23 +63,30 @@
               (when-not (or (.has known id) (not (identical? (.get lanes (.-code lane)) lane)))
                 (.add known id)
                 (when (> (.-size known) 4000) (.delete known (.. known values next -value)))
-                (cond
-                  (= (aget b 0) 1) (listener (js/JSON.parse (.decode plain (.slice b 1))))
-                  (and (= (aget b 0) 2) (= (.-length b) 516)) (hear-square b))))
+                ((.-hear lane) b)))
             (catch :default _ nil)))))))
 
-(defn ^:async open-lane
-  "The secret gives an address and a key, and neither gives the other."
-  [code listener]
-  (let [hash #(.digest js/crypto.subtle "SHA-256" (encode-text (str "umbra/s1/" js/WORLD "/" % "/" code)))
-        topic (js/Uint8Array. (await (hash "topic")))
-        name (str "umbra/s1/" js/WORLD "/" (.join (.map (.slice (arr topic) 0 16) #(digits16 %)) ""))
-        raw (await (hash "key"))
-        key (await (.importKey js/crypto.subtle "raw" raw "AES-GCM" false #js ["encrypt" "decrypt"]))
-        lane #js {:code code :name name :key key}]
-    (.set lanes code lane)
-    (tune name (opener lane listener))
-    lane))
+(defn ^:async open-door
+  "The secret gives an address and a key, and neither gives the other. Whoever
+  knows the secret may say something here, and hear gets it as bytes."
+  ([code hear] (open-door code hear "umbra/k1/"))
+  ([code hear space]
+   (let [hash #(.digest js/crypto.subtle "SHA-256" (encode-text (str space js/WORLD "/" % "/" code)))
+         topic (js/Uint8Array. (await (hash "topic")))
+         name (str space js/WORLD "/" (.join (.map (.slice (arr topic) 0 16) #(digits16 %)) ""))
+         raw (await (hash "key"))
+         key (await (.importKey js/crypto.subtle "raw" raw "AES-GCM" false #js ["encrypt" "decrypt"]))
+         lane #js {:code code :name name :key key :hear hear}]
+     (.set lanes code lane)
+     (tune name (opener lane))
+     lane)))
+(defn open-lane "Between linked devices: notes as JSON, and squares of stars." [code listener]
+  (open-door code
+             (fn [b]
+               (cond
+                 (= (aget b 0) 1) (listener (js/JSON.parse (.decode plain (.slice b 1))))
+                 (and (= (aget b 0) 2) (= (.-length b) 516)) (hear-square b)))
+             "umbra/s1/"))
 (defn close-lane [code]
   (let [lane (.get lanes code)]
     (.delete lanes code)
@@ -138,9 +138,13 @@
        (set! last-state (now))
        (when-not (.-fresh link)
          (put! o t (.-turn link), h (.-holder link), v (.-vec link), l (.-leg link), w (.-when link), u (.-over link)
-               b (if (untouched?) 1 0), s (sky-mark), p (planet-now)))
+               b (if (untouched?) 1 0), s (sky-mark), p (planet-now)
+               k (link-keys), m (met-mark)))
        (set! told (js/JSON.stringify #js [(.-p o) (.-t o)]))
        (seal (.-code link) o)))))
+(defn whisper "A note without the planet." [more]
+  (when (and link (not (.-fresh link)) (not gone))
+    (seal (.-code link) (js/Object.assign #js {:d (.-id link) :n (device-name)} more))))
 (defn hail "Asks the others to answer." [] (tell #js {:ask 1}))
 
 (defn note "Called with every save." []

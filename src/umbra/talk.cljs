@@ -2,7 +2,7 @@
 (ns umbra.talk
   "The field to write a line in, and who can read it."
   (:require [umbra.base :refer [$ arr on]]
-            [umbra.friends :refer [audible say mutes chat-on]]
+            [umbra.friends :refer [called audible say mutes chat-on]]
             [umbra.panels :refer [clear-input hide!]]
             [umbra.state :refer [canvas visible online resting?]]))
 
@@ -13,7 +13,7 @@
   (when (talking?)
     (let [near (audible)
           muted #(.has mutes (.-id %))
-          key (.join (.map near #(str (.-id %) (when (muted %) "m"))))]
+          key (.join (.map near #(str (.-id %) (when (muted %) "m") (.-title %))))]
       (when (not= key listed)
         (set! listed key)
         (.apply (.-replaceChildren ($ "ears")) ($ "ears")
@@ -21,7 +21,7 @@
                              (let [b (js/document.createElement "button")]
                                (set! (.-type b) "button")
                                (set! (.. b -style -color) (.-col p))
-                               (set! (.-textContent b) (str (if (muted p) "Unmute " "Mute ") (.-call p)))
+                               (set! (.-textContent b) (str (if (muted p) "Unmute " "Mute ") (called p)))
                                (set! (.-onclick b) #(do (if (muted p) (.delete mutes (.-id p)) (.add mutes (.-id p))) (nearby)))
                                b))))))))
 

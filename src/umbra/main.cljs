@@ -7,7 +7,7 @@
             [umbra.chores :refer [send-courier]]
             [umbra.devices :refer [hand keep-up show-chain wake-link]]
             [umbra.flight :refer [flight]]
-            [umbra.friends :as friends :refer [callsign chat-on set-online sweep transmit]]
+            [umbra.friends :as friends :refer [called callsign chat-on set-online sweep transmit]]
             [umbra.helm :refer [stop]]
             [umbra.home :refer [forge save-home settle]]
             [umbra.hud :as hud :refer [hud stat show-perf]]
@@ -18,6 +18,7 @@
             [umbra.paint.world :refer [world]]
             [umbra.roster]
             [umbra.panels :as panels :refer [panel clear-input text!]]
+            [umbra.passport :refer [vouch]]
             [umbra.radio :refer [connected? maintain]]
             [umbra.sky :refer [memory-note open-memory]]
             [umbra.sound :refer [actx hum listen toggle-sound]]
@@ -36,7 +37,7 @@
     (not online) (if link "Only your own devices hear from this one." "Offline. Nothing is sent.")
     (connected?) (str "You are " (callsign pilot-id) ". "
                       (if (pos? (.-size pilots))
-                        (str "Here now: " (.join (.map (.slice (arr (.values pilots)) 0 12) #(.-call %)) ", ") ".")
+                        (str "Here now: " (.join (.map (.slice (arr (.values pilots)) 0 12) #(if (.-planet %) (str (called %) " (" (.-call %) ")") (.-call %))) ", ") ".")
                         "Nobody else is here right now."))
     :else "Connecting…"))
 (defn info []
@@ -169,7 +170,7 @@
       (when (and (not (chart-ready?)) (> age 1)) (build-chart chart-row)))))
 
 (defonce ^:private beat
-  (js/setInterval (fn [] (maintain) (transmit) (sweep) (nearby) (keep-up)) 120))
+  (js/setInterval (fn [] (maintain) (transmit) (sweep) (nearby) (vouch) (keep-up)) 120))
 
 (defn ^:export start []
   (paint-stones)
