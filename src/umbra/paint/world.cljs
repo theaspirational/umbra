@@ -9,7 +9,7 @@
             [umbra.paint.estate :refer [draw-estate]]
             [umbra.paint.life :refer [draw-belt]]
             [umbra.paint.map :refer [universe-map markers beacons draw-others]]
-            [umbra.paint.planet :refer [draw-home map-home way-home]]
+            [umbra.paint.planet :refer [draw-home draw-neighbours map-home map-neighbours way-home]]
             [umbra.paint.spirit :refer [spirit draw-tail draw-hunters constellations]]
             [umbra.paint.sun :refer [draw-suns draw-borders draw-gauge draw-rays glare]]
             [umbra.sky :refer [artifact findable tint]]
@@ -134,9 +134,9 @@
     (when (and (> size 200) (not (in-dark? stage))) (constellations))
     (when (>= size 112) (each-world 115 draw-gate))
     (draw-estate (- 1 (near 190 480)))
-    (when (>= size 150) (draw-home))
+    (when (>= size 150) (draw-neighbours) (draw-home))
     (draw-lamplight)
-    (when (< size 260) (map-home))
+    (when (< size 260) (map-neighbours) (map-home))
     (draw-tail)
     (draw-rays)
     (draw-guards)

@@ -91,7 +91,31 @@ def mirrors():
         print('PASS Merkle union, matching subtrees, cold mirror, world and corruption checks')
 
 
+async def vault():
+    """The vault as people start it: a program of its own, stopped and started again."""
+    import sys
+    from tempfile import TemporaryDirectory
+    root = Path(__file__).resolve().parents[1]
+    game = root/'.dev/tests.html'
+    if not game.is_file():
+        raise ValueError('Run python3 cljs.py tests first: the vault is tested with the game')
+    with TemporaryDirectory() as folder:
+        for step in ([], ['again']):
+            server = await asyncio.create_subprocess_exec(
+                sys.executable, '-B', '-u', str(root/'node/vault.py'), '--port', '8799', '--file', folder+'/vault.db',
+                stdout=asyncio.subprocess.PIPE)
+            try:
+                await asyncio.wait_for(server.stdout.readline(), 10)
+                proc = await asyncio.create_subprocess_exec('node', 'node/vault.cjs', 'ws://127.0.0.1:8799/umbra', str(game), *step, cwd=root)
+                assert await asyncio.wait_for(proc.wait(), 90) == 0
+            finally:
+                server.terminate()
+                await server.wait()
+        print('PASS a vault keeps its copies when it is started again')
+
+
 if __name__ == '__main__':
+    asyncio.run(vault())
     asyncio.run(run())
     asyncio.run(recovery())
     mirrors()

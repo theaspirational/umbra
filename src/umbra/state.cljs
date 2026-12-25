@@ -33,7 +33,7 @@
 (defonce target nil)              ; the point to fly to
 (defonce moved false)
 (defonce pending-gate 0)
-(defonce homing nil)              ; :home, a pilot or a sun to fly to, or nothing
+(defonce homing nil)              ; :home, a pilot, a planet or a sun to fly to, or nothing
 (defonce held (js/Set.))          ; keys that are down
 (defonce boost-finger nil)
 (defonce shots #js [])            ; expanding circles
@@ -107,6 +107,7 @@
 (defonce bolts #js [])            ; shots of the guards
 (defonce along 0)                 ; 0 while the escort is in its orbit, 1 when it is beside the spirit
 (defonce came-at -9)              ; when the last familiar arrived
+(defonce guest nil)               ; the planet of somebody else that the spirit rests at, see neighbours.cljs
 
 ;; ---------- others ----------
 (defonce pilot-id (let [n (aget (js/crypto.getRandomValues (js/Uint32Array. 1)) 0)] (if (zero? n) 1 n)))

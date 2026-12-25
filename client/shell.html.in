@@ -82,8 +82,8 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 #pairing{text-align:center}
 #qr{width:min(250px,70vw);border-radius:12px;margin:6px auto;display:block}
 #spoken{font:600 15px/1.7 ui-monospace,monospace;letter-spacing:.06em;margin:6px 0}
-#joinCode{flex:1;min-width:0;font:16px system-ui;padding:10px 12px;color:#f5fbff;background:#060f1b;border:1px solid #51859d;border-radius:11px}
-#codeForm button{flex:none}
+#joinCode,#nodeUrl{flex:1;min-width:0;font:16px system-ui;padding:10px 12px;color:#f5fbff;background:#060f1b;border:1px solid #51859d;border-radius:11px}
+#codeForm button,#nodeForm button{flex:none}
 #rest{position:fixed;inset:0;display:grid;place-items:center;background:#000a}
 #rest div{display:grid;gap:10px;text-align:center;padding:20px 26px;border:1px solid #71dff76e;border-radius:18px;background:#05111ff5;font-size:16px}
 #rest button{font:600 15px system-ui;color:#e7f3ff;background:#16263a;border:1px solid #a7d4fa36;border-radius:11px;padding:12px 18px;cursor:pointer}
@@ -126,7 +126,7 @@ select{font:600 15px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <div><input id="say" maxlength="80" autocomplete="off" enterkeyhint="send" placeholder="Say it to pilots nearby" aria-label="Message to pilots nearby"><button>Send</button><button type="button" id="hush" aria-label="Close">×</button></div>
 <small>Open servers, no encryption. Write nothing private.</small>
 <div id="ears"></div>
-<div><button type="button" id="showPlanet">Show my planet</button><small>Pilots who see it recognise you from then on, under any callsign. It cannot be taken back.</small></div>
+<div><button type="button" id="showPlanet">Show my planet</button><small>Pilots who see it recognise you from then on, under any callsign, and may visit your planet. You can close the door to guests under Journey, but they will still recognise you.</small></div>
 </form>
 <div id="rest" hidden><div><b id="restNote"></b><button id="flyHere">Fly here</button><button id="restMore">Your devices</button></div></div>
 <div id="shade" hidden>
@@ -163,7 +163,10 @@ select{font:600 15px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <details><summary id="count"></summary><div id="collection"></div></details>
 <details><summary id="metCount">Planets you know</summary><div id="metList"></div>
 <small>Close to a pilot, open the chat and choose <b>Show my planet</b>. Or send your card, a link. Whoever has it recognises your planet in flight, and your keys prove that it is no imitation. Nobody else can tell. A card cannot be taken back.</small>
-<div class="row"><button id="myCard">Copy my card</button></div></details>
+<div class="row"><button id="myCard">Copy my card</button></div>
+<label class="toggle"><b>They may visit me</b><input type="checkbox" id="welcome"></label>
+<small>Guests see the planet as it looks: its name and size, a glow in five steps, your familiars, moons and first lights of other suns. They never see how much light you have, your stars, or where you flew. Without a node this works while you are in the game.</small>
+<div class="row"><button id="newLock"></button></div></details>
 <details><summary id="creditCount">Promises</summary>
 <p>You got something from a planet you know? Promise it a few units. When you do something for it, it crosses them out. Both of you sign, and nobody in between holds the book.</p>
 <label class="toggle">Beyond what they once gave back, all planets together may owe me<select id="pot"></select></label>
@@ -191,7 +194,7 @@ select{font:600 15px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <div id="unlinked"><p>Link your phone and laptop, and both play your planets. No account. What they tell each other is encrypted before it leaves them.</p></div>
 <div id="chain">
 <div id="members"></div>
-<small>One device flies at a time, the one you opened last. If both flew apart, the later flight counts, and stars and relics add up. No server keeps your planets yet, so both must be open at the same moment to catch up.</small>
+<small>One device flies at a time, the one you opened last. If both flew apart, the later flight counts, and stars and relics add up. They catch up while both are open. With a node that keeps copies, they need not be open together.</small>
 </div>
 <div id="pairing">
 <canvas id="qr" role="img" aria-label="QR code for your other device"></canvas>
@@ -214,6 +217,10 @@ select{font:600 15px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <input type="file" id="file" hidden>
 <small><b>The file is a copy.</b> Your planets stay here too, and the two do not follow each other. Whoever holds the file holds the planets in it: their light, their names and their keys. The light has no money value.</small>
 </details>
+<details><summary>A node that keeps copies</summary>
+<p>A small server that you or a friend runs. It keeps the last sealed copy of your planet, so your linked devices need not be open together, and friends can visit while you are away. It cannot read what it keeps.</p>
+<form id="nodeForm" class="row"><input id="nodeUrl" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="node.example.org" aria-label="Address of a node"><button>Use</button></form>
+<small id="nodeNote" role="status"></small></details>
 <div id="shelf"></div>
 </div>
 <div id="swap" hidden>
@@ -266,8 +273,8 @@ select{font:600 15px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <label class="toggle">Chat bubbles<input type="checkbox" id="talks"></label>
 <details><summary>What others see</summary>
 <p>Everyone who opens the game can see where your spirit is, how it moves, its armour, its familiar and its tail, under a name that changes at every launch. Tap a pilot to fly to them.</p>
-<p>Your planet and its name stay hidden until you choose <b>Show my planet</b> or send its card. Those who have seen it recognise you at every launch. Nobody else can. Nobody is told that you have other planets. Your light and health are never shown. Raiders, asteroids and stars are your own: others do not see them, and nobody can take your light. What you and another planet promised each other, only the two of you see.</p>
-<p>Chat is a short line above your spirit for pilots nearby. All of this passes through two free public servers, EMQX and HiveMQ, without encryption. They see your network address, as any website does. Switch off <b>Fly with others</b> and the game sends nothing, unless you link your devices. Those talk through the same servers in sealed messages that only they can open.</p>
+<p>Your planet and its name stay hidden until you choose <b>Show my planet</b> or send its card. Those who have seen it recognise you at every launch and may visit your planet. Nobody else can, and nobody is told that you have other planets. You can close the door to guests under <b>Journey</b>. Your light and health are never shown. Raiders, asteroids and stars are your own: others do not see them, and nobody can take your light. What you and another planet promised each other, only the two of you see.</p>
+<p>Chat is a short line above your spirit for pilots nearby. All of this passes through two free public servers, EMQX and HiveMQ, without encryption. They see your network address, as any website does. Switch off <b>Fly with others</b> and the game sends nothing, unless you link your devices. Those talk through the same servers in sealed messages that only they can open. If you chose a node, sealed copies go there too.</p>
 </details>
 <div class="row"><button id="planets">Your planets</button><button id="journey">Journey</button><button id="carry">Your devices</button></div>
 <details><summary>Life and light</summary>

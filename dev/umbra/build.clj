@@ -7,7 +7,7 @@
             [clojure.string :as str]))
 
 (def constants "What build.py puts in front of the compiled code."
-  ["WORLD" "EDITION" "OFFSET" "TITLE" "ATLAS" "RULES" "CLIPS"])
+  ["WORLD" "EDITION" "OFFSET" "TITLE" "ATLAS" "RULES" "NODE" "CLIPS"])
 
 (defn- sources [dirs]
   (for [dir dirs f (file-seq (io/file dir)) :when (re-find #"\.clj[sc]?$" (.getName f))] f))

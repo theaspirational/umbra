@@ -12,7 +12,7 @@
   (:require [umbra.base :refer [$ now arr encode-text joined random-bytes plain tidy]]
             [umbra.chain :refer [open-door close-lane lanes seal tell whisper]]
             [umbra.friends :as friends :refer [apart header mutes EAR]]
-            [umbra.keys :refer [own-keys keys-of address-of spell unspell four four-at head starts? same? who key-hash day-key mark-shown unproven? KEY SIGNATURE]]
+            [umbra.keys :refer [own-keys keys-of address-of spell unspell four four-at head starts? same? who key-hash day-key mark-shown unproven? welcoming? KEY SIGNATURE]]
             [umbra.lang :refer [min max put! sets!]]
             [umbra.lattice :refer [sha3 sign valid?]]
             [umbra.ledger :refer [owes row-of]]
@@ -23,7 +23,7 @@
             [umbra.sound :refer [bell say-line]]
             [umbra.state :refer [home others pilots pilot-id left-id online gone visible resting?]]))
 
-(def ^:private place (.slice (sha3 (encode-text (str "umbra/world/" js/WORLD))) 0 8))
+(def place "The first bytes of the hash of this world's name." (.slice (sha3 (encode-text (str "umbra/world/" js/WORLD))) 0 8))
 (def ^:private word-name (encode-text "umbra/word/"))
 (def ASK 60000)                          ; a proof is asked for again after this time
 (def FADE 150000)                        ; and without a new one it is worth nothing
@@ -38,13 +38,21 @@
 (defonce ^:private answers 8)             ; a signature takes time too, and its answer has five thousand bytes
 (defonce ^:private quota 8)              ; checking takes time, and anyone at the door may ask for it
 (defonce ^:private quota-at 0)
-(defonce hear-call (fn [_ _]))            ; what else is said at a door, see parley.cljs
+(defonce shown-at -1e6)                  ; when we last showed the planet in flight
+(defonce shown-to (js/Set.))             ; the pilots who were near
+(defonce door-more (fn [_ _]))           ; what is said at a door about visits, see visit.cljs
+(defonce hear-card (fn [_ _]))           ; a pilot nearby shows us a planet
+(defonce before-showing (fn []))
+(defonce row-buttons (fn [_] #js []))    ; more buttons beside a planet you know
+(defonce hear-call (fn [_ _]))            ; what else is said there, see parley.cljs
 
 (defn shown? "Has anybody seen this planet?" [] (pos? (.-t (.-k (own-keys)))))
-(defn flying? [] (and online (connected?) (not gone) (not (resting?)) (not (friends/unseen?)) (some? js/crypto.subtle)))
+(defn flying? "May this device speak for the planet?" [] (and online (connected?) (not gone) (not (resting?)) (not (friends/unseen?)) (some? js/crypto.subtle)))
 (defonce hang-up (fn []))                ; ends all private talks, see parley.cljs
+(defonce shut-door (fn []))              ; forgets who asked for a visit, see visit.cljs
 (defn start-over "Another planet is home. It owes nobody an answer." []
   (hang-up)
+  (shut-door)
   (.splice knocks 0)
   (sets! cards 0, word-at -1e5))
 (defn- word "What a pilot from this planet says." [address id]
@@ -78,9 +86,14 @@
   (if-not js/crypto.subtle
     (say-line "This needs a secure https address" 3)
     (do
-      (when (mark-shown) (tell))
-      (sets! cards 3, card-at -1e5, word-at -1e5)
-      (say-line (str (.-name home) " shown · pilots nearby can recognise you from now on") 4))))
+      (before-showing)
+      (mark-shown)
+      (tell)
+      (sets! cards 3, card-at -1e5, word-at -1e5, shown-at (now))
+      (.clear shown-to)
+      (doseq [p (arr (.values pilots))] (when (<= (apart p) EAR) (.add shown-to (.-id p))))
+      (say-line (str (.-name home) (if (welcoming?) " shown · pilots nearby know you from now on, and may visit"
+                                       " shown · pilots nearby can recognise you from now on")) 4))))
 
 ;; ---------- the other side ----------
 (defn- unmark [p] (put! p planet nil, title nil, proof 0))
@@ -97,7 +110,7 @@
       (when-let [address (.find (.concat #js [(.-address (own-keys))] (.map (familiar-planets) #(.-a %))) #(same? body (word % id)))]
         (recognise p address)))))
 
-(defn- afford? "A few checks a second, whoever asks." []
+(defn afford? "A few checks a second, whoever asks." []
   (let [t (now)]
     (set! quota (min 8 (+ quota (/ (- t quota-at) 250))))
     (set! quota-at t)
@@ -166,13 +179,13 @@
     3 (when (and (= (.-length b) 17) (= address (.-address (own-keys))) (< (.-length knocks) 48)) (.push knocks (.slice b 1)))
     4 (when (> (.-length b) 5400) (hear-answer address b))
     5 (when (> (.-length b) 111) (hear-change address b))
-    (hear-call address b)))
+     (do (door-more address b) (hear-call address b))))
 
 (defn- hear-more "Packets that editions before 4.5 pass over: 9 is the word, 10 a card." [p kind body]
   (cond
     (.has mutes (.-id p)) nil
     (and (= kind 9) (= (.-length body) 16)) (hear-word p (.slice body))
-    (and (= kind 10) (= (.-length body) 32) (<= (apart p) EAR)) (recognise p (spell (.slice body)))))
+    (and (= kind 10) (= (.-length body) 32) (<= (apart p) EAR)) (let [address (spell (.slice body))] (recognise p address) (hear-card p address))))
 (set! friends/hear-more #(hear-more %1 %2 %3))
 
 ;; ---------- all the time ----------
@@ -247,16 +260,22 @@
                                       (whisper #js {:f #js [(.get planets (.-a r))]})
                                       (.forEach pilots #(when (= (.-card %) (.-a r)) (unmark %) (set! (.-card %) nil)))
                                       (show-met)))))
-                        (.append row name met open b)
+                        (.append row name met)
+                        (doseq [more (row-buttons r)] (.append row more))
+                        (.append row open b)
                         row)))))))
 
-(defn open-card "A card came as a link." [address]
-  (cond
-    (some #(= address (some-> (keys-of %) address-of)) (cons (.-id home) (.keys others))) (say-line "This is the card of your own planet" 3)
-    (and (.has planets address) (zero? (.-x (.get planets address)))) (say-line (str "You know " (title-for (.get planets address)) " already") 3)
-    :else (do (whisper #js {:f #js [(file-planet address "" 0)]})
-              (bell 659 0.8)
-              (say-line "Card kept · you will recognise this planet when you meet" 5))))
+(defonce hear-invitation (fn [_ _]))     ; the guest key of a planet you know
+(defn open-card "A card came as a link, and perhaps the guest key with it." [address w]
+  (let [old (.get planets address) known (and old (zero? (.-x old)))
+        ours (some #(= address (some-> (keys-of %) address-of)) (cons (.-id home) (.keys others)))]
+    (cond
+      ours (say-line "This is the card of your own planet" 3)
+      known (say-line (str "You know " (title-for old) " already") 3)
+      :else (do (whisper #js {:f #js [(file-planet address "" 0)]})
+                (bell 659 0.8)
+                (say-line "Card kept · you will recognise this planet when you meet" 5)))
+    (when (and (not= w "") (not ours)) (hear-invitation address w))))
 
 (set! panels/show-planets #(show-met))
 (set! (.-onclick ($ "showPlanet")) #(show-planet))

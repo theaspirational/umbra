@@ -9,13 +9,14 @@
             [umbra.crew :refer [crew-total idle-count]]
             [umbra.home :refer [here]]
             [umbra.lang :refer [min max sin pow floor log10 each]]
+            [umbra.neighbours :refer [name-of how-old]]
             [umbra.paint.planet :refer [house]]
             [umbra.paint.sun :refer [tone]]
             [umbra.radio :refer [brokers connected?]]
             [umbra.rules :refer [rings armour]]
             [umbra.space :refer [span sx sy edge ring-of deep-at sun-here out-of free adrift at-home look-world title-of wealth]]
             [umbra.state :refer [c W H me home age port cx cy scale view-scale compact coarse hover visible clean muted flash notice
-                                 map-open cargo shards pilots pilot-id online courier-load runner weather]]
+                                 map-open cargo shards pilots pilot-id online courier-load runner weather guest]]
             [umbra.talk :refer [talking?]]))
 
 (defonce ^:private name-end 0)            ; how wide the name at the top is
@@ -55,11 +56,13 @@
     (when-not hidden (region "switch" (if compact 6 18) (- y 24) (+ name-end 34) 44))))
 (defn- where-line [y]
   (let [far (< (* view-scale span) 100)
-        name (cond far js/TITLE (at-home) (.-name home) :else (title-of (look-world)))
+        there (when (and guest (not (adrift))) guest)
+        name (cond far js/TITLE (at-home) (.-name home) there (name-of there) :else (title-of (look-world)))
         [x v] (if (free) [cx cy] [(.-x me) (.-y me)])
         s (sun-here x v) dark (pos? (out-of s x v))
         ring (ring-of (deep-at x v))
-        [part color] (cond (and dark (pos? (.-spent weather)) (not (free))) [(str "Your light burns · " (.toFixed (.-spent weather) 1) " a second") "#80ffd5"]
+        [part color] (cond there [(how-old there) sub]
+                           (and dark (pos? (.-spent weather)) (not (free))) [(str "Your light burns · " (.toFixed (.-spent weather) 1) " a second") "#80ffd5"]
                            (and dark (pos? (.-freezes weather)) (not (free))) ["No light left · you are freezing" "#ff9a7a"]
                            dark ["Between the suns" sub]
                            (pos? (.-k s)) [(.-name s) (.-tint s)]

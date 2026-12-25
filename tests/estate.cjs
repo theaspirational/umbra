@@ -52,7 +52,7 @@ async function pair(host,guest){host('startPair()');await net.until(9000,()=>hos
  const A=await net.open(file),B=await net.open(file,{kind:'laptop'});A('home.name="Mine"');B('home.name="Olena"');near(A,0);near(B,300);await net.pass(3000);
  A('showPlanet()');B('showPlanet()');await net.until(15000,()=>peer(B,id(A))?.title&&peer(A,id(B))?.title,'friends');
  const was=id(A),door=a=>A(`(()=>{const l=lanes.get('${a}');return l&&l.name})()`),mineDoor=door(addr(A)),herDoor=door(addr(B)),mark=net.wire.length;
- assert(mineDoor&&herDoor);const words=net.wire.filter(m=>m.from===A.me.name&&m.body[0]===9).map(m=>m.body.subarray(10).toString('hex'));
+ assert(mineDoor&&herDoor);const guests=A("[...wires.keys()].find(t=>t.startsWith('umbra/v1/'))");assert(guests);const words=net.wire.filter(m=>m.from===A.me.name&&m.body[0]===9).map(m=>m.body.subarray(10).toString('hex'));
  A('panel("planets");makePlanet("Kiosk")');near(A,0);const now=id(A);assert(now!==was);await net.pass(18000);
  assert(!B(`pilots.has(${was})`)&&!B(`pilots.has(${now})`),'one is gone and nobody has come');
  A('say("hello?")');await net.pass(500);
@@ -65,7 +65,7 @@ async function pair(host,guest){host('startPair()');await net.until(9000,()=>hos
  assert(later.every(m=>m.t===SKY&&(m.body[0]===6)),'no word, no card, no knock');
  // A server sees a new connection that never asks for the doors of the first planet.
  A('showPlanet()');await net.until(15000,()=>peer(B,now)?.title==='Kiosk','shown');assert.equal(B('planets.size'),2);
- assert(!A(`[...wires.keys()].some(t=>t==='${mineDoor}')`)&&A('wires.size===2'));
+ assert(!A(`[...wires.keys()].some(t=>t==='${mineDoor}')`)&&A(`!wires.has('${guests}')&&[...wires.keys()].filter(t=>t.startsWith('umbra/v1/')).length===1&&wires.size===3`));
  const said=net.wire.slice(mark).filter(m=>m.from===A.me.name&&m.body[0]===9).map(m=>m.body.subarray(10).toString('hex'));assert(!said.some(w=>words.includes(w)));
  const text=Buffer.concat(net.wire.slice(mark).filter(m=>m.from===A.me.name).map(m=>m.body)).toString('latin1');for(const s of ['Mine','Kiosk'])assert(!text.includes(s),s);
  // Back home the old friend is known again, under a third callsign.

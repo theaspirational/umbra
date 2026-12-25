@@ -206,7 +206,7 @@
 
 (defn course "Where to steer next, on the way to a planet, a pilot or another sun." []
   (when (nil? target) (set! homing nil))
-  (when (and homing (.-id homing) (not (.has pilots (.-id homing)))) (set! homing nil))
+  (when (and homing (or (and (.-id homing) (not (.has pilots (.-id homing)))) (and (.-berth homing) (nil? ((.-berth homing)))))) (set! homing nil))
   (when (nil? target) (resume))
   (think-twice)
   (when homing
@@ -215,6 +215,7 @@
                   (cond (= homing :home) (let [q (away) m (mooring) p (planet-at (.-n home))]
                                            #js {:x (- (+ (.-x q) (.-x m)) (.-x p)) :y (- (+ (.-y q) (.-y m)) (.-y p))})
                         (.-reach homing) (landing homing)
+                        (.-berth homing) ((.-berth homing))
                         :else (beside homing))))))
 
 (defonce ^:private tick 0)

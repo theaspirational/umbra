@@ -17,7 +17,8 @@ from build import ROOT, render, read, metadata
 FROZEN = ['tests/v1.html.in', 'tests/v2.html.in', 'tests/v3.html.in']
 # v4.1.0 made the same decisions in code. The rules are held against it.
 LAST = 'tests/v4.html.in'
-# The game promises to talk to these two servers and to nothing else.
+# The game promises to talk to these two servers and to nothing else, but for a node
+# that release.json names or the player chose.
 SERVERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt']
 LIMIT = 640*1024
 # In a workshop (workshop.py) friends run what their host sends. The published game has no way to:
@@ -63,13 +64,13 @@ def check():
             if found := re.search(WORKSHOP+'|'+TEXT_TO_CODE, script + boot.replace("createElement('script')", '', 1)):
                 raise ValueError('The game must not run what others send: '+found[0])
             if (re.search(NETWORK, script + boot) or script.count('new WebSocket(') != 1
-                    or re.findall(r'wss?://[^\'"`]*', script + boot) != SERVERS):
+                    or re.findall(r'wss?://[^\'"`]*', script + boot) != [n for n in [metadata().get('node')] if n] + SERVERS):
                 raise ValueError('Unexpected network access')
             f.write_text(render(name, tests), encoding='utf-8')
             paths.append(str(f))
         jobs = [['rules', paths[0], LAST, '8', '3'], ['compat', *FROZEN], ['memory', *paths], ['move', *paths],
                 *(['rings', p, FROZEN[2]] for p in paths), ['friends', paths[0], LAST], ['suns', paths[0]], ['sync', *paths[:1]], ['keys', *paths[:1]], ['estate', *paths[:1]], ['passport', paths[0], LAST],
-                *([name, paths[0]] for name in ('promises', 'parley', 'flicker', 'kem')), ['engine', paths[0], LAST]]
+                *([name, paths[0]] for name in ('visit', 'stores', 'promises', 'parley', 'flicker', 'kem')), ['engine', paths[0], LAST]]
         jobs = [['node', f'tests/{name}.cjs', *files] for name, *files in jobs]+[[sys.executable, 'tests/bench.py']]
 
         def run(job):

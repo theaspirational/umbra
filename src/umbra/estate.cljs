@@ -20,7 +20,7 @@
             [umbra.keys :refer [adopt-keys keys-of link-keys own-keys]]
             [umbra.lang :refer [min max ceil sets! put! attempt]]
             [umbra.ledger :refer [in-book book-mark book-lists]]
-            [umbra.met :refer [file-rows join-rows know-only met-mark rows-now]]
+            [umbra.met :refer [file-rows join-rows know-only guest-mark met-mark rows-now]]
             [umbra.panels :refer [opened panel text! hide!]]
             [umbra.passport :refer [start-over]]
             [umbra.radio :refer [reconnect]]
@@ -86,6 +86,14 @@
                                   (when k #js [(.-g k) (.-v k) (.-t k) (.-o k)])])))))
 (defn- estate-number [] (reduce (fn [h r] (bit-xor h (mark-of r))) 0 (arr (.values others))))
 (set! chain/estate-mark #(estate-number))
+;; Who may visit whom. Editions before 4.10 know nothing of it, so this is a number of its own.
+(set! chain/guests-mark
+      (fn []
+        (reduce (fn [h r]
+                  (let [id (.. r -p -id) k (link-keys id)]
+                    (bit-xor h (guest-mark (.-f r)) (if (and k (or (not= (.-w k) "") (pos? (.-p k)))) (check-sum (encode-text (str id (.-w k) (.-l k) (.-p k)))) 0))))
+                (guest-mark)
+                (arr (.values others)))))
 
 ;; ---------- after a start ----------
 (defn- open-estate []

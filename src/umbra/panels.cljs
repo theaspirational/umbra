@@ -13,9 +13,10 @@
 (defmethod opened :default [_])
 (defmethod closed :default [_])
 (defonce show-planets (fn []))           ; the planets you know, see passport.cljs
+(defonce show-door (fn []))              ; who may visit, see visit.cljs
 (defonce show-promises (fn []))          ; what everybody owes, see deal.cljs
 (defonce open-planet (fn [_address]))    ; the page of one planet you know
-(defmethod opened "journey" [_] (show-archive) (show-planets) (show-promises))
+(defmethod opened "journey" [_] (show-archive) (show-planets) (show-promises) (show-door))
 
 (defn text! [id s] (set! (.-textContent ($ id)) s))
 (defn hide! [id hidden] (set! (.-hidden ($ id)) (boolean hidden)))

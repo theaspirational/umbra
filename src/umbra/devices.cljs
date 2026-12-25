@@ -2,7 +2,7 @@
 (ns umbra.devices
   "Your devices: how they link, which of two planets goes on, the copy in a
   file, and the page where all of that is shown."
-  (:refer-clojure :exclude [max])
+  (:refer-clojure :exclude [min max])
   (:require [umbra.base :refer [$ now arr read-local save-local read-json plain some-text? tidy on root encode-text joined random-bytes]]
             [umbra.chain :as chain
              :refer [tally blank-tally keep-tally holds? overrule both lanes known open-lane close-lane seal tell whisper hail take-turn claim count-up keep-link progress same-sky? share-sky
@@ -13,9 +13,9 @@
             [umbra.friends :refer [announce]]
             [umbra.home :refer [planet-of tame save-home]]
             [umbra.keys :refer [own own-keys keys-of address-of adopt-keys unproven? renew forget-spare mark-shown]]
-            [umbra.lang :refer [max round sets! put! attempt ceil]]
+            [umbra.lang :refer [min max round sets! put! attempt ceil]]
             [umbra.ledger :refer [in-book rows-kept row-mark book-mark share-row book-lists adopt-rows adopt-pot adopt-book]]
-            [umbra.met :refer [planets file-rows met-mark read-card card-of]]
+            [umbra.met :refer [planets file-rows met-mark read-card read-invitation]]
             [umbra.panels :refer [panel opened closed text! hide! clear-input]]
             [umbra.passport :refer [announce-change show-met open-card]]
             [umbra.qr :refer [draw-code]]
@@ -24,7 +24,9 @@
             [umbra.sound :refer [bell chord say-line]]
             [umbra.space :refer [wealth]]
             [umbra.state :refer [home others shards cargo light target homing visible coarse link gone queue resting?]]
-            [umbra.talk :refer [close-talk]]))
+            [umbra.talk :refer [close-talk]]
+            [umbra.vault :refer [node choose-node read-node node-open?]]
+            [umbra.visit :refer [my-card]]))
 
 (defonce other-file (fn [_text] false))  ; a promise in a file, see deal.cljs
 (defonce offer nil)                      ; a planet that may take the place of this one
@@ -38,7 +40,8 @@
 (defonce ^:private spare-out false)      ; it was saved to a file a moment ago
 (defonce ^:private sure false)           ; new keys were asked for once
 (defonce ^:private knocking nil)
-(declare carry show-chain leave settle-with move-in join)
+(defonce copy-note (fn [] ""))            ; when the node got our last copy, see stores.cljs
+(declare carry show-node show-chain leave settle-with move-in join)
 
 (def ^:private no-room "There is no room here to keep your present planet, so ")
 
@@ -136,6 +139,7 @@
                                    "\nSaved " (.toLocaleString (js/Date. (.-saved offer)) "en" #js {:dateStyle "medium" :timeStyle "short"}))))
        (hide! "older" (or linking (not= (.-id p) (.-id home)) (>= (+ (.-shards p) (.-spent p)) (wealth))))))
    (show-keys)
+   (show-node)
    (.apply (.-replaceChildren ($ "shelf")) ($ "shelf") (.filter (.map (shelf) #(shelf-button %)) some?))
    (show-chain)))
 
@@ -216,6 +220,7 @@
   (when (and (.-k S) (= (.-id (.-p S)) (.-id home)))
     (when (adopt-keys (.-id home) (.-k S) false) (own-keys))))
 (defn- mine? [id] (or (= id (.-id home)) (.has others id)))
+(defn take-news "The list of planets you know has grown." [] (show-met))
 ;; Promises are too long for a note, so they travel in pieces that look like a square of stars.
 (defonce ^:private pieces-in (js/Map.))
 (defonce ^:private lists-in (js/Map.))   ; what others have, by planet, as it comes in
@@ -351,9 +356,10 @@
             (hear-keys S)
             (show-estate)
             (when (= (.-id p) (.-id home))
-              (when (and (some? (.-m S)) (not= (.-m S) (met-mark)) (zero? (.-length letters))) (share-met))
+              (when (and (some? (.-m S)) (or (not= (.-m S) (met-mark)) (and (some? (.-j S)) (not= (.-j S) (chain/guests-mark)))) (zero? (.-length letters))) (share-met))
               (compare-books (.-q S)))
-            (share-estate (.-e S))
+            ;; What guests need is not part of the older numbers.
+            (share-estate (if (and (some? (.-j S)) (not= (.-j S) (chain/guests-mark))) -1 (.-e S)))
             (when (or (.-ask S) (and less (not take))) (answer S))
             (when (and (pos? (.-full S)) (not (same-sky? S))) (share-sky))))))))
 
@@ -365,8 +371,10 @@
       (if (.-bye S)
         (do (js-delete (.-peers link) from) (keep-link) (show-chain))
         (do
+          (when (and (array? (.-r S)) (choose-node (read-node (aget (.-r S) 0)) (tame (aget (.-r S) 1) (js/Date.now)))) (show-node))
           (when (or (< (count (js/Object.keys (.-peers link))) 16) (aget (.-peers link) from))
-            (aset (.-peers link) from #js {:name (.slice (tidy (js/String (.-n S))) 0 12) :at (js/Date.now)}))
+            (aset (.-peers link) from #js {:name (.slice (tidy (js/String (.-n S))) 0 12)
+                                           :at (if (.-a S) (min (js/Date.now) (tame (.-a S) 1e14)) (js/Date.now))}))
           (when (and pair (= (.-guest pair) from)) (end-pair))
           (if-not (.-p S)
             (do (keep-link) (show-chain) (when-not (.-fresh link) (hear-note S) (when (.-ask S) (answer S))))
@@ -537,7 +545,7 @@
 
 (defn take-hash "A scanned code opens the game with the code after #. It leaves the address at once." []
   (let [code (reduce (fn [code w]
-                       (or (attempt (let [hash (.. w -location -hash) c (read-code hash) c (if (= c "") (read-card hash) c)]
+                       (or (attempt (let [hash (.. w -location -hash) c (read-code hash) c (if (= c "") (str (read-card hash) (read-invitation hash)) c)]
                                       (when (not= c "")
                                         (.replaceState (.-history w) nil "" (str (.. w -location -pathname) (.. w -location -search)))
                                         c)))
@@ -545,12 +553,19 @@
                      "" [js/window (.-parent js/window)])]
     (when (not= code "")
       (cond
-        (= (count code) 52) (open-card code)
+        (>= (count code) 52) (open-card (.slice code 0 52) (.slice code 52))
         (and (not link) (untouched?)) (join code)
         link (do (panel "carry") (carry "This device is linked already. Leave first, then open the code again."))
         :else (do (panel "carry")
                   (set! (.-value ($ "joinCode")) code)
                   (carry "A code to link this device was opened. Tap Link if it is yours."))))))
+
+(defn show-node "What the node has, on the page Your devices." []
+  (when (= visible "carry")
+    (when-not (identical? js/document.activeElement ($ "nodeUrl")) (set! (.-value ($ "nodeUrl")) node))
+    (text! "nodeNote" (cond (= node "") "No node. Copies go only between devices that are open."
+                            (node-open?) (str "Connected to " (.-host (js/URL. node)) (copy-note))
+                            :else (str "Looking for " (.-host (js/URL. node)) "…")))))
 
 (defn- ago [t]
   (let [m (round (/ (- (js/Date.now) t) 6e4))]
@@ -667,11 +682,19 @@
                     (try (await (js/navigator.clipboard.writeText (page-link (.-code pair))))
                          (text! "pairNote" "Copied.")
                          (catch :default _ nil))))
+  (set! (.-onsubmit ($ "nodeForm"))
+        (fn [e]
+          (.preventDefault e)
+          (let [typed (.trim (.-value ($ "nodeUrl"))) url (read-node typed)]
+            (.blur ($ "nodeUrl"))
+            (if (and (not= typed "") (= url ""))
+              (text! "nodeNote" "This is no address of a node. It looks like node.example.org")
+              (do (choose-node url (js/Date.now)) (tell) (show-node))))))
   (click "newKeys" #(if sure (change-keys) (do (set! sure true) (show-keys))))
   (click "spareOut" #(take-spare-out))
   (click "myCard" (^:async fn []
                     (mark-shown)
                     (tell)
-                    (try (await (js/navigator.clipboard.writeText (page-link (card-of (.-address (own-keys))))))
+                    (try (await (js/navigator.clipboard.writeText (page-link (my-card))))
                          (text! "myCard" "Card copied")
                          (catch :default _ (say-line "The browser did not let the game copy" 3))))))

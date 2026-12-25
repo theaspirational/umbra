@@ -49,33 +49,36 @@
         (when (and (= (aget b 3) 1) (remember n)) (save-relics))))))
 
 (defonce hear-page (fn [_]))             ; a piece of the book of promises, see devices.cljs
-(defn- opener "What to do with a message on this lane." [lane]
-  (^:async fn [a]
+(defn- opener "What to do with a message on this lane. kept says that a node brought a copy." [lane]
+  (^:async fn [a kept]
+    (when (and (zero? (.-length a)) (.-blank lane)) ((.-blank lane) kept))
     (when (and (<= 31 (.-length a) 16000) (= (aget a 0) 8) (= (aget a 1) 1))
       (let [a (.slice a) iv (.slice a 2 14) id (.join iv)]
-        (when-not (.has known id)
+        (when-not (and (.has known id) (not (.-again lane)))
           (try
             (let [b (js/Uint8Array.
                      (await (.decrypt js/crypto.subtle
                                       #js {:name "AES-GCM" :iv iv :additionalData (encode-text (.-name lane))}
                                       (.-key lane) (.slice a 14))))]
-              (when-not (or (.has known id) (not (identical? (.get lanes (.-code lane)) lane)))
+              (when-not (or (and (.has known id) (not (.-again lane))) (not (identical? (.get lanes (.-code lane)) lane)))
                 (.add known id)
                 (when (> (.-size known) 4000) (.delete known (.. known values next -value)))
-                ((.-hear lane) b)))
+                ((.-hear lane) b kept id)))
             (catch :default _ nil)))))))
 
 (defn ^:async open-door
   "The secret gives an address and a key, and neither gives the other. Whoever
-  knows the secret may say something here, and hear gets it as bytes."
+  knows the secret may say something here, and hear gets it as bytes. more are
+  fields of the lane."
   ([code hear] (open-door code hear "umbra/k1/"))
-  ([code hear space]
+  ([code hear space] (open-door code hear space nil))
+  ([code hear space more]
    (let [hash #(.digest js/crypto.subtle "SHA-256" (encode-text (str space js/WORLD "/" % "/" code)))
          topic (js/Uint8Array. (await (hash "topic")))
          name (str space js/WORLD "/" (.join (.map (.slice (arr topic) 0 16) #(digits16 %)) ""))
          raw (await (hash "key"))
          key (await (.importKey js/crypto.subtle "raw" raw "AES-GCM" false #js ["encrypt" "decrypt"]))
-         lane #js {:code code :name name :key key :hear hear}]
+         lane (js/Object.assign #js {:code code :name name :key key :hear hear} more)]
      (.set lanes code lane)
      (tune name (opener lane))
      lane)))
@@ -92,22 +95,27 @@
     (.delete lanes code)
     (when lane (tune (.-name lane)))))
 
+(defn ^:async envelope "What everybody else sees: 8, 1, random bytes, sealed bytes." [lane body]
+  (let [iv (random-bytes 12)
+        box (await (.encrypt js/crypto.subtle
+                             #js {:name "AES-GCM" :iv iv :additionalData (encode-text (.-name lane))}
+                             (.-key lane) body))]
+    (joined #js [8 1] iv (js/Uint8Array. box))))
+(defn as-note "Every note has the same length, so its size tells nothing." [o size]
+  (joined #js [1] (encode-text (.padEnd (js/JSON.stringify o) size))))
 (defn- ^:async post [code body]
   (let [lane (.get lanes code)]
     (when lane
-      (let [iv (random-bytes 12)
-            box (await (.encrypt js/crypto.subtle
-                                 #js {:name "AES-GCM" :iv iv :additionalData (encode-text (.-name lane))}
-                                 (.-key lane) body))]
-        (.add known (.join iv))
-        (broadcast (joined #js [8 1] iv (js/Uint8Array. box)) (.-name lane))))))
+      (let [e (await (envelope lane body))]
+        (.add known (.join (.slice e 2 14)))
+        (broadcast e (.-name lane))))))
 (defn seal
   "Says something on a lane. A byte array goes as it is, an object as JSON. It is
   written down here and now: whatever happens before it leaves must not get in."
   [code body]
   (if (connected?)
     ;; Every note has the same length, so its size tells nothing. Until 4.7 it was 1,200.
-    (post code (if (instance? js/Uint8Array body) body (joined #js [1] (encode-text (.padEnd (js/JSON.stringify body) 1700)))))
+    (post code (if (instance? js/Uint8Array body) body (as-note body 1700)))
     (js/Promise.resolve)))
 
 ;; ---------- the planet they share ----------
@@ -173,12 +181,15 @@
   (and (= (.-s S) (sky-mark)) (or (nil? (.-z S)) (= (.-z S) (far-mark)))))
 
 (defonce estate-mark (fn [] 0))          ; one number for your other planets, see estate.cljs
+(defonce guests-mark (fn [] 0))          ; the same for the guest keys, see there
 (defn keep-link [] (save-local "link" (js/JSON.stringify link)))
 (defn count-up "Never the same number twice." []
   (let [id (.-id link) n (inc (max (or (.-n link) 0) (or (aget (.-vec link) id) 0)))]
     (set! (.-n link) n)
     (aset (.-vec link) id n)))
 
+(defonce node-choice nil)                ; the node the player chose and when, see vault.cljs
+(defonce told-all (fn [_]))              ; hears the same as the other devices, see stores.cljs
 (defn tell
   "What this device knows: whose turn it is, and the planet, unless it is still
   to be chosen."
@@ -191,9 +202,10 @@
        (when-not (.-fresh link)
          (put! o t (.-turn link), h (.-holder link), v (.-vec link), l (.-leg link), w (.-when link), u (.-over link)
                b (if (untouched?) 1 0), s (sky-mark), z (far-mark), p (planet-now)
-               k (link-keys), m (met-mark), q (book-mark)
+               k (link-keys), m (met-mark), j (guests-mark), q (book-mark), r node-choice
                y #js {:v (.-v tally) :u (.-u tally) :w (.-w tally)}, e (estate-mark)))
        (set! told (js/JSON.stringify #js [(.-p o) (.-t o) (.-q o)]))
+       (when (and (.-p o) (not (.-bye o)) (not (resting?))) (told-all o))
        (seal (.-code link) o)))))
 (defn whisper "A note without the planet." [more]
   (when (and link (not (.-fresh link)) (not gone))

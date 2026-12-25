@@ -11,7 +11,7 @@
             [umbra.crew :refer [skill skill-fact]]
             [umbra.lang :refer [min max abs cos sin hypot floor round exp log log2 each]]
             [umbra.rules :refer [rim sun-r suns dark-law ring-start size-law remembered decide exact]]
-            [umbra.state :refer [W H me stage world-offset home shards cargo rare vital cx cy cent-x cent-y view-scale
+            [umbra.state :refer [W H me stage world-offset home shards cargo rare vital cx cy cent-x cent-y view-scale guest
                                  scale depth loose port portrait others]]))
 
 (def span 4200)                          ; metres along a square
@@ -230,7 +230,10 @@
 (defn lens-scale [] (* scale (exp (- depth))))
 (defn mix-at [z] (clamp (* (- 1 (/ z scale)) 1.45) 0 1))
 (defn middle [z] (let [m (mix-at z)] (* H (+ (* (if portrait 0.56 0.565) (- 1 m)) (* 0.5 m)))))
-(defn fit-home [] (/ (min W (- H (if (< H 460) 120 230))) 2 (+ (radius) 96)))
+(defn fit-home
+  ([] (fit-home (radius)))
+  ([r] (/ (min W (- H (if (< H 460) 120 230))) 2 (+ r 96))))
+(defn docked "At rest at a planet, the own one or another." [] (or (pos? port) (some? guest)))
 (defn hub-lift [] (if (< H 460) 14 34))
 
 (defn- each-square "The squares of one sun in view, as [left right top bottom] seen from this one." [s left right top bottom visit]
