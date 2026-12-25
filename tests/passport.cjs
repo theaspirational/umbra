@@ -94,6 +94,12 @@ const door=(g,a)=>g(`lanes.get('${a}')?.name`);
  assert(!net.wire.slice(w).some(m=>m.from===quiet.me.name)&&quiet('doors.size')===0);quiet('setOnline(true)');await net.until(9000,()=>peer(B,id(quiet))?.title,'back online');
  console.log('PASS cards as links, forgetting, closed doors and the off switch');
 
+ // Two planets of one person: another planet flies under another number.
+ const first=id(quiet),spare=await net.open(file);quiet('f=>propose(unpack(f))')(spare('home.name="Second";shards=5;saveHome();pack([...skies])'));quiet('offer&&moveIn()');near(quiet,0);
+ assert(quiet('home.name')==='Second'&&id(quiet)!==first&&quiet('leftId')===0&&addr(quiet)===addr(spare));await net.pass(15000);
+ assert(!peer(B,first)&&peer(B,id(quiet))&&!peer(B,id(quiet)).card,'nothing joins the two');net.close(spare);
+ console.log('PASS two planets of one person stay apart');
+
  // 4.1 in the same sky: it sees pilots as before and passes over the rest.
  const o=load(older),frames=net.wire.filter(m=>m.t===SKY);o('settle()');
  const last={};for(const m of frames)last[m.body.readUInt32BE(2)]=m;

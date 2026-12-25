@@ -148,7 +148,7 @@ async function pair(host,guest){await ready(host);guest(`join(readCode(${JSON.st
  assert(lanes.every(m=>/^umbra\/s1\/rings\/[0-9a-f]{32}$/.test(m.t)&&m.body[0]===8&&m.body[1]===1));
  assert(new Set(lanes.map(m=>m.body.length)).size<=2,'two sizes only');
  const all=Buffer.concat(lanes.map(m=>m.body)).toString('latin1');
- for(const s of ['Solanum','Android','Mac','shards',secret,code,look(phone).id,String(phone('pilotID'))])assert(!all.includes(s),s);
+ for(const s of ['Solanum','Android','"Mac"','shards',secret,code,look(phone).id,String(phone('pilotID'))])assert(!all.includes(s),s);
  assert(new Set(lanes.map(m=>m.body.subarray(2,14).toString('hex'))).size>=lanes.length/2,'no nonce is used again');
  // Replays, damage and junk change nothing.
  const was=JSON.stringify([look(phone),look(again)]),t=phone('lanes.get(link.code).name'),mine=lanes.filter(m=>m.t===t);

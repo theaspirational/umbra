@@ -9,7 +9,7 @@
                      send-square show-rest planet-now untouched? new-code read-code token nonce device-name settling start-load
                      last-state told]]
             [umbra.copy :refer [pack unpack shelf shelved pack-spare unpack-spare]]
-            [umbra.friends :refer [announce]]
+            [umbra.friends :refer [announce take-number]]
             [umbra.home :refer [planet-of tame wake save-home save-shards]]
             [umbra.keys :refer [own own-keys adopt-keys unproven? renew forget-spare mark-shown]]
             [umbra.lang :refer [round sets! put! attempt ceil]]
@@ -44,6 +44,8 @@
 (defn become "The planet of a file, the shelf or another device moves in, with its keys if they came along." [planet k chosen]
   (let [n (.-n home)]
     (adopt-keys (.-id planet) k chosen)
+    ;; Two planets under one callsign would tell a friend of both that they belong together.
+    (when (not= (.-id planet) (.-id home)) (take-number))
     (sets! cargo 0, rare 0, warm 0, hot-at 0, vital 1, woke-at age, shots #js [], shards (.-shards planet))
     (js-delete planet "shards")
     (js/Object.assign home planet)

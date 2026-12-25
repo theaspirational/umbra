@@ -124,6 +124,7 @@ def main():
             print(f'PASS news in {t-sent:.2f} s, and the flight changes hands', flush=True)
             for p in pilots:
                 p.do('panel();leave();0')
+            other = f"pilots.get({b.do('pilotID')})"      # another planet, another callsign
             wait('!!'+other, 'both flying again', 30)
             old = b.do('pilotID')
             command('POST', b.path+'/refresh', {})

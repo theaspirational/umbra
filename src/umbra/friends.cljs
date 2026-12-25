@@ -147,14 +147,16 @@
     (set! last-sent (min last-sent (- t 3500))) ; answer a newcomer soon
     p))
 
+(defn take-number "Says goodbye and goes on as somebody new." []
+  (when (connected?) (announce true))
+  (.set parted pilot-id serial)
+  (sets! left-id 0, pilot-id (max 1 (aget (js/crypto.getRandomValues (js/Uint32Array. 1)) 0)), serial 0, last-said nil)
+  (.forEach pilots #(set! (.-greeted %) false)))
 (defn- new-number "Somebody speaks under our number, so we take another one. Nobody can prove
   our planet under the old number any more." [n]
   (when (> (- (now) renamed) 1e4)
-    (set! renamed (now))
-    (set! serial (max serial n))
-    (announce true)
-    (.set parted pilot-id serial)
-    (sets! left-id pilot-id, pilot-id (max 1 (aget (js/crypto.getRandomValues (js/Uint32Array. 1)) 0)), serial 0, last-said nil)
+    (sets! renamed (now), serial (max serial n))
+    (let [old pilot-id] (take-number) (set! left-id old))
     (say-line (str "Someone copied your callsign · you are " (callsign pilot-id) " now") 4)))
 
 (defn- goodbye [id n]
