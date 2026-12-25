@@ -71,8 +71,8 @@ async function pair(host,guest){await ready(host);guest(`join(readCode(${JSON.st
  console.log('PASS linking by a code that works once and is not the secret');
 
  // Everything done on one shows on the other.
- earn(phone,100);phone('home.grown=[{k:34,l:2}];home.used=2;saveHome();absorb(41,new Uint8Array(512).fill(1));stir(41);archive.add(40);saveLocal("relics","[5,40]");stir(40)');await pass(2500);
- l=look(laptop);assert(l.light===1000&&l.stars===2048&&l.relics===2&&laptop('home.grown[0].k===34'));
+ earn(phone,100);phone('home.grown=[{k:34,l:2}];home.used=2;employ("guard",-1);employ("weaver",2);saveHome();absorb(41,new Uint8Array(512).fill(1));stir(41);archive.add(40);saveLocal("relics","[5,40]");stir(40)');await pass(2500);
+ l=look(laptop);assert(l.light===1000&&l.stars===2048&&l.relics===2&&laptop('home.grown[0].k===34&&home.crew.weaver===2&&!home.crew.guard'));
  // The flight itself moves over: place and load, once.
  phone('sector(tile(-5,2));resetFlight(300,-200);port=0;moved=true;cargo=120;rare=40;saveHome()');
  laptop('takeTurn()');await pass(1500);

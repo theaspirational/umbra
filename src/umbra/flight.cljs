@@ -3,6 +3,7 @@
   "One step of the flight: where the keys, the finger or the target lead."
   (:refer-clojure :exclude [min max])
   (:require [umbra.base :refer [now]]
+            [umbra.chores :refer [chores]]
             [umbra.familiar :refer [wander mining]]
             [umbra.helm :refer [sector arrive]]
             [umbra.home :refer [tend]]
@@ -128,6 +129,7 @@
           (wander dt)
           (mining dt)
           (tend dt)
+          (chores dt)
           (camera dt)
           (when (not= stamp clock)       ; once in a frame
             (set! stamp clock)

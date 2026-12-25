@@ -6,6 +6,7 @@
   (:require [clojure.string :as str]
             [umbra.base :refer [PI $]]
             [umbra.belt :refer [belts]]
+            [umbra.crew :refer [jobs skill-fact]]
             [umbra.helm :refer [arrive]]
             [umbra.home :refer [enter-home save-home]]
             [umbra.lang :refer [cos sin atan2 round hypot attempt sets! put!]]
@@ -85,11 +86,12 @@
 (def places
   {"home" rest-at-home
    "rich" (fn [] (set! state/shards 3000) (put! home arm 0) (rest-at-home))
+   "swarm" (fn [] (put! home used 40 crew (js/Object.fromEntries (map #(array % 8) jobs))) (rest-at-home))
    "rim" #(at (toward 0.8 0.4) 0 nil)
    "middle" #(at (toward 0.55) 60 nil)
    "raid" (fn []
             (at (toward 0.6) 150 nil)
-            (raider (or (first (:raider-comes (decide [:road {:seconds 1e6 :chance 0 :raiders 0}] (pilot-fact) (place-fact))))
+            (raider (or (first (:raider-comes (decide [:road {:seconds 1e6 :chance 0 :raiders 0}] (skill-fact "lamplighter") (pilot-fact) (place-fact))))
                         {:strength 8 :speed 400}))
             (let [h (aget hunters (dec (.-length hunters))) a (home-angle)]
               (put! h x (- (.-x me) (* 600 (cos a))), y (- (.-y me) (* 600 (sin a))))))
@@ -103,7 +105,7 @@
    :atHome (not (zero? port)) :seconds (round age) :engine (if js/CLIPS "CLIPS" "small")
    :raiders (for [h hunters] {:gap (round (distance h me)) :hits (.-hp h) :speed (round (.-speed h)) :loot (.-loot h)})})
 
-(defn place "Begins at: home rich rim middle raid heat sun, or again." [name]
+(defn place "Begins at: home rich swarm rim middle raid heat sun, or again." [name]
   (let [name (if (= name "again") (if (= place-was "") "raid" place-was) name)
         go (or (places name) (throw (js/Error. (str "Places: " (str/join ", " (keys places)) ", again"))))]
     (go)

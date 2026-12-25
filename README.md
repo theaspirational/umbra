@@ -9,17 +9,18 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**A whole solar system in one HTML file of 373,465 bytes.** The picture above takes 71,821. Every dot in it is an asteroid or a creature you can find in the game.
+**A whole solar system in one HTML file of 384,870 bytes.** The picture above takes 71,821. Every dot in it is an asteroid or a creature you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
-![Four scenes from the game: a home planet with a mill and a cottage, a raider stealing light, a flight beside the sun, the map with its rings and heat line](flight.webp)
+![Four scenes from the game: a home planet with familiars in orbit, a raider stealing light, a flight beside the sun, the map with its rings and heat line](flight.webp)
 
 1. **Fly.** Tap to go to a point. Drag to look around. Pinch, scroll, or double tap and slide one finger to zoom from your spirit out to other suns.
 2. **Gather.** Your familiar breaks asteroids and tends creatures. The light follows you as a tail.
 3. **Bring it home.** Only delivered light is yours. On the way, raiders may take a third of the load.
-4. **Go closer.** Light at home buys armour. Armour lets you stand the heat longer.
-5. **Meet.** A friend says where they are. Zoom out, find their name, tap it, and your spirit flies there. Say something, and it appears in a bubble above you.
+4. **Give jobs.** The more you bring, the more familiars circle your planet. Guards shoot, couriers fetch light, weavers give shade.
+5. **Go closer.** Light at home buys armour. Armour lets you stand the heat longer.
+6. **Meet.** A friend says where they are. Zoom out, find their name, tap it, and your spirit flies there. Say something, and it appears in a bubble above you.
 
 > **You are not alone out there.** Open the game and you see everyone else who has it open: on the map, and next to you when you meet. No account, no code, no address. It also plays offline. [What is shared and what is not](#what-do-pilots-share).
 
@@ -48,13 +49,13 @@ Risk needs a place on the map that everyone can see. The [system](src/umbra/spac
 
 An asteroid takes about 4 minutes to return on the rim and about 1 minute next to the sun. The previous map needed 14 minutes of flight from edge to centre. This one takes under 2.5, so a whole trip fits into a few minutes.
 
-A [test pilot](tests/rings.cjs) checks the rules on every change. A separate bot with human-like delays flew whole trips to set the numbers. These are simulations, not data from players.
+A [test pilot](tests/rings.cjs) checks the rules on every change. A separate [bot](tests/trips.cjs) with human-like delays flew whole trips to set the numbers. Here it has the familiar that every planet starts with. These are simulations, not data from players.
 
 | Bot trips | Light brought home | Minutes | Robbed on the way |
 | --- | ---: | ---: | ---: |
-| Rim, no armour | 42 | 2.2 | 5% |
-| Middle Ring, no armour | 79 | 1.9 | 33% |
-| Beside the sun, full armour | 367 | 3.1 | 29% |
+| Rim, no armour | 47 | 1.7 | 5% |
+| Middle Ring, no armour | 79 | 1.9 | 19% |
+| Beside the sun, full armour | 334 | 3.4 | 39% |
 
 ### Why heat and armour?
 
@@ -66,11 +67,39 @@ The sun throws off the rarest light in the game. One particle is worth eight ord
 
 ### Why a planet instead of a counter?
 
-A number in a corner is easy to forget. A [planet](src/umbra/home.cljs) is a home, a wallet and something to show a friend. Its glow is your balance. Its size is everything you have ever brought back. Fifteen things can grow on it, from a mill to a world tree, and growing them is free. You never have to choose between a beautiful planet and a stronger spirit.
+A number in a corner is easy to forget. A [planet](src/umbra/home.cljs) is a home, a wallet and something to show a friend. Its glow is your balance. Its size is everything you have ever brought back. Its orbits are full of those who came to live there.
+
+### Why familiars instead of buildings?
+
+Until 4.4 fifteen things could grow on the planet, from a mill to a world tree. They were pretty and changed nothing. Now each step of growth brings a [familiar](src/umbra/crew.cljs) that circles the planet and has a job. The first one, a guard, is there from the first second.
+
+| Job | What it does | The decision it changes |
+| --- | --- | --- |
+| **Guard** | Shoots raiders near the planet. Every fifth flies along with you | Run home with a raider behind you, or shake it off first? |
+| **Courier** | Comes on one tap and takes a part of the load home. Once a trip, not near the sun | Turn back now, or send a part and go on? |
+| **Lamplighter** | No new raider shows up within its light | Where is it safe to gather? |
+| **Gardener** | More rocks and creatures around the planet, and they return sooner | A short safe trip, or a long rich one? |
+| **Weaver** | Some seconds of shade from the heat on every trip | How deep to dive past your armour? |
+
+- **They cost nothing, and they change jobs for free at home.** So you choose a team for the next flight, and no choice can spoil a planet. Up to 60 come, plus the first guard.
+- **A crowd helps less than it counts.** The first familiar of a job brings the most. All the numbers stand in [one file](rules/familiars.clp).
+- **The rule about the road still holds.** A courier is the one exception, and it is small: one part of one load, and it does not come to the sun.
+- **Raiders follow further than before.** With a guard at home they no longer turn away at the edge of your square. They come to the door, where the guards wait.
+- **Nothing old is lost.** What had grown on a planet still stands there, and every level of it is now a familiar.
+
+How much does a job bring? The same bot, with ten more familiars in one job:
+
+| Ten more | Where the bot flew | Before | After |
+| --- | --- | ---: | ---: |
+| Guards | Beside the sun, full armour | 334 light in 3.4 min | 381 in 3.3 |
+| Couriers | Middle Ring, no armour | 79 light in 1.9 min | 111 in 2.8 |
+| Lamplighters | Rim | a raider on 33% of trips | 19% |
+| Gardeners | Around home | 51 light a minute | 78 |
+| Weavers | Past the heat line, armour 2 | 118 light in 2.4 min | 169 in 2.6 |
 
 ### Why are the rules not code?
 
-Every price, chance and decision of the game stands in [seven short files](rules): what a raider takes, how heat grows, when the planet is ripe. They are written for [CLIPS](https://www.clipsrules.net/), a rule engine that began at NASA, and the game carries the engine inside.
+Every price, chance and decision of the game stands in [eight short files](rules): what a raider takes, how heat grows, when the planet is ripe. They are written for [CLIPS](https://www.clipsrules.net/), a rule engine that began at NASA, and the game carries the engine inside.
 
 ```clips
 (defrule heat-burns
@@ -91,7 +120,7 @@ Every price, chance and decision of the game stands in [seven short files](rules
 
 Motion, drawing, sound and networking are [ClojureScript](src/umbra), because they run on every frame. So is the shape of the map. You can change them in flight too: save a file, or send one function from your editor, and the open game goes on with it. The game asks the rules ten times a second, and at once when something happens.
 
-**Did the move change the game?** The [tests](tests/rules.cjs) fly v4.1.0 and this version side by side with the same dice, and they never drift apart. In play there are three small differences: heat and raiders react up to a tenth of a second later, numbers are cut to four decimals, and one asteroid of 13,042 is gone because of that.
+**Did the move change the game?** The [tests](tests/rules.cjs) fly v4.1.0 and this version side by side with the same dice, on a planet where no familiar works, and they never drift apart. In play there are three small differences: heat and raiders react up to a tenth of a second later, numbers are cut to four decimals, and one asteroid of 13,042 is gone because of that.
 
 ### What did we try and drop?
 
@@ -106,12 +135,12 @@ The limit is **655,360 bytes for the complete HTML file on disk**. Everything th
 
 | Step | Bytes |
 | --- | ---: |
-| The compiled game with the rules | 393,327 |
-| The same after DEFLATE, as Base64 text | 155,116 |
+| The compiled game with the rules | 415,412 |
+| The same after DEFLATE, as Base64 text | 165,344 |
 | CLIPS as WebAssembly | 415,851 |
 | The same after DEFLATE, as Base64 text | 201,932 |
-| With the page, styles and help | **373,465** |
-| Left | **281,895** |
+| With the page, styles and help | **384,870** |
+| Left | **270,490** |
 
 **Why ClojureScript costs bytes, and why we pay.** Until 4.3 the game was JavaScript. Finding out how a flight should feel takes hundreds of small changes, and each one meant a reload. In ClojureScript a function is replaced while the raider is still behind you. The price is 70 KB for the language, a few hundredths of a second at the start, and a compiler. A frame takes as long as before. To be sure the game was the same, we played both editions in a real browser with one clock and the same dice, through 44 steps of taps, gestures and keys, and compared the page and every pixel.
 
@@ -128,13 +157,13 @@ The limit is **655,360 bytes for the complete HTML file on disk**. Everything th
 <a id="why-is-this-version-offline"></a>
 ### What do pilots share?
 
-Only what you can see. A packet has 28 bytes: a random number for this launch, where the spirit is, how fast it moves, where it looks, its armour, and how long and how golden its tail is. The [familiar](src/umbra/familiar.cljs) flies along by itself on each screen.
+Only what you can see. A packet has 28 bytes: a random number for this launch, where the spirit is, how fast it moves, where it looks, its armour, and how long and how golden its tail is. The [companion](src/umbra/familiar.cljs) of a spirit flies along by itself on each screen. Guards that fly along are seen by you alone.
 
 | Shared | Never shown to others |
 | --- | --- |
 | Position and motion | Amount of light, at home and on the way |
 | Look: armour, familiar, tail | Health |
-| A callsign that changes at every launch | What grows on your planet |
+| A callsign that changes at every launch | Your familiars |
 | A line of chat, when you write one | Stars, relics, level |
 | Your planet and its name, [once you show it](#how-does-a-friend-know-that-it-is-you) | Your planet and its name, until then |
 
@@ -166,7 +195,7 @@ You scan a code once. After that, the device you opened last flies and the other
 
 **Know the limits.** Both devices must be open at the same moment to catch up, because the public servers keep nothing. They can see that two connections use the same address. Someone next to you may guess that you changed devices, because one pilot leaves where another appears. An installed app on an iPhone has its own storage, so open the link there with **I have a code**.
 
-**Or carry it in a file.** **Copy in a file** saves the whole planet: light, armour, what has grown, stars, relics, keys, the planets you know and the place you stopped. It is a text file because Android phones refuse to share endings they do not know. The file is a copy, and the two planets do not follow each other. **Whoever holds the file holds the planet**, its name and its keys included. It says when you saved it and nothing else about you. Sky files exported by earlier 4.x versions still open there.
+**Or carry it in a file.** **Copy in a file** saves the whole planet: light, armour, familiars, stars, relics, keys, the planets you know and the place you stopped. It is a text file because Android phones refuse to share endings they do not know. The file is a copy, and the two planets do not follow each other. **Whoever holds the file holds the planet**, its name and its keys included. It says when you saved it and nothing else about you. Sky files exported by earlier 4.x versions still open there.
 
 ### How does a friend know that it is you?
 
@@ -190,7 +219,7 @@ A planet has two keys. The **day key** speaks for it. The **spare key** can do o
 
 ## Roadmap
 
-A tick means that it works in v4.5 or that the tool is in this repository. Open items say how far they got.
+A tick means that it works in v4.6 or that the tool is in this repository. Open items say how far they got.
 
 **The flight**
 
@@ -200,16 +229,17 @@ A tick means that it works in v4.5 or that the tool is in this repository. Open 
 - [x] Light carried as a tail, delivered at home, partly stolen on the way
 - [x] Raiders that you can outrun, fight or rob back
 - [x] Sun particles, heat, health and four levels of armour
-- [x] Fifteen things that grow on the planet, relics as its moons, a picture to share
+- [x] Familiars that orbit the planet, each with one of five jobs
+- [x] Relics as moons of the planet, a picture to share
 - [x] Smooth zoom from the spirit to other suns
 - [ ] Other suns that you can fly to. *Now they are only drawn on the far map*
-- [ ] Familiars that orbit the planet, each with a profession, in place of building things. *Idea*
 - [ ] Rival gatherers who compete for the same light. *Idea*
-- [ ] Skills or equipment with a real choice between them. *Idea*
+- [ ] Skills or equipment with a real choice between them. *Begun: the team of familiars is such a choice*
+- [ ] Real players instead of a bot decide whether the jobs are balanced. *Next*
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 281,895 bytes free
+- [x] One HTML file under 640 KiB, 270,490 bytes free
 - [x] A build that needs only Python, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
@@ -263,7 +293,7 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**281,895 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
+**270,490 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |

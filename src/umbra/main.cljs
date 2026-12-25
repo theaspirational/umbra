@@ -4,6 +4,7 @@
   (:refer-clojure :exclude [min])
   (:require [umbra.base :refer [$ on arr sub white save-local]]
             [umbra.canvas :refer [label paint-stones] :refer-macros [saved]]
+            [umbra.chores :refer [send-courier]]
             [umbra.devices :refer [hand keep-up show-chain wake-link]]
             [umbra.flight :refer [flight]]
             [umbra.friends :as friends :refer [called callsign chat-on set-online sweep transmit]]
@@ -15,12 +16,13 @@
             [umbra.paint.map :refer [build-chart chart-ready? chart-row]]
             [umbra.paint.spirit :refer [dawn]]
             [umbra.paint.world :refer [world]]
+            [umbra.roster]
             [umbra.panels :as panels :refer [panel clear-input text!]]
             [umbra.passport :refer [vouch]]
             [umbra.radio :refer [connected? maintain]]
             [umbra.sky :refer [memory-note open-memory]]
             [umbra.sound :refer [actx hum listen toggle-sound]]
-            [umbra.space :refer [adrift deepest sx sy waygate wealth]]
+            [umbra.space :refer [adrift at-home deepest sx sy waygate wealth]]
             [umbra.state :refer [canvas c W H home stage age clock scale view-scale want held boost-finger hover visible low
                                  clean muted link online pilots pilot-id resting?]]
             [umbra.talk :refer [open-talk close-talk nearby]]
@@ -71,12 +73,14 @@
     "audio" (toggle-sound)
     "home" (home-view)
     "nest" (go-home)
+    "crew" (panel "crew")
+    "send" (send-courier)
     "forge" (forge)
     "friend" (share-home)
     "chat" (open-talk)
     "boost" (when (zero? (.-detail e)) (tap-boost)))
   (when (not= id "chat") (.blur ($ id))))
-(doseq [id ["help" "audio" "boost" "home" "nest" "friend" "forge" "chat"]]
+(doseq [id ["help" "audio" "boost" "home" "nest" "friend" "forge" "chat" "crew" "send"]]
   (let [b ($ id)]
     (set! (.-onmouseenter b) #(set! hover id))
     (set! (.-onmouseleave b) #(set! hover ""))
@@ -120,6 +124,7 @@
             "KeyG" (panel "journey")
             "KeyB" (go-home)
             "KeyV" (toggle-sound)
+            "KeyC" (if (at-home) (panel "crew") (send-courier))
             ("Enter" "KeyT") (do (.preventDefault e) (open-talk))
             "KeyF" (do (set! hud/show-perf (not show-perf)) (set! (.-checked ($ "meter")) show-perf))
             nil))))))

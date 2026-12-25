@@ -10,7 +10,7 @@
   python3 dev.py undo               take the last change back
   python3 dev.py place raid         begin at: home rich rim middle raid heat sun again
   python3 dev.py state | last | tables          what is going on
-  python3 dev.py ask '(square (depth 0.5) (own 0))'    facts in, facts out
+  python3 dev.py ask '(team (job guard) (size 10))'    facts in, facts out
   python3 dev.py say '(facts)'      any CLIPS expression
   python3 dev.py js 'innerWidth'    any JavaScript in the page
   python3 dev.py save bold | use bold | sets    named sets of rules
