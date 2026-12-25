@@ -4,9 +4,10 @@
   (:refer-clojure :exclude [min max abs])
   (:require [umbra.base :refer [clamp]]
             [umbra.lang :refer [min max abs hypot sqrt exp log round sets! +!]]
-            [umbra.space :refer [span cols rows gx gy planet-at free middle mix-at lens-scale whole deepest fit-home hub-lift]]
+            [umbra.rules :refer [remembered suns]]
+            [umbra.space :refer [span gx gy planet-at free middle mix-at lens-scale whole deepest fit-home hub-lift]]
             [umbra.state :refer [canvas c W H dpr portrait compact low scale me stage target port
-                                 cx cy cent-x cent-y view-scale map-open map-mix depth want loose rejoin pan-x pan-y dragged touches]]))
+                                 cx cy cent-x cent-y view-scale map-open map-mix depth want loose rejoin pan-x pan-y dragged touches weather]]))
 
 (defn resize []
   (sets! W js/innerWidth, H js/innerHeight)
@@ -28,10 +29,13 @@
    (sets! depth 0, want 0, pan-x 0, pan-y 0, map-open false, loose false, rejoin false)
    (when snap (sets! cx (.-x me), cy (.-y me), view-scale scale, map-mix 0))))
 
-(defn- bound-camera "Keeps the galaxy on the screen." []
+(defn- far-edge "Steps from the first sun to the furthest edge of any other, across and down." []
+  (remembered "edge" (fn [] (let [most (fn [f] (reduce #(max %1 (+ 0.9 (abs (f %2)) (.-reach %2))) 9.5 suns))]
+                              [(most #(.-x %)) (most #(.-y %))]))))
+(defn- bound-camera "Keeps the suns on the screen." []
   (let [z (lens-scale)
-        q (/ (* (max 0 (- 1 (/ (whole) z))) span) 2)
-        u (* cols q) v (* rows q)
+        q (* (max 0 (- 1 (/ (whole) z))) span)
+        [u v] (map #(* q %) (far-edge))
         x (* (gx stage) span) y (* (gy stage) span)]
     (sets! pan-x (- (clamp (+ pan-x x) (- u) u) x)
            pan-y (- (clamp (+ pan-y y) (- v) v) y))))
@@ -45,7 +49,7 @@
   ([v x y from-x from-y drag]
    (let [held (free)
          before (if held (lens-scale) view-scale)
-         v (if (and (pos? port) (zero? depth) (not loose)) (+ v (log (/ scale view-scale))) v)
+         v (if (and (or (pos? port) (> (.-wind weather) 0.02)) (zero? depth) (not loose)) (+ v (log (/ scale view-scale))) v)
          a (+ (if held pan-x cx) (/ (- from-x cent-x) before))
          b (+ (if held pan-y cy) (/ (- from-y (if held (middle before) cent-y)) before))
          far (> (* (hypot (- a (/ (- x (/ W 2)) scale) (.-x me)) (- b (/ (- y (middle scale)) scale) (.-y me))) scale)
@@ -79,8 +83,8 @@
         hub (when (and (pos? port) (not (free))) (planet-at port))
         z (cond (or loose (not (zero? depth))) (lens-scale)
                 hub (fit-home)
-                (.-boost me) (* scale 0.83)
-                :else scale)]
+                ;; In the dark the view opens, for what comes along comes fast.
+                :else (* scale (if (.-boost me) 0.83 1) (- 1 (* 0.5 (.-wind weather)))))]
     (set! view-scale (exp (+ (* (log (max old 0.0001)) (- 1 k)) (* (log z) k))))
     (when (< (abs (- view-scale z)) (* z 0.001)) (set! view-scale z))
     (sets! map-mix (mix-at view-scale), cent-y (middle view-scale))

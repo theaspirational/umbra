@@ -63,13 +63,15 @@
 ; ---------- the familiar has finished one ----------
 (deftemplate finished
   (slot kind)
-  (slot hits (type NUMBER)))
+  (slot hits (type NUMBER))
+  (slot of (type NUMBER)))       ; the number of the sun, see suns.clp
 (deftemplate leaves
   (slot pieces (type NUMBER))
   (slot energy (type NUMBER)))
 
 (defrule leaves-light
-  (finished (kind ?kind) (hits ?hits))
+  (finished (kind ?kind) (hits ?hits) (of ?of))
+  (sun (number ?of) (gives ?gives))
   (harvest (kind ?kind) (pieces ?pieces) (per-hit ?more) (energy ?energy))
   =>
-  (assert (leaves (pieces (+ ?pieces (* ?more ?hits))) (energy ?energy))))
+  (assert (leaves (pieces (integer (+ 0.5 (* ?gives (+ ?pieces (* ?more ?hits)))))) (energy ?energy))))

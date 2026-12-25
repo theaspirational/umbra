@@ -2,20 +2,21 @@
 (ns umbra.home
   "Your planet is home and wallet. Everything gathered in flight is its light:
   the balance to spend, while the planet keeps the glow of all it ever got."
-  (:refer-clojure :exclude [min max abs])
+  (:refer-clojure :exclude [min max])
   (:require [umbra.base :refer [clamp rng tidy read-local save-local some-text?]]
             [umbra.chain :refer [token note]]
             [umbra.crew :refer [crew-of trades skill]]
             [umbra.helm :refer [sector arrive steer-to]]
-            [umbra.lang :refer [min max abs cos sin asin atan2 hypot sqrt exp floor round pow sets! put! +! -!]]
+            [umbra.lang :refer [min max hypot exp floor round pow sets! put! +! -!]]
             [umbra.lens :refer [home-view]]
-            [umbra.rules :refer [law limits decide]]
+            [umbra.rules :refer [law limits suns decide]]
             [umbra.sound :refer [bell chord say-line]]
-            [umbra.space :refer [distance span cols rows rim inside zone gx gy g-x g-y title-of wealth planet-at radius mooring
+            [umbra.space :refer [distance span cols rows per-sun inside in-dark? square-at zone gx gy title-of wealth planet-at radius mooring
                                  away guarded? ripe pilot-fact fit-home hub-lift middle]]
             [umbra.state :refer [H me home stage age shards cargo rare vital warm hot-at woke-at track hunters rays shots light
                                  port homing target moved home-save saved-at gone cx cy cent-y view-scale map-mix pilot-id pilots
-                                 shade came-at along]]))
+                                 shade came-at along voyage]]
+            [umbra.voyage :refer [way-to landing resume]]))
 
 ;; ---------- what is saved ----------
 (defn tame "A whole number from 0 to top, whatever it was before."
@@ -23,7 +24,10 @@
   ([v top] (let [n (floor (js/Number v))] (if (js/isNaN n) 0 (min top (max 0 n))))))
 (defn- place-in "A coordinate inside a square." [v]
   (let [n (js/Number v)] (if (js/isNaN n) 0 (clamp n -2100 2100))))
-(defn- square? [n] (and (js/Number.isInteger n) (pos? n) (<= n (* cols rows)) (inside n)))
+(defn- square? "Can a planet be there?" [n] (and (js/Number.isInteger n) (pos? n) (<= n per-sun) (inside n)))
+(defn- stop? "Can a flight have stopped there?" [n]
+  (and (js/Number.isInteger n) (pos? n) (< n 2e6)
+       (or (inside n) (and (in-dark? n) (= n (square-at (gx n) (gy n))) (< (hypot (gx n) (gy n)) 99)))))
 
 (defn planet-of
   "Whatever a file, another device or an old save says becomes a planet that can
@@ -50,8 +54,11 @@
          :trips (tame (.-trips v))
          :arm (tame (.-arm v) (dec (.-length limits)))
          :met (tame (.-met v) 1)
+         ;; One bit for each sun whose light was brought home, and for those in the present load.
+         :suns (tame (.-suns v) 0xfffffe)
+         :from (tame (.-from v) 0xfffffe)
          ;; Where the last flight stopped: load, square, place, sunlight, health, shade.
-         :at (if (and at (square? (aget at 1)))
+         :at (if (and at (stop? (aget at 1)))
                (let [health (aget at 5) health (if (nil? health) 1 (js/Number health))]
                  #js [(tame (aget at 0)) (aget at 1) (place-in (aget at 2)) (place-in (aget at 3))
                       (min (tame (aget at 4)) (tame (aget at 0)))
@@ -126,29 +133,36 @@
 (defn deliver "The rules say how much light the load is worth."
   ([] (deliver {:light cargo :health 1}))
   ([{n :light health :health}]
-   (let [n (round n)]
+   (let [n (round n) from (or (.-from home) 0)
+         far (filter #(pos? (bit-and from (bit-shift-left 1 (.-k %)))) suns)
+         new (remove #(pos? (bit-and (or (.-suns home) 0) (bit-shift-left 1 (.-k %)))) far)]
      (sets! cargo 0, rare 0, track #js [], vital (clamp health 0 1)
             hunters (.filter hunters guarded?)) ; the guards are not done with these
      (+! shards n)
      (set! shade (skill "weaver"))       ; the next trip begins with fresh shade and a courier
-     (put! home trips (inc (or (.-trips home) 0)), at 0, called 0)
+     (put! home trips (inc (or (.-trips home) 0)), at 0, called 0, from 0, suns (bit-or (or (.-suns home) 0) from))
      (save-shards)
      (save-home)
-     (say-line (str "Home safe · +" n " light") 3.2)
+     (say-line (cond (seq new) (str "First light from " (.-name (first new)) " · it shines above your planet now")
+                     (seq far) (str "Home safe · +" n " light from " (.-name (first far)))
+                     :else (str "Home safe · +" n " light"))
+               (if (seq new) 5 3.2))
      (chord 262 #js [0 4 7 12 16] 1.4 0.09))))
 
-(defn burn-out "The load is gone, the planet and the armour are not." []
+(defn burn-out "The load is gone, the planet and the armour are not."
+  ([] (burn-out "Burned out" "to the sun"))
+  ([how where]
   (let [had cargo
         {:keys [load health]} (or (first (:wakes-at-home (decide [:burned-out] (pilot-fact)))) {:load 0 :health 1})]
     (set! cargo (min had (round load)))
     (sets! rare (min rare cargo), track #js [], hunters #js [], rays #js [], vital (clamp health 0.01 1), warm 0, hot-at 0)
-    (set! (.-at home) 0)
+    (put! home at 0, from 0)
     (enter-home)
     (sets! light 1, shots #js [])
     (save-home)
     (let [lost (- had cargo)]
-      (say-line (if (pos? lost) (str "Burned out · " lost " light lost to the sun") "Burned out · you wake at home") 4))
-    (dotimes [i 5] (bell (/ 392 (pow 2 (/ i 3))) 1.2 (* i 0.12)))))
+      (say-line (if (pos? lost) (str how " · " lost " light lost " where) (str how " · you wake at home")) 4))
+    (dotimes [i 5] (bell (/ 392 (pow 2 (/ i 3))) 1.2 (* i 0.12))))))
 
 ;; ---------- light is spent ----------
 (defn forge "The next armour, if there is light enough." []
@@ -168,7 +182,7 @@
                   (say-line (str "Armour needs " (:price short) " light · you have " shards) 2.4))))))
 
 ;; ---------- the way home ----------
-(defn head-home [] (home-view) (steer-to (away)) (set! homing :home) (bell 392 0.5))
+(defn head-home [] (home-view) (steer-to (away)) (sets! homing :home, voyage :home) (bell 392 0.5))
 
 (defn here "Where another pilot is, seen from this square." [p]
   #js {:x (- (.-x p) (* (gx stage) span)) :y (- (.-y p) (* (gy stage) span))})
@@ -176,25 +190,17 @@
   (let [q (here p) gap (distance me q) d (if (zero? gap) 1 gap)]
     #js {:x (+ (.-x q) (* (/ (- (.-x me) (.-x q)) d) 70)) :y (+ (.-y q) (* (/ (- (.-y me) (.-y q)) d) 70))}))
 
-(defn course "The way to a planet or a pilot bends around the heat instead of through it." []
+(defn course "Where to steer next, on the way to a planet, a pilot or another sun." []
   (when (nil? target) (set! homing nil))
-  (when (and homing (not (keyword? homing)) (not (.has pilots (.-id homing)))) (set! homing nil))
+  (when (and homing (.-id homing) (not (.has pilots (.-id homing)))) (set! homing nil))
+  (when (nil? target) (resume))
   (when homing
-    (let [q (if (keyword? homing)
-              (let [q (away) m (mooring) p (planet-at (.-n home))]
-                #js {:x (- (+ (.-x q) (.-x m)) (.-x p)) :y (- (+ (.-y q) (.-y m)) (.-y p))})
-              (beside homing))
-          X (g-x) Y (g-y) r (hypot X Y)
-          safe (* (+ (aget limits (.-arm home)) 0.02) rim span)
-          to (atan2 (- (.-y q) (.-y me)) (- (.-x q) (.-x me)))
-          sun (atan2 (- Y) (- X))
-          k (atan2 (sin (- to sun)) (cos (- to sun)))
-          half (if (> r safe) (asin (/ safe r)) 1.75)]
-      (set! target
-            (if (and (< (abs k) half) (or (< r safe) (> (distance me q) (sqrt (- (* r r) (* safe safe))))))
-              (let [a (+ sun (if (neg? k) (- half) half))]
-                #js {:x (+ (.-x me) (* 2500 (cos a))) :y (+ (.-y me) (* 2500 (sin a)))})
-              q)))))
+    (set! target
+          (way-to homing
+                  (cond (= homing :home) (let [q (away) m (mooring) p (planet-at (.-n home))]
+                                           #js {:x (- (+ (.-x q) (.-x m)) (.-x p)) :y (- (+ (.-y q) (.-y m)) (.-y p))})
+                        (.-reach homing) (landing homing)
+                        :else (beside homing))))))
 
 (defonce ^:private tick 0)
 (defonce ^:private notes 0)

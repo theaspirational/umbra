@@ -9,13 +9,14 @@
             [umbra.familiar :refer [swing]]
             [umbra.helm :refer [steer-to]]
             [umbra.home :refer [beside]]
-            [umbra.lang :refer [min max abs cos sin atan2 hypot exp floor round sets! put! +!]]
+            [umbra.lang :refer [min max abs cos sin atan2 hypot exp floor round each sets! put! +!]]
             [umbra.lens :refer [home-view]]
-            [umbra.radio :as radio :refer [connected? broadcast wires channel tune redial]]
+            [umbra.radio :as radio :refer [connected? broadcast wires channel aloud tune redial]]
+            [umbra.rules :refer [suns dark-law]]
             [umbra.road :refer [follow tail-look]]
             [umbra.sound :refer [bell say-line]]
-            [umbra.space :refer [span rim sun-r g-x g-y lights shut-by]]
-            [umbra.state :refer [me home age visible pilots pilot-id left-id online serial homing moved resting?]]))
+            [umbra.space :refer [span g-x g-y lights too-hot? sun-near sun-here out-of from-sun]]
+            [umbra.state :refer [me home age visible pilots pilot-id left-id online serial homing voyage moved resting?]]))
 
 (def ^:private words (.split "Ash Birch Comet Dune Ember Fern Glow Heron Iris Juniper Kite Lark Moss Nova Onyx Pearl Quill Raven Sable Tide" " "))
 (defn callsign [id] (str (aget words (js-mod id 20)) " " (+ 10 (js-mod (floor (/ id 20)) 90))))
@@ -79,7 +80,41 @@
     (say-line "Online · other pilots can see you" 4)))
 (set! radio/ready #(greet))
 
+;; ---------- one sky for each sun ----------
+;; Pilots at different suns do not hear each other. The first sky has the topic it
+;; always had. In the dark a pilot listens at the two nearest suns, so friends who
+;; cross together stay together.
+(defn sky-topic [k] (if (zero? k) channel (str channel "/" k)))
+(declare hear)
+(defonce skies-heard (js/Set.))          ; numbers of the suns this pilot listens at
+(defonce ^:private speaks-at 0)
+
+(defn- skies-near "The numbers of the suns to listen at. The first one is where to speak." []
+  (let [x (.-x me) y (.-y me) s (sun-here) was (aget suns speaks-at)
+        gap #(* (- (from-sun % x y) 1) (.-reach %))
+        s (if (and was (< (gap was) (+ 0.1 (gap s)))) was s)] ; not to and fro on the border
+    (if (pos? (out-of s x y))
+      (.slice (.map (.sort (.slice suns) #(cond (identical? %1 s) -1 (identical? %2 s) 1 :else (- (gap %1) (gap %2)))) #(.-k %)) 0 2)
+      #js [(.-k s)])))
+
+(defn change-sky "Follows the spirit from the pilots of one sun to those of another." []
+  (when online
+    (let [now-near (skies-near) k (aget now-near 0)]
+      (when (not= k speaks-at)
+        (sets! speaks-at k, radio/aloud (sky-topic k), last-said nil, last-sent -1e5))
+      (each [k now-near]
+        (when-not (.has skies-heard k)
+          (.add skies-heard k)
+          (tune (sky-topic k) #(hear % k))))
+      (doseq [k (arr skies-heard)]
+        (when-not (.includes now-near k)
+          (.delete skies-heard k)
+          (when (connected?) (broadcast (encode (self) true) (sky-topic k)))
+          (tune (sky-topic k))
+          (doseq [p (arr (.values pilots))] (when (= (.-sky p) k) (.delete pilots (.-id p)))))))))
+
 (defn transmit "Speaks only when the others' guess of our flight has gone wrong." []
+  (change-sky)
   (when (and online (not left) (not (resting?)) (connected?))
     (if (nil? last-said)
       (announce)
@@ -164,19 +199,27 @@
   (.set parted id n)
   (when (> (.-size parted) 500) (.delete parted (.. parted keys next -value))))
 
-(defn- see "A packet that says where a pilot is." [a d id n]
+(defn- possible? "Can a pilot be there, as fast as that, and be heard at sun k?" [X Y speed k]
+  (let [x (/ X span) y (/ Y span) s (sun-near x y)
+        far (* span (hypot (- x (.-x s)) (- y (.-y s))))
+        out (- far (* (.-reach s) span))]
+    (and (<= (.-r s) far) (<= out (+ (:most dark-law) 900))
+         (<= speed (if (pos? out) 1500 700))
+         (or (= k (.-k s)) (pos? out)))))
+
+(defn- see "A packet that says where a pilot is." [a d id n k]
   (let [X (/ (.getInt32 d 10) 10) Y (/ (.getInt32 d 14) 10)
         vx (/ (.getInt16 d 18) 10) vy (/ (.getInt16 d 20) 10)
         flags (aget a 1) arm (aget a 24) tail (aget a 25) gold (aget a 26)
-        r (hypot X Y) t (now)]
-    (when (and (<= sun-r r (* (+ rim 0.2) span)) (<= (hypot vx vy) 700) (<= arm 4) (<= tail 60) (<= gold tail))
+        t (now)]
+    (when (and (possible? X Y (hypot vx vy) k) (<= arm 4) (<= tail 60) (<= gold tail))
       (when-let [p (or (.get pilots id) (when (< (.-size pilots) LIMIT) (newcomer id X Y t)))]
         (when (> (hypot (- X (.-x p)) (- Y (.-y p))) 1500)
           (put! p x X, y Y, track #js [], trail #js []))
-        (put! p n n, heard t, tX X, tY Y, vx vx, vy vy, ta (/ (.getInt16 d 22) 1e4)
+        (put! p sky k, n n, heard t, tX X, tY Y, vx vx, vy vy, ta (/ (.getInt16 d 22) 1e4)
               boost (pos? (bit-and flags 1)), away (pos? (bit-and flags 4)), arm arm, tail tail, gold gold)))))
 
-(defn hear [a]
+(defn hear "Bytes from the sky of sun k." ([a] (hear a 0)) ([a k]
   (when (and online (>= (.-length a) 11))
     (let [d (js/DataView. (.-buffer a) (.-byteOffset a) (.-length a))
           kind (aget a 0) flags (aget a 1)
@@ -193,8 +236,9 @@
                                         (hear-more p kind (.subarray a 10)))
           (or (not= kind 6) (not= (.-length a) 28) (> flags 7) (and p (<= n (.-n p)))) nil
           (<= n (or (.get parted id) 0)) nil
-          (pos? (bit-and flags 2)) (goodbye id n)
-          :else (see a d id n))))))
+          ;; Who says goodbye at one sun may be heard at another already.
+          (pos? (bit-and flags 2)) (when (or (nil? p) (= (.-sky p) k)) (goodbye id n))
+          :else (see a d id n k)))))))
 
 (defn sweep "Forgets those who fell silent." []
   (doseq [p (arr (.values pilots))]
@@ -214,11 +258,11 @@
 
 ;; ---------- meeting ----------
 (defn visit "Flies to a pilot, and after them if they move." [p]
-  (if (shut-by "heat" (/ (hypot (.-x p) (.-y p)) (* rim span)))
+  (if (too-hot? (.-x p) (.-y p))
     (do (say-line "Too hot there for your armour" 2.4) (bell 165 0.4))
     (do (home-view)
         (steer-to (beside p))
-        (sets! homing p, moved true)
+        (sets! homing p, voyage nil, moved true)
         (say-line (str "Flying to " (called p)) 2))))
 
 (defn set-online [v]
@@ -228,9 +272,11 @@
     (save-local "solo" (if v "0" "1"))
     (.clear pilots)
     (set! last-said nil)
-    (if v (do (tune channel #(hear %)) (redial)) (tune channel))))
+    (if v
+      (do (change-sky) (redial))
+      (do (doseq [k (arr skies-heard)] (tune (sky-topic k))) (.clear skies-heard)))))
 
-(when online (.set wires channel #(hear %)))
+(when online (.add skies-heard 0) (.set wires channel #(hear % 0)))
 
 (on js/document "visibilitychange" :sky
     #(when-not left

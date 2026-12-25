@@ -33,6 +33,8 @@
 (defonce mend (fn [_why _asked] (enact RULES)))
 
 ;; ---------- the tables the code reads itself ----------
+(def rim 8.6)                            ; the first sun: its edge, in squares. The shape of its map is code
+(def sun-r 2500)                         ; and its body, in metres
 (defonce law {})                         ; {:armour [{:level 0 …} …] …}
 (defonce limits #js [])                  ; how close to the sun each armour lets you go
 (defonce armour #js [])                  ; what the next one costs
@@ -46,6 +48,8 @@
 (defonce pull-law {})
 (defonce watch-law {})
 (defonce errand-law {})
+(defonce suns #js [])                    ; see rules/suns.clp, the first one is number 0
+(defonce dark-law {})
 (defonce ^:private answers (js/Map.))
 
 (defn remembered "The answer to a question that is asked often, until the rules change." [question f]
@@ -71,7 +75,15 @@
            familiar-law (by :task (:familiar law))
            pull-law (by :of (:pull law))
            watch-law (first (:watch law))
-           errand-law (first (:errand law)))
+           errand-law (first (:errand law))
+           dark-law (first (:dark law))
+           suns (to-array (map-indexed
+                           (fn [i {:keys [east south reach radius] :as s}]
+                             (let [first? (zero? i)]
+                               #js {:k i :x (if first? 0 (round east)) :y (if first? 0 (round south)) :law s
+                                    :name (:name s) :says (:says s) :tint (:tint s)
+                                    :reach (if first? rim (min 9 reach)) :r (if first? sun-r radius)}))
+                           (sort-by :number (:sun law)))))
     (.clear answers)))
 
 ;; ---------- a new set of rules ----------
@@ -93,7 +105,7 @@
         book (collect (.-tables next))]
     (try
       (doseq [name [:flight :familiar :pull :ring :asteroid :theft :armour :waking :size :steps :relic :levels
-                    :job :watch :errand]]
+                    :job :watch :errand :sun :dark]]
         (when-not (book name) (throw (js/Error. (str "The game needs a (" (cljs.core/name name) " ...) fact.")))))
       (doseq [f (.-tables next)] (check-numbers (aget f 0) (aget f 1) kinds))
       (catch :default e (.close next) (throw e)))

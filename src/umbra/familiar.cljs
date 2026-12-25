@@ -9,7 +9,7 @@
             [umbra.rules :refer [familiar-law pull-law decide]]
             [umbra.sky :refer [skies lit? lit-count absorb stir]]
             [umbra.sound :refer [bell say-line]]
-            [umbra.space :refer [distance zone square-rule place-fact]]
+            [umbra.space :refer [distance zone in-dark? square-rule place-fact]]
             [umbra.state :refer [me wisp stage age moved visible less-motion cargo hunters drops sparks shots
                                  beam next-fire]]))
 
@@ -74,7 +74,7 @@
   (when (not= (.-sector wisp) stage) (prepare-field))
   (let [sky (.get skies stage) star (.-star wisp)]
     (when (and star (or (lit? sky (.-i star)) (> (distance star me) 205))) (set! (.-star wisp) nil))
-    (when (and moved (= visible "") (nil? (.-star wisp)) (>= age (.-next wisp)))
+    (when (and moved (= visible "") (not (in-dark? stage)) (nil? (.-star wisp)) (>= age (.-next wisp)))
       (set! (.-star wisp) (find-star sky))
       (set! (.-next wisp) (+ age 0.24))))
   (let [star (.-star wisp)]

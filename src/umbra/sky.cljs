@@ -8,7 +8,7 @@
             [umbra.lang :refer [min cos sin sqrt floor round pow imul attempt +!]]
             [umbra.rules :refer [law]]
             [umbra.sound :refer [bell say-line]]
-            [umbra.space :refer [distance title-of axis]]
+            [umbra.space :refer [distance title-of axis in-dark?]]
             [umbra.state :refer [me stage visible shots light queue link shards]]))
 
 (defonce skies (js/Map.))                ; square to its 512 bytes
@@ -158,7 +158,7 @@
 (on js/globalThis "storage" :relics #(when (= (.-key %) (str root "relics")) (restore-archive)))
 
 (defn findable "The relic of this square is near and not yet found." []
-  (and artifact (= (.-n artifact) stage) (not (.has archive stage)) (< (distance me artifact) 330)))
+  (and artifact (= (.-n artifact) stage) (not (in-dark? stage)) (not (.has archive stage)) (< (distance me artifact) 330)))
 
 (defn show-archive []
   (let [text #(set! (.-textContent ($ %1)) %2)
@@ -186,7 +186,7 @@
 
 (defn salvage "Takes the relic when the spirit is on it." []
   (when-not (and artifact (= (.-n artifact) stage)) (set! artifact (relic stage)))
-  (when-not (or (.has archive stage) (> (distance me artifact) 48))
+  (when-not (or (in-dark? stage) (.has archive stage) (> (distance me artifact) 48))
     (let [before (level)]
       (restore-archive)
       (when (remember stage)

@@ -8,8 +8,8 @@
             [umbra.lang :refer [min max abs cos sin hypot floor round pow imul +!]]
             [umbra.rules :refer [asteroid-law decide]]
             [umbra.sound :refer [bell]]
-            [umbra.space :refer [span sun-r gx gy zone inside waygate planet-at square-rule first-names lights]]
-            [umbra.state :refer [me home age world-offset cargo rare harvested home-save drops sparks]]))
+            [umbra.space :refer [span gx gy zone inside in-dark? sun-of waygate planet-at square-rule first-names lights]]
+            [umbra.state :refer [me home stage age world-offset cargo rare harvested home-save drops sparks]]))
 
 (defonce belts (js/Map.))
 
@@ -61,6 +61,7 @@
         portal (waygate n)
         land (if (= n (.-n home)) (planet-at n) #js {:x 1e9 :y 0})
         h (habitat n)
+        sun (sun-of n)
         list #js []
         clear? (fn [x y gap] (>= (hypot (- x (.-x portal)) (- y (.-y portal))) gap))
         add (fn [x y radius]
@@ -70,7 +71,7 @@
                     angle (* (r) T)
                     ;; Nothing lives inside a planet or the sun.
                     gone (or (< (hypot (- x (.-x land)) (- y (.-y land))) 230)
-                             (< (hypot (+ (* (gx n) span) x) (+ (* (gy n) span) y)) (+ sun-r 500)))]
+                             (< (hypot (+ (* (- (gx n) (.-x sun)) span) x) (+ (* (- (gy n) (.-y sun)) span) y)) (+ (.-r sun) 500)))]
                 (.push list #js {:n n :x x :y y :r radius :i (inc (.-length list)) :cap cap :hp (if gone 0 cap)
                                  :spin spin :angle angle :reset (if gone js/Infinity 0) :flash 0 :own false})))]
     (if (zero? (zone n))
@@ -105,18 +106,23 @@
       (set! (.-h kept) h)
       kept)))
 
+(defonce ^:private nothing (let [b #js []] (set! (.-h b) (habitat 1)) b))
 (defn belt "The rocks or creatures of a square, an array with its habitat as h." [n]
   (or (.get belts n)
-      (let [b (grow-belt n)] (.set belts n b) b)))
+      (if (in-dark? n)
+        nothing
+        (let [b (grow-belt n)] (.set belts n b) b))))
 
 ;; ---------- gathering ----------
 (defn left-by "What stays when something is finished: {:pieces … :energy …}." [kind hits]
-  (or (first (:leaves (decide [:finished {:kind kind :hits hits}]))) {:pieces 0 :energy 0}))
+  (or (first (:leaves (decide [:finished {:kind kind :hits hits :of (.-k (sun-of stage))}]))) {:pieces 0 :energy 0}))
 
 (defn load-up "What is caught joins the tail." [kind pieces]
   (when-let [got (first (:loads (decide [:caught {:kind kind :pieces pieces}])))]
     (+! cargo (round (:light got)))
     (+! rare (round (:sunlight got)))
+    (let [k (.-k (sun-of stage))]
+      (when (and (pos? k) (not (in-dark? stage))) (set! (.-from home) (bit-or (.-from home) (bit-shift-left 1 k)))))
     (set! harvested age)
     (when (zero? home-save) (set! home-save (+ age 2)))))
 

@@ -5,7 +5,7 @@
   (:require [umbra.base :refer [$ now arr read-local save-local read-json plain some-text? tidy on root]]
             [umbra.belt :refer [belts]]
             [umbra.chain :as chain
-             :refer [lanes known open-lane close-lane seal tell whisper hail take-turn claim count-up keep-link progress sky-mark share-sky
+             :refer [lanes known open-lane close-lane seal tell whisper hail take-turn claim count-up keep-link progress same-sky? share-sky
                      send-square show-rest planet-now untouched? new-code read-code token nonce device-name settling start-load
                      last-state told]]
             [umbra.copy :refer [pack unpack shelf shelved pack-spare unpack-spare]]
@@ -202,7 +202,7 @@
 (defn- answer [S]
   (when (>= (- (now) answered) 400)
     (set! answered (now))
-    (let [differ (not= (.-s S) (sky-mark))]
+    (let [differ (not (same-sky? S))]
       (tell #js {:full (if differ 1 0)})
       (when differ (share-sky)))))
 
@@ -268,7 +268,7 @@
             (hear-keys S)
             (when (and (some? (.-m S)) (not= (.-m S) (met-mark)) (zero? (.-length letters))) (share-met))
             (when (or (.-ask S) (and less (not take))) (answer S))
-            (when (and (pos? (.-full S)) (not= (.-s S) (sky-mark))) (share-sky))))))))
+            (when (and (pos? (.-full S)) (not (same-sky? S))) (share-sky))))))))
 
 (defn end-pair [] (when pair (close-lane (.-code pair)) (set! pair nil) (show-chain)))
 
