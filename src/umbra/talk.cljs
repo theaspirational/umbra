@@ -1,0 +1,47 @@
+;; SPDX-License-Identifier: MPL-2.0
+(ns umbra.talk
+  "The field to write a line in, and who can read it."
+  (:require [umbra.base :refer [$ arr on]]
+            [umbra.friends :refer [audible say mutes chat-on]]
+            [umbra.panels :refer [clear-input hide!]]
+            [umbra.state :refer [canvas visible online resting?]]))
+
+(defonce ^:private listed "")
+(defn talking? [] (false? (.-hidden ($ "talk"))))
+
+(defn nearby "Who can hear, each with a mute button." []
+  (when (talking?)
+    (let [near (audible)
+          muted #(.has mutes (.-id %))
+          key (.join (.map near #(str (.-id %) (when (muted %) "m"))))]
+      (when (not= key listed)
+        (set! listed key)
+        (.apply (.-replaceChildren ($ "ears")) ($ "ears")
+                (.map near (fn [p]
+                             (let [b (js/document.createElement "button")]
+                               (set! (.-type b) "button")
+                               (set! (.. b -style -color) (.-col p))
+                               (set! (.-textContent b) (str (if (muted p) "Unmute " "Mute ") (.-call p)))
+                               (set! (.-onclick b) #(do (if (muted p) (.delete mutes (.-id p)) (.add mutes (.-id p))) (nearby)))
+                               b))))))))
+
+(defn open-talk []
+  (when (and chat-on online (= visible "") (not (resting?)))
+    (clear-input)
+    (hide! "talk" false)
+    (set! listed "")
+    (nearby)
+    (.focus ($ "say"))))
+(defn close-talk [] (hide! "talk" true) (.blur ($ "say")))
+
+(set! (.-onsubmit ($ "talk"))
+      (fn [e]
+        (.preventDefault e)
+        (let [field ($ "say")]
+          (cond
+            (= (.trim (.-value field)) "") (close-talk)
+            (say (.-value field)) (do (set! (.-value field) "") (close-talk))))))
+(set! (.-onclick ($ "hush")) #(close-talk))
+(on js/globalThis "pointerdown" :talk
+    (fn [e] (when (and (talking?) (identical? (.-target e) canvas)) (close-talk) (.stopPropagation e)))
+    true)

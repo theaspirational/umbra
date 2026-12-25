@@ -1,0 +1,81 @@
+;; SPDX-License-Identifier: MPL-2.0
+(ns umbra.base
+  "Small tools that know nothing of the game."
+  (:refer-clojure :exclude [min max])
+  (:require [clojure.string :as str]
+            [umbra.lang :refer [min max]]))
+
+(def PI js/Math.PI)
+(def T (* 2 PI))
+
+(def gold "#ffbe71")
+(def ice "#72f3ff")
+(def white "#f3f8ff")
+(def sub "#a4b4cb")
+(def dark "rgba(6,13,25,.81)")
+
+(defn $ [id] (js/document.getElementById id))
+(defn now [] (js/performance.now))
+(defn clamp [a low high] (min high (max low a)))
+(defn arr "An array of whatever can be walked through." [xs] (js/Array.from xs))
+(defn some-text? [s] (and (string? s) (not= s "")))
+
+(defn rng "Random numbers that are the same for the same seed, everywhere." [seed]
+  (let [state #js [seed]]
+    (fn []
+      (let [a (aget state 0)
+            a (bit-xor a (bit-shift-left a 13))
+            a (bit-xor a (unsigned-bit-shift-right a 17))
+            a (bit-xor a (bit-shift-left a 5))]
+        (aset state 0 a)
+        (/ (unsigned-bit-shift-right a 0) 4294967296)))))
+
+(defn digits16 "Two hexadecimal digits, such as the alpha of a colour." [v]
+  (.slice (.toString (+ 256 (js/Math.floor v)) 16) 1))
+(defn meters [v] (str (js/Math.abs (js/Math.round v)) " m"))
+
+(def encoder (js/TextEncoder.))
+(defn encode-text [s] (.encode encoder s))
+;; Throws at anything that is not text.
+(def plain (js/TextDecoder. "utf-8" #js {:fatal true}))
+
+(defn joined "One byte array out of several." [& parts]
+  (let [a (js/Uint8Array. (reduce + (map alength parts)))]
+    (reduce (fn [i p] (.set a p i) (+ i (alength p))) 0 parts)
+    a))
+
+(defn random-bytes [n] (js/crypto.getRandomValues (js/Uint8Array. n)))
+
+(defn check-sum "FNV-1a. It detects damage, not a forger." [bytes]
+  (let [n (alength bytes)]
+    (loop [h 2166136261 i 0]
+      (if (< i n)
+        (recur (js/Math.imul (bit-xor h (aget bytes i)) 16777619) (inc i))
+        (unsigned-bit-shift-right h 0)))))
+
+(defn tidy "Plain text on one line: what people write to each other and call their planets." [s]
+  (-> (.normalize s "NFC")
+      (.replace (js/RegExp. "[\\p{C}\\p{Zl}\\p{Zp}]" "gu") " ")
+      (.replace (js/RegExp. "(\\p{M}{2})\\p{M}+" "gu") "$1")
+      (.replace (js/RegExp. "\\s+" "g") " ")
+      str/trim
+      arr
+      (.slice 0 80)
+      (.join "")))
+
+;; Listeners go through a name, so that loading this code again replaces them.
+(defonce ^:private listeners (js/Map.))
+(defn on
+  ([target event id f] (on target event id f nil))
+  ([target event id f options]
+   (let [key (str event " " id) known (.has listeners key)]
+     (.set listeners key f)
+     (when-not known
+       (.addEventListener target event #((.get listeners key) %) options)))))
+
+;; Everything a player owns stays in this browser, filed under the world's name.
+(def root (str "umbra/p3/" js/WORLD "/"))
+(defn read-local [key] (try (js/localStorage.getItem (str root key)) (catch :default _ nil)))
+(defn save-local [key v] (try (js/localStorage.setItem (str root key) v) true (catch :default _ false)))
+(defn read-json "Throws if somebody else wrote there." [key]
+  (let [s (read-local key)] (when (some-text? s) (js/JSON.parse s))))

@@ -1,0 +1,222 @@
+;; SPDX-License-Identifier: MPL-2.0
+(ns umbra.friends
+  "Other pilots. A packet holds where a spirit is, how it moves and how it looks.
+  Light, health, the planet and its name never leave the device. Anyone can send
+  anything here: whatever does not fit the format of PROTOCOL.md is dropped."
+  (:refer-clojure :exclude [min max abs])
+  (:require [umbra.base :refer [now save-local read-local arr plain tidy encode-text joined on some-text?]]
+            [umbra.chain :refer [hail]]
+            [umbra.familiar :refer [swing]]
+            [umbra.helm :refer [steer-to]]
+            [umbra.home :refer [beside]]
+            [umbra.lang :refer [min max abs cos sin atan2 hypot exp floor round sets! put! +!]]
+            [umbra.lens :refer [home-view]]
+            [umbra.radio :as radio :refer [connected? broadcast wires channel tune redial]]
+            [umbra.road :refer [follow tail-look]]
+            [umbra.sound :refer [bell say-line]]
+            [umbra.space :refer [span rim sun-r g-x g-y lights shut-by]]
+            [umbra.state :refer [me home age visible pilots pilot-id online serial homing moved resting?]]))
+
+(def ^:private words (.split "Ash Birch Comet Dune Ember Fern Glow Heron Iris Juniper Kite Lark Moss Nova Onyx Pearl Quill Raven Sable Tide" " "))
+(defn callsign [id] (str (aget words (js-mod id 20)) " " (+ 10 (js-mod (floor (/ id 20)) 90))))
+(defn hue-of [id] (lights (js-mod (floor (/ id 1800)) 5)))
+
+(def HEAR 2600)                          ; how far a voice carries
+(def EAR 1500)                           ; how far a line of chat is read
+(def LIMIT 160)                          ; how many pilots a device follows
+(defonce parted (js/Map.))               ; last number of those who said goodbye: the slower server may bring older ones
+(defonce last-said nil)
+(defonce last-sent -1e5)
+(defonce left false)                     ; the page is closing
+
+(defn apart "Metres to another pilot." [p] (hypot (- (.-x p) (g-x)) (- (.-y p) (g-y))))
+(defn- crowd-factor "More pilots, fewer packets from each." [] (max 1 (/ (.-size pilots) 12)))
+
+;; ---------- saying ----------
+(defn self []
+  (let [hidden (.-hidden js/document) still (or (not= visible "") hidden) look (tail-look)]
+    #js {:X (g-x) :Y (g-y) :vx (if still 0 (.-vx me)) :vy (if still 0 (.-vy me))
+         :a (atan2 (sin (.-a me)) (cos (.-a me))) :arm (.-arm home) :tail (.-tail look) :gold (.-gold look)
+         :flags (+ (if (.-boost me) 1 0) (if hidden 4 0))}))
+
+(defn- header "Kind, flags, who, and a number that only grows." [bytes kind flags]
+  (let [d (js/DataView. (.-buffer bytes))]
+    (.setUint8 d 0 kind)
+    (.setUint8 d 1 flags)
+    (.setUint32 d 2 pilot-id)
+    (.setUint32 d 6 (+! serial 1))
+    d))
+(defn encode
+  ([p] (encode p false))
+  ([p quit]
+   (let [b (js/Uint8Array. 28)]
+     (doto (header b 6 (if quit 2 (.-flags p)))
+       (.setInt32 10 (round (* (.-X p) 10)))
+       (.setInt32 14 (round (* (.-Y p) 10)))
+       (.setInt16 18 (round (* (.-vx p) 10)))
+       (.setInt16 20 (round (* (.-vy p) 10)))
+       (.setInt16 22 (round (* (.-a p) 1e4)))
+       (.setUint8 24 (.-arm p))
+       (.setUint8 25 (.-tail p))
+       (.setUint8 26 (.-gold p)))
+     b)))
+
+(defn announce
+  ([] (announce false))
+  ([quit]
+   (when (and online (or quit (not (resting?))))
+     (sets! last-said (self), last-sent (now))
+     (broadcast (encode last-said quit)))))
+
+(defn greet "A server is ready to listen." []
+  (set! last-sent -1e5)
+  (hail)
+  (when (and online (not (read-local "met")) (save-local "met" "1"))
+    (say-line "Online · other pilots can see you" 4)))
+(set! radio/ready #(greet))
+
+(defn transmit "Speaks only when the others' guess of our flight has gone wrong." []
+  (when (and online (not left) (not (resting?)) (connected?))
+    (if (nil? last-said)
+      (announce)
+      (let [t (- (now) last-sent) p (self) o last-said f (crowd-factor) s (min (/ t 1000) 2.6)
+            near (.some (arr (.values pilots)) #(< (apart %) HEAR))
+            miss (hypot (- (+ (.-X o) (* (.-vx o) s)) (.-X p)) (- (+ (.-Y o) (* (.-vy o) s)) (.-Y p)))
+            changed (or (not= (.-flags p) (.-flags o)) (not= (.-arm p) (.-arm o))
+                        (> (abs (- (.-tail p) (.-tail o))) 2) (not= (zero? (.-tail p)) (zero? (.-tail o))))
+            moving (not (and (zero? (.-vx p)) (zero? (.-vy p))))]
+        (when (or (and (> t (* f (if near 240 900)))
+                       (or (> miss (if near 9 90)) (and near (> (abs (sin (- (.-a p) (.-a o)))) 0.25))))
+                  (and (> t (* f 900)) changed)
+                  (> t (* f (if moving 2000 4000))))
+          (announce))))))
+
+;; ---------- chat: a short line above the spirit ----------
+;; It crosses open servers unencrypted, and strangers write too: plain text,
+;; short, few, mutable.
+(defonce mutes (js/Set.))
+(defonce chat-on (not= (read-local "chat") "0"))
+(defonce mine nil)
+(defonce ^:private quota 5)
+(defonce ^:private heard-at 0)
+
+(defn audible "The nearest pilots who can read a line." []
+  (-> (arr (.values pilots))
+      (.filter #(and (not (.-away %)) (< (apart %) EAR)))
+      (.sort #(- (apart %1) (apart %2)))
+      (.slice 0 6)))
+
+(defn- listen-to [p bytes]
+  (let [t (now)]
+    (set! quota (min 5 (+ quota (/ (- t heard-at) 1200))))
+    (set! heard-at t)
+    (when (and chat-on (not (.has mutes (.-id p))) (<= (apart p) EAR) (<= (.-length bytes) 330)
+               (or (nil? (.-line p)) (>= (- t (.-t (.-line p))) 900))
+               (>= quota 1))
+      (let [s (try (tidy (.decode plain bytes)) (catch :default _ ""))]
+        (when (some-text? s)
+          (set! quota (dec quota))
+          (set! (.-line p) #js {:s s :t t})
+          (bell 587 0.4)
+          (bell 784 0.5 0.08))))))
+
+(defn say "Says a line to pilots nearby. True if it went out." [s]
+  (let [s (tidy s)]
+    (if (or (= s "") (and mine (< (- (now) (.-t mine)) 1500)))
+      false
+      (let [head (js/Uint8Array. 10)]
+        (set! mine #js {:s s :t (now)})
+        (header head 7 0)
+        (broadcast (joined head (encode-text s)))
+        (when (zero? (.-length (audible))) (say-line "Nobody is close enough to hear" 2.4))
+        true))))
+
+;; ---------- hearing ----------
+(defn- newcomer [id x y t]
+  (let [p #js {:id id :x x :y y :a 0 :trail #js [] :track #js [] :said 0 :flow 0 :call (callsign id) :col (hue-of id)
+               :wisp #js {:x x :y y :dx 36 :dy -24 :vx 0 :vy 0}}]
+    (.set pilots id p)
+    (when (and (connected?) (< (.-size pilots) 4))
+      (say-line (str (.-call p) " is here") 2.4)
+      (bell 659 0.5)
+      (bell 988 0.6 0.15))
+    (set! last-sent (min last-sent (- t 3500))) ; answer a newcomer soon
+    p))
+
+(defn- goodbye [id n]
+  (.delete pilots id)
+  (.set parted id n)
+  (when (> (.-size parted) 500) (.delete parted (.. parted keys next -value))))
+
+(defn- see "A packet that says where a pilot is." [a d id n]
+  (let [X (/ (.getInt32 d 10) 10) Y (/ (.getInt32 d 14) 10)
+        vx (/ (.getInt16 d 18) 10) vy (/ (.getInt16 d 20) 10)
+        flags (aget a 1) arm (aget a 24) tail (aget a 25) gold (aget a 26)
+        r (hypot X Y) t (now)]
+    (when (and (<= sun-r r (* (+ rim 0.2) span)) (<= (hypot vx vy) 700) (<= arm 4) (<= tail 60) (<= gold tail))
+      (when-let [p (or (.get pilots id) (when (< (.-size pilots) LIMIT) (newcomer id X Y t)))]
+        (when (> (hypot (- X (.-x p)) (- Y (.-y p))) 1500)
+          (put! p x X, y Y, track #js [], trail #js []))
+        (put! p n n, heard t, tX X, tY Y, vx vx, vy vy, ta (/ (.getInt16 d 22) 1e4)
+              boost (pos? (bit-and flags 1)), away (pos? (bit-and flags 4)), arm arm, tail tail, gold gold)))))
+
+(defn hear [a]
+  (when (and online (>= (.-length a) 11))
+    (let [d (js/DataView. (.-buffer a) (.-byteOffset a) (.-length a))
+          kind (aget a 0) flags (aget a 1)
+          id (.getUint32 d 2) n (.getUint32 d 6)
+          p (.get pilots id)]
+      (when-not (or (zero? id) (= id pilot-id) (zero? n))
+        (cond
+          (= kind 7) (when (and p (> n (.-said p)))
+                       (set! (.-said p) n)
+                       (listen-to p (.subarray a 10)))
+          (or (not= kind 6) (not= (.-length a) 28) (> flags 7) (and p (<= n (.-n p)))) nil
+          (<= n (or (.get parted id) 0)) nil
+          (pos? (bit-and flags 2)) (goodbye id n)
+          :else (see a d id n))))))
+
+(defn sweep "Forgets those who fell silent." []
+  (doseq [p (arr (.values pilots))]
+    (when (> (- (now) (.-heard p)) (if (.-away p) 15e4 (* 13e3 (crowd-factor)))) (.delete pilots (.-id p)))))
+
+(defn crowd "Each pilot glides toward where the last packet says they should be now." [dt]
+  (let [k (- 1 (exp (* (- dt) 9)))]
+    (.forEach pilots
+              (fn [p]
+                (let [s (min (/ (- (now) (.-heard p)) 1000) 2.6) turn (- (.-ta p) (.-a p))]
+                  (+! (.-x p) (* (- (+ (.-tX p) (* (.-vx p) s)) (.-x p)) k))
+                  (+! (.-y p) (* (- (+ (.-tY p) (* (.-vy p) s)) (.-y p)) k))
+                  (+! (.-a p) (* (atan2 (sin turn) (cos turn)) k))
+                  (swing (.-wisp p) p (+ (* age 0.61) (js-mod (.-id p) 7)) nil dt)
+                  (follow (.-track p) p)
+                  (+! (.-flow p) (* (- (.-tail p) (.-flow p)) (- 1 (exp (* (- dt) 2.5))))))))))
+
+;; ---------- meeting ----------
+(defn visit "Flies to a pilot, and after them if they move." [p]
+  (if (shut-by "heat" (/ (hypot (.-x p) (.-y p)) (* rim span)))
+    (do (say-line "Too hot there for your armour" 2.4) (bell 165 0.4))
+    (do (home-view)
+        (steer-to (beside p))
+        (sets! homing p, moved true)
+        (say-line (str "Flying to " (.-call p)) 2))))
+
+(defn set-online [v]
+  (when (not= v online)
+    (when-not v (announce true))
+    (set! online v)
+    (save-local "solo" (if v "0" "1"))
+    (.clear pilots)
+    (set! last-said nil)
+    (if v (do (tune channel #(hear %)) (redial)) (tune channel))))
+
+(when online (.set wires channel #(hear %)))
+
+(on js/document "visibilitychange" :sky
+    #(when-not left
+       (when (connected?) (announce))
+       (when-not (.-hidden js/document) (redial))))
+;; A closing page turns hidden after it says goodbye, and must not say hello again.
+(on js/globalThis "pagehide" :sky #(do (when (connected?) (announce true)) (set! left true)))
+(on js/globalThis "pageshow" :sky #(do (sets! left false, last-sent -1e5) (redial)))
+(on js/globalThis "online" :sky #(redial))

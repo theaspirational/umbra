@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
-// Plot everything there is to gather in the packaged game. No dependencies.
+// Plot everything there is to gather in the game. Needs python3 cljs.py tests, or check.py, first.
 const {writeFileSync} = require('node:fs');
 const {join} = require('node:path');
-const run = require('../tests/compat.cjs')(join(__dirname, '..', 'universe.html'));
+const run = require('../tests/compat.cjs')(join(__dirname, '../.dev/tests.html'));
 // Metres from the sun. belt(n) is the same generator that fills a square in flight.
 const {found, squares, edge, sun, heat} = JSON.parse(run(`(() => {
   home.n = 0;

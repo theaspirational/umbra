@@ -2,28 +2,40 @@
 // Functional tests for the client packet handlers. Run only on reviewed code.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const {webcrypto}=require('node:crypto');
+// As much of a browser as the game needs without a screen.
+function page(html,url,extras){
+ const nodes={};
+ return vm.createContext({
+  location:new URL(url),performance,crypto:webcrypto,atob,btoa,TextEncoder,TextDecoder,console,URL,
+  matchMedia:()=>({matches:false}),clearTimeout(){},setTimeout(){},
+  document:{documentElement:{outerHTML:html.slice(html.indexOf("<html"))},hidden:false,getElementById:id=>nodes[id]||=({getContext:()=>({}),textContent:"",value:"",style:{},focus(){},blur(){},replaceChildren(){}}),addEventListener(){}},
+  addEventListener(){},setInterval(){},window:{},...extras
+ });
+}
 function load(file,copy=null,url='file:///universe.html',extras={}){
  const html=copy||fs.readFileSync(file,'utf8');
- const nodes={};
  const boot=html.split('<script>')[1].split('</script>')[0];
  new vm.Script(boot);
  const payload=boot.match(/const packed='([^']+)'/),engine=boot.match(/const engine='([^']+)'/);
  const CLIPS=engine&&extras.CLIPS!==null?new WebAssembly.Instance(new WebAssembly.Module(require('node:zlib').inflateSync(Buffer.from(engine[1],'base64')))).exports:null;
  const body=payload?boot.slice(0,boot.indexOf('const packed='))+require('node:zlib').inflateSync(Buffer.from(payload[1],'base64')).toString():boot;
  const src=body.replace('(()=>{','').replace(/\}\)\(\);\s*$/,'');
- const env=vm.createContext({
-  location:new URL(url),performance,crypto:webcrypto,atob,btoa,TextEncoder,TextDecoder,console,URL,
-  matchMedia:()=>({matches:false}),clearTimeout(){},setTimeout(){},
-  document:{documentElement:{outerHTML:html.slice(html.indexOf("<html"))},hidden:false,getElementById:id=>nodes[id]||=({getContext:()=>({}),textContent:"",value:"",style:{},focus(){},blur(){},replaceChildren(){}}),addEventListener(){}},
-  addEventListener(){},setInterval(){},window:{},...extras,CLIPS
- });
- const run=s=>vm.runInContext(s,env);
+ const env=page(html,url,{...extras,CLIPS});
+ let run=s=>vm.runInContext(s,env);
  new vm.Script(body);
+ // The ClojureScript game: everything but the start. Its names are behind a door (tests/umbra).
+ const start='umbra.main.start()';
+ if(src.includes(start)){
+  run('var self=globalThis');run(src.slice(0,src.lastIndexOf(start)));
+  assert(run('typeof umbraDoor')==='object','The tests need the build from cljs.py tests');
+  const inside=run;
+  return run=s=>inside('with(Math)with(umbraDoor){'+s+'}')
+ }
  assert(src.includes('space();resize();viewScale=scale;'));
  run(src.slice(0,src.lastIndexOf('space();resize();viewScale=scale;')));
  return run
 }
-module.exports=load;
+module.exports=load;load.page=page;
 if(require.main===module){
 const files=process.argv.slice(2);
 let a=load(files[0]),b=load(files[1]);

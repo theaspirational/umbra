@@ -65,7 +65,7 @@ A Keeper sends stored bits on subscription. A new visitor can recover a sector e
 
 ## Memory protocol M1
 
-Each world has 9,999 sectors. A sector has 64 × 64 cells with stable row-major indices. The frozen seed formula in [client/spirit.js](client/spirit.js) gives each cell one star. Bit i uses byte floor(i / 8), mask 1 shifted left by i mod 8. Set bits only accumulate. Changes merge by bitwise OR. Keep this layout stable for M1.
+Each world has 9,999 sectors. A sector has 64 × 64 cells with stable row-major indices. The frozen seed formula in [src/umbra/familiar.cljs](src/umbra/familiar.cljs) gives each cell one star. Bit i uses byte floor(i / 8), mask 1 shifted left by i mod 8. Set bits only accumulate. Changes merge by bitwise OR. Keep this layout stable for M1.
 
 An independent MQTT 3.1.1 connection subscribes to `umbra/m1/{world}/{sector}` over the same broker as open flight. Each QoS 0 publication is 524 bytes with no retain. The 12-byte header uses marker 5, one request byte (0 or 1), a nonzero 32-bit sender ID, a nonzero 32-bit sequence and a 16-bit sector. Integers are big endian. The next 512 bytes hold the sector. Full bitmaps on join, after changes and periodically repair missed updates. Tabs can also use BroadcastChannel. Each pilot uses up to one additional connection. An older relay may reject M1 while the flight continues.
 

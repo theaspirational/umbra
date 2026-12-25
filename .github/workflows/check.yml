@@ -6,12 +6,17 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check reproducibility, size, rooms and mixed clients
+      - name: Keep the compiler between runs
+        uses: actions/cache@v4
+        with:
+          path: .dev/lib
+          key: ${{ hashFiles('cljs.py') }}
+      - name: Compile again and compare, check size, rules, workbench and mixed clients
         run: python3 check.py
       - name: Rebuild the title screen without downloading packages
         run: |

@@ -1,15 +1,14 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Assemble the game without a package registry or a network connection."""
+"""Assemble the game. Python is all it takes: no packages, no network, no compiler."""
 import argparse
 import base64
 import zlib
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-MODULES = ['game', 'hud', 'local', 'law', 'small', 'places', 'atlas', 'memory', 'spirit', 'expanse', 'belt', 'lens', 'home', 'chase', 'sun', 'radio', 'friends', 'chat', 'move', 'qr', 'sync', 'main']
-
 RULES = ['common', 'flight', 'rings', 'sun', 'light', 'raiders', 'planet']
 
 
@@ -64,31 +63,28 @@ def metadata():
     return json.loads(read('release.json'))
 
 
-def render(world=None, bench=None, rules_text=None):
-    """The game as one page. With bench, a token, it is the page of dev.py instead."""
+def constants(world, rules_text=None):
+    """What the code finds when it starts: the sky, its locations and the rules."""
+    spec = json.loads(read('worlds/'+world+'.json'))
+    offset = spec['skyOffset']
+    if type(offset) is not int or not 0 <= offset <= 1000:
+        raise ValueError('Invalid sky index')
+    values = dict(OFFSET=offset, TITLE=label(spec['title']), ATLAS=assets(world), RULES=rules_text or rules())
+    return 'const '+','.join(k+'='+json.dumps(v,ensure_ascii=False,separators=(',',':')) for k,v in values.items())+';'
+
+
+def render(world=None, code=None):
+    """The game as one page. The tests put their own build of the code into it."""
     meta = metadata()
     world = slug(world or meta['world'])
     version = meta['version']
     if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version):
         raise ValueError('Invalid version')
-    spec = json.loads(read('worlds/'+world+'.json'))
-    offset = spec['skyOffset']
-    if type(offset) is not int or not 0 <= offset <= 1000:
-        raise ValueError('Invalid sky index')
-    parts = [read('client/'+m+'.js') for m in MODULES]
-    if bench:
-        parts.insert(-1, read('dev/page.js'))
-    js = '\n'.join(parts)
-    js = "'use strict';\n(()=>{\n"+js+"\n})();"
-    html = read('client/shell.html.in')
-    small = lambda d: json.dumps(d,ensure_ascii=False,separators=(',',':'))
-    fields = dict(WORLD=world+'-dev' if bench else world,TOKEN=bench or '',VERSION=version,OFFSET=str(offset),
-                  TITLE=label(spec['title']),ATLAS=small(assets(world)),RULES=small(rules_text or rules()))
+    js = "'use strict';(()=>{"+constants(world)+'\n'+(code or read('client/umbra.js'))+'\numbra.main.start()})();'
+    fields = dict(WORLD=world,VERSION=version)
     def expand(source):
         return re.sub(r'__([A-Z]+)__',lambda match:fields[match[1]],source)
-    js = re.sub('(?m)^// .*\n| // .*$','',re.sub('(?m)^ +','',expand(js)))
-    # Line breaks after punctuation carry no meaning in these sources.
-    js = re.sub(r'\n(?=\})','',re.sub(r'(?<=[;{},])\n','',js))
+    html = read('client/shell.html.in')
     # One synchronous snapshot of the clean DOM precedes asynchronous unpacking.
     bundle = packed(js.encode())
     engine = packed((ROOT/'engine/clips.wasm').read_bytes())
@@ -98,12 +94,16 @@ def render(world=None, bench=None, rules_text=None):
     return re.sub('(?m)^// .*\n','',re.sub('(?m)^ +','',html))
 
 
-if __name__=='__main__':
+def main(arguments=()):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('world',nargs='?',help='Build a separate world into dist/')
-    options=parser.parse_args()
+    options=parser.parse_args(arguments)
     html=render(options.world)
     output=ROOT/'dist'/(options.world+'.html') if options.world else ROOT/'universe.html'
     output.parent.mkdir(exist_ok=True)
     output.write_bytes(html.encode())
     print(output.name,output.stat().st_size,'bytes')
+
+
+if __name__=='__main__':
+    main(sys.argv[1:])

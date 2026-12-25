@@ -19,7 +19,7 @@ const rich=(g,light=1240)=>g(`home.name='Нова ✦';shards=${light};home.spen
  const phone=device(),mac=device();rich(phone);
  const sent=text(phone),before=own(phone);
  assert.equal(await open(mac,sent),'');
- assert.equal(mac('JSON.stringify([visible,offer,flash])'),JSON.stringify(['',0,'Нова ✦ is here']));
+ assert.equal(mac('JSON.stringify([visible,!offer,flash])'),JSON.stringify(['',true,'Нова ✦ is here']));
  const same=(a,b)=>{for(const o of [a,b])delete o.home.at;assert.deepEqual(a,b)};
  same(own(mac),before);same(own(device(mac.disk)),own(phone));
  assert.equal(mac('shelf().length'),0,'an untouched planet needs no shelf');
