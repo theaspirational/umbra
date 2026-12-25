@@ -15,6 +15,7 @@
             [umbra.keys :refer [own-keys spell unspell four four-at head starts? same? who key-hash day-key mark-shown unproven? welcoming? KEY SIGNATURE]]
             [umbra.lang :refer [min max put! sets!]]
             [umbra.lattice :refer [sha3 sign valid?]]
+            [umbra.ledger :refer [owes row-of]]
             [umbra.met :refer [planets file-planet familiar-planets forget-planet title-for card-of]]
             [umbra.panels :as panels :refer [text!]]
             [umbra.radio :refer [connected? broadcast]]
@@ -43,8 +44,9 @@
 (defonce hear-card (fn [_ _]))           ; a pilot nearby shows us a planet
 (defonce before-showing (fn []))
 (defonce row-buttons (fn [_] #js []))    ; more buttons beside a planet you know
+(defonce hear-call (fn [_ _]))            ; what else is said there, see parley.cljs
 
-(defn- shown? [] (pos? (.-t (.-k (own-keys)))))
+(defn shown? "Has anybody seen this planet?" [] (pos? (.-t (.-k (own-keys)))))
 (defn flying? "May this device speak for the planet?" [] (and online (connected?) (not gone) (not (resting?)) (some? js/crypto.subtle)))
 (defn- word "What a pilot from this planet says." [address id]
   (.slice (sha3 word-name (unspell address) (four id)) 0 16))
@@ -72,6 +74,7 @@
   (when (.has lanes (.-address (own-keys)))
     (seal (.-address (own-keys)) (joined #js [5] (papers)))))
 
+(defn mark-as-shown "Somebody hears our address in private." [] (when (mark-shown) (tell)))
 (defn show-planet "Gives our card to the pilots nearby. Whoever listens to the open servers may keep it too." []
   (if-not js/crypto.subtle
     (say-line "This needs a secure https address" 3)
@@ -169,7 +172,7 @@
     3 (when (and (= (.-length b) 17) (= address (.-address (own-keys))) (< (.-length knocks) 48)) (.push knocks (.slice b 1)))
     4 (when (> (.-length b) 5400) (hear-answer address b))
     5 (when (> (.-length b) 111) (hear-change address b))
-    (door-more address b)))
+     (do (door-more address b) (hear-call address b))))
 
 (defn- hear-more "Packets that editions before 4.5 pass over: 9 is the word, 10 a card." [p kind body]
   (cond
@@ -235,19 +238,24 @@
               (.map rows
                     (fn [r]
                       (let [row (js/document.createElement "div") name (js/document.createElement "b")
-                            met (js/document.createElement "span") b (js/document.createElement "button")]
+                            met (js/document.createElement "span") b (js/document.createElement "button") open (js/document.createElement "button")
+                            owed (owes (row-of (.-a r)))]
+                        (set! (.-textContent open) (cond (pos? owed) (str "Owes you " owed) (neg? owed) (str "You owe " (- owed)) :else "Promises"))
+                        (set! (.-onclick open) #(panels/open-planet (.-a r)))
                         (set! (.-textContent name) (title-for r))
                         (set! (.-textContent met) (if (= (.-n r) "") "card opened, not met yet" (str "met " (since-when (.-t r)))))
                         (set! (.-textContent b) "Forget")
                         (set! (.-onclick b)
                               (fn []
-                                (forget-planet (.-a r))
-                                (whisper #js {:f #js [(.get planets (.-a r))]})
-                                (.forEach pilots #(when (= (.-card %) (.-a r)) (unmark %) (set! (.-card %) nil)))
-                                (show-met)))
+                                (if-not (zero? (owes (row-of (.-a r))))
+                                  (panels/open-planet (.-a r)) ; a debt has to be settled or crossed out first
+                                  (do (forget-planet (.-a r))
+                                      (whisper #js {:f #js [(.get planets (.-a r))]})
+                                      (.forEach pilots #(when (= (.-card %) (.-a r)) (unmark %) (set! (.-card %) nil)))
+                                      (show-met)))))
                         (.append row name met)
                         (doseq [more (row-buttons r)] (.append row more))
-                        (.append row b)
+                        (.append row open b)
                         row)))))))
 
 (defonce hear-invitation (fn [_ _]))     ; the guest key of a planet you know

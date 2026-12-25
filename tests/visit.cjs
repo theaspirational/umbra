@@ -21,17 +21,17 @@ const fly=(g,seconds)=>{for(let i=0;i<seconds*30&&!g('!!guest');i++){net.stamp+=
  const seen=look(B,addr(A)),w=A('guestKey()');assert.match(w,/^[0-9a-hjkmnp-tv-z]{26}$/);assert.equal(key(B,addr(A)),w);
  assert.deepEqual(Object.keys(seen.o).sort(),['at','crew','glow','grown','idle','moons','n','name','size'],'this and nothing more');
  assert.deepEqual([seen.name,seen.n,seen.crew.guard,seen.crew.weaver,seen.idle,seen.grown.filter(Boolean).length,seen.moons.length],['Solanum',A('home.n'),3,1,1,2,3]);
- assert.deepEqual([seen.x,seen.y],JSON.parse(A('JSON.stringify([planetAt(home.n).x,planetAt(home.n).y])')));
+ assert.deepEqual([...seen.o.at],JSON.parse(A('JSON.stringify([planetAt(home.n).x,planetAt(home.n).y])')));
  const said=JSON.stringify({...seen.o,at:0});for(const secret of ['520','860','340',A('home.id')])assert(!said.includes(secret),secret+' is private');
  assert(seen.r%4===0&&seen.life===.5);
  // Whoever listens to the servers gets the address with the card, but not the key.
  const open=Buffer.concat(net.wire.map(m=>m.body)).toString('latin1');for(const s of [w,'Solanum','lamplighter'])assert(!open.includes(s));
  C('globalThis.heard=[];doorMore=(a,b)=>{heard.push([...b])};0');C(`filePlanet('${addr(A)}','',0)`);await net.pass(22000);A('showPlanet()');await net.pass(9000);
- assert(C('heard.some(b=>b[0]===7)')&&!C('heard').some(b=>Buffer.from(b).toString('latin1').includes(w)),'the key is sealed for one guest');
+ assert(C('heard.some(b=>b[0]===9)')&&!C('heard').some(b=>Buffer.from(b).toString('latin1').includes(w)),'the key is sealed for one guest');
  assert.equal(key(C,addr(A)),'');
  // And who only claims to be near is not let in.
  C(`(async()=>{const h=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveBits']);seal('${addr(A)}',joined([6],four(pilotID),new Uint8Array(await crypto.subtle.exportKey('raw',h.publicKey))))})();0`);
- const mark7=C('heard.filter(b=>b[0]===7).length');await net.pass(3000);assert.equal(C('heard.filter(b=>b[0]===7).length'),mark7);
+ const mark7=C('heard.filter(b=>b[0]===9).length');await net.pass(3000);assert.equal(C('heard.filter(b=>b[0]===9).length'),mark7);
  C(`forgetPlanet('${addr(A)}');0`);
  console.log('PASS a planet shown in flight is on the map of those who were near, and only of those');
 
@@ -50,7 +50,7 @@ const fly=(g,seconds)=>{for(let i=0;i<seconds*30&&!g('!!guest');i++){net.stamp+=
  console.log('PASS the way there, a rest beside the planet, and news of it');
 
  // ---------- what cannot be made up ----------
- const a=addr(A),good=JSON.parse(A(`JSON.stringify([...makePortraitForTest()])`.replace('makePortraitForTest()','(()=>{const s=joined(head(4,1),place,unspell(ownKeys().address),four(ownKeys().k.v),four(Math.floor(Date.now()/1000)+5),encodeText(myLook()));const p=papers(),o=new Uint8Array(11600);o.set(joined([2,s.length>>8,s.length&255],s,sign(dayKey(),s),dayKey().pk,p.slice(0,110),[(p.length-110)>>8,(p.length-110)&255],p.slice(110)));return o})()')));
+ const a=addr(A),good=JSON.parse(A(`JSON.stringify([...makePortraitForTest()])`.replace('makePortraitForTest()','(()=>{const s=joined(head(7,1),place,unspell(ownKeys().address),four(ownKeys().k.v),four(Math.floor(Date.now()/1000)+5),encodeText(myLook()));const p=papers(),o=new Uint8Array(11600);o.set(joined([2,s.length>>8,s.length&255],s,sign(dayKey(),s),dayKey().pk,p.slice(0,110),[(p.length-110)>>8,(p.length-110)&255],p.slice(110)));return o})()')));
  const read=(b,after=0,v=0)=>{net.stamp+=3000;return B(`(b,t,v)=>{const r=readPortrait('${a}',Uint8Array.from(b),t,{v});return r&&r.look.name}`)(b,after,v)};
  assert.equal(read(good),'Solanum II');
  for(const at of [0,1,3,8,20,52,55,70,400,3600,5400,5500]){const b=[...good];b[at]^=1;assert(!read(b),'one bit at '+at)}

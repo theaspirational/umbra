@@ -24,7 +24,7 @@
             [umbra.passport :as passport :refer [afford? flying? papers place shown-at shown-to show-met]]
             [umbra.sound :refer [bell say-line]]
             [umbra.state :refer [home pilots pilot-id guest homing online visible stage]]
-            [umbra.vault :refer [open-box close-box put-in-box hurry boxes node BIG]]))
+            [umbra.vault :refer [open-box close-box put-in-box hurry boxes node LARGE]]))
 
 (def ^:private live "umbra/v1/")
 (def SPAN "Seconds: a signature stands for the present this long." 600)
@@ -38,10 +38,10 @@
 (defn- two-at [b i] (+ (* 256 (aget b i)) (aget b (inc i))))
 (defn- make-portrait [text t]
   (let [mine (own-keys)
-        s (joined (head 4 1) place (unspell (.-address mine)) (four (.-v (.-k mine))) (four t) (encode-text text))
-        pair (day-key) p (papers) out (js/Uint8Array. BIG)
+        s (joined (head 7 1) place (unspell (.-address mine)) (four (.-v (.-k mine))) (four t) (encode-text text))
+        pair (day-key) p (papers) out (js/Uint8Array. LARGE)
         all (joined #js [2] (two (.-length s)) s (sign pair s) (.-pk pair) (.slice p 0 110) (two (- (.-length p) 110)) (.slice p 110))]
-    (when (<= (.-length all) BIG) (.set out all) out)))
+    (when (<= (.-length all) LARGE) (.set out all) out)))
 (defn- portrait "Signed again only when the planet looks different, or a guest wants to know about now." [fresh]
   (let [text (my-look) t (floor (/ (js/Date.now) 1000)) v (.-v (.-k (own-keys)))]
     (when-not (and drawn (= (.-text drawn) text) (= (.-w drawn) (guest-key)) (= (.-v drawn) v) (= (.-id drawn) (.-id home))
@@ -55,10 +55,10 @@
   "The look in a portrait, if the planet with this address signed it, or nil.
   after is the time of the one known already, row what we know of the planet."
   [address b after row]
-  (when (and (= (.-length b) BIG) (= (aget b 0) 2))
+  (when (and (= (.-length b) LARGE) (= (aget b 0) 2))
     (let [n (two-at b 1) end (+ 3 n) s (.slice b 3 end) t (four-at s 52)
           pk-at (+ end SIGNATURE) g-at (+ pk-at KEY) u-at (+ g-at 112)]
-      (when (and (< 56 n 1500) (starts? s (head 4 1)) (same? (.slice s 8 16) place) (same? (.slice s 16 48) (unspell address))
+      (when (and (< 56 n 1500) (starts? s (head 7 1)) (same? (.slice s 8 16) place) (same? (.slice s 16 48) (unspell address))
                  (> t after) (< t (+ (/ (js/Date.now) 1000) 86400)) (afford?))
         (let [pk (.slice b pk-at g-at) is (who (.slice b g-at (+ g-at 110)) (.slice b u-at (+ u-at (two-at b (- u-at 2)))))]
           (when (and is (= (.-address is) address) (= (four-at s 48) (.-ver is)) (>= (.-ver is) (.-v row))
@@ -140,7 +140,7 @@
       (let [mine (await (half)) open (await (open-half mine)) iv (random-bytes 12)
             key (await (shared mine theirs address theirs open))
             box (js/Uint8Array. (await (.encrypt js/crypto.subtle #js {:name "AES-GCM" :iv iv} key (encode-text (guest-key)))))]
-        (seal address (joined #js [7] (four id) open iv box))))))
+        (seal address (joined #js [9] (four id) open iv box))))))
 
 (declare look-at!)
 (defn- learn "We may visit from now on." [address w]
@@ -157,8 +157,8 @@
         (learn address w)))))
 (defn- door-more [address b]
   (case (aget b 0)
-    6 (when (= (.-length b) 70) (.catch (let-in address b) (fn [])))
-    7 (when (= (.-length b) 124) (.catch (take-key address b) (fn [])))
+    8 (when (= (.-length b) 70) (.catch (let-in address b) (fn [])))
+    9 (when (= (.-length b) 124) (.catch (take-key address b) (fn [])))
     nil))
 (defn- wish "Somebody near showed us their planet: may we come?" [p address]
   (when-not (= address (.-address (own-keys)))
@@ -169,7 +169,7 @@
   (put! w tries (inc (.-tries w)) ask (+ (now) 5000))
   (when-not (.-half w)
     (let [h (await (half))] (put! w open (await (open-half h)) half h)))
-  (seal address (joined #js [6] (four pilot-id) (.-open w))))
+  (seal address (joined #js [8] (four pilot-id) (.-open w))))
 (defn- wish-on []
   (.forEach wishes
             (fn [w address]

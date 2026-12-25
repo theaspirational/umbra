@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**A whole solar system in one HTML file of 398,818 bytes.** The picture above takes 71,821. Every dot in it is an asteroid or a creature you can find in the game.
+**A whole solar system in one HTML file of 413,828 bytes.** The picture above takes 71,821. Every dot in it is an asteroid or a creature you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -22,6 +22,7 @@ You are a spirit with a planet of your own on the quiet rim. Fly out, gather lig
 5. **Go closer.** Light at home buys armour. Armour lets you stand the heat longer.
 6. **Meet.** A friend says where they are. Zoom out, find their name, tap it, and your spirit flies there. Say something, and it appears in a bubble above you.
 7. **Visit.** A friend shows you their planet, and it stands on your map. Fly there and see how it glows and who lives on it. [How a visit works](#how-do-you-visit-a-friends-planet)
+8. **Promise.** Got something from a planet you know? Sign it a few units. That works with no internet too, from one screen to the other camera. [How](#how-can-two-planets-owe-each-other)
 
 > **You are not alone out there.** Open the game and you see everyone else who has it open: on the map, and next to you when you meet. No account, no code, no address. It also plays offline. [What is shared and what is not](#what-do-pilots-share).
 
@@ -100,7 +101,7 @@ How much does a job bring? The same bot, with ten more familiars in one job:
 
 ### Why are the rules not code?
 
-Every price, chance and decision of the game stands in [eight short files](rules): what a raider takes, how heat grows, when the planet is ripe. They are written for [CLIPS](https://www.clipsrules.net/), a rule engine that began at NASA, and the game carries the engine inside.
+Every price, chance and decision of the game stands in [nine short files](rules): what a raider takes, how heat grows, when the planet is ripe. They are written for [CLIPS](https://www.clipsrules.net/), a rule engine that began at NASA, and the game carries the engine inside.
 
 ```clips
 (defrule heat-burns
@@ -132,16 +133,16 @@ Motion, drawing, sound and networking are [ClojureScript](src/umbra), because th
 
 ## How it fits
 
-The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes more than half of the file. Planet keys and everything that checks them cost 14.5 KB, visits and copies at a node 13.9 KB.
+The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes about half of the file. Planet keys and everything that checks them cost 14.5 KB, promises with their camera and their sealed talks 28.7 KB, visits and copies at a node 14.8 KB.
 
 | Step | Bytes |
 | --- | ---: |
-| The compiled game with the rules | 444,319 |
-| The same after DEFLATE, as Base64 text | 178,128 |
+| The compiled game with the rules | 469,930 |
+| The same after DEFLATE, as Base64 text | 191,048 |
 | CLIPS as WebAssembly | 415,851 |
 | The same after DEFLATE, as Base64 text | 201,932 |
-| With the page, styles and help | **398,818** |
-| Left | **256,542** |
+| With the page, styles and help | **413,828** |
+| Left | **241,532** |
 
 **Why ClojureScript costs bytes, and why we pay.** Until 4.3 the game was JavaScript. Finding out how a flight should feel takes hundreds of small changes, and each one meant a reload. In ClojureScript a function is replaced while the raider is still behind you. The price is 70 KB for the language, a few hundredths of a second at the start, and a compiler. A frame takes as long as before. To be sure the game was the same, we played both editions in a real browser with one clock and the same dice, through 44 steps of taps, gestures and keys, and compared the page and every pixel.
 
@@ -168,6 +169,7 @@ Only what you can see. A packet has 28 bytes: a random number for this launch, w
 | A line of chat, when you write one | Stars, relics, level |
 | Your planet and its name, [once you show it](#how-does-a-friend-know-that-it-is-you) | Your planet and its name, until then |
 | How the planet looks, [to the guests you let in](#how-do-you-visit-a-friends-planet) | How it looks, to everybody else |
+| | Promises: only the two planets see them |
 
 **Raiders, asteroids and cargo stay your own.** Nobody can take your light, and you cannot take theirs. If two phones disagree about who holds the light, it is either copied or lost, and a modified client could simply claim it. That needs rules for agreement which do not exist yet. A position needs none: a false one harms nobody.
 
@@ -195,11 +197,11 @@ You scan a code once. After that, the device you opened last flies and the other
 - **Nothing is replaced without a word.** When two different planets meet, you choose. The other one goes to the shelf.
 - **A lost device.** Give the planet [new keys](#what-if-a-phone-is-lost) and link the devices you still have again. They get a new secret. The lost one keeps the copy it had, and friends stop believing it.
 
-**Need not be open together.** Without a node, both devices must be open at the same moment to catch up, because the public servers keep nothing. Enter a node under **Your devices** on one of them, and the others hear of it. From then on the device that flies leaves its [last word](src/umbra/stores.cljs) there, sealed with the same shared secret: planet, load, stars, relics and the planets you know. The laptop picks it up in the evening, long after the phone went dark. The same rules decide which flight counts.
+**Need not be open together.** Without a node, both devices must be open at the same moment to catch up, because the public servers keep nothing. Enter a node under **Your devices** on one of them, and the others hear of it. From then on the device that flies leaves its [last word](src/umbra/stores.cljs) there, sealed with the same shared secret: planet, load, stars, relics, promises and the planets you know. The laptop picks it up in the evening, long after the phone went dark. The same rules decide which flight counts.
 
 **Know the limits.** The public servers can see that two connections use the same address. Someone next to you may guess that you changed devices, because one pilot leaves where another appears. An installed app on an iPhone has its own storage, so open the link there with **I have a code**.
 
-**Or carry it in a file.** **Copy in a file** saves the whole planet: light, armour, familiars, stars, relics, keys, the planets you know and the place you stopped. It is a text file because Android phones refuse to share endings they do not know. The file is a copy, and the two planets do not follow each other. **Whoever holds the file holds the planet**, its name and its keys included. It says when you saved it and nothing else about you. Sky files exported by earlier 4.x versions still open there.
+**Or carry it in a file.** **Copy in a file** saves the whole planet: light, armour, familiars, stars, relics, keys, the planets you know, your promises and the place you stopped. It is a text file because Android phones refuse to share endings they do not know. The file is a copy, and the two planets do not follow each other. **Whoever holds the file holds the planet**, its name and its keys included. It says when you saved it and nothing else about you. Sky files exported by earlier 4.x versions still open there.
 
 ### How does a friend know that it is you?
 
@@ -231,7 +233,7 @@ Show your planet to a pilot nearby, or send your card. The one who gets it finds
 - **A visit changes nothing.** A guest looks. They cannot take, leave or move anything, and you are not told who came.
 - **Two planets in one square stand apart.** Only 14 squares can hold a home, so each guest's map moves a neighbour aside where needed. The gate still leads there.
 
-**Know the limits.** What a guest has seen, they keep: a closed door hides only what comes later. A guest could pass the guest key on. Somebody who records the handover in flight and owns a quantum computer one day could read it, so for the long run send the card or change the lock. A card made before 4.7 still proves your planet, but does not open the door.
+**Know the limits.** What a guest has seen, they keep: a closed door hides only what comes later. A guest could pass the guest key on. Somebody who records the handover in flight and owns a quantum computer one day could read it, so for the long run send the card or change the lock. A card made before 4.10 still proves your planet, but does not open the door.
 
 ### What does a node learn?
 
@@ -247,9 +249,40 @@ A node here is a [small program](node/vault.py) that keeps the last sealed copy 
 - **It can lose a copy or show an old one, not a false one.** Your devices keep everything and leave it again. Every guest checks the signature.
 - **It forgets.** It writes no log. A box that nobody opened for 400 days is thrown away. Closing the door empties your box.
 
+### How can two planets owe each other?
+
+You sit in a café and the barista's planet is one you know. You take a coffee and promise it three units. Next week you fix their bicycle, and they cross out three. No bank, no coin and no server of ours: two people keep count, and both sign.
+
+Open **Journey** and choose **Promises** beside a planet you know, or tap it in the chat.
+
+- **Each side signs only what costs it.** A [sheet](src/umbra/ledger.cljs) holds three numbers that can only grow: what I promised you, what you gave back, what I let go. Nobody gains by making one up. An old sheet, a copied one or one that comes late changes nothing, because the greatest number counts.
+- **You choose how far you trust.** Nobody may owe you anything until you say how much, planet by planet. A new planet can get 10 units at most. After it has given something back, half of that comes on top, up to 100. What is over your limit does not count, and the game tells you to hand nothing over for it.
+- **All planets together have a limit too.** They may owe you 30 units more than they ever gave back, or another number that you pick. So a hundred new planets of one person get no more than three.
+- **It works without internet.** One device shows [a code that moves](src/umbra/flicker.cljs), the other [reads it with its camera](src/umbra/eye.cljs). A promise takes about 26 pictures. The camera may miss any of them. A file works as well.
+- **Nobody listens in.** Online, two planets agree on a secret with [ML-KEM-768](src/umbra/kem.cljs), a standard of NIST made for the time of quantum computers, and [talk](src/umbra/parley.cljs) under it. The servers and your other friends can tell that somebody called you, not who or why.
+- **Two devices of one planet never overwrite each other.** Each writes on a line of its own, and the lines add up. Whoever goes back to an old copy gets the missing sheets from the other side.
+
+**A unit is not money.** It is a count between people who know each other. It cannot be bought or sold, light does not turn into units, and nobody pays you out. What one unit means is between the two of you.
+
+#### Who is worth trusting?
+
+Reputation belongs to a planet, not to a person. We cannot know who sits behind two planets, and [the game promises](#how-does-a-friend-know-that-it-is-you) not to tell. So a new planet weighs nothing, whoever flies it.
+
+It grows from one thing only: what the planet gave back to **you**. Ten units a day count at most, so nobody becomes trustworthy in an afternoon. A planet can also **show what others say about it**. You hear only from planets that gave something back to you, and their word weighs half of that at most. Forty planets that praise each other weigh nothing if you never dealt with any of them.
+
+**We tried to cheat it.** The [tests](tests/promises.cjs) do so on every change. This still gets through:
+
+- **Taking and leaving.** Somebody promises, gets the coffee and never comes back, or comes back as a new planet. You lose up to what you allowed. A patient cheat who gives back 180 units over weeks can then take 100.
+- **A creditor who says nothing.** You fixed the bicycle, but only they can cross out your debt. If they do not, your word stands against theirs.
+- **A lost book.** If you go back to an old copy, the other side has to bring what is missing. An honest one does so by itself. A dishonest one can keep quiet about what it owes you. Link a second device, or save a copy.
+- **A stolen planet.** Whoever holds your file or an unlocked device can promise in your name until you give the planet new keys. Those you met in between may believe them.
+- **A friend who lies for others.** Their word can make a stranger look better. It cannot raise the limit for all planets together.
+
+A signed promise cannot be taken back or denied, and the one who holds it can show it to anybody. Games before 4.7 do not understand promises.
+
 ## Roadmap
 
-A tick means that it works in v4.7 or that the tool is in this repository. Open items say how far they got.
+A tick means that it works in v4.10 or that the tool is in this repository. Open items say how far they got.
 
 **The flight**
 
@@ -269,7 +302,7 @@ A tick means that it works in v4.7 or that the tool is in this repository. Open 
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 256,542 bytes free
+- [x] One HTML file under 640 KiB, 241,532 bytes free
 - [x] A build that needs only Python, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
@@ -305,9 +338,11 @@ A tick means that it works in v4.7 or that the tool is in this repository. Open 
 - [x] Planet keys that survive quantum computers, with new ones for a lost device
 - [x] Friends recognise your planet under any callsign, strangers do not
 - [ ] Several planets for one person, with easy travel between them. *The keys are ready for it: each planet has its own*
-- [ ] Mutual credit: signed promises between two planets, valid without the internet. *Drafted, not in the game. The keys to sign them are*
-- [ ] Reputation. *Idea. Open question: does it belong to a planet or to a player?*
-- [ ] A chain of our own. *Idea for later. With few nodes, whoever runs most of them could rewrite history, so signed promises come first*
+- [x] Mutual credit: signed promises between two planets, valid without the internet
+- [x] Reputation of a planet, from what it gave back to you and to planets you dealt with
+- [ ] Debts that go round in a circle close by themselves: you owe me, I owe her, she owes you. *Drafted*
+- [ ] Try the moving code between real phones, in a dim café and in the sun. *Next. So far only a simulated camera*
+- [ ] A chain of our own. *Idea for later. With few nodes, whoever runs most of them could rewrite history, so signed promises came first*
 
 Light, relics and stars are part of the game and have no money value.
 
@@ -325,7 +360,7 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**256,542 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
+**241,532 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |

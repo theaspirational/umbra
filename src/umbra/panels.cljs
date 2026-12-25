@@ -14,7 +14,9 @@
 (defmethod closed :default [_])
 (defonce show-planets (fn []))           ; the planets you know, see passport.cljs
 (defonce show-door (fn []))              ; who may visit, see visit.cljs
-(defmethod opened "journey" [_] (show-archive) (show-planets) (show-door))
+(defonce show-promises (fn []))          ; what everybody owes, see deal.cljs
+(defonce open-planet (fn [_address]))    ; the page of one planet you know
+(defmethod opened "journey" [_] (show-archive) (show-planets) (show-promises) (show-door))
 
 (defn text! [id s] (set! (.-textContent ($ id)) s))
 (defn hide! [id hidden] (set! (.-hidden ($ id)) (boolean hidden)))
@@ -34,7 +36,7 @@
      (clear-input)
      (hide! "shade" (= page ""))
      (set! (.-inert ($ "buttons")) (or (not= page "") (resting?)))
-     (doseq [[id name] {"guide" "help" "universe" "journey" "passage" "gate" "move" "carry" "familiars" "crew"}]
+     (doseq [[id name] {"guide" "help" "universe" "journey" "passage" "gate" "move" "carry" "familiars" "crew" "deal" "deal"}]
        (hide! id (not= page name)))
      (when (not= before page) (closed before))
      (hide! "back" false)

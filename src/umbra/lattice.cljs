@@ -66,7 +66,7 @@
       (aset s 1 (bit-xor (aget s 1) (aget iota (inc (* 2 round)))))
       (recur (inc round)))))
 
-(defn- sponge "Takes in all parts. pull then gives as many bytes as one asks for." [rate suffix & parts]
+(defn sponge "Takes in all parts. pull then gives as many bytes as one asks for." [rate suffix & parts]
   (let [lanes (js/Int32Array. 50) bytes (js/Uint8Array. (.-buffer lanes))
         end (reduce (fn [i part]
                       (loop [k 0 i i]
@@ -79,16 +79,16 @@
     (aset bytes (dec rate) (bit-xor (aget bytes (dec rate)) 128))
     (stir-lanes lanes)
     #js {:lanes lanes :bytes bytes :rate rate :i 0}))
-(defn- pull-byte [p]
+(defn pull-byte [p]
   (when (== (.-i p) (.-rate p)) (stir-lanes (.-lanes p)) (set! (.-i p) 0))
   (let [v (aget (.-bytes p) (.-i p))] (set! (.-i p) (inc (.-i p))) v))
-(defn- pull [p n]
+(defn pull [p n]
   (let [out (js/Uint8Array. n)]
     (loop [k 0] (when (< k n) (aset out k (pull-byte p)) (recur (inc k))))
     out))
 
 (defn sha3 "SHA3-256 of all parts, 32 bytes." [& parts] (pull (apply sponge 136 6 parts) 32))
-(defn- shake [n & parts] (pull (apply sponge 136 31 parts) n)) ; H of the standard
+(defn shake [n & parts] (pull (apply sponge 136 31 parts) n)) ; H of the standard
 
 ;; ---------- polynomials ----------
 ;; 256 whole numbers from 0 to Q-1.
@@ -167,7 +167,7 @@
   (let [r (- v (* (high v) 2 GAMMA2))] (if (> r 4190208) (- r Q) r)))
 
 ;; ---------- bytes ----------
-(defn- squeeze "Numbers as so many bits each, the lowest first." [p bits]
+(defn squeeze "Numbers as so many bits each, the lowest first." [p bits]
   (let [out (js/Uint8Array. (* 32 bits))]
     (loop [i 0 at 0]
       (when (< i 256)
@@ -178,7 +178,7 @@
               (recur (bit-shift-right v room) (+ at room) (- left room)))))
         (recur (inc i) (+ at bits))))
     out))
-(defn- unsqueeze "The same the other way." [bytes bits]
+(defn unsqueeze "The same the other way." [bytes bits]
   (made (fn [i]
           (loop [at (* i bits) got 0 v 0]
             (if (< got bits)

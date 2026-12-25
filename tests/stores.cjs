@@ -52,7 +52,16 @@ const wait=ms=>{net.stamp+=ms;net.clock+=ms};
  const N=await net.open(file,{kind:'tablet',node:V});await pair(P2,N);net.close(N);P2('takeTurn()');await net.pass(60000);await net.until(60000,()=>settled(P2),'kept');assert([...boxes.keys()].filter(n=>!names.has(n)).length>=5);
  const u=P2('ownKeys().k.u');net.close(P2);const N2=await net.open(file,{disk:N.disk,kind:'tablet'});await net.until(30000,()=>N2('ownKeys().k.u')===u&&!N2('unproven()'),'the proof of the change');
  console.log('PASS both open, an empty node, new keys');
+ // Promises go along, however long the book is. What two devices signed apart from each other adds up.
+ {const book=g=>JSON.parse(g('JSON.stringify([bookMark(),book.pot,rowsKept().map(r=>[r.a,owes(r)]).sort()])'));let N3=N2;N3('takeTurn();choosePot(100)');await net.pass(500);const all=[];
+  for(let i=0;i<9;i++){const F=await net.open(file),a=F('ownKeys().address');all.push(a);N3(`filePlanet('${a}','Friend ${i}',0);chooseTrust('${a}',10)`);const s=[...F(`(to=>{promiseUnits(to,2);settleUnits(to,1);return mySheets(to).map(x=>[...x.b])})`)(N3('ownKeys().address'))].map(b=>[...b]);
+   N3(`(a,pk,l)=>{takeSheets(a,0,Uint8Array.from(pk),l.map(b=>readSheet(Uint8Array.from(b))));promiseUnits(a,1)}`)(a,[...F('dayKey().pk')],s);net.close(F)}
+  await net.pass(3000);await net.until(90000,()=>settled(N3)&&N3('book.rows.size')===9,'promises kept');await net.pass(50000);await net.until(60000,()=>settled(N3),'kept');const was=book(N3);assert(was[2].every(r=>r[1]===1));
+  assert.deepEqual([...new Set([...boxes.values()].map(b=>b.data.length))].sort(),[11630,2430]);net.close(N3);wait(1e6);
+  const M=await net.open(file,{disk:disks.phone,kind:'phone'});await net.until(40000,()=>String(book(M))===String(was),'the book of promises');await net.pass(5000);M('takeTurn()');M(`promiseUnits('${all[0]}',1)`);await net.pass(60000);await net.until(60000,()=>settled(M),'kept');net.close(M);wait(1e6);
+  N3=await net.open(file,{disk:N3.disk,kind:'tablet'});N3(`promiseUnits('${all[1]}',1)`);await net.until(60000,()=>book(N3)[2].filter(r=>r[1]===0).length===2,'both promises');console.log('PASS promises, '+[...boxes.keys()].length+' boxes')
+  N3('takeTurn()');await net.pass(3000);var N4=N3}
  // Turned off, nothing goes there any more.
- N2(`$('nodeUrl').value='';$('nodeForm').onsubmit({preventDefault(){}})`);await net.pass(1000);const n=net.wire.length,asked=net.vault.asked.length;earn(N2,5);await net.pass(60000);assert(!net.wire.slice(n).some(m=>m.url===V)&&net.vault.asked.length===asked&&N2('boxes.size')===0);
+ N4(`$('nodeUrl').value='';$('nodeForm').onsubmit({preventDefault(){}})`);await net.pass(1000);const n=net.wire.length,asked=net.vault.asked.length;earn(N4,5);await net.pass(60000);assert(!net.wire.slice(n).some(m=>m.url===V)&&net.vault.asked.length===asked&&N4('boxes.size')===0);
  console.log('PASS switched off');process.exit()
 })().catch(e=>{console.error(e);process.exit(1)});

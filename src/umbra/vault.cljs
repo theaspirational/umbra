@@ -19,7 +19,7 @@
             [umbra.radio :as radio :refer [nodes use-nodes leave-at-nodes tune]]
             [umbra.sky :refer [base64 from-base64]]))
 
-(def BIG "Bytes of a portrait or a shelf before sealing." 11600)
+(def LARGE "Bytes of a portrait or a shelf before sealing." 11600)
 (def SMALL "The same for the last word of a linked device." 2400)
 (def ^:private space "umbra/b1/")
 
