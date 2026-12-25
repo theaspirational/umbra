@@ -19,7 +19,7 @@ const fly=(g,seconds)=>{for(let i=0;i<seconds*30&&!g('!!guest');i++){net.stamp+=
  assert(!topics(0,'umbra/v1/').length&&!topics(0,'umbra/b1/').length);
  A("$('showPlanet').onclick()");await net.until(15000,()=>look(B,addr(A)),'a look at the planet');
  const seen=look(B,addr(A)),w=A('guestKey()');assert.match(w,/^[0-9a-hjkmnp-tv-z]{26}$/);assert.equal(key(B,addr(A)),w);
- assert.deepEqual(Object.keys(seen.o).sort(),['at','crew','glow','grown','idle','moons','n','name','size'],'this and nothing more');
+ assert.deepEqual(Object.keys(seen.o).sort(),['at','crew','glow','grown','idle','moons','n','name','size','suns'],'this and nothing more');
  assert.deepEqual([seen.name,seen.n,seen.crew.guard,seen.crew.weaver,seen.idle,seen.grown.filter(Boolean).length,seen.moons.length],['Solanum',A('home.n'),3,1,1,2,3]);
  assert.deepEqual([...seen.o.at],JSON.parse(A('JSON.stringify([planetAt(home.n).x,planetAt(home.n).y])')));
  const said=JSON.stringify({...seen.o,at:0});for(const secret of ['520','860','340',A('home.id')])assert(!said.includes(secret),secret+' is private');

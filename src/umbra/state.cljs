@@ -33,7 +33,7 @@
 (defonce target nil)              ; the point to fly to
 (defonce moved false)
 (defonce pending-gate 0)
-(defonce homing nil)              ; :home, a pilot or a planet to fly to, or nothing
+(defonce homing nil)              ; :home, a pilot, a planet or a sun to fly to, or nothing
 (defonce held (js/Set.))          ; keys that are down
 (defonce boost-finger nil)
 (defonce shots #js [])            ; expanding circles
@@ -79,6 +79,8 @@
 (defonce vital 1)                 ; health
 (defonce warm 0)
 (defonce rays #js [])
+(defonce weather #js {:out 0 :wind 0 :line 0 :burden 0 :pull 0 :torn 0 :spent 0 :freezes 0 :quiet 0}) ; what the sun or the dark does here
+(defonce voyage nil)              ; where a flight through the dark leads: :home, a sun, or nothing
 (defonce woke-at 0)
 (defonce hot-at 0)
 (defonce beat 0)
@@ -90,7 +92,7 @@
 
 ;; ---------- the planet ----------
 (defonce home #js {:id "" :n 0 :name "" :spent 0 :shown 0 :grown #js [] :flew 0 :used 0 :arm 0
-                   :crew #js {"guard" 1 "courier" 0 "lamplighter" 0 "gardener" 0 "weaver" 0} :called 0 :sent 0})
+                   :crew #js {"guard" 1 "courier" 0 "lamplighter" 0 "gardener" 0 "weaver" 0} :called 0 :sent 0 :suns 0 :from 0})
 (defonce shards (max 0 (min 1e9 (let [n (js/parseInt (read-local "shards"))] (if (js/isNaN n) 0 n)))))
 (defonce others (js/Map.))        ; your other planets by id, see estate.cljs
 (defonce port 0)                  ; the square of the planet while the spirit rests there

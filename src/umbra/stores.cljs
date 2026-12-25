@@ -21,8 +21,8 @@
 
 ;; ---------- shelves ----------
 ;; 0 to 15 hold squares with their stars and relics. 16 to 23 hold your planets, each
-;; with its keys, the planets it knows and its promises. That may be long, so such a
-;; shelf goes on in more boxes. All have one size.
+;; with its keys, the planets it knows and its promises. A long shelf goes on in more
+;; boxes, and all boxes have one size.
 (def SHELVES 24)
 (def ^:private PLANETS 16)
 (def ^:private SQUARE 515)
@@ -47,23 +47,21 @@
 
 (defn shelf-of "The bytes on a shelf, or nil if there is nothing to keep." [i]
   (if (< i PLANETS)
-    (let [ns (.slice (squares-of i) 0 22)]
+    (let [ns (squares-of i)]
       (when (pos? (.-length ns))
-        (.apply joined nil
-                (.concat #js [#js [2 (.-length ns)]]
-                         (.flatMap ns (fn [n] #js [#js [(bit-shift-right n 8) (bit-and n 255) (if (.has archive n) 1 0)]
-                                                   (or (.get skies n) (js/Uint8Array. 512))]))))))
+        (.apply joined nil (.flatMap ns (fn [n] #js [#js [(bit-shift-right n 8) (bit-and n 255) (if (.has archive n) 1 0)]
+                                                     (or (.get skies n) (js/Uint8Array. 512))])))))
     (let [ids (.filter (.sort (.concat #js [(.-id home)] (arr (.keys others)))) #(= (bit-and (check-sum (encode-text %)) 7) (- i PLANETS)))]
       (when (pos? (.-length ids)) (encode-text (js/JSON.stringify (.map ids planet-file)))))))
 
 (defn- mark [i] (if-let [b (shelf-of i)] (check-sum b) 0))
-(defn- take-shelf "Adds what another device left. Nothing here gets lost by it." [b]
-  (when (= (aget b 0) 2)
-    (dotimes [k (min 22 (aget b 1))]
-      (let [at (+ 2 (* k SQUARE)) n (+ (* 256 (aget b at)) (aget b (inc at)))]
+(defn- take-squares "Adds what another device left. Nothing here gets lost by it." [b]
+  (dotimes [k (/ (.-length b) SQUARE)]
+    (let [at (* k SQUARE) n (+ (* 256 (aget b at)) (aget b (inc at)))]
+      (when (<= 1 n 9999)
         (absorb n (.slice b (+ at 3) (+ at SQUARE)))
-        (when (= (aget b (+ at 2)) 1) (remember n))))
-    (save-relics)))
+        (when (= (aget b (+ at 2)) 1) (remember n)))))
+  (save-relics))
 (defn- take-planets [b]
   (doseq [o (js/JSON.parse (.decode plain b))] (attempt (take-planet o)))
   (take-news))
@@ -104,28 +102,7 @@
               (keep-link)
               (chain/show-rest))))))))
 
-(defn- open-shelf [i]
-  (let [c (str code "/" i)]
-    (set! busy i)
-    (when-not
-     (open-box c code
-               (fn [b kept]
-                 (when kept
-                   (when b (attempt (take-shelf b)))
-                   (let [mine (shelf-of i) m (if mine (check-sum mine) 0)
-                         same (and b mine (= m (check-sum (.slice b 0 (.-length mine)))))
-                         done (fn [] (aset marks i m) (set! busy nil) (close-box c))]
-                     (cond
-                       same (done)
-                       (or (nil? mine) (resting?)) (do (set! busy nil) (close-box c))
-                       :else (let [out (js/Uint8Array. LARGE)]
-                               (.set out mine)
-                               (put! (.get boxes c) done done, lost #(do (set! busy nil) (close-box c)))
-                               (put-in-box c out))))))
-               nil)
-      (set! busy nil))))
-
-;; Shelves of planets: 5, page, pages, bytes here (2), mark of the whole (4), text.
+;; 5, page, pages, bytes here (2), mark of the whole (4), a part of it.
 (def ^:private LEAF (- LARGE 9))
 (defn- four-of [n] #js [(unsigned-bit-shift-right n 24) (bit-and (bit-shift-right n 16) 255) (bit-and (bit-shift-right n 8) 255) (bit-and n 255)])
 (defn- leaves-of [b]
@@ -135,7 +112,7 @@
                      (let [part (.slice b (* p LEAF) (* (inc p) LEAF)) out (js/Uint8Array. LARGE)]
                        (.set out (joined #js [5 p n (bit-shift-right (.-length part) 8) (bit-and (.-length part) 255)] m part))
                        out)))))
-(defn- open-planets "Reads all pages, joins them with ours, and writes them again if there is more here." [i]
+(defn- open-shelf "Reads all pages, joins them with ours, and writes them again if there is more here." [i]
   (let [name (fn [p] (str code "/" i (if (zero? p) "" (str "/" p))))
         close (fn [p] (close-box (name p)))
         stop (fn [p] (close p) (set! busy nil))
@@ -148,7 +125,7 @@
                                   lost #(stop p))
                             (put-in-box (name p) (aget leaves p))))))
         compare-all (fn [theirs]
-                      (when theirs (attempt (take-planets theirs)))
+                      (when theirs (attempt ((if (< i PLANETS) take-squares take-planets) theirs)))
                       (let [mine (shelf-of i) m (if mine (check-sum mine) 0)]
                         (cond
                           (and theirs mine (= m (check-sum theirs))) (do (aset marks i m) (set! busy nil))
@@ -197,7 +174,7 @@
                    (or (> (- (now) left-at) 30000) (not= weight (weigh))))
           (leave-word)))
       (when (and (nil? busy) (pos? (.-size todo)))
-        (let [i (.. todo values next -value)] (.delete todo i) (if (< i PLANETS) (open-shelf i) (open-planets i)))))))
+        (let [i (.. todo values next -value)] (.delete todo i) (open-shelf i))))))
 
 (defn leave-soon "The page may close in a moment." []
   (when-let [box (when (and (not= code "") word (not (resting?))) (main-box))]

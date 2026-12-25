@@ -69,13 +69,14 @@
 
 (defrule danger-here
   (road)
-  (place (sun ?at))
-  (prowl (edge ?edge) (rise ?rise) (over ?over) (curve ?curve) (sun ?sun&:(>= ?at ?sun)) (fade ?fade))
+  (place (sun ?at) (of ?of) (out 0))
+  (sun (number ?of) (heat ?heat) (raiders ?times))
+  (prowl (edge ?edge) (rise ?rise) (over ?over) (curve ?curve) (sun ?sun&:(>= ?at (* ?sun ?heat))) (fade ?fade))
   =>
-  (assert (danger (rate (+ ?edge
+  (assert (danger (rate (* ?times (+ ?edge
     (* ?rise
        (** (max 0 (min 1 (/ (- 1 ?at) ?over))) ?curve)
-       (max 0 (min 1 (/ (- ?at ?sun) ?fade)))))))))
+       (max 0 (min 1 (/ (- ?at (* ?sun ?heat)) ?fade))))))))))
 
 (defrule raider-comes "Never on the first trip, never near home or in the light of the lamps"
   (road (seconds ?seconds) (chance ?roll) (raiders ?here))
@@ -115,10 +116,11 @@
   (raider (id ?id) (gap ?gap) (ground ?ground) (age ?age) (loot 0))
   (skill (job guard) (power ?reach))
   (pilot (load ?load))
-  (place (sun ?at) (home ?home))
+  (place (sun ?at) (home ?home) (of ?of))
+  (sun (number ?of) (heat ?heat))
   (gang (safe ?safe))
   (patience (gap ?far) (seconds ?long) (depth ?hot))
-  (test (<= (- 1 ?at) ?hot))
+  (test (>= ?at (* ?heat (- 1 ?hot))))
   (test (or (> ?gap ?far) (> ?age ?long)
             (and (<= ?load 0) (>= ?ground ?reach))
             (and (< ?home ?safe) (<= ?reach 0))))
@@ -127,8 +129,9 @@
 
 (defrule raider-too-hot
   (raider (id ?id) (loot 0))
-  (place (sun ?at))
-  (patience (depth ?hot&:(> (- 1 ?at) ?hot)))
+  (place (sun ?at) (of ?of))
+  (sun (number ?of) (heat ?heat))
+  (patience (depth ?hot&:(< ?at (* ?heat (- 1 ?hot)))))
   =>
   (assert (raider-leaves (id ?id) (why heat))))
 

@@ -15,8 +15,8 @@
             [umbra.met :refer [planets title-for]]
             [umbra.sky :refer [moons relic]]
             [umbra.sound :refer [bell say-line]]
-            [umbra.space :refer [distance span cols rows inside gx gy planet-at place-of waygate radius shut-by rim fit-home middle hub-lift]]
-            [umbra.state :refer [H me home others stage shards cargo port guest homing target moved pilots shots light
+            [umbra.space :refer [distance span cols rows inside gx gy planet-at place-of waygate radius shut-by fit-home middle hub-lift]]
+            [umbra.state :refer [H me home others stage shards cargo port guest homing target moved voyage pilots shots light
                                  cx cy cent-y view-scale map-mix gone]]))
 
 (defn glow-of "Five steps from dark to bright. More would tell how much light is there." [light] (round (* 4 (min 1 (/ light 900)))))
@@ -31,7 +31,7 @@
           :size (* 4 (round (/ (radius) 4))) :glow (glow-of shards)
           :crew crew :idle (idle-count)
           :grown (.map (.-grown home) #(if % #js [(.-k %) (.-l %)] 0))
-          :moons (moons-of)})))
+          :moons (moons-of) :suns (or (.-suns home) 0)})))
 
 (defn- whole [v low high] (let [n (round (js/Number v))] (if (js/isNaN n) low (clamp n low high))))
 (defn look-of
@@ -49,7 +49,8 @@
            :crew crew :idle (whole (.-idle o) 0 @left)
            :grown (.map (.slice (js/Array.from (or (.-grown o) #js [])) 0 12)
                         (fn [g] (when (and (array? g) (trades (aget g 0))) #js {:k (aget g 0) :l (whole (aget g 1) 1 5)})))
-           :moons (.map (.slice (js/Array.from (or (.-moons o) #js [])) 0 8) #(whole % 0 4))})))
+           :moons (.map (.slice (js/Array.from (or (.-moons o) #js [])) 0 8) #(whole % 0 4))
+           :firsts (whole (.-suns o) 0 0xfffffe)})))
 
 ;; ---------- the planets of others ----------
 (def ^:private MOST 60)
@@ -128,13 +129,13 @@
     (let [a (.-a l)]
       (steer-to (berth l))
       ;; The planet may move while we fly, or be forgotten.
-      (sets! homing #js {:to a :berth #(when-let [l (.get looks a)] (berth l))}, moved true)
+      (sets! voyage nil, homing #js {:to a :berth #(when-let [l (.get looks a)] (berth l))}, moved true)
       (say-line (str "Flying to " (name-of l)) 2)
       (bell 392 0.5))))
 
-(defn go-there "Gates are open to those who carry nothing, as on the way home." [l]
+(defn go-there "Gates are open to those who carry nothing, but they do not reach across the dark." [l]
   (if (or (and guest (= (.-a guest) (.-a l))) (pos? cargo) (< (distance me (from-here l)) 2500)
-          (shut-by "heat" (/ (hypot (gx (.-n l)) (gy (.-n l))) rim)))
+          (shut-by "heat" (.-n l)) (shut-by "dark" (.-n l)))
     (fly-there l)
     (do (set! stage (.-n l))
         (let [p (berth l)]

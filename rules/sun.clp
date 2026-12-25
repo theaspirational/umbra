@@ -51,6 +51,8 @@
   (slot awake (type NUMBER))     ; seconds since the game was opened
   (slot docked (type NUMBER))    ; 1 at home
   (slot shade (type NUMBER)))    ; seconds of shade left from the weavers
+(deftemplate line "Where the heat begins, here and now"
+  (slot at (type NUMBER)))
 (deftemplate burns
   (slot rate (type NUMBER)))
 (deftemplate shaded "Instead of burning"
@@ -62,35 +64,56 @@
 (deftemplate relief
   (slot distance (type NUMBER)))
 
+(defrule line-of-heat "The armour of the pilot, the heat of the sun, and its flare"
+  (sunshine)
+  (pilot (armour ?level))
+  (place (of ?of) (turn ?turn))
+  (armour (level ?level) (holds ?holds))
+  (sun (number ?of) (heat ?heat) (swell ?swell) (rest ?rest))
+  =>
+  (assert (line (at (+ (* ?holds ?heat)
+    (* ?swell (max 0 (- 1 (/ (abs (- ?turn (/ (+ 1 ?rest) 2))) (/ (- 1 ?rest) 2))))))))))
+
+(deftemplate flare-nears
+  (slot seconds (type NUMBER)))
+
+(defrule flare-nears "Only for those whom it would reach"
+  (sunshine)
+  (pilot (armour ?level))
+  (place (of ?of) (sun ?at) (turn ?turn) (out 0))
+  (armour (level ?level) (holds ?holds))
+  (sun (number ?of) (heat ?heat) (swell ?swell) (beat ?beat&:(> ?beat 0)) (warns ?warns)
+       (rest ?rest&:(< ?turn ?rest)&:(> ?turn (- ?rest (/ ?warns ?beat)))))
+  (test (< ?at (+ (* ?holds ?heat) ?swell)))
+  =>
+  (assert (flare-nears (seconds (* ?beat (- ?rest ?turn))))))
+
 (defrule shade-holds "What the weavers made takes the heat first"
   (sunshine (awake ?awake) (shade ?shade&:(> ?shade 0)))
-  (pilot (armour ?level))
   (place (sun ?at))
   (waking (calm ?calm&:(>= ?awake ?calm)))
-  (armour (level ?level) (holds ?holds&:(< ?at ?holds)))
+  (line (at ?line&:(< ?at ?line)))
   (heat (step ?step))
   (cloth (deeper ?deeper))
   =>
-  (assert (shaded (rate (+ 1 (/ (* ?deeper (- ?holds ?at)) ?step))))))
+  (assert (shaded (rate (+ 1 (/ (* ?deeper (- ?line ?at)) ?step))))))
 
 (defrule heat-burns
   (sunshine (awake ?awake) (shade ?shade&:(<= ?shade 0)))
-  (pilot (armour ?level))
   (place (sun ?at))
   (waking (calm ?calm&:(>= ?awake ?calm)))
-  (armour (level ?level) (holds ?holds&:(< ?at ?holds)))
+  (line (at ?line&:(< ?at ?line)))
   (heat (start ?start) (rise ?rise) (step ?step) (curve ?curve))
   =>
-  (assert (burns (rate (+ ?start (* ?rise (** (/ (- ?holds ?at) ?step) ?curve)))))))
+  (assert (burns (rate (+ ?start (* ?rise (** (/ (- ?line ?at) ?step) ?curve)))))))
 
 (defrule cool-space-heals "Only the load, never the health, should force a trip home"
   (sunshine (awake ?awake) (docked 0))
-  (pilot (armour ?level))
-  (place (sun ?at))
+  (place (sun ?at) (out 0))
   (waking (calm ?calm))
-  (armour (level ?level) (holds ?holds))
+  (line (at ?line))
   (healing (space ?rate))
-  (test (or (< ?awake ?calm) (>= ?at ?holds)))
+  (test (or (< ?awake ?calm) (>= ?at ?line)))
   =>
   (assert (heals (rate ?rate))))
 
@@ -109,10 +132,9 @@
 
 (defrule heat-is-over
   (sunshine)
-  (pilot (armour ?level))
   (place (sun ?at))
-  (armour (level ?level) (holds ?holds))
-  (signs (relief ?more&:(> ?at (+ ?holds ?more))))
+  (line (at ?line))
+  (signs (relief ?more&:(> ?at (+ ?line ?more))))
   =>
   (assert (relief (distance ?at))))
 
@@ -120,13 +142,51 @@
 (deftemplate sunlight-falls
   (slot pieces (type NUMBER)))
 
-(defrule sunlight-falls
+(defrule sunlight-falls "A sun that flares throws most of it right after a flare"
   (sunshine (seconds ?seconds) (chance ?roll))
-  (place (sun ?at))
+  (place (sun ?at) (of ?of) (turn ?turn) (out 0))
+  (sun (number ?of) (rays ?times) (rest ?rest))
   (glow (most ?most) (from ?from&:(< ?at ?from)) (over ?over) (curve ?curve))
-  (test (< ?roll (* ?seconds ?most (** (min 1 (/ (- ?from ?at) ?over)) ?curve))))
+  (test (< ?roll (* ?seconds ?most (** (min 1 (/ (- ?from ?at) ?over)) ?curve)
+    ?times (if (> ?rest 0) then (max 0 (- 1 (/ ?turn ?rest))) else 1))))
   =>
   (assert (sunlight-falls (pieces 1))))
+
+; ---------- a sun that pulls ----------
+(deftemplate pulled
+  (slot speed (type NUMBER)))    ; metres a second toward the sun
+(deftemplate burden "Nearer than this you cannot climb with what you carry"
+  (slot at (type NUMBER)))
+(deftemplate torn
+  (slot share (type NUMBER)))    ; of the load, a second
+
+(defrule sun-pulls
+  (sunshine)
+  (pilot (load ?load))
+  (place (of ?of) (sun ?at&:(> ?at 0)) (out 0))
+  (sun (number ?of) (pull ?pull&:(> ?pull 0)) (weight ?weight) (most ?most))
+  =>
+  (assert (pulled (speed (min ?most (* ?pull (+ 1 (/ ?load ?weight)) (max 0 (- (/ 1 (** ?at 2)) 1))))))))
+
+(defrule line-of-burden
+  (sunshine)
+  (pilot (load ?load))
+  (place (of ?of))
+  (sun (number ?of) (pull ?pull&:(> ?pull 0)) (weight ?weight) (grip ?grip))
+  (flight (cruise ?cruise))
+  =>
+  (assert (burden (at (/ 1 (sqrt (+ 1 (/ (* ?grip ?cruise) (* ?pull (+ 1 (/ ?load ?weight)))))))))))
+
+(defrule load-is-torn "It takes light until you are light enough to climb"
+  (sunshine (awake ?awake))
+  (waking (calm ?calm&:(>= ?awake ?calm)))
+  (pilot (load ?load&:(> ?load 0)))
+  (place (of ?of))
+  (pulled (speed ?speed))
+  (flight (cruise ?cruise))
+  (sun (number ?of) (tears ?tears) (grip ?grip&:(> ?speed (* ?grip ?cruise))))
+  =>
+  (assert (torn (share (* ?tears (+ 0.04 (- (/ ?speed ?cruise) ?grip)))))))
 
 ; ---------- no health is left ----------
 (deftemplate burned-out)

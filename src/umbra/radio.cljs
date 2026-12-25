@@ -15,6 +15,7 @@
 (defonce nodes #js [])
 (defn- box-topic? [topic] (.startsWith topic "umbra/b1/"))
 (def channel (str "umbra/p4/" js/WORLD "/sky"))
+(defonce aloud channel)                  ; the topic of the sun where this pilot is, see friends.cljs
 ;; Topic to listener: the open sky, and a private one while devices are linked.
 (defonce wires (js/Map.))
 (defonce ready (fn []))                  ; called when a server is ready to listen
@@ -38,7 +39,7 @@
     (when (and ws (= (.-readyState ws) 1) (<= (.-bufferedAmount ws) 8000))
       (try (.send ws data) (catch :default _)))))
 (defn broadcast "Says it on every open server."
-  ([bytes] (broadcast bytes channel))
+  ([bytes] (broadcast bytes aloud))
   ([bytes topic]
    (let [p (packet 48 (text-field topic) bytes)]
      (each [b brokers] (when (.-open b) (emit b p))))))

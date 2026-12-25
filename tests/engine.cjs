@@ -13,15 +13,15 @@ assert.deepEqual(WebAssembly.Module.imports(wasm),[],'the engine cannot reach an
 // Every question with random facts, from ordinary to silly.
 let s=7;const u=()=>(s=s*48271%2147483647)/2147483647,int=n=>Math.floor(u()*n),of=(...a)=>a[int(a.length)];
 const pilot=()=>['pilot',{load:of(0,int(9),int(500),int(5000)),sunlight:0,health:u(),armour:int(6),trips:int(3)}];
-const place=()=>['place',{sun:u()*1.02,home:of(u(),u()*12),surface:of(-20,u()*300,u()*40000)}];
+const place=()=>['place',{sun:u()*1.02,home:of(u(),u()*12),surface:of(-20,u()*300,u()*40000),of:int(4),turn:u(),out:of(0,0,int(900),u()*30000)}];
 const skill=(job,most)=>['skill',{job,power:of(0,u()*most)}],none=job=>['skill',{job,power:0}];
 const questions={
  team:()=>[['team',{job:of('guard','courier','lamplighter','gardener','weaver'),size:int(62)}]],
  errands:()=>[['errands',{out:int(2)}],pilot(),place(),skill('courier',400)],
  square:()=>[['square',{depth:u(),own:int(2)}],skill('gardener',.4)],
- finished:()=>[['finished',{kind:of('asteroid','creature'),hits:1+int(9)}]],
+ finished:()=>[['finished',{kind:of('asteroid','creature'),hits:1+int(9),depth:u(),of:int(4)}]],
  caught:()=>[['caught',{kind:of('light','sunlight'),pieces:1+int(40)}]],
- gate:()=>[['gate',{sun:u()}],pilot()],
+ gate:()=>[['gate',{sun:u(),of:int(4),apart:int(2)}],pilot()],
  road:()=>[['road',{seconds:of(.1,.14,1),chance:of(u(),u()*.02),raiders:int(4)}],pilot(),place(),skill('guard',2e3),skill('lamplighter',4),...Array.from({length:int(4)},(_,id)=>['raider',{id,gap:u()*2500,ground:u()*4000,age:u()*40,loot:of(0,int(90))}])],
  touch:()=>{let p=pilot();p[1].sunlight=int(p[1].load+1);return[['touch',{strength:1+int(30)}],p]},
  struck:()=>[['struck',{strength:1+int(3),loot:of(0,int(200))}],place()],

@@ -14,7 +14,7 @@ from websockets.asyncio.server import serve, broadcast, ServerConnection
 from websockets.exceptions import ConnectionClosed, WebSocketException
 
 TOPIC = re.compile(rb'umbra/p3/([a-z][a-z0-9-]{0,31})/(map|[1-9][0-9]{0,3})')
-SKY = re.compile(rb'umbra/p4/[a-z][a-z0-9-]{0,31}/sky')  # every pilot of a world since 4.1
+SKY = re.compile(rb'umbra/p4/[a-z][a-z0-9-]{0,31}/sky(/[1-9])?')  # every pilot at a sun: the first one since 4.1, the others since 4.9
 MEMORY = re.compile(rb'umbra/m1/([a-z][a-z0-9-]{0,31})/([1-9][0-9]{0,3})')
 CONNECT = b'\x00\x04MQTT\x04\x02\x00\x1e'
 PING = b'\xc0\x00'

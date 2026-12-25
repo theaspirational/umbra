@@ -14,9 +14,9 @@
             [umbra.paint.sun :refer [tone]]
             [umbra.radio :refer [brokers connected?]]
             [umbra.rules :refer [rings armour]]
-            [umbra.space :refer [span sx sy edge ring-of deep-at free adrift at-home look-world title-of wealth]]
+            [umbra.space :refer [span sx sy edge ring-of deep-at sun-here out-of free adrift at-home look-world title-of wealth]]
             [umbra.state :refer [c W H me home age port cx cy scale view-scale compact coarse hover visible clean muted flash notice
-                                 map-open cargo shards pilots pilot-id online courier-load runner guest]]
+                                 map-open cargo shards pilots pilot-id online courier-load runner weather guest]]
             [umbra.talk :refer [talking?]]))
 
 (defonce ^:private name-end 0)            ; how wide the name at the top is
@@ -58,7 +58,15 @@
   (let [far (< (* view-scale span) 100)
         there (when (and guest (not (adrift))) guest)
         name (cond far js/TITLE (at-home) (.-name home) there (name-of there) :else (title-of (look-world)))
-        ring (ring-of (if (free) (deep-at cx cy) (deep-at (.-x me) (.-y me))))
+        [x v] (if (free) [cx cy] [(.-x me) (.-y me)])
+        s (sun-here x v) dark (pos? (out-of s x v))
+        ring (ring-of (deep-at x v))
+        [part color] (cond there [(how-old there) sub]
+                           (and dark (pos? (.-spent weather)) (not (free))) [(str "Your light burns · " (.toFixed (.-spent weather) 1) " a second") "#80ffd5"]
+                           (and dark (pos? (.-freezes weather)) (not (free))) ["No light left · you are freezing" "#ff9a7a"]
+                           dark ["Between the suns" sub]
+                           (pos? (.-k s)) [(.-name s) (.-tint s)]
+                           :else [(rings ring) (tone ring)])
         size (if compact 14 17)]
     (planets-button far y)
     (at [(if compact 17 30) y]
@@ -70,8 +78,8 @@
           (set! name-end (* fit (text-width name)))
           (when (and (at-home) (not far) (not clean))
             (let [x (+ name-end 9)] (path [x -10, (+ x 4.5) -5.5, (+ x 9) -10] nil (if (= hover "switch") white ice) 1.8))))
-        (label (cond far (str "✦ " (wealth) " light gathered") there (how-old there) :else (rings ring))
-               0 12 (cond (< W 360) 9 compact 10 :else 11) (if (or far there) sub (tone ring)) "left" 500 true)
+        (label (if far (str "✦ " (wealth) " light gathered") part)
+               0 12 (cond (< W 360) 9 compact 10 :else 11) (if far sub color) "left" 500 true)
         (house 5 32 0.5 ice)
         (label shards 17 32 13 ice "left" 600 true)
         (when (pos? cargo)
@@ -212,7 +220,10 @@
       (and here (not trips)) (pill (str verb " space to fly and gather light") (if compact (- y 70) y))
       (and here (pos? (idle-count))) (pill (let [n (idle-count)] (if (= n 1) "A familiar waits for a job" (str n " familiars wait for a job"))) (- y (if (or compact (>= (crew-total) 4)) 70 0)))
       (and here (zero? (.-arm home)) (>= shards (aget armour 0))) (pill "Armour lets you nearer the sun" (if compact (- y 70) y))
-      (and (not here) (not (adrift)) (not trips) (> cargo 8)) (pill "Now take it home" (if compact (- y 64) y)))))
+      (and (not here) (not (adrift)) (not trips) (> cargo 8)) (pill "Now take it home" (if compact (- y 64) y))
+      ;; Every third time at home, until the first light of another sun is there.
+      (and here (pos? (.-arm home)) (zero? (or (.-suns home) 0)) (zero? (js-mod (.-trips home) 3)))
+      (pill "Zoom out: there are other suns to fly to" (if compact (- y 70) y)))))
 
 (defn- home-buttons []
   (let [here (at-home) no-friend (or (not here) clean (< (crew-total) 4)) [x y r] (corner)]

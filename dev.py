@@ -8,7 +8,8 @@
   python3 dev.py rule '(defrule …)' add or replace one piece, in its file
   python3 dev.py set raiders theft share 0.5    change one number
   python3 dev.py undo               take the last change back
-  python3 dev.py place raid         begin at: home rich rim middle raid heat sun again
+  python3 dev.py place raid         begin at: home rich rim middle raid heat sun
+                                dusk pulse hollow dark again
   python3 dev.py state | last | tables          what is going on
   python3 dev.py ask '(team (job guard) (size 10))'    facts in, facts out
   python3 dev.py say '(facts)'      any CLIPS expression

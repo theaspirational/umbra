@@ -11,6 +11,7 @@
             [umbra.paint.crew :refer [draw-orbits colour-of]]
             [umbra.lang :refer [min max abs cos sin atan2 sqrt log2 pow floor round each *! sets!]]
             [umbra.neighbours :refer [looks moons-of from-here fly-there name-of]]
+            [umbra.rules :refer [suns]]
             [umbra.sky :refer [tint]]
             [umbra.space :refer [distance span near sx sy edge away radius lights at-home adrift wealth]]
             [umbra.state :refer [c W H me home stage age shards less-motion compact view-scale clean taps guest along]]))
@@ -175,8 +176,8 @@
           (diamond x y 2.4 "#80ffd5" true))))))
 
 ;; A planet is drawn from what a visitor would know of it, the own one too:
-;; {:n square :r radius :life glow :grown :crew :idle :gone :moons}.
-(defn- draw-planet "Around the origin of the canvas." [{:keys [n r life grown moons] :as look}]
+;; {:n square :r radius :life glow :grown :crew :idle :gone :moons :firsts}.
+(defn- draw-planet "Around the origin of the canvas." [{:keys [n r life grown moons firsts] :as look}]
   (let [t (if less-motion 0 age)]
     (flare 0 0 (* r (+ 2 (* life 1.6))) ice (+ 0.25 (* life 0.45)))
     (draw-orbits r t false look)
@@ -188,6 +189,12 @@
     (arc 0 0 r nil (str ice "b0") 1.3)
     (let [alpha (clamp (- (* view-scale 12) 0.6) 0 1)] (when (pos? alpha) (draw-garden grown r t alpha)))
     (draw-orbits r t true look)
+    ;; First light of another sun stays in orbit, further out than the moons.
+    (each [s suns k]
+      (when (pos? (bit-and firsts (bit-shift-left 1 k)))
+        (let [a (- (* k 2.1) (* t 0.05)) mx (* (cos a) (+ r 84)) my (* (sin a) (+ r 84))]
+          (flare mx my 24 (.-tint s) 0.9)
+          (glitter c mx my 11 (.-tint s)))))
     ;; Relics became moons.
     (each [grade moons i]
       (let [a (+ (* t 0.16) (/ (* i T) 8)) color (tint grade)
@@ -211,7 +218,7 @@
     (when (in-view (.-n home) q r
                    (fn []
                      (draw-planet {:n (.-n home) :r r :life (min 1 (/ shards 900)) :grown (.-grown home) :crew (.-crew home)
-                                   :idle (idle-count) :gone (if (> along 0.02) (escort-size) 0) :moons (moons-of)})
+                                   :idle (idle-count) :gone (if (> along 0.02) (escort-size) 0) :moons (moons-of) :firsts (or (.-suns home) 0)})
                      (when (and here (not clean)) (draw-stream r))))
       (when-not here (name-under (.-name home) q r ice)))))
 
@@ -221,7 +228,7 @@
               (let [q (from-here l) r (.-r l) docked (and guest (= (.-a guest) (.-a l)) (not (adrift)))]
                 (when (in-view (.-n l) q r
                                #(draw-planet {:n (.-n l) :r r :life (.-life l) :grown (.-grown l) :crew (.-crew l)
-                                              :idle (.-idle l) :gone 0 :moons (.-moons l)}))
+                                              :idle (.-idle l) :gone 0 :moons (.-moons l) :firsts (.-firsts l)}))
                   (when-not docked
                     (name-under (name-of l) q r white)
                     (.push taps #js {:x (sx (.-x q)) :y (sy (.-y q)) :r (max 24 (* (+ r 26) view-scale)) :f #(fly-there l)})))))))

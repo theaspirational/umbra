@@ -111,7 +111,9 @@ If a rule is wrong, the last good set stays in force. The file, the line and the
 | `sun` | the same with full armour and 200 light |
 | `rich` | at home with 3,000 light and no armour |
 | `swarm` | at home with 41 familiars, eight in each job |
-| `home`, `rim` | the beginning, and the edge of the galaxy |
+| `dusk`, `pulse`, `hollow` | on the way at another sun |
+| `dark` | between the first sun and Dusk, 120 light burning down |
+| `home`, `rim` | the beginning, and the edge of the first sun |
 | `again` | the last one once more |
 
 ## Compare how two sets feel

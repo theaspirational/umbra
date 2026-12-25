@@ -10,14 +10,15 @@
             [umbra.lang :refer [min max cos sin atan2 hypot exp floor round pow each each-back +! -! sets! put!]]
             [umbra.lens :refer [camera home-view]]
             [umbra.neighbours :refer [call-on]]
-            [umbra.road :refer [hunt sunshine]]
-            [umbra.rules :refer [flight-law]]
+            [umbra.road :refer [hunt sunshine whereabouts]]
+            [umbra.rules :refer [flight-law dark-law]]
             [umbra.sky :refer [salvage]]
             [umbra.sound :refer [bell say-line]]
-            [umbra.space :refer [distance span gx gy adjacent free near ring-of deep-at title-of axis waygate at-gate]]
+            [umbra.space :refer [distance span gx gy adjacent free near sun-here in-dark? centre? title-of axis waygate at-gate]]
             [umbra.state :refer [me wisp stage age clock stamp light notice shots target moved pending-gate rejoin held boost-finger
                                  visible touches tapped map-open cx cy pan-x pan-y view-scale scale
-                                 track rays hunters ring-now pilot-id resting?]]))
+                                 track rays hunters ring-now pilot-id weather resting?]]
+            [umbra.voyage :refer [sun-spot]]))
 
 (defn record "Keeps the last half second of a flight, for the trail behind it." [p]
   (let [trail (.-trail p)]
@@ -54,13 +55,13 @@
         (-! cx cu) (-! cy cv) (-! pan-x cu) (-! pan-y cv)
         (sector n)
         (sets! map-open wide, pending-gate 0)
-        (when (and (= (ring-of (deep-at (.-x me) (.-y me))) ring-now) (zero? (.-length hunters)))
-          (say-line (title-of n) 2))
-        (bell 293 0.95)
-        (bell 440 1.2 0.19)))))
+        (when-not (in-dark? n)
+          (when (and (= (whereabouts) ring-now) (zero? (.-length hunters))) (say-line (title-of n) 2))
+          (bell 293 0.95)
+          (bell 440 1.2 0.19))))))
 
 (defn jump "Through a gate to another one." [n]
-  (when-not (or (= n stage) (= n 1))
+  (when-not (or (= n stage) (centre? n))
     (let [p (waygate n) angle (* pilot-id 2.399963)]
       (arrive n (+ (.-x p) (round (* 65 (cos angle)))) (+ (.-y p) (round (* 65 (sin angle)))))
       (put! me a -0.58, energy 1)
@@ -74,8 +75,21 @@
   (- (if (or (.has held plus) (.has held plus2)) 1 0)
      (if (or (.has held minus) (.has held minus2)) 1 0)))
 
+(defn- climb "What is left of a wanted speed at a sun that pulls. The spirit holds its place there
+  as long as its own strength is enough, and past that it slides." [u v strength]
+  (let [pull (.-pull weather)]
+    (if (zero? pull)
+      #js [u v]
+      (let [at (sun-spot (sun-here)) d (max 1 (distance me at))
+            px (* pull (/ (- (.-x at) (.-x me)) d)) py (* pull (/ (- (.-y at) (.-y me)) d))
+            a (- u px) b (- v py) k (min 1 (/ strength (max 1 (hypot a b))))]
+        #js [(+ (* a k) px) (+ (* b k) py)]))))
+
 (defn- steer "Turns and moves the spirit." [dt]
   (let [{:keys [cruise boost drain recover]} flight-law
+        extra (* (.-wind weather) (:speed dark-law)) ; nothing slows it down between the suns
+        cruise (+ cruise extra)
+        boost (+ boost extra)
         x (key-axis "KeyD" "ArrowRight" "KeyA" "ArrowLeft")
         y (key-axis "KeyS" "ArrowDown" "KeyW" "ArrowUp")]
     (when-not (and (zero? x) (zero? y)) (sets! pending-gate 0, target nil, rejoin true))
@@ -101,12 +115,13 @@
                         target (min boost (* gap 5))
                         :else boost)
             brake (cond target (if (< gap 125) 17 7.8) (zero? l) 7 :else 6.1)
-            blend (- 1 (exp (* (- dt) brake)))]
+            blend (- 1 (exp (* (- dt) brake)))
+            [u v] (climb (* x speed) (* y speed) (if boosted boost cruise))]
         (when-not (and (zero? x) (zero? y))
           (let [a (- (atan2 y x) (.-a me))]
             (+! (.-a me) (* (atan2 (sin a) (cos a)) (- 1 (exp (* (- dt) 13)))))))
-        (+! (.-vx me) (* (- (* x speed) (.-vx me)) blend))
-        (+! (.-vy me) (* (- (* y speed) (.-vy me)) blend))
+        (+! (.-vx me) (* (- u (.-vx me)) blend))
+        (+! (.-vy me) (* (- v (.-vy me)) blend))
         (+! (.-x me) (* dt (.-vx me)))
         (+! (.-y me) (* dt (.-vy me)))))))
 

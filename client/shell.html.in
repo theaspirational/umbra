@@ -264,6 +264,8 @@ select{font:600 15px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <span>∴</span><div><b>Familiars</b><small>They circle your planet, each with a job. Guards shoot raiders that follow you home, couriers carry light, weavers give shade. At home, choose who does what.</small></div>
 <span>⇄</span><div><b>Promises</b><small>Got something from a planet you know? Sign it a few units under Journey. It crosses them out when you give something back.</small></div>
 <span>◉</span><div><b>The sun</b><small>It throws off the rarest light. Its heat wears down your glow: turn back to the dark and it returns. Armour, made at home from light, lets you closer.</small></div>
+<span>✦</span><div><b>Other suns</b><small>Zoom out until you see them and tap one. In the dark between them your light burns to keep you warm, so the map shows what the way takes. Without light you freeze. What you gather there still counts only at home.</small></div>
+<span>◌</span><div><b>What waits there</b><small><b>Dusk</b> is cold and full of raiders. <b>Pulse</b> has none, but it flares: be in the shadow of its rim when the ring around you runs out. <b>Hollow</b> has no light of its own and pulls, harder the more you carry.</small></div>
 <span>▲</span><div><b>Raiders</b><small>They wait on the road home and take part of your load. Boost away, let your familiar fight, or lead them home to your guards.</small></div>
 </div>
 <label class="toggle"><b>Fly with others</b><input type="checkbox" id="net"></label>

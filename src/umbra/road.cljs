@@ -5,17 +5,18 @@
 
   Ten times a second the rules look at the road: does the load come off, does a
   raider come, does the sun burn? Between two looks only the motion goes on."
-  (:refer-clojure :exclude [max])
-  (:require [umbra.base :refer [PI clamp]]
+  (:refer-clojure :exclude [min max])
+  (:require [umbra.base :refer [PI T clamp]]
             [umbra.belt :refer [load-up]]
             [umbra.crew :refer [skill-fact]]
             [umbra.home :refer [deliver burn-out save-soon]]
-            [umbra.lang :refer [max cos sin atan2 hypot exp round pow random each each-back +! -! sets! put!]]
-            [umbra.rules :refer [decide pull-law theft-law rings]]
-            [umbra.sound :refer [bell say-line]]
-            [umbra.space :refer [distance span rim sun-r g-x g-y deep-at ring-of ground-of pilot-fact place-fact]]
+            [umbra.lang :refer [min max cos sin atan2 hypot exp floor round pow random each each-back +! -! sets! put!]]
+            [umbra.rules :refer [decide pull-law theft-law dark-law rings suns]]
+            [umbra.sound :refer [bell chord say-line]]
+            [umbra.space :refer [distance sun-here out-of deep-at ring-of ground-of pilot-fact place-fact]]
             [umbra.state :refer [me home age light shots port cargo rare vital flown track hunters rays ring-now edge-at
-                                 warm hot-at beat woke-at shade courier-load]]))
+                                 warm hot-at beat woke-at shade courier-load weather]]
+            [umbra.voyage :refer [sun-spot wind-at]]))
 
 (def pace 0.1)
 (def roll (fn [] (random)))
@@ -88,27 +89,40 @@
     (set! (.-a h) (atan2 (.-vy h) (.-vx h)))
     (when (and (not laden) (< l (:near theft-law))) (steal h))))
 
-(defn- stay-inside []
-  (let [x (g-x) y (g-y) r (hypot x y) limit (* (+ rim 0.1) span)]
-    (when (> r limit)
-      (-! (.-x me) (* x (- 1 (/ limit r))))
-      (-! (.-y me) (* y (- 1 (/ limit r))))
-      (when (> (- age edge-at) 6) (say-line "Edge of the galaxy" 2))
+(defn- stay-near "The dark goes on for ever, but nobody comes back from there." []
+  (let [s (sun-here) out (out-of s (.-x me) (.-y me)) most (:most dark-law)]
+    (when (> out most)
+      (let [c (sun-spot s) d (distance me c) k (/ (- out most) d)]
+        (-! (.-x me) (* (- (.-x me) (.-x c)) k))
+        (-! (.-y me) (* (- (.-y me) (.-y c)) k)))
+      (when (> (- age edge-at) 6) (say-line "Nothing out there but the dark" 2))
       (set! edge-at age))))
 
-(defn- notice-ring "Says when the spirit comes into another ring." []
-  (let [k (ring-of (deep-at (.-x me) (.-y me)))]
-    (when (not= k ring-now)
-      (when (>= ring-now 0)
-        (say-line (str (rings k)
-                       (if (> k ring-now)
-                         (if (= k 1) " · more light, and raiders" " · rare light, and heat")
-                         (if (pos? k) " · cooler, but raiders wait" " · calm here")))
-                  3.2))
-      (set! ring-now k))))
+(def NOWHERE 99)
+(defn whereabouts "Which ring the spirit is in: 0, 1, 2 at the first sun, 10 at the next one, 20, 30, or 99 in the dark." []
+  (let [x (.-x me) y (.-y me) s (sun-here) out (out-of s x y)]
+    (cond (> out (if (= ring-now NOWHERE) 0 300)) NOWHERE
+          (pos? (.-k s)) (* 10 (.-k s))
+          :else (ring-of (deep-at x y)))))
+
+(defn- notice-ring "Says when the spirit comes into another ring, to another sun or into the dark." []
+  (let [k (whereabouts) was ring-now]
+    (when (not= k was)
+      (set! ring-now k)
+      (when (>= was 0)
+        (say-line (cond
+                    (= k NOWHERE) (if (pos? cargo) "Into the dark · your light burns to keep you warm" "Without light the dark is deadly cold · turn back")
+                    (>= k 10) (let [s (aget suns (/ k 10))] (str (.-name s) " · " (.-says s)))
+                    :else (str (rings k)
+                               (if (and (> k was) (< was 10))
+                                 (if (= k 1) " · more light, and raiders" " · rare light, and heat")
+                                 (if (pos? k) " · cooler, but raiders wait" " · calm here"))))
+                  (if (or (>= k 10) (>= was 10)) 4.5 3.2))
+        (cond (= k NOWHERE) (chord 131 #js [0 7 10] 2 0.2)
+              (= was NOWHERE) (chord 196 #js [0 7 12 16] 1.8 0.12))))))
 
 (defn hunt [dt]
-  (stay-inside)
+  (stay-near)
   (notice-ring)
   (set! flown (if (pos? cargo)           ; grows in, never jumps
                 (+ flown (* (- (min 56 (pow cargo 0.8)) flown) (- 1 (exp (* (- dt) 2.5)))))
@@ -118,27 +132,33 @@
   (each [h hunters] (chase h dt)))
 
 ;; ---------- the sun ----------
-(defn- throw-sunlight "Born between the spirit and the sun, blown outward." [X Y r]
+(defn- throw-sunlight "Born between the spirit and the sun, blown outward." [X Y r body]
   (let [b (atan2 Y X)
         a (+ b (* (- (random) 0.5) 0.5))
         w (* (- (random) 0.5) 900)
-        d (min 760 (- r sun-r))
+        d (min 760 (- r body))
         s (+ 130 (* (random) 150))]
     (.push rays #js {:x (- (.-x me) (* d (cos b)) (* w (sin b)))
                      :y (+ (- (.-y me) (* d (sin b))) (* w (cos b)))
                      :vx (* s (cos a)) :vy (* s (sin a)) :t 0 :i (* (random) 9)})))
+(defn- drop-stray "Lost sunlight comes in sight ahead, a little off the way." []
+  (let [a (atan2 (.-vy me) (.-vx me)) far (+ 1100 (* (hypot (.-vx me) (.-vy me)) 0.6))
+        w (* (if (< (random) 0.5) -1 1) (+ 200 (* (random) 450))) b (* (random) T)]
+    (.push rays #js {:x (- (+ (.-x me) (* far (cos a))) (* w (sin a)))
+                     :y (+ (.-y me) (* far (sin a)) (* w (cos a)))
+                     :vx (* 25 (cos b)) :vy (* 25 (sin b)) :t 0 :i (* (random) 9)})))
 
 (defn- catch-sunlight [dt]
   (each-back [p rays i]
-    (let [d (distance p me)]
+    (let [d (distance p me) w (.-wind weather)]
       (+! (.-t p) dt)
-      (if (or (> (.-t p) 15) (> d 1900))
+      (if (or (> (.-t p) 15) (> d (+ 1900 (* 900 w))))
         (.splice rays i 1)
         (do
-          (when (< d (:reach (:sunlight pull-law)))
-            (let [k (- 1 (exp (* (- dt) 9)))]
-              (+! (.-vx p) (* (- (* (- (.-x me) (.-x p)) 5) (.-vx p)) k))
-              (+! (.-vy p) (* (- (* (- (.-y me) (.-y p)) 5) (.-vy p)) k))))
+          (when (< d (* (:reach (:sunlight pull-law)) (+ 1 w)))
+            (let [k (- 1 (exp (* (- dt) (+ 9 (* 30 w)))))]  ; in the dark it has to keep up
+              (+! (.-vx p) (* (- (+ (* (- (.-x me) (.-x p)) 5) (* w (.-vx me))) (.-vx p)) k))
+              (+! (.-vy p) (* (- (+ (* (- (.-y me) (.-y p)) 5) (* w (.-vy me))) (.-vy p)) k))))
           (+! (.-x p) (* (.-vx p) dt))
           (+! (.-y p) (* (.-vy p) dt))
           (when (< d 30)
@@ -149,26 +169,69 @@
               (say-line "Sunlight · the rarest light" 3))
             (dotimes [j 3] (bell (* 784 (pow 2 (/ j 3))) 1.1 (* j 0.06)))))))))
 
+(defonce ^:private owed 0)              ; light that burned or was torn off, less than one piece
+(defonce ^:private flare-told 0)
+(defonce ^:private chill 0)
+
+(defn- lose "Light that is gone for good. Sunlight goes last." [dt]
+  (let [spent (.-spent weather) torn (.-torn weather)]
+    (if (and (pos? cargo) (or (pos? spent) (pos? torn)))
+      (do
+        (+! owed (* dt (+ spent (* torn cargo))))
+        (let [n (min cargo (floor owed))]
+          (when (pos? n)
+            (-! owed n)
+            (-! cargo n)
+            (set! rare (min rare cargo))
+            (when (zero? cargo) (say-line "Your last light is gone" 3) (bell 165 1.2)))))
+      (set! owed 0))))
+
+(defn- warn-of-flare "Once before each flare that would reach the spirit." [near]
+  (when (and near (> (- age flare-told) 20))
+    (set! flare-told age)
+    (say-line (str "A flare in " (round (:seconds near)) " seconds · get out") 3.4)
+    (dotimes [i 3] (bell 523 0.5 (* i 0.35)))))
+
+(defn- cold "Out in the dark, with nothing left to burn." [rate]
+  (if (pos? rate)
+    (when (zero? chill)
+      (set! chill 1)
+      (say-line "So cold · your glow is fading" 3)
+      (bell 1047 0.7) (bell 988 1 0.15))
+    (set! chill 0)))
+
 (defn sunshine
   "The sun throws off the rarest light there is, and its heat wears a spirit
   down. Armour, made at home, moves the line, and shade from the weavers holds
-  for some seconds past it."
+  for some seconds past it. Other suns flare or pull, and between them it is cold."
   [dt]
-  (let [X (g-x) Y (g-y)
+  (let [s (sun-here) at (sun-spot s)
+        X (- (.-x me) (.-x at)) Y (- (.-y me) (.-y at))
         r (hypot X Y) r (if (zero? r) 1 r)
-        low (+ sun-r 70)
+        low (+ (.-r s) 70)
+        out (out-of s (.-x me) (.-y me))
         fresh (>= (+! sun-time dt) pace)]
     (when fresh
       (set! sun-says (decide [:sunshine {:seconds sun-time :chance (roll) :awake (- age woke-at) :docked (if (pos? port) 1 0) :shade shade}]
                              (pilot-fact) (place-fact)))
-      (set! sun-time 0))
-    (let [{[burns] :burns [heals] :heals [shaded] :shaded weak :weak relief :relief [falls] :sunlight-falls} sun-says
-          q (:rate burns 0)]
-      (when (< r low)
+      (set! sun-time 0)
+      (let [{[line] :line [burden] :burden [pulled] :pulled [torn] :torn [spent] :spent [freezes] :freezes} sun-says]
+        (put! weather out out, wind (wind-at out), line (:at line 0), burden (:at burden 0), pull (:speed pulled 0)
+              torn (:share torn 0), spent (:rate spent 0), freezes (:rate freezes 0))
+        (warn-of-flare (first (:flare-nears sun-says)))
+        (cold (.-freezes weather))
+        (when (and torn (> age beat))
+          (set! beat (+ age 1.6))
+          (bell 73 0.9)
+          (say-line (str "Too heavy to climb · " (.-name s) " is taking your light") 1.8))))
+    (lose dt)
+    (let [{[burns] :burns [heals] :heals [shaded] :shaded weak :weak relief :relief [falls] :sunlight-falls [stray] :stray-falls} sun-says
+          q (:rate burns 0) f (.-freezes weather)]
+      (when (and (< r low) (zero? (.-pull weather)))
         (+! (.-x me) (* (/ X r) (- low r)))
         (+! (.-y me) (* (/ Y r) (- low r))))
       (+! warm (* (- (clamp (* q 9) 0 1) warm) (- 1 (exp (* (- dt) 3)))))
-      (set! vital (clamp (+ vital (* (- (:rate heals 0) q) dt)) 0 1))
+      (set! vital (clamp (+ vital (* (- (:rate heals 0) q f) dt)) 0 1))
       (cond
         shaded
         (do
@@ -186,10 +249,15 @@
           (when (and weak (> age beat))
             (set! beat (+ age 0.35 vital))
             (bell 92 0.3) (bell 82 0.35 0.15)
-            (when (< hot-at 2) (set! hot-at 2) (say-line "Turn back to the dark" 2.4))))
+            (when (< hot-at 2) (set! hot-at 2) (say-line "Turn back · away from the sun" 2.4))))
         relief (set! hot-at 0))
-      (if (and (pos? q) (zero? vital))
-        (burn-out)
+      (cond
+        (and (pos? q) (zero? vital)) (burn-out)
+        (and (pos? f) (zero? vital)) (burn-out "You froze in the dark" "on the way")
+        (and (< r low) (pos? (.-pull weather))) (burn-out (str (.-name s) " swallowed you") "with you")
+        :else
         (do
-          (when fresh (dotimes [_ (round (:pieces falls 0))] (throw-sunlight X Y r)))
+          (when fresh
+            (dotimes [_ (round (:pieces falls 0))] (throw-sunlight X Y r (.-r s)))
+            (dotimes [_ (round (:pieces stray 0))] (drop-stray)))
           (catch-sunlight dt))))))

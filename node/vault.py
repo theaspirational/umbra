@@ -285,13 +285,13 @@ class Vault:
         if kind != 16 or not body.startswith(CONNECT):
             raise ValueError('Not a greeting')
         line.send(b'\x20\x02\0\0')
-        tokens, last = 60.0, time.monotonic()
+        tokens, last = 240.0, time.monotonic()
         while True:
             data = await asyncio.wait_for(line.message(), IDLE)
             if data is None:
                 return
             now = time.monotonic()
-            tokens = min(60, tokens + (now - last) * 4) - 1
+            tokens = min(240, tokens + (now - last) * 8) - 1
             last = now
             if tokens < 0:
                 raise ValueError('Too fast')

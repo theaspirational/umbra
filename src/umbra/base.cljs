@@ -32,7 +32,7 @@
 
 (defn digits16 "Two hexadecimal digits, such as the alpha of a colour." [v]
   (.slice (.toString (+ 256 (js/Math.floor v)) 16) 1))
-(defn meters [v] (str (js/Math.abs (js/Math.round v)) " m"))
+(defn meters [v] (let [d (js/Math.abs v)] (if (< d 1000) (str (js/Math.round d) " m") (str (.toFixed (/ d 1000) 1) " km"))))
 
 (def encoder (js/TextEncoder.))
 (defn encode-text [s] (.encode encoder s))
