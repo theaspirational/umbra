@@ -49,13 +49,15 @@ const close=g=>{games.delete(g);for(const h of hubs.values())for(const s of [...
 const sleep=g=>{g('document.hidden=true');g.me.cut=true;g.me.asleep=true;for(const h of hubs.values())for(const s of [...h])if(s.owner===g.me){h.delete(s);s.dead=true}};
 const earn=(g,n)=>g(`cargo=0;enterHome();shards+=${n};home.trips=(home.trips||0)+1;saveLocal('shards',String(shards));saveHome()`);
 const look=g=>JSON.parse(g('JSON.stringify({light:shards,all:wealth(),arm:home.arm,name:home.name,id:home.id,rest:resting(),stars:totalStars,relics:archive.size,shelf:shelf().length,cargo,stage,members:link&&Object.values(link.peers).map(p=>p.name).sort(),visible})'));
-async function pair(host,guest){host('startPair()');await pass(900);guest(`join(readCode(${JSON.stringify(host('pageLink(pair.code)'))}))`);await pass(6000)}
+// Real encryption takes real time, more of it on a busy machine.
+const ready=async g=>{g('startPair()');for(let i=0;i<60&&!g('pair&&lanes.has(pair.code)');i++)await pass(240);await pass(600)};
+async function pair(host,guest){await ready(host);guest(`join(readCode(${JSON.stringify(host('pageLink(pair.code)'))}))`);await pass(6000)}
 
 (async()=>{
  // A scan, and the empty laptop plays the phone's planet.
  const phone=await open('phone');phone('home.arm=2;home.name="Solanum";absorb(40,new Uint8Array(512).fill(7));remember(5);saveLocal("relics","[5]")');earn(phone,900);
  const laptop=await open('laptop');
- laptop('startPair()');await pass(900);
+ await ready(laptop);
  const code=laptop('pair.code'),shown=laptop('pageLink(pair.code)'),secret=laptop('link.code');
  assert(shown==='https://theaspirational.github.io/umbra/#'+code&&code!==secret,'the picture never holds the secret');
  assert(phone('qrCode('+JSON.stringify(shown)+').length')===37);

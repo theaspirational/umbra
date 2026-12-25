@@ -6,7 +6,7 @@
   (:require [umbra.base :refer [T ice white clamp rng meters]]
             [umbra.canvas :refer [new-canvas flare arc label glitter text-width] :refer-macros [saved at path]]
             [umbra.flight :refer [record]]
-            [umbra.friends :refer [apart crowd visit]]
+            [umbra.friends :refer [apart called crowd visit]]
             [umbra.home :refer [here]]
             [umbra.lang :refer [min max abs cos sin atan2 hypot exp pow floor imul each +! -! *!]]
             [umbra.paint.spirit :refer [spirit draw-tail guide]]
@@ -177,7 +177,7 @@
               (arc x y 6 "#021017" color 1.4)
               (at [x y (.-a p)] (path [4 0, -2 -2, -1 0, -2 2] white)))))
          (when (< i 24)
-           (label (.-call p) x (+ y 18 (* 22 (near 330 900) (max 1 (/ view-scale scale)))) 11 color "center" 600))))
+           (label (if (.-planet p) (str (called p) " · " (.-call p)) (.-call p)) x (+ y 18 (* 22 (near 330 900) (max 1 (/ view-scale scale)))) 11 color "center" 600))))
       (when-not (at-home) (.push taps #js {:x x :y y :r 22 :f #(visit p)})))))
 
 (defn- point-to "Where a pilot is who is out of sight, on the rim of the screen." [p]
@@ -190,7 +190,7 @@
             py (loop [py (+ V (* dy k)) n 0]
                  (if (and (< n 6) (crowded py)) (recur (+ py (if (< py V) 46 -46)) (inc n)) py))
             color (.-col p)
-            text (str (.-call p) " " (if (< d 1000) (meters d) (str (.toFixed (/ d 1000) 1) " km")))]
+            text (str (called p) " " (if (< d 1000) (meters d) (str (.toFixed (/ d 1000) 1) " km")))]
         (at [px py (atan2 dy dx)]
             (flare 0 0 18 color 0.5)
             (path [13 -4, 18 0, 13 4] nil color 1.7))

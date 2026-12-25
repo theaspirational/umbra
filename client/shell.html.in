@@ -27,7 +27,10 @@ section button:disabled{opacity:.58;cursor:default}
 .steps span:first-child{color:#ffbe71}
 .steps span:last-of-type{color:#d5e3f5}
 .steps b{font-size:14px}
-#collection div{gap:8px}
+#collection div,#metList div{gap:8px}
+#metList div{display:flex;align-items:center;padding:4px 0;font-size:13px;color:#a1b7cf}
+#metList span{flex:1}
+#metList button{min-height:32px;padding:5px 10px;font-size:12px}
 #collection span{text-align:right}
 #close{position:absolute;right:16px;top:15px;padding:0;width:36px;height:36px;min-height:36px;border-radius:50%;font-weight:400;font-size:22px}
 header{font:bold 11px ui-monospace,monospace;letter-spacing:2px;color:#ffbe71;margin:5px 0 14px}
@@ -48,7 +51,9 @@ input[type=checkbox]{width:20px;height:20px;accent-color:#79e2f7;cursor:pointer}
 kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 
 #talk{position:fixed;left:50%;transform:translateX(-50%);top:max(94px,12vh);width:min(420px,calc(100% - 20px));padding:10px;border:1px solid #71dff76e;border-radius:18px;background:#05111ff5}
-#talk div{display:flex;gap:7px;flex-wrap:wrap}
+#talk div{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+#talk #ears{margin:7px 0}
+#talk div small{flex:1;margin:0;min-width:180px}
 #talk input{flex:1;min-width:0;font:16px system-ui;padding:9px 12px;color:#f5fbff;background:#060f1b;border:1px solid #51859d;border-radius:12px}
 #talk button{font:600 13px system-ui;color:#e7f3ff;background:#16263a;border:1px solid #a7d4fa36;border-radius:11px;padding:8px 12px;cursor:pointer}
 #talk small{margin:7px 3px}
@@ -97,6 +102,7 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <div><input id="say" maxlength="80" autocomplete="off" enterkeyhint="send" placeholder="Say it to pilots nearby" aria-label="Message to pilots nearby"><button>Send</button><button type="button" id="hush" aria-label="Close">×</button></div>
 <small>Open servers, no encryption. Write nothing private.</small>
 <div id="ears"></div>
+<div><button type="button" id="showPlanet">Show my planet</button><small>Pilots who see it recognise you from then on, under any callsign. It cannot be taken back.</small></div>
 </form>
 <div id="rest" hidden><div><b id="restNote"></b><button id="flyHere">Fly here</button><button id="restMore">Your devices</button></div></div>
 <div id="shade" hidden>
@@ -124,6 +130,9 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <small id="memoryMode"></small>
 </details>
 <details><summary id="count"></summary><div id="collection"></div></details>
+<details><summary id="metCount">Planets you know</summary><div id="metList"></div>
+<small>Close to a pilot, open the chat and choose <b>Show my planet</b>. Or send your card, a link. Whoever has it recognises your planet in flight, and your keys prove that it is no imitation. Nobody else can tell. A card cannot be taken back.</small>
+<div class="row"><button id="myCard">Copy my card</button></div></details>
 </div>
 <div id="move" hidden>
 <h2>Your devices</h2>
@@ -141,12 +150,16 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <div class="row"><button id="addDevice">Add a device</button><button id="leave">Leave</button></div>
 <form id="codeForm" class="row"><input id="joinCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="I have a code" aria-label="Code from your other device"><button>Link</button></form>
 <p id="carried" role="status"></p>
-<details><summary>Lost a device?</summary><p>Leave on every device you still have and link them again. They get a new secret, and the lost device no longer hears them. It keeps the copy of the planet it had.</p></details>
+<details><summary>Lost a device?</summary><p>Give the planet new keys here, then link the devices you still have again. The lost one no longer hears them. It keeps the copy it had, but pilots who know your planet stop believing it.</p>
+<div class="row"><button id="newKeys">Give new keys</button></div>
+<small><b>The spare key.</b> New keys are made with it, and it is on every device and in every copy of the planet. So whoever finds your phone could make new keys as well. Take the spare key out into a file and keep that somewhere else, and only you can.</small>
+<div class="row"><button id="spareOut"></button></div>
+<small id="spareGone">The spare key is not on this device. To give new keys, open its file under Copy in a file.</small></details>
 <details><summary>Copy in a file</summary>
-<p>One file carries it all: light, armour, what has grown, stars, relics and the place you stopped. Send it to another device and open it in Umbra there.</p>
+<p>One file carries it all: light, armour, what has grown, stars, relics, keys, the planets you know and the place you stopped. Send it to another device and open it in Umbra there.</p>
 <div class="row"><button id="pack" disabled></button><button id="open">Open a file</button></div>
 <input type="file" id="file" hidden>
-<small><b>The file is a copy.</b> Your planet stays here too, and the two do not follow each other. Anyone who has the file can use it. The light has no money value.</small>
+<small><b>The file is a copy.</b> Your planet stays here too, and the two do not follow each other. Whoever holds the file holds the planet: its light, its name and its keys. The light has no money value.</small>
 </details>
 <div id="shelf"></div>
 </div>
@@ -174,7 +187,7 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <label class="toggle">Chat bubbles<input type="checkbox" id="talks"></label>
 <details><summary>What others see</summary>
 <p>Everyone who opens the game can see where your spirit is, how it moves, its armour, its familiar and its tail, under a name that changes at every launch. Tap a pilot to fly to them.</p>
-<p>Your light, health, planet and its name are never shown. Raiders, asteroids and stars are your own: others do not see them, and nobody can take your light.</p>
+<p>Your planet and its name stay hidden until you choose <b>Show my planet</b> or send its card. Those who have seen it recognise you at every launch. Nobody else can. Your light and health are never shown. Raiders, asteroids and stars are your own: others do not see them, and nobody can take your light.</p>
 <p>Chat is a short line above your spirit for pilots nearby. All of this passes through two free public servers, EMQX and HiveMQ, without encryption. They see your network address, as any website does. Switch off <b>Fly with others</b> and the game sends nothing, unless you link your devices. Those talk through the same servers in sealed messages that only they can open.</p>
 </details>
 <div class="row"><button id="journey">Journey</button><button id="carry">Your devices</button></div>
