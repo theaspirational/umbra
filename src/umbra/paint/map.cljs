@@ -15,7 +15,7 @@
             [umbra.sky :refer [lit-count]]
             [umbra.space :refer [distance span cols gx gy near sx sy edge zone lights deep-of title-of waygate course-end each-world from-sun
                                  at-home]]
-            [umbra.state :refer [c W H me stage age clock stamp target compact scale view-scale map-mix cx cy pilots taps cargo weather voyage]]
+            [umbra.state :refer [c W H me stage age clock stamp target compact scale view-scale map-mix cx cy pilots taps cargo weather voyage novice?]]
             [umbra.voyage :refer [fare embark sun-spot]]))
 
 (defonce chart nil)
@@ -127,7 +127,7 @@
          (label (.-name s) x (+ y u 13) 12.5 tint "center" 650)
          (when-not (< (from-sun s (.-x me) (.-y me)) 1)
            (let [n (fare s)]
-             (label (str "✦ " n " to cross") x (+ y u 28) 10.5 (if (>= cargo n) "#80ffd5" sub) "center" 600))))
+             (label (str "◆ " n " to cross") x (+ y u 28) 10.5 (if (>= cargo n) "#80ffd5" sub) "center" 600))))
         (when-not (at-home) (.push taps #js {:x x :y y :r (clamp u 24 90) :f #(embark s)}))))))
 
 (defn universe-map "size is a square in pixels." [size]
@@ -253,7 +253,7 @@
         (each [p list i] (draw-pilot p i body dot (= stamp clock)))
         (-! cx u)
         (-! cy v)
-        (when-not (or (at-home) (> map-mix 0.8))
+        (when-not (or (at-home) (> map-mix 0.8) (novice?)) ; first the own planet, then the others
           (reduce (fn [n p]               ; the nearest three
                     (cond (= n 3) (reduced n) (and (not (.-away p)) (point-to p)) (inc n) :else n))
                   0 list))))))

@@ -39,15 +39,15 @@ const spot=a('gatherers[0].x+gx(stage)*span');a('me.x+=span;crossTile()');assert
 a=start(5);out(a,-4,3);a('lookOver=()=>{};gatherer({speed:330});gatherers[0].x=me.x+200;gatherers[0].y=me.y');
 fly(a,25,'if(gatherers[0].goal)globalThis.least=min(globalThis.least??1e9,distance(spotHere(gatherers[0].goal),me))');assert(a('least')>300);
 
-// A rich place: known to gatherers first, twice the light, and gone once it is empty.
-const race=(seed,rivals,mine)=>{const r=start(seed);out(r,-4,3);r(`lookOver=()=>{};for(let i=0;i<${rivals};i++){gatherer({speed:330});gatherers[i].x=me.x+900;gatherers[i].y=me.y+i*300}for(let i=0;i<40&&!bounty;i++)ripen({size:6,times:2,buds:4,lasts:40})`);
+// A rich place: known to gatherers first, three times the light, and gone once it is empty.
+const race=(seed,rivals,mine)=>{const r=start(seed);out(r,-4,3);r(`lookOver=()=>{};for(let i=0;i<${rivals};i++){gatherer({speed:330});gatherers[i].x=me.x+900;gatherers[i].y=me.y+i*300}for(let i=0;i<40&&!bounty;i++)ripen({size:6,times:3,buds:4,lasts:40})`);
  assert(r('bounty&&bounty.list.length>=5'));return r};
 let r=race(6,2);
 assert(r('timesOf(bounty.list[0])===1'));r('globalThis.gem=bounty.list[0];globalThis.usual=leftBy("creature",1,gem).pieces');
 fly(r,3);assert(r('bounty&&age<bounty.ripe&&!bounty.theirs'),'they wait until it is ripe');
-fly(r,1.2);assert(r('timesOf(bounty.list[0])===2'));assert(r('leftBy("creature",1,bounty.list[0]).pieces')===2*r('usual'));
-assert(r('bountyLeft()')>=30&&r('bountyLeft()')<90);
-r('globalThis.kept=bounty');fly(r,38);
+fly(r,1.2);assert(r('timesOf(bounty.list[0])===3'));assert(r('leftBy("creature",1,bounty.list[0]).pieces')===3*r('usual'));
+assert(r('bountyLeft()')>=30&&r('bountyLeft()')<140);
+r('globalThis.kept=bounty');fly(r,39);
 assert(r('!bounty&&kept.theirs>=20&&!kept.mine&&gatherers.reduce((s,g)=>s+g.load,0)>=.7*kept.theirs'),'left alone, they take all of it');
 assert(r('timesOf(gem)===1&&gem.worth==null'),'and what grows back is as usual');
 // Nobody else there: all of it is yours, and it ends after a while.
@@ -56,7 +56,7 @@ fly(r,35,'if(bounty&&bounty.list[0]){const q=bounty.list.map(spotHere).sort((a,b
 assert(r('kept.mine>=20&&!kept.theirs&&cargo>=20'),'race and take it');
 r=race(8,0);r('brakeFlight()');fly(r,46);assert(r('!bounty'));
 // A place never ripens past your own heat line, at home or in a sun.
-for(let i=0;i<30;i++){const q=start(20+i);out(q,-4+i%3,2+i%2);q('lookOver=()=>{};ripen({size:6,times:2,buds:4,lasts:40})');
+for(let i=0;i<30;i++){const q=start(20+i);out(q,-4+i%3,2+i%2);q('lookOver=()=>{};ripen({size:6,times:3,buds:4,lasts:40})');
  assert(q('!bounty||!tooNearSun(spotHere(bounty).x,spotHere(bounty).y,limits[home.arm]-.03)&&bounty.n!==home.n'))}
 
 // Full, tired, at your home, or among people: they fly off, and nobody hangs around.

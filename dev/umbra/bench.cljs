@@ -109,7 +109,7 @@
             (at (toward 0.55) 30 nil)
             (put! home trips 9)
             (dotimes [_ 2] (gatherer (first (:habit rules/law))))
-            (ripen {:size 6 :times 2 :buds 4 :lasts 40}))
+            (ripen {:size 6 :times 3 :buds 4 :lasts 40}))
    "heat" #(at (toward (+ (aget limits 0) 0.03)) 90 0)
    "sun" #(let [top (dec (.-length limits))] (at (toward (+ (aget limits top) 0.04)) 200 top))
    "dusk" #(at (beside 1 0.4) 150 nil)

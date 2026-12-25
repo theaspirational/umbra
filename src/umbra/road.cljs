@@ -15,7 +15,7 @@
             [umbra.sound :refer [bell chord say-line]]
             [umbra.space :refer [distance sun-here out-of deep-at ring-of ground-of pilot-fact place-fact people-near]]
             [umbra.state :refer [me home age light shots port cargo rare vital flown track hunters rays ring-now edge-at
-                                 warm hot-at beat woke-at shade courier-load weather]]
+                                 warm hot-at beat woke-at shade courier-load weather novice?]]
             [umbra.voyage :refer [sun-spot wind-at]]))
 
 (def pace 0.1)
@@ -40,7 +40,7 @@
     (.push hunters #js {:x (+ (.-x me) (* (cos a) far)) :y (+ (.-y me) (* (sin a) far)) :vx 0 :vy 0 :a (+ a PI)
                         :hp strength :speed speed :trail #js [] :name "Raider" :col "#ff5f6d"
                         :id (* (random) 9) :t 0 :loot 0 :gold 0})
-    (say-line "Raider · NPC is after your light")
+    (say-line "A raider is after your light")
     (bell 98 1.1) (bell 104 1.1 0.05) (bell 98 0.9 0.32)))
 
 (defn- look-around "One question to the rules about the way home." [dt]
@@ -109,7 +109,7 @@
   (let [k (whereabouts) was ring-now]
     (when (not= k was)
       (set! ring-now k)
-      (when (>= was 0)
+      (when (and (>= was 0) (or (>= (max k was) 10) (not (novice?)))) ; one thing at a time
         (say-line (cond
                     (= k NOWHERE) (if (pos? cargo) "Into the dark · your light burns to keep you warm" "Without light the dark is deadly cold · turn back")
                     (>= k 10) (let [s (aget suns (/ k 10))] (str (.-name s) " · " (.-says s)))

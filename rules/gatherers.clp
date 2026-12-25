@@ -41,8 +41,8 @@
 
 (deffacts gatherers
   (swarm (edge 0.002) (rise 0.16) (curve 2) (alone 0.34) (most 3) (trips 4) (safe 1.2) (sun 0.3))
-  (habit (speed 330) (reach 120) (pause 0.9) (spills 0.25) (holds 60) (seconds 150) (sight 3600))
-  (bounty (often 0.022) (depth 0.3) (size 6) (times 2) (buds 4) (lasts 40) (near 900) (far 1900))
+  (habit (speed 330) (reach 120) (pause 1) (spills 0.25) (holds 60) (seconds 150) (sight 3600))
+  (bounty (often 0.022) (depth 0.3) (size 6) (times 3) (buds 4) (lasts 40) (near 900) (far 1900))
   (people (near 5000) (raiders 0.5) (least 0.2) (gatherers 2)))
 
 ; ---------- does one come, does a place ripen? ----------
