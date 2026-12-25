@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**Four suns in one HTML file of 454,277 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
+**Four suns in one HTML file of 454,317 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -89,14 +89,14 @@ A [bot](tests/far.cjs) flew 32 trips each, from homes on the side of the sun it 
 
 | Bot trips | Light brought home | Minutes | Robbed on the way |
 | --- | ---: | ---: | ---: |
-| Dusk, no armour | 131 | 3.0 | 22% |
-| Dusk, a big load | 203 | 4.9 | 44% |
-| Pulse, no armour | 147 | 3.0 | 6% |
-| Pulse, armour 4 | 232 | 3.8 | 16% |
-| Hollow, staying high | 204 | 6.3 | 22% |
-| Hollow, diving for more | 350 | 5.5 | 72% |
+| Dusk, no armour | 145 | 2.8 | 19% |
+| Dusk, a big load | 258 | 3.3 | 28% |
+| Pulse, no armour | 149 | 3.2 | 0% |
+| Pulse, armour 4 | 403 | 3.7 | 3% |
+| Hollow, staying high | 140 | 2.3 | 6% |
+| Hollow, diving for more | 314 | 3.4 | 50% |
 
-The first sun with full armour still pays best by the minute. The others pay well without it. These are simulations too.
+With full armour Pulse pays about as well by the minute as the first sun does. Dusk and Hollow come close without any armour, if you get the load home. These are simulations too.
 
 **Pilots meet at each sun.** Every sun has a channel of its own, so a crowd at one costs nothing at another. In the dark you hear both ends. Versions 4.1 to 4.8 know the first sun only, and meet you there as before.
 
@@ -170,12 +170,12 @@ The limit is **655,360 bytes for the complete HTML file on disk**. Everything th
 
 | Step | Bytes |
 | --- | ---: |
-| The compiled game with the rules | 551,376 |
-| The same after DEFLATE, as Base64 text | 227,216 |
+| The compiled game with the rules | 551,436 |
+| The same after DEFLATE, as Base64 text | 227,256 |
 | CLIPS as WebAssembly | 415,851 |
 | The same after DEFLATE, as Base64 text | 201,932 |
-| With the page, styles and help | **454,277** |
-| Left | **201,083** |
+| With the page, styles and help | **454,317** |
+| Left | **201,043** |
 
 **Why ClojureScript costs bytes, and why we pay.** Until 4.3 the game was JavaScript. Finding out how a flight should feel takes hundreds of small changes, and each one meant a reload. In ClojureScript a function is replaced while the raider is still behind you. The price is 70 KB for the language, a few hundredths of a second at the start, and a compiler. A frame takes as long as before. To be sure the game was the same, we played both editions in a real browser with one clock and the same dice, through 44 steps of taps, gestures and keys, and compared the page and every pixel.
 
@@ -364,7 +364,7 @@ A tick means that it works in v4.10 or that the tool is in this repository. Open
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 201,083 bytes free
+- [x] One HTML file under 640 KiB, 201,043 bytes free
 - [x] A build that needs only Python, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
@@ -422,7 +422,7 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**201,083 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
+**201,043 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |

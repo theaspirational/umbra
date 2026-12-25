@@ -35,5 +35,5 @@
        (east 2) (south -18) (reach 3.6) (radius 900) (raiders 0) (gives 2) (deeper 6) (rays 10)
        (heat 0.4) (beat 75) (rest 0.76) (swell 0.3) (warns 8))
   (sun (number 3) (name "Hollow") (says "the more you carry, the harder it pulls") (tint "#c79bff")
-       (east 13) (south 15) (reach 4.6) (radius 1100) (raiders 0.3) (gives 2.4) (deeper 20)
+       (east 13) (south 15) (reach 4.6) (radius 1100) (raiders 0.3) (gives 2) (deeper 14)
        (pull 6) (weight 80) (grip 0.92) (tears 0.5) (most 480)))

@@ -32,7 +32,7 @@ const bot=`globalThis.bot={log:[],wait:0,phase:'home',step(K,DEEP,FULL,dt){
  const pick=(ok,far)=>{let best=null,d0=1e9;for(let q of rays){let d=distance(q,me);if(d<900&&d<d0&&ok(q.x,q.y)){d0=d;best={x:q.x+q.vx*d/300,y:q.y+q.vy*d/300}}}
   if(!best)for(let q of drops)if(q.n===stage){let d=distance(q,me);if(d<500&&d<d0){d0=d;best=q}}
   if(!best){let m=null;for(let q of belt(stage))if(q.hp||age>q.reset&&q.reset!==1/0){let d=distance(me,q);if(d<d0&&ok(q.x,q.y)){d0=d;m=q}}
-   if(m&&d0<far){let a=atan2(m.y-me.y,m.x-me.x),k=d0<200?0:d0-110;best={x:me.x+k*cos(a),y:me.y+k*sin(a)};if(!k){B.wait=.4;return true}}}
+   if(m&&d0<far){let a=atan2(m.y-me.y,m.x-me.x),k=d0<130?0:d0-90;best={x:me.x+k*cos(a),y:me.y+k*sin(a)};if(!k){B.wait=.4;return true}}}
   if(best)steerTo(best);return!!best};
  const at=(x,y)=>hypot(gx(stage)*span+x-s.x*span,gy(stage)*span+y-s.y*span)/reach,ring=R=>{let a=atan2(Y,X)+.12/R;steerTo({x:me.x-X+cos(a)*R*reach,y:me.y-Y+sin(a)*R*reach})};
  if(B.phase==='near'){ // a first load at home, then to the edge that is closest to the sun, gathering on the way
@@ -62,7 +62,7 @@ function fly({file,row:[name,K,DEEP,FULL,arm],trips,seed,rules}){
  if(rules)g(`enact({...RULES,...${rules}})`);
  g(bot);
  // A home on this side of the first sun, no more than 70 degrees from the way there.
- g(`for(let s=suns[${K}],i=0;i<500;i++){let a=atan2(gy(home.n),gx(home.n))-atan2(s.y,s.x);if(abs(atan2(sin(a),cos(a)))<1.2)break;home.n=0;pilotID=1+floor(random()*4e9);settle()}`);
+ g(`for(let s=suns[${K}],i=0;i<500;i++){let a=atan2(gy(home.n),gx(home.n))-atan2(s.y,s.x);if(abs(atan2(sin(a),cos(a)))<1.2)break;Object.assign(home,newPlanet(''))}`);
  g(`bot.setup=()=>{enterHome();home.arm=${arm};home.trips=1;cargo=rare=0;vital=1;belts.clear();drops.length=0;home.called=1}`);
  for(let i=0;g('bot.log.length')<trips&&i<trips*900;i++)g(`for(let i=0;i<40;i++)bot.step(${K},${DEEP},${FULL},1/40)`);
  return JSON.parse(g('JSON.stringify(bot.log)'))

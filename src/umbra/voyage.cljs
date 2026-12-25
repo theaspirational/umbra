@@ -59,6 +59,8 @@
       (let [a (+ sun (if (neg? k) (- half) half))]
         #js {:x (+ (.-x me) (* 2500 (cos a))) :y (+ (.-y me) (* 2500 (sin a)))}))))
 
+(defn- berth "Metres to keep from the disc of a sun on the way around it: from there on nothing slows a flight." []
+  (let [{:keys [from over]} dark-law] (+ from over 200)))
 (defn around
   "The way to a place bends around the heat instead of through it. In the dark it
   also goes around the discs of suns on the way, because the dark is faster."
@@ -67,7 +69,7 @@
         out (> (out-of (sun-here) (.-x me) (.-y me)) 60)]
     (each [s suns]
       (let [spot (sun-spot s) d (distance me spot)
-            way (or (when (and out (not (identical? s goal))) (bend spot (* (+ (.-reach s) 0.12) span) q 1.75))
+            way (or (when (and out (not (identical? s goal))) (bend spot (+ (* (.-reach s) span) (berth)) q 1.75))
                     (bend spot (no-go s) q (if (pos? (:pull (.-law s))) 2.9 1.75)))]
         (when (and way (< (- d (* (.-reach s) span)) @gap))
           (vreset! gap (- d (* (.-reach s) span)))
@@ -82,9 +84,9 @@
         side (atan2 (- (.-y q) (.-y o)) (- (.-x q) (.-x o)))
         a (- side (atan2 (- (.-y me) (.-y o)) (- (.-x me) (.-x o))))
         apart (abs (atan2 (sin a) (cos a)))
-        edge (* (+ (.-reach s) 0.15) span)]
+        edge (+ (* (.-reach s) span) (berth))]
     (when (and (> r 1.004) (> apart 0.3)
-               (< (price (+ (* apart edge) (max 0 (- (* r (.-reach s) span) edge))) cargo) (* 0.4 cargo)))
+               (< (price (+ (* apart edge) (max 0 (- (* r (.-reach s) span) edge))) cargo) (* 0.5 cargo)))
       #js {:x (+ (.-x o) (* edge 1.02 (cos side))) :y (+ (.-y o) (* edge 1.02 (sin side)))})))
 
 (defn way-to "The next point on the way home, to a sun, or to any other spot." [goal q]
