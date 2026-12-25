@@ -255,7 +255,7 @@ Only what you can see. A packet has 28 bytes: a random number for this launch, w
 
 **Fly with others** under **?** switches all of it off. Then the game sends nothing, unless you linked devices of your own. [check.py](check.py) fails the build if the code addresses any other public server. The only other address is a [node](#what-does-a-node-learn) that you choose yourself.
 
-The [relay](node/relay.py) in this repository understands these packets, so a server of our own can replace the public ones. The [vault](node/vault.py) keeps sealed copies of planets. For later there is the [mirror](node/sky.py). It stores a shared sky as a Merkle tree, so two copies compare one hash and skip every branch that matches. Planets kept on many nodes will need the same trick.
+The [relay](node/relay.py) in this repository understands positions and chat, so a server of our own can one day replace the public ones. Planets, visits, promises and messages do not pass through it yet. The [vault](node/vault.py) keeps sealed copies of planets. For later there is the [mirror](node/sky.py). It stores a shared sky as a Merkle tree, so two copies compare one hash and skip every branch that matches. Planets kept on many nodes will need the same trick.
 
 Your v3.4.0 stars, relics and shards are not erased. The game keeps its own storage under a different name and does not read or change the old one. Pilots of v3.4.0 live on another map and do not appear here.
 
