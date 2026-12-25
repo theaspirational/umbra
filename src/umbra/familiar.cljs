@@ -87,9 +87,7 @@
           (sets! spark star, spark-time age)
           (bell ([330 392 440 494 659 784 880] (js-mod i 7)) 1.3)
           (let [n (.get lit-count stage)]
-            (cond
-              (= n 1) (say-line "First light · ✦ 1")
-              (zero? (js-mod n 64)) (say-line (str "✦ " n " stars awake"))))))
+            (when (zero? (js-mod n 64)) (say-line (str "✦ " n " stars awake"))))))
       (put! wisp star nil, next (+ age (:pause (:wake familiar-law)))))))
 
 ;; ---------- work ----------

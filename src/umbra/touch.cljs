@@ -5,34 +5,42 @@
   because a second touch in the same place would make them a zoom."
   (:refer-clojure :exclude [max abs])
   (:require [umbra.base :refer [now clamp]]
+            [umbra.crew :refer [crew-total]]
             [umbra.helm :refer [fly-to steer-to]]
             [umbra.lang :refer [max abs sin cos atan2 hypot log sets! put!]]
             [umbra.lens :refer [home-view set-depth]]
+            [umbra.paint.crew :refer [in-orbit?]]
             [umbra.panels :refer [panel]]
             [umbra.sky :refer [artifact findable]]
-            [umbra.sound :refer [bell]]
-            [umbra.space :refer [span sx sy spot free planet-at mooring radius]]
+            [umbra.sound :refer [bell say-line]]
+            [umbra.space :refer [span distance sx sy spot free planet-at mooring radius]]
             [umbra.state :refer [canvas H home stage port taps view-scale visible touches dragged multi pinch slide tapped
-                                 want target homing pending-gate resting?]]
+                                 want target homing pending-gate novice? resting?]]
             [umbra.travel :refer [hit-gate open-gate]]))
 
 
-(defn- hit-planet [x y]
+(defn- hit-planet "The planet itself opens its page, the familiars around it theirs. The space above and below is free to fly to." [x y]
   (when (= stage (.-n home))
-    (let [p (planet-at stage) u (- x (sx (.-x p))) v (- y (sy (.-y p))) d (hypot u v) r (radius) z view-scale]
+    (let [p (planet-at stage) z view-scale u (/ (- x (sx (.-x p))) z) v (/ (- y (sy (.-y p))) z) d (hypot u v) r (radius)]
       (if (or (zero? port) (free))
-        (when (and (>= (* z span) 200) (<= d (max 24 (* (+ r 26) z))))
+        (when (and (>= (* z span) 200) (<= d (max (/ 24 z) (+ r 26))))
           #(do (home-view) (steer-to (mooring)) (bell 392 0.5)))
-        (when-not (or (and (findable) (< (hypot (- (sx (.-x artifact)) x) (- (sy (.-y artifact)) y)) 26))
-                      (> d (* (+ r 66) z)))
-          (if (< d (* r 0.5 z))
-            #(panel "planets")
-            #(panel "crew")))))))
+        (cond
+          (and (findable) (< (hypot (- (sx (.-x artifact)) x) (- (sy (.-y artifact)) y)) 26)) nil
+          (<= d (+ r 6)) (if (novice?)
+                           #(do (say-line "Your planet · bring it light") (bell 392 0.8))
+                           #(panel "planets"))
+          (and (> (crew-total) 1) (in-orbit? r u v)) #(panel "crew"))))))
 
 (defn touched "What a tap here would open or start. Empty space is a point to fly to." [x y]
   (or (some #(when (< (hypot (- x (.-x %)) (- y (.-y %))) (.-r %)) (.-f %)) taps)
       (hit-planet x y)
       (when (hit-gate x y) open-gate)))
+(defn- outward "A tap close to the planet at rest means away from it, or the spirit would only be drawn back." [q]
+  (let [p (planet-at stage) d (distance p q) far (+ (radius) 230)]
+    (if (< 0 d far)
+      #js {:x (+ (.-x p) (* (/ far d) (- (.-x q) (.-x p)))) :y (+ (.-y p) (* (/ far d) (- (.-y q) (.-y p))))}
+      q)))
 (defn aim [x y] (if-let [act (touched x y)] (act) (fly-to (spot x y))))
 
 (defn- tap
@@ -41,7 +49,7 @@
   [x y]
   (let [t (now)
         act (or (touched x y)
-                (when (pos? port) (let [p (spot x y)] #(fly-to p))))]
+                (when (pos? port) (let [p (outward (spot x y))] #(fly-to p))))]
     (set! tapped #js {:x x :y y :t t :act act :target target :homing homing :gate pending-gate})
     (when-not act (fly-to (spot x y)))))
 

@@ -89,7 +89,7 @@
 ;; ---------- the page ----------
 (defn- describe [id p when-saved]
   (let [at (.-at p)]
-    (text! id (str (.-name p) "\n✦ " (+ (.-shards p) (.-spent p)) " light gathered, " (.-shards p) " left\nArmour " (.-arm p)
+    (text! id (str (.-name p) "\n◆ " (+ (.-shards p) (.-spent p)) " light gathered, " (.-shards p) " left\nArmour " (.-arm p)
                    " · " (inc (.-used p)) (if (pos? (.-used p)) " familiars" " familiar")
                    (when (array? at) (str "\n" (aget at 0) " light on the way"))
                    when-saved))))
@@ -97,7 +97,7 @@
 (defn- shelf-button [text]
   (attempt
    (let [o (unpack text) p (.-planet o) b (js/document.createElement "button")]
-     (set! (.-textContent b) (str "Bring back " (.-name p) " · ✦ " (+ (.-shards p) (.-spent p))))
+     (set! (.-textContent b) (str "Bring back " (.-name p) " · ◆ " (+ (.-shards p) (.-spent p))))
      (set! (.-onclick b) #(propose o))
      b)))
 

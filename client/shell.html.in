@@ -117,7 +117,6 @@ select{font:600 15px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <button id="nest" hidden title="Go home · B" aria-label="Go home"></button>
 <button id="crew" hidden title="Familiars · C" aria-label="Familiars of your planet"></button>
 <button id="send" hidden title="Send light home · C" aria-label="Send light home with a courier"></button>
-<button id="friend" hidden aria-label="Show a friend a picture of your planet"></button>
 <button id="forge" hidden aria-label="Make armour from light"></button>
 <button id="chat" hidden title="Say something · Enter" aria-label="Say something to pilots nearby"></button>
 <button id="boost" title="Hold to boost · Shift" aria-label="Boost"></button>
@@ -177,6 +176,7 @@ select{font:600 15px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <h2>Your planets</h2>
 <div id="homeRow"></div>
 <form id="nameForm" class="row"><input id="planetName" maxlength="16" autocomplete="off" aria-label="Name of the planet you are at"><button id="renamed">Rename</button></form>
+<div class="row"><button id="friend">Picture for a friend</button></div>
 <div id="ownList"></div>
 <p id="ownNote" role="status"></p>
 <details id="another"><summary>Make another planet</summary>
@@ -256,41 +256,44 @@ select{font:600 15px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <div id="guide" hidden>
 <h2>Flight guide</h2>
 <div class="steps">
-<span>↗</span><div><b>Tap to fly to a point</b><small>Tap your spirit to stop.</small></div>
-<span>✥</span><div><b>Drag to look around</b><small>The view stays where you put it. Find me or a tap to fly brings it back.</small></div>
-<span>⤢</span><div><b>Pinch to zoom</b><small>Or use the wheel. With one finger: double tap, hold and slide up to come closer, down to back away.</small></div>
-<span>◎</span><div><b>Gates</b><small>Tap the bright ring to jump to another gate by its number. Gates stay shut while you carry light.</small></div>
-<span>⌂</span><div><b>Your planet</b><small>Light counts once you carry it home. The more you bring, the more familiars live around it.</small></div>
-<span>∴</span><div><b>Familiars</b><small>They circle your planet, each with a job. Guards shoot raiders that follow you home, couriers carry light, weavers give shade. At home, choose who does what.</small></div>
-<span>⇄</span><div><b>Promises</b><small>Got something from a planet you know? Sign it a few units under Journey. It crosses them out when you give something back.</small></div>
-<span>◉</span><div><b>The sun</b><small>It throws off the rarest light. Its heat wears down your glow: turn back to the dark and it returns. Armour, made at home from light, lets you closer.</small></div>
-<span>✦</span><div><b>Other suns</b><small>Zoom out until you see them and tap one. In the dark between them your light burns to keep you warm, so the map shows what the way takes. Without light you freeze. What you gather there still counts only at home.</small></div>
-<span>◌</span><div><b>What waits there</b><small><b>Dusk</b> is cold and full of raiders. <b>Pulse</b> has none, but it flares: be in the shadow of its rim when the ring around you runs out. <b>Hollow</b> has no light of its own and pulls, harder the more you carry.</small></div>
-<span>▲</span><div><b>Raiders</b><small>They wait on the road home and take part of your load. Boost away, let your familiar fight, or lead them home to your guards.</small></div>
+<span>↗</span><div><b>Tap to fly</b><small>Tap your spirit to stop. Hold the arrows to go faster.</small></div>
+<span>⤢</span><div><b>Drag to look, pinch to zoom</b><small>With one finger: double tap, hold and slide. With a mouse: the wheel.</small></div>
+<span>◆</span><div><b>Rocks and creatures hold light</b><small>Your familiar gets it out. The light follows you as a tail.</small></div>
+<span>⌂</span><div><b>Bring it home</b><small>Only there it is yours. Your planet grows, and more familiars come to live around it.</small></div>
+<span>▲</span><div><b>Raiders take a part of the tail</b><small>Get away from them, or lead them home to your guards.</small></div>
+<span>◉</span><div><b>The sun has more light, and heat</b><small>Turn back to the dark when your glow fades. Armour lets you closer.</small></div>
 </div>
+<details><summary>More to find</summary>
+<div class="steps">
+<span>∴</span><div><b>Familiars</b><small>At home, choose who does what. Guards shoot, couriers carry light, lamplighters keep raiders away, gardeners fill the home square, weavers give shade.</small></div>
+<span>◎</span><div><b>Gates</b><small>Tap the bright ring to jump to another gate by its number. Gates stay shut while you carry light.</small></div>
+<span>✦</span><div><b>Other suns</b><small>Zoom out until you see them and tap one. In the dark between them your light burns to keep you warm. The map shows how much the way takes. Without light you freeze.</small></div>
+<span>◌</span><div><b>What waits there</b><small><b>Dusk</b> is cold and full of raiders. <b>Pulse</b> has none, but it flares: be in the shadow of its rim when the ring around you runs out. <b>Hollow</b> has no light of its own and pulls, harder the more you carry.</small></div>
+<span>⇄</span><div><b>Promises</b><small>Got something from a planet you know? Sign it a few units under Journey. It crosses them out when you give something back.</small></div>
+<span>☾</span><div><b>Stars and moons</b><small>Your familiar wakes stars on the way, and they stay awake. Relics you find become moons of your planet.</small></div>
+</div></details>
+<div class="row"><button id="planets">Your planets</button><button id="journey">Journey</button><button id="carry">Your devices</button></div>
 <label class="toggle"><b>Fly with others</b><input type="checkbox" id="net"></label>
 <small id="who" role="status"></small>
-<label class="toggle">Chat bubbles<input type="checkbox" id="talks"></label>
 <details><summary>What others see</summary>
 <p>Everyone who opens the game can see where your spirit is, how it moves, its armour, its familiar and its tail, under a name that changes at every launch. Tap a pilot to fly to them.</p>
 <p>Your planet and its name stay hidden until you choose <b>Show my planet</b> or send its card. Those who have seen it recognise you at every launch and may visit your planet. Nobody else can, and nobody is told that you have other planets. You can close the door to guests under <b>Journey</b>. Your light and health are never shown. Raiders, asteroids and stars are your own: others do not see them, and nobody can take your light. What you and another planet promised each other, only the two of you see.</p>
 <p>Chat is a short line above your spirit for pilots nearby. All of this passes through two free public servers, EMQX and HiveMQ, without encryption. They see your network address, as any website does. Switch off <b>Fly with others</b> and the game sends nothing, unless you link your devices. Those talk through the same servers in sealed messages that only they can open. If you chose a node, sealed copies go there too.</p>
 </details>
-<div class="row"><button id="planets">Your planets</button><button id="journey">Journey</button><button id="carry">Your devices</button></div>
-<details><summary>Life and light</summary>
-<p>Your familiar breaks asteroids, tends creatures and wakes stars. Mint shards follow you as a tail of light until you bring them home. Relics become moons of your planet. The light is part of the game and has no money value. Everything you own stays on your devices, and the next visit goes on where you left.</p>
-<p>Raiders are NPCs. What you left at home is always safe.</p>
-</details>
-<details><summary>Controls</summary>
+<details><summary>Keyboard</summary>
 <p><kbd>WASD / ↑ ← ↓ →</kbd> Steer　<kbd>Shift</kbd> Boost<br>
 <kbd>X</kbd> Stop　<kbd>E</kbd> Visible gate<br>
 <kbd>− / +</kbd> Zoom　<kbd>M</kbd> Universe　<kbd>0</kbd> Find me　<kbd>B</kbd> Home　<kbd>P</kbd> Your planets<br>
 <kbd>C</kbd> Familiars, or a courier on the road<br>
 <kbd>V</kbd> Sound　<kbd>Enter</kbd> Chat　<kbd>H</kbd> Help</p>
 </details>
+<details><summary>Settings</summary>
+<label class="toggle">Chat bubbles<input type="checkbox" id="talks"></label>
 <label class="toggle">Flight stats · F<input type="checkbox" id="meter"></label>
 <label class="toggle">Save power · 30 fps<input type="checkbox" id="eco"></label>
 <div id="stats"></div>
+</details>
+<small>The light is part of the game and has no money value. Raiders are NPCs. Everything you own stays on your devices, and what you left at home is always safe.</small>
 <small>UMBRA v__VERSION__ · MPL-2.0 · <a style="color:#94e4ff" href="https://github.com/theaspirational/umbra/tree/v__VERSION__" target="_blank" rel="noopener noreferrer">Source code</a> is also available from whoever shared the game.</small>
 </div>
 <button id="back" class="go">Resume flight</button>

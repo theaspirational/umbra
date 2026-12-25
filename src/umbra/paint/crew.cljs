@@ -6,8 +6,8 @@
   (:refer-clojure :exclude [min max])
   (:require [umbra.base :refer [PI T gold white clamp]]
             [umbra.canvas :refer [new-canvas flare arc ellipse label diamond stroke!] :refer-macros [saved at path]]
-            [umbra.crew :refer [jobs crew-size escort-size skill]]
-            [umbra.lang :refer [min max cos sin floor each *! sets!]]
+            [umbra.crew :refer [jobs crew-size escort-size idle-count skill]]
+            [umbra.lang :refer [min max cos sin hypot floor each *! sets!]]
             [umbra.paint.spirit :refer [guide]]
             [umbra.rules :refer [law]]
             [umbra.space :refer [span near sx sy edge away radius gx gy ground-of guarded? lights]]
@@ -73,6 +73,10 @@
                (filter #(pos? (second %)) (conj (mapv (fn [job] [job (or (aget crew job) 0)]) jobs) ["" idle]))))
 (defn- reach-of "The long half of an orbit." [r i] (+ r 24 (* i 12)))
 
+(defn in-orbit? "Is a place, counted from the middle of the own planet, among the familiars around it?" [r x y]
+  (let [n (count (teams (.-crew home) (idle-count))) a (+ (reach-of r (dec n)) 14)
+        u (+ (* x turn-x) (* y turn-y)) v (- (* y turn-x) (* x turn-y))]
+    (< (hypot (/ u a) (/ v (+ (* a flat) 10))) 1)))
 (defn- spot "Where the k-th of n is, from the middle of the planet, and how near it is: -1 behind, 1 in front." [r i k n t visit]
   (let [a (reach-of r i)
         q (+ (/ (* k T) n) (* i 2.4) (* t (/ 13 a)))
