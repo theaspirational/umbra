@@ -114,7 +114,7 @@ def main():
             b.do("offer?.chain&&$('take').onclick();0")
             t = wait('link&&!link.fresh&&home.id==='+json.dumps(a.do('home.id')), 'one planet', 20, b)
             wait('resting()', 'the first device resting', 20)
-            assert b.do('shards') == a.do('shards')
+            until(lambda: b.do('shards') == a.do('shards'), 'the same light on both')    # either may have picked some up just now
             print(f'PASS linked by a code, {t-sent:.1f} s', flush=True)
             b.do('shards+=7;home.trips++;saveLocal("shards",String(shards));saveHome();0')
             sent = time.monotonic()
