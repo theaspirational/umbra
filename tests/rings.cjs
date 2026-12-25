@@ -256,7 +256,7 @@ console.log('PASS tap, drag, one-finger zoom, pinch, Find me and wheel');
   for(const depth of [1.6,2.6]){
    far(40,depth);fly(b,3);const was=view();b('hud()');
    assert(b('!$("boost").hidden&&!$("home").hidden&&!$("nest").hidden'),'boost, Find me and Home on '+W);
-   const all=['nest','home','boost'].map(box);for(const [x,y,w,h] of all)assert(x>=0&&x+w<=W&&y+h<=H,'on the screen of '+W+': '+all);assert(all[0][0]+all[0][2]<=all[1][0]&&all[1][0]+all[1][2]<=all[2][0],'side by side on '+W+': '+all);
+   const all=['boost','home','nest'].map(box);for(const [x,y,w,h] of all)assert(x>=0&&x+w<=W&&y+h<=H,'on the screen of '+W+': '+all);assert(all[0][0]+all[0][2]<=all[1][0]&&all[1][0]+all[1][2]<=all[2][0],'side by side on '+W+': '+all);
    b('goHome()');fly(b,2);const now=view();assert(b('!!homing&&map&&hypot(me.vx,me.vy)>50'));for(let i=0;i<4;i++)assert(Math.abs(now[i]-was[i])<(i<2?1e-6:1),'the view stays: '+was+' / '+now);
    const slow=b('hypot(me.vx,me.vy)');b('boostFinger=1');fly(b,1);assert(b('hypot(me.vx,me.vy)')>slow*1.3,'a boost works from afar');b('boostFinger=null');
    b('homeView()');fly(b,3);assert(b('!map&&depth===0&&hypot(cx-me.x,cy-me.y)<60'),'Find me comes closer');
@@ -267,7 +267,7 @@ console.log('PASS tap, drag, one-finger zoom, pinch, Find me and wheel');
    b('homeView()');fly(b,3);assert(b('!map&&port===home.n'))
   }
   // Near the spirit it is as it was.
-  far(0,0);b('homeView();goHome()');assert(b('port===home.n&&!map&&depth===0'));b('hud()');assert(b('$("boost").hidden&&$("home").hidden'));
+  far(0,0);b('homeView();goHome()');assert(b('port===home.n&&!map&&depth===0'));b('hud()');assert(b('$("boost").hidden&&$("home").hidden'));{const [arm,crew]=['forge','crew'].map(box);assert(arm[0]+arm[2]<W/2&&crew[0]>W/2,'armour where the boost is, the familiars where Home is')}
   far(40,0);b('homeView();goHome()');fly(b,1);assert(b('!map&&depth===0&&!!homing'));b('hud()');assert(b('!$("boost").hidden&&$("home").hidden'))
  }}
 console.log('PASS Home leaves the view alone, and boost is there from afar');

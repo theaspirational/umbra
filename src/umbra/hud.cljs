@@ -49,9 +49,11 @@
     (arc x y r (if h "#233546e8" "#08101cc9") (if h "#cffaffae" "#c4e5ff42"))
     (region id (- x r 2) (- y r 2) (+ (* 2 r) 4) (+ (* 2 r) 4))))
 
-(defn- corner "Where the round buttons at the bottom sit: distance from the side, height, radius." []
+(defn- corner "Where the round buttons at the bottom sit: distance from the side, height, radius.
+  Boost and armour are on the left, the way home, the familiars and the courier on the right." []
   (let [r (if compact 24 27)]
     [(+ (if compact 23 41) r) (- H r (cond (< H 460) 18 compact 43 :else 47)) r]))
+(defn- right-corner [] (let [[side y r] (corner)] [(- W side) y r]))
 
 ;; ---------- the top of the screen ----------
 (defn- who-line "Who you are to the others, and how many of them there are." [y]
@@ -202,7 +204,7 @@
 
 ;; ---------- the bottom of the screen ----------
 (defn- boost-button []
-  (let [[side y r] (corner) x (- W side) p (or (= hover "boost") (.-boost me)) energy (.-energy me) top (/ PI -2)]
+  (let [[x y r] (corner) p (or (= hover "boost") (.-boost me)) energy (.-energy me) top (/ PI -2)]
     (region "boost" (- x r 4) (- y r 5) (+ (* 2 r) 8) (+ (* 2 r) 32))
     (at [x y]
         (arc 0 0 (+ r 2) (if p "#1b3444ec" "#070d19db") "#afddfc34")
@@ -270,7 +272,7 @@
        (pill text)))))
 
 (defn- nest-button "The way home, while you are not there." []
-  (let [here (or (pos? port) (besieged?)) hidden (or here clean (not= visible "") (too-early? "nest")) [x y r] (corner)]
+  (let [here (or (pos? port) (besieged?)) hidden (or here clean (not= visible "") (too-early? "nest")) [x y r] (right-corner)]
     (hide "nest" (or here (too-early? "nest")))
     (when-not hidden
       (region "nest" (- x r 4) (- y r 5) (+ (* 2 r) 8) (+ (* 2 r) 10))
@@ -291,7 +293,7 @@
   (let [hidden (or (not (or (at-home) (besieged?))) clean (too-early? "crew")) idle (idle-count)]
     (hide "crew" hidden)
     (when-not hidden
-      (let [[x y r] (corner)]
+      (let [[x y r] (right-corner)]
         (region "crew" (- x r 4) (- y r 5) (+ (* 2 r) 8) (+ (* 2 r) 30))
         (ease "crew"
               (fn []
@@ -304,7 +306,7 @@
   (let [load courier-load hidden (or (at-home) (adrift) clean (some? runner) (<= load 0))]
     (hide "send" hidden)
     (when-not hidden
-      (let [[x y r] (corner) y (- y (* 2 r) 30) aqua "#77ffe1"]
+      (let [[x y r] (right-corner) y (- y (* 2 r) 30) aqua "#77ffe1"]
         (region "send" (- x r) (- y r) (* 2 r) (+ (* 2 r) 22))
         (ease "send"
               (fn []
@@ -321,7 +323,7 @@
   (let [hidden (or (not (at-home)) clean (too-early? "forge"))]
     (hide "forge" hidden)
     (when-not hidden
-      (let [[side y r] (corner) x (- W side) level (.-arm home)
+      (let [[x y r] (corner) level (.-arm home)
             price (aget armour level) enough (and price (<= price shards)) top (/ PI -2)]
         (region "forge" (- x r 4) (- y r 5) (+ (* 2 r) 8) (+ (* 2 r) 30))
         (ease "forge"
