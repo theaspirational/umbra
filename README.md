@@ -40,7 +40,7 @@ Earlier drafts counted light the moment you touched it. Flying back had no purpo
 - **The load is visible.** It trails behind the spirit, so you see at a glance how much you can lose.
 - **Gates stay shut while you carry light.** A teleport home would remove the road, and the risk with it.
 - **A raider takes 35% of the load, once, and flees.** You can boost away, or chase it and take the light back. Light at home is out of reach.
-- **Raiders are computer pilots and are labelled NPC.** A new game has few players, and it still has to be interesting on the first day.
+- **Raiders are computer pilots and are labelled NPC.** A new game has few players, and it still has to be interesting on the first day. [Near people they become rare](#why-does-somebody-else-want-the-same-light).
 
 ### Why rings around a sun?
 
@@ -61,6 +61,26 @@ A [test pilot](tests/rings.cjs) checks the rules on every change. A separate [bo
 | Rim, no armour | 47 | 1.7 | 5% |
 | Middle Ring, no armour | 79 | 1.9 | 19% |
 | Beside the sun, full armour | 334 | 3.4 | 39% |
+
+### Why does somebody else want the same light?
+
+Alone in a field of rocks there is no hurry, and so no choice either. [Gatherers](rules/gatherers.clp) are computer pilots, labelled NPC like the raiders. They fly the same rings, break the same rocks and pull a tail of their own.
+
+Now and then half a dozen rocks or creatures ripen together, turn golden and hold twice the light. An arrow says how much and how far. A thin line from each gatherer shows where it is going, and a number says when it gets there.
+
+| You can | What you get | What it costs |
+| --- | --- | --- |
+| **Race them** | You are faster with a boost, and whoever finishes a rock has its light | The boost you may need for a raider |
+| **Leave it** | Your own way, in your own time | The place is empty ten or twenty seconds later |
+| **Fly along** | Tap a gatherer. It leaves a quarter of the light behind, and it knows the next rich place four seconds before you | You arrive second |
+
+- **They never rob you.** Your tail is no business of theirs, and they leave the rocks within 300 metres of you alone, unless it is a rich place.
+- **The rim stays calm.** Nobody comes before you have brought four loads home, and never to the squares around it. After that one drops by on the rim now and then. Rich places begin further in.
+- **They fly where the question fits:** at the first sun and at Dusk. At Pulse and Hollow the sun itself is enough to think about.
+
+@@TABLE@@
+
+**Computer pilots make room for people.** They are there because a new game has few players. When a real pilot flies within five kilometres of you, two of three gatherers leave and raiders come half as often. With two pilots near, no gatherer stays. With three, raiders are down to a fifth, but never gone, or the road home would mean nothing. Your device sees all that by itself: it already knows where the others are, so no new message is sent. A false pilot can therefore chase away your gatherers and some raiders, and nothing worse.
 
 ### Why heat and armour?
 
@@ -134,7 +154,7 @@ How much does a job bring? The same bot, with ten more familiars in one job:
 
 ### Why are the rules not code?
 
-Every price, chance and decision of the game stands in [eleven short files](rules): what a raider takes, how heat grows, when the planet is ripe. They are written for [CLIPS](https://www.clipsrules.net/), a rule engine that began at NASA, and the game carries the engine inside.
+Every price, chance and decision of the game stands in [twelve short files](rules): what a raider takes, how heat grows, when the planet is ripe. They are written for [CLIPS](https://www.clipsrules.net/), a rule engine that began at NASA, and the game carries the engine inside.
 
 ```clips
 (defrule heat-burns
@@ -155,7 +175,7 @@ Every price, chance and decision of the game stands in [eleven short files](rule
 
 Motion, drawing, sound and networking are [ClojureScript](src/umbra), because they run on every frame. So is the shape of the map. You can change them in flight too: save a file, or send one function from your editor, and the open game goes on with it. In a [workshop](DEV.md#change-it-for-your-friends-too) friends fly along and get every change of yours, in a page of its own and never in this file. The game asks the rules ten times a second, and at once when something happens.
 
-**Did the move change the game?** The [tests](tests/rules.cjs) fly v4.1.0 and this version side by side with the same dice, on a planet where no familiar works, and they never drift apart. In play there are three small differences: heat and raiders react up to a tenth of a second later, numbers are cut to four decimals, and one asteroid of 13,042 is gone because of that.
+**Did the move change the game?** The [tests](tests/rules.cjs) fly v4.1.0 and this version side by side with the same dice, on a planet where no familiar works and with no gatherers around, and they never drift apart. In play there are three small differences: heat and raiders react up to a tenth of a second later, numbers are cut to four decimals, and one asteroid of 13,042 is gone because of that.
 
 ### What did we try and drop?
 
@@ -204,7 +224,7 @@ Only what you can see. A packet has 28 bytes: a random number for this launch, w
 | How the planet looks, [to the guests you let in](#how-do-you-visit-a-friends-planet) | How it looks, to everybody else |
 | | Promises: only the two planets see them |
 
-**Raiders, asteroids and cargo stay your own.** Nobody can take your light, and you cannot take theirs. If two phones disagree about who holds the light, it is either copied or lost, and a modified client could simply claim it. That needs rules for agreement which do not exist yet. A position needs none: a false one harms nobody.
+**Raiders, gatherers, asteroids and cargo stay your own.** Nobody can take your light, and you cannot take theirs. If two phones disagree about who holds the light, it is either copied or lost, and a modified client could simply claim it. That needs rules for agreement which do not exist yet. A position needs none: a false one harms nobody.
 
 **Two servers at once.** v3.4.0 tried a second public server only when the first was slow, so two friends could end up on different ones and never meet. Now [every pilot holds both](src/umbra/radio.cljs), EMQX and HiveMQ, and drops the copies. Either one is enough. A lost connection comes back without a reload.
 
@@ -358,7 +378,7 @@ A tick means that it works in v4.10 or that the tool is in this repository. Open
 - [x] Relics as moons of the planet, a picture to share
 - [x] Smooth zoom from the spirit to other suns
 - [x] Three more suns that you can fly to, each with rules of its own, and a dark between them that takes light
-- [ ] Rival gatherers who compete for the same light. *Idea*
+- [x] Rival gatherers who compete for the same light, and rich places to race them for
 - [ ] Skills or equipment with a real choice between them. *Begun: the team of familiars is such a choice, and so is the sun you fly to*
 - [ ] Real players instead of a bot decide whether the jobs and the suns are balanced. *Next*
 
@@ -384,7 +404,7 @@ A tick means that it works in v4.10 or that the tool is in this repository. Open
 - [ ] Agreement on cargo, theft and health between players who do not trust each other. *Open question, and the key to shared play*
 - [x] [Visit a friend's planet](#how-do-you-visit-a-friends-planet), with a node also while the friend is away
 - [x] Room for many homes: about 3,800 places in 111 squares of the rim
-- [ ] Raiders give way to people as more of them play. *Idea*
+- [x] Raiders and gatherers give way to people who fly near you
 
 **A network without an owner**
 

@@ -28,8 +28,7 @@
   (when bounty
     (let [p (spot-here bounty) x (sx (.-x p)) y (sy (.-y p)) z view-scale r (* z (.-r bounty))
           ripe (>= age (.-ripe bounty)) seen (near 45 110) close (near 300 700)
-          grown (clamp (- 1 (/ (- (.-ripe bounty) age) 7)) 0.15 1)
-          left (bounty-left)]
+          grown (clamp (/ (- age (.-born bounty)) (- (.-ripe bounty) (.-born bounty))) 0.15 1)]
       (when (and (pos? seen) (not (edge x y (- (- r) 40))))
         (saved
          (*! (.-globalAlpha c) seen)
@@ -43,15 +42,22 @@
            (set! (.-lineDashOffset c) (* age 6))
            (arc x y (max 9 r) nil (str gold "8c") 1.3)
            (.setLineDash c #js [])
-           (arc x y (max 9 r) nil gold 2 (/ T -4) (+ (/ T -4) (* T (clamp (/ (- (.-ends bounty) age) 40) 0 1)))))
-         (when (pos? close)
-           (*! (.-globalAlpha c) close)
-           (let [v (clamp (- y r 30) 104 (- H 190))]
-             (label (if (pos? left) (str left " light") "Rich place") x v 13.5 (if ripe gold sub) "center" 650)
-             (label (who-comes p) x (+ v 16) 11 sub "center" 500)))))
-      (when (and ripe (edge x y 24) (pos? close))
-        (when-let [at (guide p gold (str left " light · " (meters (distance p me))))]
-          (.push taps #js {:x (.-x at) :y (.-y at) :r 28 :f go-to-bounty}))))))
+           (arc x y (max 9 r) nil gold 2 (/ T -4) (+ (/ T -4) (* T (clamp (/ (- (.-ends bounty) age) (- (.-ends bounty) (.-ripe bounty))) 0 1))))))))))
+
+(defn- tell-bounty "How much is left there, for how long, and where it is once it is out of sight." []
+  (let [p (spot-here bounty) x (sx (.-x p)) y (sy (.-y p)) r (* view-scale (.-r bounty))
+        ripe (>= age (.-ripe bounty)) close (near 300 700) left (bounty-left)]
+    (when (and (pos? close) (not (edge x y (- (- r) 40))))
+      (saved
+       (*! (.-globalAlpha c) close)
+       (set! (.-shadowColor c) "#000")
+       (set! (.-shadowBlur c) 6)
+       (let [v (clamp (- y r 30) 104 (- H 190))]
+         (label (if (pos? left) (str left " light") "Rich place") x v 13.5 (if ripe gold sub) "center" 650)
+         (label (who-comes p) x (+ v 16) 11 sub "center" 500))))
+    (when (and ripe (edge x y 24) (pos? close))
+      (when-let [at (guide p gold (str left " light · " (meters (distance p me))))]
+        (.push taps #js {:x (.-x at) :y (.-y at) :r 28 :f go-to-bounty})))))
 
 (defn- draw-way "A thin line to what it wants next." [g x y]
   (when-let [p (goal-spot g)]
@@ -66,6 +72,7 @@
         (arc u v 9 nil (str (.-col g) "99") 1.2)))))
 
 (defn draw-gatherers []
+  (when bounty (tell-bounty))
   (each [g gatherers]
     (let [x (sx (.-x g)) y (sy (.-y g)) dot (- 1 (near 300 560)) color (.-col g)]
       (when (and (pos? dot) (not (edge x y -12)))

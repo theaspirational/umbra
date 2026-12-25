@@ -64,7 +64,7 @@
           (if (and crowd (>= (.-length crowd) (- size 1)))
             (let [n1 (.-length crowd) sum (fn [f] (/ (reduce + (map f crowd)) n1))]
               (set! bounty #js {:n n :x (sum #(.-x %)) :y (sum #(.-y %)) :list crowd :times times
-                                :ripe (+ age buds) :ends (+ age buds lasts) :mine 0 :theirs 0 :rung false :r 0})
+                                :born age :ripe (+ age buds) :ends (+ age buds lasts) :mine 0 :theirs 0 :rung false :r 0})
               (set! (.-r bounty) (+ 90 (apply js/Math.max (map #(distance % bounty) crowd))))
               (each [q crowd] (put! q worth nil, taken nil))
               (each [g gatherers] (set! (.-goal g) nil)))
