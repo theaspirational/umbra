@@ -41,15 +41,36 @@ for(;;){ // one home has a rock on its doorstep that delivers itself, so try ano
  load0=a('cargo');if(!a('home.trips'))break
 }
 assert(load0>=4&&a('shards')===0,'a load is not a balance');
-a('brakeFlight();openGate()');assert(a("visible===''"),'gates stay shut under load');
-a('saveHome()');
+a('globalThis.inSquare=[stage,me.x,me.y];brakeFlight();openGate()');assert(a("visible==='gate'"));
+a('$("gateDest").value=gateCode(tile(-6,2)===stage?tile(-6,1):tile(-6,2));$("gateForm").onsubmit({preventDefault(){}})');
+assert(a('visible==="gate"&&!pendingGate&&/empty hands/.test($("gateError").textContent)'),'a number opens only to empty hands');
+a('panel();saveHome()');
 const again=start(disk);again('settle()');
 assert(again('cargo')===load0&&again('stage')===a('stage')&&again('home.n')===a('home.n'));
 a('goHome()');for(let i=0;i<60&&a('cargo');i++)fly(a,1);
 assert(a('cargo===0&&home.trips>0')&&a('shards')>=load0);
 a('steerTo(mooring())');fly(a,8);
 const kept=a('shards');
-console.log('PASS load, closed gate, resumed flight and delivery');
+console.log('PASS load, a number that stays shut, resumed flight and delivery');
+
+// Any gate leads home, with the load. It comes off there as after a flight, once.
+{const box=shelf(),h=start(box);h('settle();home.trips=5;belts.clear()');const n=h('home.n');
+ // From the other side of the sun, with a raider behind.
+ h('arrive(tile(gx(home.n)<0?6:-6,2),0,0);belts.set(stage,Object.assign([],{h:habitat(stage)}));port=0;moved=true;cargo=60;rare=8;shards=100;home.shown=100;raider({strength:9,speed:200});steerTo(waygate(stage))');
+ h('globalThis.listOf=[];planetRow=(...a)=>(listOf.push(a),{})');for(let i=0;i<9&&!h('atGate()');i++){fly(h,1);h('cargo=60;rare=8;hunters.length=1')}
+ h('openGate()');assert(h('listOf.length===1&&listOf[0][3]==="Go home"&&!listOf[0][2]'));
+ h('$("gateDest").value="";listOf[0][4]()');assert(h('visible===""&&stage===home.n&&cargo===60&&rare===8&&!hunters.length&&port===0'),'there at once, the raider is not');
+ h('saveHome()');const cut=start(box);cut('settle()');assert(cut('cargo===60&&shards===100&&stage===home.n'),'a page closed just now loses nothing');
+ fly(h,.5);assert(h('cargo===0&&shards===160&&home.trips===6&&port===home.n'),h('JSON.stringify([cargo,shards,home.trips,port])'));fly(h,2);assert(h('shards===160'));
+ const after=start(box);after('settle()');assert(after('cargo===0&&shards===160'));
+ // From further off the spirit flies to the gate first, and a tap calls it off.
+ h('arrive(tile(gx(home.n)<0?6:-6,2),0,0);belts.set(stage,Object.assign([],{h:habitat(stage)}));port=0;cargo=7;listOf=[];$("gateList").replaceChildren=()=>{};openGate();travel(home.n,comeHome)');
+ assert(h('pendingGate===home.n&&beyond&&target&&cargo===7'));h('aim(540,310)');fly(h,6);assert(h('stage!==home.n&&cargo===7'),'called off');
+ h('openGate();travel(home.n,comeHome)');for(let i=0;i<9&&h('cargo');i++)fly(h,1);assert(h('stage===home.n&&shards===167&&!pendingGate&&!beyond'));
+ // A number dialled after that leads to its gate and not to the planet.
+ h('arrive(tile(gx(home.n)<0?6:-6,2),0,0);port=0;openGate();travel(home.n,comeHome);aim(540,310);brakeFlight();openGate();travel(tile(gx(home.n)<0?6:-6,1))');for(let i=0;i<9&&h('stage!==tile(gx(home.n)<0?6:-6,1)');i++)fly(h,1);assert(h('stage===tile(gx(home.n)<0?6:-6,1)&&!beyond'));
+}
+console.log('PASS through a gate to the own planet with a load');
 
 // Every load ripens the planet, and familiars come to live there. They cost nothing.
 const c=start(),rule=(...facts)=>c('decide(...'+JSON.stringify(facts)+')');
@@ -223,6 +244,33 @@ f('touch(1,400,endTouch);touch(2,480,endTouch);homeView()');fly(f,3);
 f('touch(1,312,startTouch);endTouch({pointerId:1,type:"pointercancel"})');assert(f('!target&&!touches.size'));
 f('canvas.onwheel({preventDefault(){},deltaY:100,clientX:194,clientY:414})');assert(f('depth>0&&!target'));
 console.log('PASS tap, drag, one-finger zoom, pinch, Find me and wheel');
+
+// The button Home sets out for home and leaves the view alone. Find me brings it back. A boost is there at any distance.
+{const b=start();b('settle();home.trips=9;home.shown=shards=300;home.used=5;document.createElement=()=>({getContext:()=>c,append(){},style:{}});for(let k of ["save","restore","beginPath","closePath","lineTo","moveTo","stroke","fill","arc","ellipse","rect","roundRect","translate","rotate","scale","setTransform","fillText","strokeText","clip","quadraticCurveTo","bezierCurveTo","arcTo","fillRect","drawImage","setLineDash"])c[k]=()=>{};c.measureText=s=>({width:8*s.length});c.createRadialGradient=c.createLinearGradient=()=>({addColorStop(){}})');
+ for(const [W,H] of [[800,600],[393,780],[320,568]]){
+  b(`W=${W};H=${H};compact=W<750;centX=W/2;centY=H*.56`);
+  // Next door to home, on the side of the sun, or across the sun from it.
+  b('globalThis.adjacentTo=n=>squareAt(gx(n)-Math.sign(gx(n)),gy(n)-(gx(n)?0:Math.sign(gy(n))))');
+  const far=(load,depth)=>b(`homeView();arrive(${depth>2?'adjacentTo(home.n)':'tile(gx(home.n)<0?6:-6,2)'},300,200);belts.set(stage,Object.assign([],{h:habitat(stage)}));homeView(true);port=0;moved=true;cargo=${load};me.energy=1;setDepth(${depth})`);
+  const view=()=>JSON.parse(b('JSON.stringify([depth,viewScale,(cx+gx(stage)*span),(cy+gy(stage)*span)])')),box=i=>{const s=b(`$("${i}").style`);return[s.left,s.top,s.width,s.height].map(parseFloat)};
+  for(const depth of [1.6,2.6]){
+   far(40,depth);fly(b,3);const was=view();b('hud()');
+   assert(b('!$("boost").hidden&&!$("home").hidden&&!$("nest").hidden'),'boost, Find me and Home on '+W);
+   const all=['nest','home','boost'].map(box);for(const [x,y,w,h] of all)assert(x>=0&&x+w<=W&&y+h<=H,'on the screen of '+W+': '+all);assert(all[0][0]+all[0][2]<=all[1][0]&&all[1][0]+all[1][2]<=all[2][0],'side by side on '+W+': '+all);
+   b('goHome()');fly(b,2);const now=view();assert(b('!!homing&&map&&hypot(me.vx,me.vy)>50'));for(let i=0;i<4;i++)assert(Math.abs(now[i]-was[i])<(i<2?1e-6:1),'the view stays: '+was+' / '+now);
+   const slow=b('hypot(me.vx,me.vy)');b('boostFinger=1');fly(b,1);assert(b('hypot(me.vx,me.vy)')>slow*1.3,'a boost works from afar');b('boostFinger=null');
+   b('homeView()');fly(b,3);assert(b('!map&&depth===0&&hypot(cx-me.x,cy-me.y)<60'),'Find me comes closer');
+   // With empty hands home is there at once, and still nothing comes closer.
+   far(0,depth);fly(b,3);const z=view();b('goHome()');assert(b('port===home.n'));fly(b,2);const y=view();assert(b('map')&&Math.abs(y[0]-z[0])<1e-6&&Math.abs(y[1]-z[1])<1e-6);
+   assert(b('(()=>{const p=planetAt(home.n);return !edge(sx(p.x),sy(p.y),20)})()'),'the planet is in view');b('hud()');assert(b('$("nest").hidden&&$("boost").hidden&&!$("home").hidden'));
+   if(b(`(()=>{const p=planetAt(home.n),u=(p.x-(${z[2]}-gx(stage)*span))*viewScale,v=(p.y-(${z[3]}-gy(stage)*span))*viewScale;return abs(u)<W/2-60&&abs(v)<H/2-60})()`))for(const i of [2,3])assert(Math.abs(y[i]-z[i])<1,'nor does it move if home is in it');
+   b('homeView()');fly(b,3);assert(b('!map&&port===home.n'))
+  }
+  // Near the spirit it is as it was.
+  far(0,0);b('homeView();goHome()');assert(b('port===home.n&&!map&&depth===0'));b('hud()');assert(b('$("boost").hidden&&$("home").hidden'));
+  far(40,0);b('homeView();goHome()');fly(b,1);assert(b('!map&&depth===0&&!!homing'));b('hud()');assert(b('!$("boost").hidden&&$("home").hidden'))
+ }}
+console.log('PASS Home leaves the view alone, and boost is there from afar');
 
 // The tail glides: between frames no light moves much further than the spirit.
 for(const load of [6,900]){
