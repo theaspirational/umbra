@@ -143,6 +143,7 @@
       (let [life (- age (.-start q))]
         (cond
           (> life 38) (.splice drops i 1)
+          (.-loose q) nil                ; knocked off the planet in a wave: it goes back there, see defence.cljs
           (= (.-n q) stage)
           (let [d (distance q me)
                 reach (:reach (if (pos? (.-v q)) (:stolen pull-law) (:light pull-law)))

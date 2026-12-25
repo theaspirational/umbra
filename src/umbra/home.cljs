@@ -54,6 +54,9 @@
          :trips (tame (.-trips v))
          :arm (tame (.-arm v) (dec (.-length limits)))
          :met (tame (.-met v) 1)
+         ;; Waves it met, and those of which nothing touched the ground, see defence.cljs.
+         :fends (tame (.-fends v) 1e6)
+         :held (min (tame (.-held v) 1e6) (tame (.-fends v) 1e6))
          ;; One bit for each sun whose light was brought home, and for those in the present load.
          :suns (tame (.-suns v) 0xfffffe)
          :from (tame (.-from v) 0xfffffe)
@@ -143,6 +146,7 @@
   (wake))
 
 ;; ---------- the load arrives, or burns ----------
+(defonce arrived (fn [_load]))           ; called when a load is home: something may have seen it, see defence.cljs
 (defn deliver "The rules say how much light the load is worth."
   ([] (deliver {:light cargo :health 1}))
   ([{n :light health :health}]
@@ -161,7 +165,8 @@
                      (seq far) (str "Home safe · +" n " light from " (.-name (first far)))
                      :else (str "Home safe · +" n " light"))
                (if (seq new) 5 3.2))
-     (chord 262 #js [0 4 7 12 16] 1.4 0.09))))
+     (chord 262 #js [0 4 7 12 16] 1.4 0.09)
+     (arrived n))))
 
 (defn burn-out "The load is gone, the planet and the armour are not."
   ([] (burn-out "Burned out" "to the sun"))

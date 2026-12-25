@@ -6,6 +6,7 @@
             [umbra.canvas :refer [label paint-stones] :refer-macros [saved]]
             [umbra.chores :refer [send-courier]]
             [umbra.deal :refer [show-deal]]
+            [umbra.defence :refer [besieged?]]
             [umbra.devices :refer [hand keep-up show-chain wake-link]]
             [umbra.flight :refer [flight]]
             [umbra.friends :as friends :refer [called callsign chat-on set-online sweep transmit unseen?]]
@@ -140,7 +141,7 @@
             "KeyB" (go-home)
             "KeyV" (toggle-sound)
             "KeyL" (panels/open-letters nil)
-            "KeyC" (if (at-home) (panel "crew") (send-courier))
+            "KeyC" (if (or (at-home) (besieged?)) (panel "crew") (send-courier))
             ("Enter" "KeyT") (do (.preventDefault e) (open-talk))
             "KeyF" (do (set! hud/show-perf (not show-perf)) (set! (.-checked ($ "meter")) show-perf))
             nil))))))

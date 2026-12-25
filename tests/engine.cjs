@@ -32,7 +32,11 @@ const questions={
  dealing:()=>[['dealing',{chosen:of(0,5,10,50,100,int(400)),earned:of(0,int(9),int(300)),word:of(0,int(60)),owes:of(0,int(20),int(120)),quiet:u()*60,others:of(0,int(40),int(400)),together:of(0,10,30,100,300)}]],
  returned:()=>[['returned',{units:1+int(100),today:of(0,int(12))}]],
  reference:()=>[['reference',{units:int(200),known:int(100),days:u()*300}]],
- planet:()=>[['planet',{light:int(9000),used:int(61)}]]
+ planet:()=>[['planet',{light:int(9000),used:int(61)}]],
+ arrival:()=>[['arrival',{light:int(400),chance:of(u(),u()*.3),luck:u(),peace:of(1e6,u()*200)}],['keep',{light:of(int(60),int(3000)),crew:1+int(61),waves:of(0,int(9))}],[...pilot().slice(0,1),{...pilot()[1],trips:int(9)}]],
+ lands:()=>[['lands',{kind:of('rock','moth'),stake:of(1,u()*20),veil:int(3)}],['keep',{light:of(0,int(9),int(3000)),crew:1+int(61),waves:int(9)}],['stand',{job:'gardener',power:of(0,u()*.6)}]],
+ broken:()=>[['broken',{kind:of('rock','moth'),hits:1+int(40),loot:of(0,int(30))}]],
+ 'wave-over':()=>[['wave-over',{came:1+int(27),through:of(0,int(9))}]]
 };
 const answer=(g,facts)=>g('JSON.stringify(decide(...'+JSON.stringify(facts)+'))');
 const used=new Set;let asked=0;

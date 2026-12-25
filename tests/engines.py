@@ -347,6 +347,30 @@ class Trip:
             self.tell('frame '+name, f'{frame} ms of work, {gap} ms between frames (middle / slowest 5%)')
         w.game('(homeView(true),enterHome(),1)')
 
+    def wave(self, w):
+        """Rocks and moths come for the planet, the familiars hold them off, and the view opens for the fight."""
+        frame = """(()=>{const a=[];with(umbraDoor){for(let i=0;i<40;i++){const t=performance.now();for(let k=0;k<2;k++)flight(1/120);world();hud();a.push(performance.now()-t)}}a.sort((x,y)=>x-y);return [a[20],a[38]].map(v=>v.toFixed(1)).join(' / ')})()"""
+        # Forty familiars with every job, so that all five have a part in it. The planet is put back afterwards.
+        was = w.game("JSON.stringify([home.used,home.shown,home.spent,home.crew,home.fends||0,home.held||0,shards])")
+        w.game("(home.used=39,home.shown=home.spent=1453,home.crew={guard:9,courier:7,lamplighter:8,gardener:8,weaver:8},home.fends=5,home.held=0,shards=600,hunters.length=0,drops.length=0,enterHome(),homeView(true),1)")
+        calm = w.js(frame)
+        w.game("(muster(decide(['arrival',{light:90,chance:0,luck:.9,peace:1e6}],['keep',{light:600,crew:crewTotal(),waves:5}],['pilot',{load:0,sunlight:0,health:1,armour:3,trips:9}])['wave-comes'][0]),1)")
+        came = w.game('wave.came')
+        assert came > 10 and w.game('invaders.length===wave.came&&veil>0&&waveLine().startsWith("Wave 6 in")'), w.game('JSON.stringify([wave,invaders.length,veil,waveLine(),crewTotal(),home.crew])')
+        time.sleep(1.5)
+        self.picture(w, '14-wave-comes')
+        w.wait('depth>.3', 'the view that opens', 30)
+        assert not w.js("document.getElementById('crew').hidden"), 'the familiars are at hand while the view is open'
+        w.wait('wave&&wave.broken>2', 'the first ones broken', 60)
+        self.picture(w, '15-wave')
+        self.tell('frame 15-wave', f'{w.js(frame)} ms of work with {came} rocks and moths, {calm} before them (middle / slowest 5%)')
+        w.wait('!wave', 'the end of the wave', 200)
+        assert w.game('home.fends===6&&!invaders.length&&depth===0&&shards>500'), w.game('JSON.stringify([home.fends,invaders.length,depth,shards])')
+        self.tell('a wave', w.game('flash'))
+        time.sleep(1)
+        self.picture(w, '16-wave-over')
+        w.game("((k)=>{[home.used,home.shown,home.spent,home.crew,home.fends,home.held,shards]=k;belts.clear();enterHome();return 1})("+was+")")
+
     def fingers(self, w):
         w.game('(panel(),port=0,moved=true,hunters.length=0,cargo=0,sector(tile(-6,3)),resetFlight(0,0),homeView(true),target=null,1)')
         wide, high = w.js('[innerWidth,innerHeight]')
@@ -609,13 +633,13 @@ def play(make, name, folder, only=''):
     trip = Trip(make, f'http://127.0.0.1:{server.server_port}/', wire, folder, name)
     began = time.monotonic()
     w = make(True)
-    alone = {'start': trip.begin, 'a new player': trip.newcomer, 'pages': trip.pages, 'scenes': trip.scenes,
+    alone = {'start': trip.begin, 'a new player': trip.newcomer, 'pages': trip.pages, 'scenes': trip.scenes, 'a wave': trip.wave,
              'fingers': trip.fingers, 'sound': trip.sound, 'keys': trip.keys, 'after a reload': trip.keeping, 'a second planet': trip.second_planet,
              'files': trip.files, 'camera': trip.camera}
     if name == 'iphone':
         # Its finger comes and goes seconds late, and next to it the Mac has no strength left for a friend's window.
-        alone = {k: alone[k] for k in ('start', 'scenes', 'sound', 'keys', 'after a reload', 'a second planet', 'files', 'camera')}
-        only = only or 'start scenes sound keys after a reload a second planet files camera'
+        alone = {k: alone[k] for k in ('start', 'scenes', 'a wave', 'sound', 'keys', 'after a reload', 'a second planet', 'files', 'camera')}
+        only = only or 'start scenes a wave sound keys after a reload a second planet files camera'
     for title, f in alone.items():
         if not only or title in only or title == 'start':
             trip.part(title, f, w)

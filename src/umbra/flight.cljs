@@ -4,6 +4,7 @@
   (:refer-clojure :exclude [min max])
   (:require [umbra.base :refer [now]]
             [umbra.chores :refer [chores]]
+            [umbra.defence :refer [defend]]
             [umbra.familiar :refer [wander mining]]
             [umbra.gatherers :refer [compete]]
             [umbra.helm :refer [sector arrive]]
@@ -146,6 +147,7 @@
           (when (< (hypot (.-vx me) (.-vy me)) 0.35) (put! me vx 0, vy 0))
           (salvage)
           (wander dt)
+          (defend dt)
           (mining dt)
           (tend dt)
           (call-on dt)

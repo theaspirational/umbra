@@ -115,6 +115,12 @@
 (defonce came-at -9)              ; when the last familiar arrived
 (defonce guest nil)               ; the planet of somebody else that the spirit rests at, see neighbours.cljs
 
+;; ---------- waves on the planet ----------
+(defonce wave nil)                ; the one that is on its way or here, see defence.cljs
+(defonce invaders #js [])         ; its rocks and moths, in metres from the middle of the planet
+(defonce veil 0)                  ; hits the weavers' veil still takes
+(defonce fetches #js [])          ; where couriers just reached for loose light
+
 ;; ---------- others ----------
 (defonce pilot-id (let [n (aget (js/crypto.getRandomValues (js/Uint32Array. 1)) 0)] (if (zero? n) 1 n)))
 (defonce left-id 0)               ; the number before, if somebody else took it over
