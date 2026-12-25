@@ -287,7 +287,7 @@ A planet has two keys. The **day key** speaks for it. The **spare key** can do o
 
 ### How do you visit a friend's planet?
 
-Show your planet to a pilot nearby, or send your card. The one who gets it finds your planet on the map, flies there and docks. They see its name, how big and how bright it is, the familiars at work, what still grows on it, and the moons. While you are both in the game, the picture follows within seconds. With a [node](#what-does-a-node-learn) it is there while you sleep, and says how old it is.
+Show your planet to a pilot nearby, or send your card. The one who gets it finds your planet on the map, flies there and docks. They see its name, how big and how bright it is, the familiars at work, what still grows on it, the moons, and the first lights of other suns. While you are both in the game, the picture follows within seconds. With a [node](#what-does-a-node-learn) it is there while you sleep, and says how old it is.
 
 - **You decide who comes.** The card holds a guest key besides the address. In flight your game hands it only to pilots who were near when you showed the planet, sealed for each of them. Under **Journey** you can close the door to all guests, or change the lock and show the planet again to those you still want.
 - **The planet signs its own portrait.** Its [day key](#how-does-a-friend-know-that-it-is-you) signs [the picture](src/umbra/visit.cljs) together with the time. Nobody can invent one, touch one up, or pass off an old one to a friend who has seen a newer one.

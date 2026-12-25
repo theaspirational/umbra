@@ -165,7 +165,7 @@ select{font:600 15px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <small>Close to a pilot, open the chat and choose <b>Show my planet</b>. Or send your card, a link. Whoever has it recognises your planet in flight, and your keys prove that it is no imitation. Nobody else can tell. A card cannot be taken back.</small>
 <div class="row"><button id="myCard">Copy my card</button></div>
 <label class="toggle"><b>They may visit me</b><input type="checkbox" id="welcome"></label>
-<small>Guests see the planet as it looks: its name and size, a glow in five steps, your familiars and moons. They never see how much light you have, your stars, or where you flew. Without a node this works while you are in the game.</small>
+<small>Guests see the planet as it looks: its name and size, a glow in five steps, your familiars, moons and first lights of other suns. They never see how much light you have, your stars, or where you flew. Without a node this works while you are in the game.</small>
 <div class="row"><button id="newLock"></button></div></details>
 <details><summary id="creditCount">Promises</summary>
 <p>You got something from a planet you know? Promise it a few units. When you do something for it, it crosses them out. Both of you sign, and nobody in between holds the book.</p>
