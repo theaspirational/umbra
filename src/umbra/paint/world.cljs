@@ -8,14 +8,14 @@
             [umbra.paint.crew :refer [draw-guards draw-escort draw-courier draw-lamplight]]
             [umbra.paint.estate :refer [draw-estate]]
             [umbra.paint.life :refer [draw-belt]]
-            [umbra.paint.map :refer [universe-map markers draw-others]]
+            [umbra.paint.map :refer [universe-map markers beacons draw-others]]
             [umbra.paint.planet :refer [draw-home map-home way-home]]
             [umbra.paint.spirit :refer [spirit draw-tail draw-hunters constellations]]
-            [umbra.paint.sun :refer [draw-sun draw-rays glare]]
+            [umbra.paint.sun :refer [draw-suns draw-borders draw-gauge draw-rays glare]]
             [umbra.sky :refer [artifact findable tint]]
             [umbra.sound :refer [bell say-line]]
-            [umbra.space :refer [distance span gx gy near sx sy edge waygate each-world]]
-            [umbra.state :refer [c W H me stage age less-motion view-scale map-mix cx cy shots light taps]]
+            [umbra.space :refer [distance span gx gy near sx sy edge waygate in-dark? each-world]]
+            [umbra.state :refer [c W H me stage age less-motion view-scale map-mix cx cy shots light taps weather]]
             [umbra.travel :refer [gate-size]]))
 
 (defn- draw-space "A few still specks, so that the dark has depth." []
@@ -26,8 +26,18 @@
      (set! (.-fillStyle c) "#738398")
      (set! (.-globalAlpha c) (- 0.36 (* 0.45 map-mix)))
      (let [x0 (* (+ (* (gx stage) span) cx) view-scale) y0 (* (+ (* (gy stage) span) cy) view-scale)]
-       (dotimes [i 66]
-         (.fillRect c (mod (- (* i 987.73) x0) W) (mod (- (* i i 13.73) y0) H) 1 1))))))
+       (if (< (.-wind weather) 0.02)
+         (dotimes [i 66]
+           (.fillRect c (mod (- (* i 987.73) x0) W) (mod (- (* i i 13.73) y0) H) 1 1))
+         ;; In the dark there is nothing else to tell the speed by: near stars run ahead of far ones.
+         (let [u (* (.-vx me) (.-wind weather) view-scale 0.07) v (* (.-vy me) (.-wind weather) view-scale 0.07)]
+           (.beginPath c)
+           (dotimes [i 96]
+             (let [f (+ 0.35 (* 0.65 (/ (js-mod i 8) 7)))
+                   x (- (mod (- (* i 987.73) (* x0 f)) (+ W 80)) 40) y (- (mod (- (* i i 13.73) (* y0 f)) (+ H 80)) 40)]
+               (.moveTo c x y)
+               (.lineTo c (+ x (* u f) 1) (+ y (* v f)))))
+           (stroke! "#c3d5f2" 1.3)))))))
 
 (defn- draw-gate "The rotating, lacy rim is the fingerprint of a gate's address." [n ox oy]
   (let [far (not= n stage) seen (if far (near 260 620) (near 112 170))]
@@ -116,11 +126,12 @@
 (defn world []
   (let [size (* view-scale span)]        ; a square in pixels
     (draw-space)
-    (when (>= size 60) (draw-sun size))
-    (when (< size 260) (universe-map size))
-    (when (> size 150) (draw-belt))
-    (when (> size 200) (constellations))
     (set! (.-length taps) 0)
+    (when (>= size 60) (draw-suns size))
+    (when (< size 260) (universe-map size))
+    (draw-borders)
+    (when (> size 150) (draw-belt))
+    (when (and (> size 200) (not (in-dark? stage))) (constellations))
     (when (>= size 112) (each-world 115 draw-gate))
     (draw-estate (- 1 (near 190 480)))
     (when (>= size 150) (draw-home))
@@ -135,10 +146,12 @@
     (draw-others)
     (when (> size 170) (draw-places))
     (markers (- 1 (near 190 480)))
+    (beacons)
     (when (>= size 150)
       (draw-relic)
       (draw-escort)
       (spirit me true)
+      (draw-gauge)
       (draw-shots)
       (glare)
       (when (> light 0.01)

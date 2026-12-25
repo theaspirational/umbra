@@ -8,8 +8,8 @@
             [umbra.lang :refer [min max abs cos sin hypot floor round pow imul +!]]
             [umbra.rules :refer [asteroid-law decide]]
             [umbra.sound :refer [bell]]
-            [umbra.space :refer [span sun-r gx gy zone inside waygate place-of neighbours square-rule first-names lights]]
-            [umbra.state :refer [me home age world-offset cargo rare harvested home-save drops sparks]]))
+            [umbra.space :refer [span gx gy zone inside in-dark? sun-of deep-at waygate place-of neighbours square-rule first-names lights]]
+            [umbra.state :refer [me home stage age world-offset cargo rare harvested home-save drops sparks]]))
 
 (defonce belts (js/Map.))
 
@@ -61,6 +61,7 @@
         portal (waygate n)
         lands (.concat (if (= n (.-n home)) #js [(place-of home)] #js []) (.map (neighbours n) #(place-of (.-p %))))
         h (habitat n)
+        sun (sun-of n)
         list #js []
         clear? (fn [x y gap] (>= (hypot (- x (.-x portal)) (- y (.-y portal))) gap))
         add (fn [x y radius]
@@ -70,7 +71,7 @@
                     angle (* (r) T)
                     ;; Nothing lives inside a planet or the sun.
                     gone (or (.some lands #(< (hypot (- x (.-x %)) (- y (.-y %))) 230))
-                             (< (hypot (+ (* (gx n) span) x) (+ (* (gy n) span) y)) (+ sun-r 500)))]
+                             (< (hypot (+ (* (- (gx n) (.-x sun)) span) x) (+ (* (- (gy n) (.-y sun)) span) y)) (+ (.-r sun) 500)))]
                 (.push list #js {:n n :x x :y y :r radius :i (inc (.-length list)) :cap cap :hp (if gone 0 cap)
                                  :spin spin :angle angle :reset (if gone js/Infinity 0) :flash 0 :own false})))]
     (if (zero? (zone n))
@@ -107,9 +108,12 @@
       (set! (.-h kept) h)
       kept)))
 
+(defonce ^:private nothing (let [b #js []] (set! (.-h b) (habitat 1)) b))
 (defn belt "The rocks or creatures of a square, an array with its habitat as h." [n]
   (or (.get belts n)
-      (let [b (grow-belt n)] (.set belts n b) b)))
+      (if (in-dark? n)
+        nothing
+        (let [b (grow-belt n)] (.set belts n b) b))))
 (defonce ^:private gardens (js/Map.))    ; the home squares of planets you left, as they were
 (defn change-belts
   "Another planet is home. Its square is richer than others, the one you leave is
@@ -121,33 +125,40 @@
     (when (and b (= n (.-n to))) (.set belts n b))))
 
 ;; ---------- gathering ----------
-(defn left-by "What stays when something is finished: {:pieces … :energy …}." [kind hits]
-  (or (first (:leaves (decide [:finished {:kind kind :hits hits}]))) {:pieces 0 :energy 0}))
+(defn left-by "What stays when something is finished: {:pieces … :energy …}." [kind hits p]
+  (or (first (:leaves (decide [:finished {:kind kind :hits hits :depth (deep-at (.-x p) (.-y p)) :of (.-k (sun-of stage))}]))) {:pieces 0 :energy 0}))
 
 (defn load-up "What is caught joins the tail." [kind pieces]
   (when-let [got (first (:loads (decide [:caught {:kind kind :pieces pieces}])))]
     (+! cargo (round (:light got)))
     (+! rare (round (:sunlight got)))
+    (let [k (.-k (sun-of stage))]
+      (when (and (pos? k) (not (in-dark? stage))) (set! (.-from home) (bit-or (.-from home) (bit-shift-left 1 k)))))
     (set! harvested age)
     (when (zero? home-save) (set! home-save (+ age 2)))))
 
 (defn cheer "A little energy for the spirit." [energy]
   (set! (.-energy me) (min 1 (+ (.-energy me) energy))))
 
+(defn handfuls "How much light each piece holds: 0 stands for one. More than ten pieces go together." [pieces]
+  (if (<= pieces 10)
+    (repeat pieces 0)
+    (map #(+ (floor (/ pieces 10)) (if (< % (js-mod pieces 10)) 1 0)) (range 10))))
+
 (defn chip "One hit on an asteroid. The last one breaks it." [p]
   (set! (.-hp p) (dec (.-hp p)))
   (set! (.-flash p) (+ age 0.115))
   (when (zero? (.-hp p))
     (set! (.-reset p) (+ age (:back (square-rule (.-n p)))))
-    (let [{:keys [pieces energy]} (left-by "asteroid" (.-cap p))
+    (let [{:keys [pieces energy]} (left-by "asteroid" (.-cap p) p)
           r (rng (+ (* (.-n p) 991) (.-i p)))]
       (cheer energy)
       (dotimes [i 13]
         (let [a (* i 2.4) s (+ 57 (* 190 (r)))]
           (.push sparks #js {:n (.-n p) :x (.-x p) :y (.-y p) :vx (* s (cos a)) :vy (* s (sin a)) :start age :f i})))
-      (dotimes [i pieces]
+      (doseq [[i v] (map-indexed vector (handfuls pieces))]
         (let [a (/ (* T (+ i (* (r) 0.5))) (.-cap p)) s (+ 56 (* (r) 118))]
-          (.push drops #js {:n (.-n p) :x (.-x p) :y (.-y p) :vx (* (cos a) s) :vy (* (sin a) s) :start age :v 0}))))
+          (.push drops #js {:n (.-n p) :x (.-x p) :y (.-y p) :vx (* (cos a) s) :vy (* (sin a) s) :start age :v v}))))
     (bell 246 1)
     (bell 494 0.9 0.1)
     (when (> (.-length sparks) 144) (.splice sparks 0 (- (.-length sparks) 144)))))

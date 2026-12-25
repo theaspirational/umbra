@@ -67,10 +67,10 @@
   (slot light (type NUMBER))
   (slot sunlight (type NUMBER)))
 
-(defrule courier-takes "Once a trip, a part of the load, and never out of the heat"
+(defrule courier-takes "Once a trip, a part of the load, and never out of the heat or across the dark"
   (errands (out 0))
   (pilot (load ?load) (sunlight ?gold))
-  (place (sun ?at))
+  (place (sun ?at) (of 0) (out 0))
   (skill (job courier) (power ?power&:(> ?power 0)))
   (errand (least ?least&:(>= ?load ?least)) (sun ?sun&:(>= ?at ?sun)))
   =>

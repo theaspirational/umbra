@@ -15,7 +15,10 @@
 (deftemplate place "Where the spirit is"
   (slot sun (type NUMBER))       ; from the sun: 0 is its centre, 1 is the edge of the galaxy
   (slot home (type NUMBER))      ; from the home square, in squares
-  (slot surface (type NUMBER)))  ; from the ground of the own planet
+  (slot surface (type NUMBER))   ; from the ground of the own planet
+  (slot of (type NUMBER))        ; the number of the nearest sun, see suns.clp. The slot sun counts from that one
+  (slot turn (type NUMBER))      ; 0 when its last flare is over, 1 when the next one is
+  (slot out (type NUMBER)))      ; metres past its edge, 0 within
 
 ; Any rule may also answer with these two. They are here for your own rules.
 (deftemplate say "A line on the screen"

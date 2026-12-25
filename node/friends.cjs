@@ -14,6 +14,9 @@ const [a,b]=games,wait=async(test,title)=>{
  await wait(()=>games.every(g=>g('pilots.size===1&&brokers.every(b=>b.open)')),'4.1 pilots on two relays');
  for(const g of games)g('sector(tile(-6,2));resetFlight(0,0)');
  b('me.x=140');await wait(()=>a('Math.abs([...pilots.values()][0].tX-gX()-140)<1'),'4.1 movement');
+ // Both cross to another sun, and meet there on a topic of its own.
+ for(const g of games)g('arrive(squareAt(-13,12)+2,0,0)');
+ b('me.x=90');await wait(()=>a('pilots.size===1&&aloud.endsWith("/sky/1")&&Math.abs([...pilots.values()][0].tX-gX()-90)<1'),'4.9 pilots at another sun');
  b('say("Привіт")');await wait(()=>a('[...pilots.values()][0].line?.s==="Привіт"'),'4.1 chat');
  b('announce(1);online=false');await wait(()=>a('!pilots.size'),'4.1 departure')
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{timers.forEach(clearInterval);for(const g of games)g('for(let b of brokers){let w=b.ws;b.ws=null;w?.close()}')})

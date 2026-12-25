@@ -5,7 +5,7 @@
   (:refer-clojure :exclude [max])
   (:require [umbra.base :refer [$ now arr read-local save-local read-json plain some-text? tidy on root encode-text joined random-bytes]]
             [umbra.chain :as chain
-             :refer [tally blank-tally keep-tally holds? overrule both lanes known open-lane close-lane seal tell whisper hail take-turn claim count-up keep-link progress sky-mark share-sky
+             :refer [tally blank-tally keep-tally holds? overrule both lanes known open-lane close-lane seal tell whisper hail take-turn claim count-up keep-link progress same-sky? share-sky
                      send-square show-rest planet-now untouched? new-code read-code token nonce device-name settling start-load
                      last-state told]]
             [umbra.copy :refer [pack pack-home unpack shelf shelved pack-spare unpack-spare]]
@@ -282,7 +282,7 @@
 (defn- answer [S]
   (if (< (- (now) answered) 400)
     (set! asked S)
-    (let [differ (not= (.-s S) (sky-mark))]
+    (let [differ (not (same-sky? S))]
       (sets! answered (now), asked nil)
       (tell #js {:full (if differ 1 0)})
       (when differ (share-sky)))))
@@ -355,7 +355,7 @@
               (compare-books (.-q S)))
             (share-estate (.-e S))
             (when (or (.-ask S) (and less (not take))) (answer S))
-            (when (and (pos? (.-full S)) (not= (.-s S) (sky-mark))) (share-sky))))))))
+            (when (and (pos? (.-full S)) (not (same-sky? S))) (share-sky))))))))
 
 (defn end-pair [] (when pair (close-lane (.-code pair)) (set! pair nil) (show-chain)))
 

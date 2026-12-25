@@ -13,7 +13,7 @@
             [umbra.met :refer [met-mark]]
             [umbra.radio :refer [connected? broadcast tune]]
             [umbra.sky :refer [skies archive absorb remember save-relics]]
-            [umbra.space :refer [cols rows wealth title-of]]
+            [umbra.space :refer [per-sun wealth title-of]]
             [umbra.state :refer [link gone queue home others shards cargo visible coarse resting?]]))
 
 (defonce lanes (js/Map.))                ; code to its topic and key
@@ -44,7 +44,7 @@
 (defn- hear-square "Kind, square, relic, 512 bytes of stars." [b]
   (when (and link (not (.-fresh link)))
     (let [n (+ (* (aget b 1) 256) (aget b 2))]
-      (when (<= 1 n (* cols rows))
+      (when (<= 1 n 9999)
         (absorb n (.slice b 4))
         (when (and (= (aget b 3) 1) (remember n)) (save-relics))))))
 
@@ -162,10 +162,15 @@
     (doseq [[k n] (js/Object.entries (.-v b))] (aset v k (max n (or (aget v k) 0))))
     #js {:v v :u (js/Object.assign #js {} (.-u b) (.-u a)) :w (max (.-w a) (.-w b))}))
 
-(defn sky-mark "One number for all stars and relics." []
-  (let [h (reduce (fn [h [n sky]] (bit-xor h (imul (bit-xor (check-sum sky) n) 2654435761))) 0 (arr skies))
-        h (reduce (fn [h n] (bit-xor h (imul (+ n 7) 1640531527))) h (arr archive))]
+(defn- mark-of "One number for all stars and relics of these squares." [mine?]
+  (let [h (reduce (fn [h [n sky]] (if (mine? n) (bit-xor h (imul (bit-xor (check-sum sky) n) 2654435761)) h)) 0 (arr skies))
+        h (reduce (fn [h n] (if (mine? n) (bit-xor h (imul (+ n 7) 1640531527)) h)) h (arr archive))]
     (unsigned-bit-shift-right h 0)))
+;; Devices with 4.8 and earlier know only the first sun, so its number stays by itself.
+(defn sky-mark [] (mark-of #(<= % per-sun)))
+(defn far-mark "The same for all other suns." [] (mark-of #(> % per-sun)))
+(defn same-sky? "Has the other device the same stars and relics, as far as it can know them?" [S]
+  (and (= (.-s S) (sky-mark)) (or (nil? (.-z S)) (= (.-z S) (far-mark)))))
 
 (defonce estate-mark (fn [] 0))          ; one number for your other planets, see estate.cljs
 (defn keep-link [] (save-local "link" (js/JSON.stringify link)))
@@ -185,7 +190,7 @@
        (set! last-state (now))
        (when-not (.-fresh link)
          (put! o t (.-turn link), h (.-holder link), v (.-vec link), l (.-leg link), w (.-when link), u (.-over link)
-               b (if (untouched?) 1 0), s (sky-mark), p (planet-now)
+               b (if (untouched?) 1 0), s (sky-mark), z (far-mark), p (planet-now)
                k (link-keys), m (met-mark), q (book-mark)
                y #js {:v (.-v tally) :u (.-u tally) :w (.-w tally)}, e (estate-mark)))
        (set! told (js/JSON.stringify #js [(.-p o) (.-t o) (.-q o)]))

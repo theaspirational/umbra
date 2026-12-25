@@ -1,38 +1,78 @@
 ;; SPDX-License-Identifier: MPL-2.0
 (ns umbra.space
-  "The map. A square's number is its row-major address on a wrapped grid, 1 at
-  (0,0). The playable system is the disc inside it: poor and calm at the rim,
-  rich and risky toward its sun. The view of all that is at the end."
+  "The map. Squares lie on one endless grid around the first sun. Each sun owns
+  the disc of squares around it: poor and calm at the edge, rich and risky toward
+  the middle. The first one has the numbers 1 to 361, row by row on a wrapped
+  grid with 1 at its sun. The next one goes on from 362, and so forth. Squares of
+  the dark between them have numbers from a million up. The view of all that is
+  at the end."
   (:refer-clojure :exclude [min max abs])
   (:require [umbra.base :refer [T clamp rng check-sum encode-text]]
             [umbra.crew :refer [skill skill-fact]]
-            [umbra.lang :refer [min max abs cos sin hypot floor round exp log log2]]
-            [umbra.rules :refer [ring-start size-law remembered decide exact]]
+            [umbra.lang :refer [min max abs cos sin hypot floor round exp log log2 each]]
+            [umbra.rules :refer [rim sun-r suns dark-law ring-start size-law remembered decide exact]]
             [umbra.state :refer [W H me stage world-offset home shards cargo rare vital cx cy cent-x cent-y view-scale
                                  scale depth loose port portrait others]]))
 
 (def span 4200)                          ; metres along a square
 (def cols 19)
 (def rows 19)
-(def rim 8.6)                            ; the edge of the disc, in squares
-(def sun-r 2500)
+(def per-sun (* cols rows))
+(def DARK 1e6)                           ; numbers from here on are squares between the suns
 
 (defn distance [a b] (hypot (- (.-x a) (.-x b)) (- (.-y a) (.-y b))))
 
 (defn- wrap [v n] (let [half (floor (/ n 2))] (- (mod (+ v half) n) half)))
-(defn tile "The number of the square at these steps from the sun." [x y] (+ 1 (mod x cols) (* cols (mod y rows))))
-(defn gx [n] (wrap (js-mod (dec n) cols) cols))
-(defn gy [n] (wrap (floor (/ (dec n) cols)) rows))
-(defn adjacent [x y] (tile (+ (gx stage) x) (+ (gy stage) y)))
-(defn inside [n] (<= (hypot (gx n) (gy n)) rim))
+(defn tile "The number of the square at these steps from the first sun, on its own grid." [x y]
+  (+ 1 (mod x cols) (* cols (mod y rows))))
+(defn in-dark? "Is it a square between the suns?" [n] (>= n DARK))
+(defn- owner "The sun a numbered square belongs to, or nothing." [n] (aget suns (floor (/ (dec n) per-sun))))
+(defn gx "Steps east of the first sun." [n]
+  (cond (<= n per-sun) (wrap (js-mod (dec n) cols) cols)
+        (in-dark? n) (- (js-mod (- n DARK) 1000) 500)
+        :else (+ (wrap (js-mod (js-mod (dec n) per-sun) cols) cols) (or (some-> (owner n) .-x) 0))))
+(defn gy "Steps south of it." [n]
+  (cond (<= n per-sun) (wrap (floor (/ (dec n) cols)) rows)
+        (in-dark? n) (- (floor (/ (- n DARK) 1000)) 500)
+        :else (+ (wrap (floor (/ (js-mod (dec n) per-sun) cols)) rows) (or (some-> (owner n) .-y) 0))))
+(defn square-at "The number of the square at these steps from the first sun, wherever that is." [x y]
+  (loop [i 0]
+    (if (< i (alength suns))
+      (let [s (aget suns i) u (- x (.-x s)) v (- y (.-y s))]
+        (if (<= (hypot u v) (.-reach s))
+          (+ (* i per-sun) (tile u v))
+          (recur (inc i))))
+      (+ DARK (+ x 500) (* 1000 (+ y 500))))))
+(defn adjacent [x y] (square-at (+ (gx stage) x) (+ (gy stage) y)))
+(defn inside "Is it a square of a sun?" [n]
+  (and (not (in-dark? n))
+       (if-let [s (owner n)] (<= (hypot (- (gx n) (.-x s)) (- (gy n) (.-y s))) (.-reach s)) false)))
 
-;; Coordinates around the sun, in metres.
+(defn sun-near "The sun whose edge is nearest to a place, given in steps from the first sun." [x y]
+  (loop [i 1 best (aget suns 0) gap (- (hypot x y) (.-reach best))]
+    (if (< i (alength suns))
+      (let [s (aget suns i) d (- (hypot (- x (.-x s)) (- y (.-y s))) (.-reach s))]
+        (if (< d gap) (recur (inc i) s d) (recur (inc i) best gap)))
+      best)))
+(defn sun-of "The sun of a square, or the nearest one." [n]
+  (if (in-dark? n) (sun-near (gx n) (gy n)) (or (owner n) (aget suns 0))))
+(defn centre? "Is it a sun itself?" [n] (and (not (in-dark? n)) (= 1 (js-mod n per-sun))))
+
+;; Coordinates around the first sun, in metres.
 (defn g-x [] (+ (* (gx stage) span) (.-x me)))
 (defn g-y [] (+ (* (gy stage) span) (.-y me)))
 
-(defn deep-at "0 at the rim, 1 in the sun." [x y]
-  (clamp (- 1 (/ (hypot (+ (gx stage) (/ x span)) (+ (gy stage) (/ y span))) rim)) 0 1))
-(defn deep-of [n] (clamp (- 1 (/ (hypot (gx n) (gy n)) rim)) 0 1))
+(defn sun-here "The sun nearest to a spot seen from this square, or to the spirit."
+  ([] (sun-here (.-x me) (.-y me)))
+  ([x y] (sun-near (+ (gx stage) (/ x span)) (+ (gy stage) (/ y span)))))
+(defn from-sun "How far a spot is from this sun: 0 its centre, 1 its edge." [s x y]
+  (/ (hypot (- (+ (gx stage) (/ x span)) (.-x s)) (- (+ (gy stage) (/ y span)) (.-y s))) (.-reach s)))
+(defn out-of "Metres from the edge of this sun out into the dark. A narrow strip along
+  the edge still belongs to the sun and counts as 0: homes may stand in it." [s x y]
+  (let [out (* (- (from-sun s x y) 1) (.-reach s) span)] (if (> out (:from dark-law)) out 0)))
+(defn deep-at "0 at the edge, 1 in the sun." [x y] (clamp (- 1 (from-sun (sun-here x y) x y)) 0 1))
+(defn deep-of [n]
+  (let [s (sun-of n)] (clamp (- 1 (/ (hypot (- (gx n) (.-x s)) (- (gy n) (.-y s))) (.-reach s))) 0 1)))
 (defn ring-of [d]
   (loop [i (dec (count ring-start))]
     (if (or (< i 1) (<= (nth ring-start i) d)) (max 0 i) (recur (dec i)))))
@@ -40,21 +80,26 @@
 ;; ---------- colours and names ----------
 (def lights ["#ffda86" "#77ffe1" "#ff9bc1" "#acff8a" "#bfafff"])
 
-;; Seed the five starting worlds, then colour the grid once. Even across the two
-;; wrap seams, two squares sharing an edge always have distinct life.
-(def ^:private zones
-  (let [zones (.fill (js/Int8Array. (inc (* cols rows))) -1)
-        rand (rng (+ 873690 world-offset))
+(defn- colour-in "Colours the grid of a sun. Even across the two wrap seams, two squares sharing
+  an edge always have distinct life. The first sun begins with five given ones." [k]
+  (let [zones (.fill (js/Int8Array. (inc per-sun)) -1)
+        rand (rng (+ 873690 world-offset (* k 7919)))
         zone #(aget zones %)]
-    (doseq [[i n] (map-indexed vector [1 (tile 1 0) (tile 0 1) (tile 0 -1) (tile -1 0)])]
-      (aset zones n i))
-    (doseq [n (range 1 (inc (* cols rows))) :when (neg? (zone n))]
+    (when (zero? k)
+      (doseq [[i n] (map-indexed vector [1 (tile 1 0) (tile 0 1) (tile 0 -1) (tile -1 0)])]
+        (aset zones n i)))
+    (doseq [n (range 1 (inc per-sun)) :when (neg? (zone n))]
       (let [x (gx n) y (gy n)
             taken (set (map zone [(tile (dec x) y) (tile (inc x) y) (tile x (dec y)) (tile x (inc y))]))]
         (aset zones n (loop [k (floor (* (rand) 5))]
                         (if (taken k) (recur (mod (inc k) 5)) k)))))
     zones))
-(defn zone "Which of the five kinds of life a square has. 0 is asteroids." [n] (aget zones n))
+(def ^:private zones #js [])
+(defn zone "Which of the five kinds of life a square has. 0 is asteroids." [n]
+  (if (in-dark? n)
+    0
+    (let [k (floor (/ (dec n) per-sun))]
+      (aget (or (aget zones k) (aset zones k (colour-in k))) (+ 1 (js-mod (dec n) per-sun))))))
 
 (def biomes ["Cinder Belt" "Glass Reef" "Rose Veil" "Seed Vault" "Violet Drift"])
 (def first-names #{1 2 (tile -1 0) (tile 0 1) (tile 0 -1)})
@@ -64,7 +109,8 @@
 (def ^:private tail (.split "lia ren ras nei ora ona mir ith eth lon ala oni ari eno ena elo ion rin era ais ana eri" " "))
 (defn title-of [n]
   (cond
-    (= n 1) "The Sun"
+    (in-dark? n) "The dark"
+    (centre? n) (.-name (sun-of n))
     (first-names n) (biomes (zone n))
     :else (let [i (js-mod (+ (* n 3571) world-offset) 10648)]
             (str (aget roots (js-mod i 22))
@@ -73,8 +119,8 @@
 (defn axis [n] (str (gx n) ", " (gy n)))
 
 (defn waygate "Where the gate of a square is." [n]
-  (if (= n 1)
-    #js {:x 0 :y 1e6}                    ; the sun has no gate
+  (if (or (in-dark? n) (centre? n))
+    #js {:x 0 :y 1e6}                    ; a sun has no gate, and the dark has none
     (let [a (* n 2.39996) r (+ 665 (* (js-mod n 8) 95))]
       #js {:x (round (* (cos a) r)) :y (round (* (sin a) r))})))
 (defn at-gate [] (< (distance me (waygate stage)) 94))
@@ -128,11 +174,16 @@
 
 ;; ---------- what the rules are asked about it ----------
 ;; Facts are gathered here and nowhere else, so another device can ask the same.
-(defn sunward [] (/ (hypot (+ (gx stage) (/ (.-x me) span)) (+ (gy stage) (/ (.-y me) span))) rim))
+(defonce sky-time (fn [] (/ (js/Date.now) 1000))) ; so that everybody at Pulse sees the same flare
+(defn turn-of "How much of the time from one flare to the next has gone." [s]
+  (let [{:keys [beat]} (.-law s)] (if (pos? beat) (/ (js-mod (sky-time) beat) beat) 0)))
+(defn sunward [] (from-sun (sun-here) (.-x me) (.-y me)))
 (defn pilot-fact []
   [:pilot {:load cargo :sunlight rare :health vital :armour (.-arm home) :trips (or (.-trips home) 0)}])
 (defn place-fact []
-  [:place {:sun (sunward) :home (/ (homeward) span) :surface (ground-of me)}])
+  (let [s (sun-here) x (.-x me) y (.-y me)]
+    [:place {:sun (from-sun s x y) :home (/ (homeward) span) :surface (ground-of me)
+             :of (.-k s) :turn (turn-of s) :out (out-of s x y)}]))
 (defn planet-fact [] [:planet {:light (floor (.-shown home)) :used (.-used home)}])
 
 (defn burn "Health lost in a second at this distance from the sun."
@@ -149,8 +200,14 @@
 (defn ripe "Familiars earned that are still on their way." []
   (remembered (str "ripe " (floor (.-shown home)) " " (.-used home))
               #(-> (decide (planet-fact)) :ripe first (:steps 0))))
-(defn shut-by "Whether a gate stays shut, for this reason." [why sun]
-  (some #(= (:why %) why) (:shut (decide [:gate {:sun sun}] (pilot-fact)))))
+(defn- gate-shut? [why s at apart]
+  (some #(= (:why %) why) (:shut (decide [:gate {:sun at :of (.-k s) :apart apart}] (pilot-fact)))))
+(defn shut-by "Whether the way through a gate to this square stays shut, for this reason." [why n]
+  (let [s (sun-of n)]
+    (gate-shut? why s (- 1 (deep-of n)) (if (= (.-k s) (.-k (sun-of stage))) 0 1))))
+(defn too-hot? "Does the heat reach a spot, given in metres from the first sun?" [x y]
+  (let [s (sun-near (/ x span) (/ y span))]
+    (gate-shut? "heat" s (/ (hypot (- (/ x span) (.-x s)) (- (/ y span) (.-y s))) (.-reach s)) 0)))
 
 ;; ---------- the view ----------
 (defn sx [x] (+ cent-x (* (- x cx) view-scale)))
@@ -168,7 +225,7 @@
   (if (free) (adjacent (floor (+ (/ cx span) 0.5)) (floor (+ (/ cy span) 0.5))) stage))
 
 ;; Past the edge of the galaxy the view keeps opening, onto others like it.
-(defn whole [] (/ (max 0.0001 (min (/ (- W 30) (* cols span)) (/ (- H 160) (* rows span)))) 4.5))
+(defn whole [] (/ (max 0.0001 (min (/ (- W 30) (* cols span)) (/ (- H 160) (* rows span)))) 3.6))
 (defn deepest [] (max 0 (log (/ scale (whole)))))
 (defn lens-scale [] (* scale (exp (- depth))))
 (defn mix-at [z] (clamp (* (- 1 (/ z scale)) 1.45) 0 1))
@@ -176,20 +233,21 @@
 (defn fit-home [] (/ (min W (- H (if (< H 460) 120 230))) 2 (+ (radius) 96)))
 (defn hub-lift [] (if (< H 460) 14 34))
 
+(defn- each-square "The squares of one sun in view, as [left right top bottom] seen from this one." [s left right top bottom visit]
+  (let [n (floor (.-reach s)) u (- (.-x s) (gx stage)) v (- (.-y s) (gy stage)) base (* (.-k s) per-sun)
+        right (min (+ u n) right) bottom (min (+ v n) bottom)]
+    (loop [j (max (- v n) top)]
+      (when (<= j bottom)
+        (loop [i (max (- u n) left)]
+          (when (<= i right)
+            (when (<= (hypot (- i u) (- j v)) (.-reach s))
+              (visit (+ base (tile (- i u) (- j v))) (* i span) (* j span)))
+            (recur (inc i))))
+        (recur (inc j))))))
 (defn each-world
-  "Visits every square in view: its number and where it lies from this one."
+  "Visits every square in view that belongs to a sun: its number and where it lies from this one."
   [pad visit]
   (let [dx (/ (+ (/ W 2) pad) view-scale)
         dy (/ (+ (max cent-y (- H cent-y)) pad) view-scale)
-        u (gx stage) v (gy stage)
-        left (max (- -9 u) (round (/ (- cx dx) span)))
-        right (min (- 9 u) (round (/ (+ cx dx) span)))
-        bottom (min (- 9 v) (round (/ (+ cy dy) span)))]
-    (loop [j (max (- -9 v) (round (/ (- cy dy) span)))]
-      (when (<= j bottom)
-        (loop [i left]
-          (when (<= i right)
-            (let [n (adjacent i j)]
-              (when (inside n) (visit n (* i span) (* j span))))
-            (recur (inc i))))
-        (recur (inc j))))))
+        side #(round (/ % span))]
+    (each [s suns] (each-square s (side (- cx dx)) (side (+ cx dx)) (side (- cy dy)) (side (+ cy dy)) visit))))

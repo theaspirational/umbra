@@ -53,7 +53,9 @@
 
 ; ---------- a gate is tapped, or a number is dialled ----------
 (deftemplate gate
-  (slot sun (type NUMBER)))      ; how far from the sun the other side is
+  (slot sun (type NUMBER))       ; how far from its sun the other side is
+  (slot of (type NUMBER))        ; the number of that sun, see suns.clp
+  (slot apart (type NUMBER)))    ; 1 if this side is at another sun
 (deftemplate shut
   (slot why))
 
@@ -64,8 +66,14 @@
   (assert (shut (why load))))
 
 (defrule gate-shut-by-heat
-  (gate (sun ?sun))
+  (gate (sun ?at) (of ?of))
   (pilot (armour ?level))
-  (armour (level ?level) (holds ?holds&:(< ?sun ?holds)))
+  (sun (number ?of) (heat ?heat))
+  (armour (level ?level) (holds ?holds&:(< ?at (* ?holds ?heat))))
   =>
   (assert (shut (why heat))))
+
+(defrule gate-shut-by-dark "Gates reach no further than their own sun. The way to another one has to be flown"
+  (gate (apart 1))
+  =>
+  (assert (shut (why dark))))

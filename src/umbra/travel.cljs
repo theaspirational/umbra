@@ -10,9 +10,10 @@
             [umbra.lens :refer [home-view]]
             [umbra.panels :refer [panel text!]]
             [umbra.sound :refer [bell say-line]]
-            [umbra.space :refer [distance cols rows rim inside gx gy sx sy edge span waygate at-gate title-of shut-by
+            [umbra.space :refer [distance inside centre? sun-of sx sy edge span waygate at-gate title-of shut-by
                                  planet-at mooring]]
-            [umbra.state :refer [me home stage visible cargo light shots view-scale pending-gate]]))
+            [umbra.state :refer [me home stage visible cargo light shots view-scale pending-gate]]
+            [umbra.voyage :refer [fare home-sun]]))
 
 (defn gate-code [n] (.padStart (str n) 4 "0"))
 (defn gate-size [] (clamp view-scale 0.28 1.65))
@@ -22,7 +23,7 @@
 
 (defn open-gate []
   (stop)
-  (if (shut-by "load" 1)
+  (if (shut-by "load" stage)
     (do (say-line "Gates stay shut while you carry light" 3) (bell 165 0.4))
     (do
       (panel "gate")
@@ -44,11 +45,12 @@
           (when (pos? n) (say-line "Approaching gate · Tap to cancel" 2))))))
 
 (defn- dial "The four digits somebody typed." [text]
-  (let [n (js/Number text) known (and (<= 2 n (* cols rows)) (inside n))]
+  (let [n (js/Number text) known (and (<= 2 n) (inside n) (not (centre? n)))]
     (cond
       (= n stage) (text! "gateError" "You are already here.")
       (or (not (.test (js/RegExp. "^[0-9]{4}$") text)) (not known)) (text! "gateError" "There is no such gate.")
-      (shut-by "heat" (/ (hypot (gx n) (gy n)) rim)) (text! "gateError" "Too hot there for your armour.")
+      (shut-by "dark" n) (text! "gateError" (str "That gate is at " (.-name (sun-of n)) ". Gates do not reach across the dark."))
+      (shut-by "heat" n) (text! "gateError" "Too hot there for your armour.")
       :else (travel n))))
 
 (set! (.-onclick ($ "moor")) #(travel 0))
@@ -64,7 +66,10 @@
   (when (not= visible "") (panel))
   (cond
     (and (= stage (.-n home)) (< (distance me (planet-at stage)) 1500)) (do (home-view) (steer-to (mooring)))
-    (pos? cargo) (do (head-home) (say-line "Carrying light · flying home" 2))
+    (pos? cargo) (do (say-line (if (= (.-k (sun-of stage)) 0)
+                              "Carrying light · flying home"
+                              (str "Flying home · the dark takes about " (fare (home-sun)) " light")) 3)
+                  (head-home))
     :else (do (enter-home)
               (sets! light 0.6, shots #js [])
               (dotimes [i 4] (bell (* 262 (pow 2 (/ i 3))) 1.2 (* i 0.1))))))

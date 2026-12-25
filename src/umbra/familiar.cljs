@@ -4,12 +4,12 @@
   and turns on raiders, all by itself."
   (:refer-clojure :exclude [min])
   (:require [umbra.base :refer [clamp rng]]
-            [umbra.belt :refer [belt left-by load-up cheer chip]]
+            [umbra.belt :refer [belt handfuls left-by load-up cheer chip]]
             [umbra.lang :refer [min cos sin hypot exp floor round imul each each-back +! put! sets!]]
             [umbra.rules :refer [familiar-law pull-law decide]]
             [umbra.sky :refer [skies lit? lit-count absorb stir]]
             [umbra.sound :refer [bell say-line]]
-            [umbra.space :refer [distance zone square-rule place-fact]]
+            [umbra.space :refer [distance zone in-dark? square-rule place-fact]]
             [umbra.state :refer [me wisp stage age moved visible less-motion cargo hunters drops sparks shots
                                  beam next-fire]]))
 
@@ -74,7 +74,7 @@
   (when (not= (.-sector wisp) stage) (prepare-field))
   (let [sky (.get skies stage) star (.-star wisp)]
     (when (and star (or (lit? sky (.-i star)) (> (distance star me) 205))) (set! (.-star wisp) nil))
-    (when (and moved (= visible "") (nil? (.-star wisp)) (>= age (.-next wisp)))
+    (when (and moved (= visible "") (not (in-dark? stage)) (nil? (.-star wisp)) (>= age (.-next wisp)))
       (set! (.-star wisp) (find-star sky))
       (set! (.-next wisp) (+ age 0.24))))
   (let [star (.-star wisp)]
@@ -132,12 +132,12 @@
   (set! beam #js {:n stage :x (.-x wisp) :y (.-y wisp) :p p :t age})
   (if (zero? kind)
     (do (chip p) (bell (+ 138 (* 18 (.-hp p))) 0.22))
-    (let [{:keys [pieces energy]} (left-by "creature" 1)]
+    (let [{:keys [pieces energy]} (left-by "creature" 1 p)]
       (put! p hp 0, reset (+ age (:back (square-rule (.-n p)))), flash (+ age 1.2))
       (bell (+ 440 (* kind 110)) 1.1)
       (cheer energy)
-      (dotimes [i pieces]
-        (.push drops #js {:n (.-n p) :x (.-x p) :y (.-y p) :vx (* 70 (cos (* i 2.1))) :vy (* 70 (sin (* i 2.1))) :start age :v 0})))))
+      (doseq [[i v] (map-indexed vector (handfuls pieces))]
+        (.push drops #js {:n (.-n p) :x (.-x p) :y (.-y p) :vx (* 70 (cos (* i 2.1))) :vy (* 70 (sin (* i 2.1))) :start age :v v})))))
 
 (defn- gather "Pieces drift, come closer and are caught. Gives the light picked up." [dt]
   (let [picked (volatile! 0)]

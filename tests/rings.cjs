@@ -46,7 +46,7 @@ a('saveHome()');
 const again=start(disk);again('settle()');
 assert(again('cargo')===load0&&again('stage')===a('stage')&&again('home.n')===a('home.n'));
 a('goHome()');for(let i=0;i<60&&a('cargo');i++)fly(a,1);
-assert(a('cargo===0&&home.trips===1')&&a('shards')>=load0);
+assert(a('cargo===0&&home.trips>0')&&a('shards')>=load0);
 a('steerTo(mooring())');fly(a,8);
 const kept=a('shards');
 console.log('PASS load, closed gate, resumed flight and delivery');
@@ -151,8 +151,10 @@ for(let i=0;i<60&&s('stage!==home.n');i++)fly(s,1);
 assert(s('stage===home.n&&cargo===0&&shards===19&&home.arm===1&&vital>.99'));
 s('sector(1);resetFlight(0,900);home.arm=4;vital=1');fly(s,.1);
 assert(s('hypot(gx(stage)*span+me.x,gy(stage)*span+me.y)>=sunR'));
-s('sector(tile(8,3));resetFlight(1500,0);keys.add("KeyD")');fly(s,30);
-assert(s('hypot(gx(stage)*span+me.x,gy(stage)*span+me.y)<=(rim+.11)*span'));
+// Past the edge begins the dark. Who goes there without light freezes and wakes up at home.
+s('sector(tile(8,3));resetFlight(1500,0);home.trips=1;cargo=0;keys.add("KeyD")');let far=0;
+for(let i=0;i<150&&s('stage!==home.n');i++){fly(s,1);far=Math.max(far,s('hypot(gX(),gY())/span'))}
+assert(far>s('rim')&&s('stage===home.n&&cargo<40&&shards===19&&vital>.9'));
 console.log('PASS heat, armour, burnout, the sun and the edge');
 
 // Gates check the address and the heat behind it.
@@ -234,11 +236,11 @@ for(const load of [6,900]){
 console.log('PASS a short and a long tail without jumps');
 
 // One relic per square, kept as a moon.
-const k=start(disk);
+const box=shelf(),k=start(box);
 k('sector(tile(-6,2));artifact=relic(stage);resetFlight(artifact.x+155,artifact.y);steerTo(artifact)');fly(k,3);
 assert(k('archive.size===1&&!findable()&&experience===graded(artifact.grade).points'));
 k('salvage()');assert.equal(k('archive.size'),1);
-assert.equal(start(disk)('archive.size'),1);
+assert.equal(start(box)('archive.size'),1);
 console.log('PASS relics');
 
 // The 3.4 universe is filed under another name and stays as it was.

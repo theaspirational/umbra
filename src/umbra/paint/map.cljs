@@ -3,18 +3,20 @@
   "The galaxy from afar. Below 30 pixels per square it is one picture of a star
   field, painted once, in which every point is the actual gate of a square."
   (:refer-clojure :exclude [min max abs])
-  (:require [umbra.base :refer [T ice white clamp rng meters]]
+  (:require [umbra.base :refer [T ice white sub clamp rng meters]]
             [umbra.canvas :refer [new-canvas flare arc label glitter text-width] :refer-macros [saved at path]]
             [umbra.flight :refer [record]]
             [umbra.friends :refer [apart called crowd visit]]
             [umbra.home :refer [here]]
             [umbra.lang :refer [min max abs cos sin atan2 hypot exp pow floor imul each +! -! *!]]
             [umbra.paint.spirit :refer [spirit draw-tail guide]]
-            [umbra.paint.sun :refer [draw-sun draw-rings heat-line]]
+            [umbra.paint.sun :refer [draw-suns draw-rings danger-line]]
+            [umbra.rules :refer [suns]]
             [umbra.sky :refer [lit-count]]
-            [umbra.space :refer [distance span cols gx gy near sx sy edge zone lights deep-of title-of waygate course-end each-world
+            [umbra.space :refer [distance span cols gx gy near sx sy edge zone lights deep-of title-of waygate course-end each-world from-sun
                                  at-home]]
-            [umbra.state :refer [c W H me stage age clock stamp target compact scale view-scale map-mix cx cy pilots taps]]))
+            [umbra.state :refer [c W H me stage age clock stamp target compact scale view-scale map-mix cx cy pilots taps cargo weather voyage]]
+            [umbra.voyage :refer [fare embark sun-spot]]))
 
 (defonce chart nil)
 (defonce chart-row -49)
@@ -89,8 +91,8 @@
                      (flare x y (* (+ 11 (* size 0.5)) (+ 0.6 f)) (lights (zone n)) (+ 0.55 (* 0.45 f)))
                      (glitter c x y (* (+ 5 (* size 0.05)) (+ 0.6 f)) "#fff2d0"))))))))
 
-(defn- other-suns "Past the edge there are others, each with worlds of its own." [x y u size]
-  (loop [i 1]
+(defn- far-suns "Further than anybody flies there are more of them." [x y u size]
+  (loop [i 4]
     (when (< i 13)
       (let [a (* i 2.4) d (* u (+ 0.72 (* i 0.17))) z (* u (+ 0.34 (* 0.3 (abs (sin (* i 7))))))
             color (["#ffb25e" "#9fc4ff" "#ff7f6a" "#ffe9b8"] (js-mod i 4))]
@@ -107,6 +109,27 @@
          (glitter c 0 0 (+ 3 (* z 0.035)) color)))
       (recur (inc i)))))
 
+(defn- draw-system "Another sun with its squares, its name and the light it takes to get there." [s size]
+  (let [x (sx (* (- (.-x s) (gx stage)) span)) y (sy (* (- (.-y s) (gy stage)) span)) u (* (.-reach s) size)
+        tint (.-tint s) far (clamp (/ (- 60 size) 25) 0 1)]
+    (when-not (edge x y (- (* -1.3 u) 60))
+      (saved
+       (set! (.-globalAlpha c) (* (.-globalAlpha c) (clamp (/ (- 100 size) 76) 0 1)))
+       (at [x y (* 2.1 (.-k s))]
+           (flare 0 0 (* u 1.25) tint 0.3)
+           (.drawImage c chart (* u -1.12) (* u -1.12) (* u 2.24) (* u 2.24)))
+       (.setLineDash c #js [2 6])
+       (arc x y u nil (str tint "8a") 1.2))
+      (danger-line s x y size)
+      (when (pos? far)
+        (saved
+         (set! (.-globalAlpha c) far)
+         (label (.-name s) x (+ y u 13) 12.5 tint "center" 650)
+         (when-not (< (from-sun s (.-x me) (.-y me)) 1)
+           (let [n (fare s)]
+             (label (str "✦ " n " to cross") x (+ y u 28) 10.5 (if (>= cargo n) "#80ffd5" sub) "center" 600))))
+        (when-not (at-home) (.push taps #js {:x x :y y :r (clamp u 24 90) :f #(embark s)}))))))
+
 (defn universe-map "size is a square in pixels." [size]
   (when (< size 100)
     (when-not (chart-ready?) (build-chart))
@@ -114,10 +137,11 @@
       (saved
        (set! (.-globalAlpha c) (clamp (/ (- 100 size) 76) 0 1))
        (.drawImage c chart (- x (/ u 2)) (- y (/ u 2)) u u)
-       (when (< size 16) (other-suns x y u size)))
-      (when (< size 60) (draw-sun size))
+       (when (< size 16) (far-suns x y u size)))
+      (each [s suns i] (when (pos? i) (draw-system s size)))
+      (when (< size 60) (draw-suns size))
       (when (< size 90) (draw-rings x y size))
-      (heat-line x y size)))
+      (danger-line (aget suns 0) x y size)))
   (when (> size 19)
     (let [a (clamp (/ (- size 19) 23) 0 1) f (clamp (/ (- 260 size) 94) 0 1)]
       (each-world 40
@@ -130,6 +154,20 @@
                               (.drawImage c (cluster k (bit-and n 3)) (* size -0.35) (* size -0.35) (* size 0.7) (* size 0.7))
                               (when (> size 104) (label (title-of n) 0 19 11 (lights k) "center" 600))))))))))
   (awakened size))
+
+(defn beacons "In the dark every sun shines over the edge of the screen, the brighter the nearer." []
+  (when (and (pos? (.-out weather)) (< map-mix 0.8))
+    (each [s suns]
+      (let [p (sun-spot s) far (- (distance me p) (* (.-reach s) span)) tint (.-tint s)]
+        (when (or (< far 9e4) (identical? s voyage))
+          (let [x (- (sx (.-x p)) (/ W 2)) y (- (sy (.-y p)) (/ H 2))
+                k (min 1 (/ (* 0.5 W) (max 1 (abs x))) (/ (* 0.5 H) (max 1 (abs y))))
+                shine (clamp (- 1 (/ far 6e4)) 0.12 1)]
+            (when (< k 1)
+              (saved
+               (set! (.-globalCompositeOperation c) "lighter")
+               (flare (+ (/ W 2) (* x k)) (+ (/ H 2) (* y k)) (* (+ 60 (* 260 shine shine)) (max 0.6 scale)) tint (+ 0.2 (* 0.5 shine))))
+              (guide p tint (str (.-name s) " " (.toFixed (/ (max 0 far) 1000) 1) " km")))))))))
 
 (defn- course-line "A dashed line to the target." [a b color width alpha]
   (let [x (sx (.-x a)) y (sy (.-y a)) dx (- (sx (.-x b)) x) dy (- (sy (.-y b)) y) l (hypot dx dy)]
@@ -145,7 +183,7 @@
     (when target
       (let [u (sx (.-x target)) v (sy (.-y target))]
         (course-line me target ice 1.1 0.7)
-        (when (and (< m 1) (edge u v 22)) (guide target ice (meters (distance me target))))
+        (when (and (< m 1) (edge u v 22) (not (and voyage (pos? (.-out weather))))) (guide target ice (meters (distance me target))))
         (arc u v (+ (- 10 (* 3 m)) (* (- 1 m) (sin (* age 4)) 2)) nil (if (> m 0.5) white ice) (+ 1 (* 0.4 m)))
         (set! (.-globalAlpha c) m)
         (arc u v 2 white)
@@ -190,7 +228,7 @@
             py (loop [py (+ V (* dy k)) n 0]
                  (if (and (< n 6) (crowded py)) (recur (+ py (if (< py V) 46 -46)) (inc n)) py))
             color (.-col p)
-            text (str (called p) " " (if (< d 1000) (meters d) (str (.toFixed (/ d 1000) 1) " km")))]
+            text (str (called p) " " (meters d))]
         (at [px py (atan2 dy dx)]
             (flare 0 0 18 color 0.5)
             (path [13 -4, 18 0, 13 4] nil color 1.7))

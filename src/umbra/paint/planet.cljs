@@ -10,6 +10,7 @@
             [umbra.crew :refer [jobs crew-size]]
             [umbra.paint.crew :refer [draw-orbits colour-of]]
             [umbra.lang :refer [min abs cos sin atan2 sqrt log2 pow floor round each *! sets!]]
+            [umbra.rules :refer [suns]]
             [umbra.sky :refer [moons relic tint]]
             [umbra.space :refer [distance span near sx sy edge away radius lights at-home adrift wealth]]
             [umbra.state :refer [c W H me home stage age shards less-motion compact view-scale clean taps]]))
@@ -192,6 +193,12 @@
              (let [alpha (clamp (- (* z 12) 0.6) 0 1)] (when (pos? alpha) (draw-garden r t alpha)))
              (draw-orbits r t true 1)
              (when (and here (not clean)) (draw-stream r))
+             ;; First light of another sun stays in orbit, further out than the moons.
+             (each [s suns k]
+               (when (pos? (bit-and (or (.-suns home) 0) (bit-shift-left 1 k)))
+                 (let [a (- (* k 2.1) (* t 0.05)) mx (* (cos a) (+ r 84)) my (* (sin a) (+ r 84))]
+                   (flare mx my 24 (.-tint s) 0.9)
+                   (glitter c mx my 11 (.-tint s)))))
              ;; Relics became moons.
              (each [m (moons) i]
                (let [a (+ (* t 0.16) (/ (* i T) 8)) color (tint (.-grade (relic m)))
