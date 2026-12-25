@@ -155,12 +155,14 @@ def page(rules_text, live, token='', room=None):
     shell = build.render(code=' ')
     world = build.metadata()['world']
     engine = base64.b64encode((ROOT/'engine/clips.wasm').read_bytes()).decode()
+    constants = build.constants(world, rules_text).replace('</', '<\\/')
+    solo = "" if room else "try{localStorage.setItem('umbra/p3/'+WORLD+'/solo','1')}catch{} // other pilots are no part of an experiment"
     head = f"""<script>
 const UMBRA={json.dumps({'token': token, 'live': live, 'servers': room and room.servers})},WORLD='{room.world if room else world+'-dev'}',EDITION='{build.metadata()['version']}';
-{build.constants(world, rules_text).replace('</', '<\\/')}
+{constants}
 let CLIPS=null;
 try{{CLIPS=new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob('{engine}'),s=>s.charCodeAt(0))),{{}}).exports}}catch{{}}
-{"" if room else "try{localStorage.setItem('umbra/p3/'+WORLD+'/solo','1')}catch{} // other pilots are no part of an experiment"}
+{solo}
 var CLOSURE_BASE_PATH=UMBRA.live+'goog/';
 </script>
 <script src="{live}goog/base.js"></script>
@@ -595,7 +597,7 @@ def named(order, change):
 
 
 def note(text, fine=True):
-    print(time.strftime('%H:%M:%S'), '✓' if fine else '✕', text or 'nothing changed', flush=True)
+    print(time.strftime('%H:%M:%S ')+('✓ ' if fine else '✕ ')+(text or 'nothing changed')+'\n', end='', flush=True)
 
 
 def serve(port, show, room=None):
