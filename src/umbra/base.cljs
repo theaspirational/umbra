@@ -63,6 +63,19 @@
       (.slice 0 80)
       (.join "")))
 
+;; ---------- codes that people see ----------
+(def marks "0123456789abcdefghjkmnpqrstvwxyz")   ; no i, l, o or u to misread
+(defn check2 "Two marks that give away a typing mistake." [s]
+  (let [h (check-sum (encode-text s))]
+    (str (.charAt marks (bit-and h 31)) (.charAt marks (bit-and (bit-shift-right h 5) 31)))))
+(defn checked "The code in a text that was typed, pasted or came as the whole address: so many
+  marks before the check, or \"\" if it is none." [text size]
+  (let [s (-> (js/String text) (.split "#") .pop .toLowerCase
+              (.replace (js/RegExp. "[^a-z0-9]" "g") "")
+              (.replace (js/RegExp. "o" "g") "0")
+              (.replace (js/RegExp. "[il]" "g") "1"))]
+    (if (and (= (count s) (+ size 2)) (= (check2 (.slice s 0 size)) (.slice s size))) s "")))
+
 ;; Listeners go through a name, so that loading this code again replaces them.
 (defonce ^:private listeners (js/Map.))
 (defn on

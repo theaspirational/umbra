@@ -5,14 +5,17 @@
   (:require [umbra.base :refer [$ now arr read-local save-local read-json plain some-text? tidy on root]]
             [umbra.belt :refer [belts]]
             [umbra.chain :as chain
-             :refer [lanes known open-lane close-lane seal tell hail take-turn claim count-up keep-link progress sky-mark share-sky
+             :refer [lanes known open-lane close-lane seal tell whisper hail take-turn claim count-up keep-link progress sky-mark share-sky
                      send-square show-rest planet-now untouched? new-code read-code token nonce device-name settling start-load
                      last-state told]]
-            [umbra.copy :refer [pack unpack shelf shelved]]
-            [umbra.friends :refer [announce]]
+            [umbra.copy :refer [pack unpack shelf shelved pack-spare unpack-spare]]
+            [umbra.friends :refer [announce take-number]]
             [umbra.home :refer [planet-of tame wake save-home save-shards]]
-            [umbra.lang :refer [round sets! put! attempt]]
+            [umbra.keys :refer [own own-keys adopt-keys unproven? renew forget-spare mark-shown]]
+            [umbra.lang :refer [round sets! put! attempt ceil]]
+            [umbra.met :refer [planets file-rows met-mark read-card card-of]]
             [umbra.panels :refer [panel opened closed text! hide! clear-input]]
+            [umbra.passport :refer [announce-change show-met open-card]]
             [umbra.qr :refer [draw-code]]
             [umbra.radio :refer [connected?]]
             [umbra.sky :refer [skies archive absorb remember save-relics sky-file? merge-snapshot]]
@@ -26,18 +29,28 @@
 (defonce choice nil)                     ; the same from a device that is being linked
 (defonce pair nil)                       ; a code that waits for the other device
 (defonce ^:private answered -1e5)
+(defonce ^:private asked-proof -1e5)
+(defonce ^:private proof nil)            ; pieces of the proof of a key change, as they come in
+(defonce ^:private letters #js [])       ; notes that wait for their turn
+(defonce ^:private spare nil)            ; a spare key from a file
+(defonce ^:private spare-out false)      ; it was saved to a file a moment ago
+(defonce ^:private sure false)           ; new keys were asked for once
 (defonce ^:private knocking nil)
 (declare carry show-chain leave settle-with move-in join)
 
 (def ^:private no-room "There is no room here to keep your present planet, so ")
 
 ;; ---------- one planet takes the place of another ----------
-(defn become "The planet of a file, the shelf or another device moves in." [planet]
+(defn become "The planet of a file, the shelf or another device moves in, with its keys if they came along." [planet k chosen]
   (let [n (.-n home)]
+    (adopt-keys (.-id planet) k chosen)
+    ;; Two planets under one callsign would tell a friend of both that they belong together.
+    (when (not= (.-id planet) (.-id home)) (take-number))
     (sets! cargo 0, rare 0, warm 0, hot-at 0, vital 1, woke-at age, shots #js [], shards (.-shards planet))
     (js-delete planet "shards")
     (js/Object.assign home planet)
     (when (not= (.-n home) n) (.clear belts))
+    (own-keys)
     (wake)))
 
 (defn move-in "The present planet goes to the shelf first, or nothing happens at all." []
@@ -52,7 +65,8 @@
           (when (and link (not (.-fresh link)) (not gone)) ; linked devices follow
             (take-turn)
             (set! chain/settling 0))
-          (become (.-planet o))
+          (become (.-planet o) (.-keys o) true)
+          (file-rows (.-friends o))
           (doseq [n (.-relics o)] (remember n))
           (doseq [[n sky] (.-stars o)] (absorb n sky))
           (save-relics)
@@ -82,6 +96,14 @@
      (set! (.-onclick b) #(propose o))
      b)))
 
+(defn- show-keys "What this device can do about lost keys." []
+  (let [none (= (.-s (.-k (own-keys))) "")]
+    (hide! "spareOut" none)
+    (hide! "spareGone" (not none))
+    (text! "spareOut" (if spare-out "The file is safe. Remove the key here" "Take the spare key out"))
+    (text! "newKeys" (if sure "Tap again: old copies lose their word" "Give new keys"))
+    (set! (.-disabled ($ "newKeys")) (and none (nil? spare)))))
+
 (defn carry "Shows the page Your devices, with a line about what just happened."
   ([] (carry ""))
   ([line]
@@ -100,6 +122,7 @@
        (describe "theirs" p (when-not linking
                               (str "\nSaved " (.toLocaleString (js/Date. (.-saved offer)) "en" #js {:dateStyle "medium" :timeStyle "short"}))))
        (hide! "older" (or linking (>= (+ (.-shards p) (.-spent p)) (wealth))))))
+   (show-keys)
    (.apply (.-replaceChildren ($ "shelf")) ($ "shelf") (.filter (.map (shelf) #(shelf-button %)) some?))
    (show-chain)))
 
@@ -110,7 +133,13 @@
       (let [a (js/Uint8Array. (await (.arrayBuffer file)))]
         (if (sky-file? a)
           (carry (str "Stars added · " (merge-snapshot a)))
-          (propose (unpack (.decode plain a)))))
+          (let [text (.decode plain a) o (unpack-spare text)]
+            (cond
+              (nil? o) (propose (unpack text))
+              (= (.-g o) (.-g (.-k (own-keys))))
+              (do (set! spare (.-s o))
+                  (carry "Here is the spare key. If a device was lost, choose Give new keys."))
+              :else (carry (str "This spare key belongs to another planet: " (tidy (.slice (js/String (.-name o)) 0 16))))))))
       (catch :default e
         (set! offer nil)
         (carry (if (:for-people (ex-data e))
@@ -146,6 +175,28 @@
                 (do (panel "carry")
                     (set! offer #js {:chain true :planet (.-p S)})
                     (carry))))))
+
+(defn- share-met "The planets you know, a few to a note." []
+  (let [rows (arr (.values planets))]
+    (dotimes [i (ceil (/ (.-length rows) 6))] (.push letters #js {:f (.slice rows (* i 6) (+ (* i 6) 6))}))))
+(defn- share-proof "The proof of a key change, in pieces that look like any other note." []
+  (let [u (.-u (.-k (own-keys))) n (ceil (/ (count u) 900))]
+    (dotimes [i n] (.push letters #js {:c #js [i n (.slice u (* i 900) (+ (* i 900) 900))]}))))
+(defn- hear-piece [[i n text]]
+  (when (and (int? i) (int? n) (<= 0 i) (< i n 20) (string? text) (unproven?))
+    (when-not (and proof (= (.-length proof) n)) (set! proof (js/Array. n)))
+    (aset proof i text)
+    (when (= (.-length (.filter proof some?)) n)
+      (let [k (js/Object.assign #js {} (.-k (own-keys)) #js {:u (.join proof "")})]
+        (set! proof nil)
+        (adopt-keys (.-id home) k false)))))
+(defn- hear-keys "Two linked devices settle on the same keys for their planet." [S]
+  (when (and (.-k S) (= (.-id (.-p S)) (.-id home)))
+    (when (adopt-keys (.-id home) (.-k S) false) (own-keys))))
+(defn- hear-note "What comes without a planet." [S]
+  (when (.-f S) (when (file-rows (.-f S)) (show-met)))
+  (when (.-c S) (hear-piece (.-c S)))
+  (when (and (.-need S) (zero? (.-length letters)) (not= (.-u (.-k (own-keys))) "")) (share-proof)))
 
 (defn- answer [S]
   (when (>= (- (now) answered) 400)
@@ -202,7 +253,7 @@
           (leave (str no-room "this device has left."))
           (do
             (when take
-              (become p)
+              (become p (.-k S) false)
               (put! link leg l, when w, mark (progress))
               (set! chain/settling 0)
               (save-home)
@@ -213,6 +264,8 @@
             (keep-link)
             (show-rest)
             (show-chain)
+            (hear-keys S)
+            (when (and (some? (.-m S)) (not= (.-m S) (met-mark)) (zero? (.-length letters))) (share-met))
             (when (or (.-ask S) (and less (not take))) (answer S))
             (when (and (pos? (.-full S)) (not= (.-s S) (sky-mark))) (share-sky))))))))
 
@@ -228,7 +281,7 @@
             (aset (.-peers link) from #js {:name (.slice (tidy (js/String (.-n S))) 0 12) :at (js/Date.now)}))
           (when (and pair (= (.-guest pair) from)) (end-pair))
           (if-not (.-p S)
-            (do (keep-link) (show-chain) (when (and (.-ask S) (not (.-fresh link))) (answer S)))
+            (do (keep-link) (show-chain) (when-not (.-fresh link) (hear-note S) (when (.-ask S) (answer S))))
             (let [was (resting?)]
               (when (and (not was) (not (.-fresh link))) (save-home))
               (if (.-fresh link)
@@ -238,7 +291,12 @@
 (defn keep-up "Called about ten times a second." []
   (when (and pair (> (now) (.-until pair))) (end-pair))
   (when (and link (not gone) (connected?))
-    (when (and (pos? (.-size queue)) (not (.-fresh link))) (send-square))
+    (when (and (not (.-fresh link)) (unproven?) (> (- (now) asked-proof) 5000))
+      (set! asked-proof (now))
+      (whisper #js {:need 1}))
+    (cond (.-fresh link) nil
+          (pos? (.-length letters)) (whisper (.shift letters))
+          (pos? (.-size queue)) (send-square))
     (let [silent (- (now) last-state)]
       (cond
         (.-fresh link) (when (> silent 2500) (hail))
@@ -256,7 +314,7 @@
       (js-delete link "fresh")
       (put! link vec (.-v S), turn (tame (.-t S) 1e14), holder (js/String (.-h S)))
       (if theirs
-        (do (become (.-p S)) (save-shards) (set! (.-over link) (or (.-u S) #js {})))
+        (do (become (.-p S) (.-k S) false) (save-shards) (set! (.-over link) (or (.-u S) #js {})))
         (do (set! (.-over link) #js {})
             (doseq [[k n] (js/Object.entries (.-v S))] (aset (.-over link) k #js [-1 n]))
             (count-up)))
@@ -335,11 +393,34 @@
        (close-lane old)
        (save-local "link" "")))
    (.clear queue)
+   (sets! letters #js [], proof nil)
    (set! chain/settling 0)
    (sets! choice nil, offer nil)
    (show-rest)
    (cond (= visible "carry") (carry why)
          (not= why "") (say-line why 5))))
+
+(defn ^:async change-keys "A device was lost: its keys stop to count." []
+  (let [seed (or spare (.-s (.-k (own-keys))))]
+    (set! sure false)
+    (when (not= seed "")
+      ;; The lost device may be linked, so the link goes first.
+      (when (or link pair) (await (leave)))
+      (let [done (attempt (renew seed))]
+        (when done (set! spare nil) (announce-change))
+        (carry (if done
+                 (str (.-name home) " has new keys. Link your other devices again and save a new copy. Pilots who know your planet will not believe the old keys.")
+                 "This is not the spare key of your planet. Nothing has changed."))))))
+
+(defn- take-spare-out "First into a file, and only then away from here." []
+  (if spare-out
+    (do (set! spare-out false)
+        (forget-spare)
+        (tell)
+        (carry "The spare key is only in your file now. Copies of the planet that you saved before still hold it."))
+    (do (hand (js/File. #js [(pack-spare (.-name home) (.-k (own-keys)))] "umbra-spare-key.txt" #js {:type "text/plain"}) "Spare key saved to a file")
+        (set! spare-out true)
+        (show-keys))))
 
 (defn page-link "The address of the page the player sees, or the public one." [code]
   (let [here (attempt (let [u (js/URL. js/parent.location.href)]
@@ -348,7 +429,7 @@
 
 (defn take-hash "A scanned code opens the game with the code after #. It leaves the address at once." []
   (let [code (reduce (fn [code w]
-                       (or (attempt (let [c (read-code (.. w -location -hash))]
+                       (or (attempt (let [hash (.. w -location -hash) c (read-code hash) c (if (= c "") (read-card hash) c)]
                                       (when (not= c "")
                                         (.replaceState (.-history w) nil "" (str (.. w -location -pathname) (.. w -location -search)))
                                         c)))
@@ -356,6 +437,7 @@
                      "" [js/window (.-parent js/window)])]
     (when (not= code "")
       (cond
+        (= (count code) 52) (open-card code)
         (and (not link) (untouched?)) (join code)
         link (do (panel "carry") (carry "This device is linked already. Leave first, then open the code again."))
         :else (do (panel "carry")
@@ -403,7 +485,7 @@
 ;; ---------- opening, closing, buttons ----------
 (defmethod opened "carry" [_] (set! offer nil) (carry))
 (defmethod closed "carry" [_]
-  (set! offer nil)
+  (sets! offer nil, spare nil, spare-out false, sure false)
   (when choice
     (set! choice nil)
     (leave "Not linked. Open Your devices to try again.")))
@@ -433,6 +515,7 @@
       (set! chain/start-load cargo)
       (keep-link))
     (await (open-lane (.-code link) #(hear-state %))))
+  (own-keys)
   (take-hash)
   (attempt (.addEventListener js/parent "hashchange" #(take-hash))))
 
@@ -472,4 +555,12 @@
   (click "spoken" (^:async fn []
                     (try (await (js/navigator.clipboard.writeText (page-link (.-code pair))))
                          (text! "pairNote" "Copied.")
-                         (catch :default _ nil)))))
+                         (catch :default _ nil))))
+  (click "newKeys" #(if sure (change-keys) (do (set! sure true) (show-keys))))
+  (click "spareOut" #(take-spare-out))
+  (click "myCard" (^:async fn []
+                    (mark-shown)
+                    (tell)
+                    (try (await (js/navigator.clipboard.writeText (page-link (card-of (.-address (own-keys))))))
+                         (text! "myCard" "Card copied")
+                         (catch :default _ (say-line "The browser did not let the game copy" 3))))))

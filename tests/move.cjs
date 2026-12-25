@@ -84,7 +84,7 @@ const rich=(g,light=1240)=>g(`home.name='Нова ✦';shards=${light};home.spen
  assert((await open(safe,sky('umbra'))).includes('Nothing'));old[30]^=1;assert((await open(safe,old)).includes('Nothing'));
  if(fork)assert((await open(device(shelf(),fork),sent)).includes('Nothing'));
  // What the file says, and what it must not say.
- assert.deepEqual(Object.keys(o),['umbra','note','world','saved','planets','relics','stars','sum']);
+ assert.deepEqual(Object.keys(o),['umbra','note','world','saved','planets','keys','friends','relics','stars','sum']);
  assert(o.umbra===1&&o.note.includes('Anyone who has this file'));
  assert(!sent.includes(String(phone('pilotID')))&&!sent.includes('pilot.example'));
  console.log('PASS older sky files, separate worlds and what a file holds')

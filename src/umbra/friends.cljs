@@ -15,7 +15,7 @@
             [umbra.road :refer [follow tail-look]]
             [umbra.sound :refer [bell say-line]]
             [umbra.space :refer [span rim sun-r g-x g-y lights shut-by]]
-            [umbra.state :refer [me home age visible pilots pilot-id online serial homing moved resting?]]))
+            [umbra.state :refer [me home age visible pilots pilot-id left-id online serial homing moved resting?]]))
 
 (def ^:private words (.split "Ash Birch Comet Dune Ember Fern Glow Heron Iris Juniper Kite Lark Moss Nova Onyx Pearl Quill Raven Sable Tide" " "))
 (defn callsign [id] (str (aget words (js-mod id 20)) " " (+ 10 (js-mod (floor (/ id 20)) 90))))
@@ -28,7 +28,11 @@
 (defonce last-said nil)
 (defonce last-sent -1e5)
 (defonce left false)                     ; the page is closing
+(defonce ^:private renamed -1e5)
+(defonce hear-more (fn [_ _ _]))            ; packets about planets, see passport.cljs
 
+(defn called "The planet of a pilot who has proved it, or the callsign." [p]
+  (if (.-planet p) (str "⌂ " (.-title p) (cond (.-twin p) " · a copy" (.-first p) " · new" :else "")) (.-call p)))
 (defn apart "Metres to another pilot." [p] (hypot (- (.-x p) (g-x)) (- (.-y p) (g-y))))
 (defn- crowd-factor "More pilots, fewer packets from each." [] (max 1 (/ (.-size pilots) 12)))
 
@@ -39,7 +43,7 @@
          :a (atan2 (sin (.-a me)) (cos (.-a me))) :arm (.-arm home) :tail (.-tail look) :gold (.-gold look)
          :flags (+ (if (.-boost me) 1 0) (if hidden 4 0))}))
 
-(defn- header "Kind, flags, who, and a number that only grows." [bytes kind flags]
+(defn header "Kind, flags, who, and a number that only grows." [bytes kind flags]
   (let [d (js/DataView. (.-buffer bytes))]
     (.setUint8 d 0 kind)
     (.setUint8 d 1 flags)
@@ -143,6 +147,18 @@
     (set! last-sent (min last-sent (- t 3500))) ; answer a newcomer soon
     p))
 
+(defn take-number "Says goodbye and goes on as somebody new." []
+  (when (connected?) (announce true))
+  (.set parted pilot-id serial)
+  (sets! left-id 0, pilot-id (max 1 (aget (js/crypto.getRandomValues (js/Uint32Array. 1)) 0)), serial 0, last-said nil)
+  (.forEach pilots #(set! (.-greeted %) false)))
+(defn- new-number "Somebody speaks under our number, so we take another one. Nobody can prove
+  our planet under the old number any more." [n]
+  (when (> (- (now) renamed) 1e4)
+    (sets! renamed (now), serial (max serial n))
+    (let [old pilot-id] (take-number) (set! left-id old))
+    (say-line (str "Someone copied your callsign · you are " (callsign pilot-id) " now") 4)))
+
 (defn- goodbye [id n]
   (.delete pilots id)
   (.set parted id n)
@@ -166,11 +182,15 @@
           kind (aget a 0) flags (aget a 1)
           id (.getUint32 d 2) n (.getUint32 d 6)
           p (.get pilots id)]
+      (when (and (= id pilot-id) (> n serial) (<= 6 kind 7)) (new-number n))
       (when-not (or (zero? id) (= id pilot-id) (zero? n))
         (cond
           (= kind 7) (when (and p (> n (.-said p)))
                        (set! (.-said p) n)
                        (listen-to p (.subarray a 10)))
+          (or (= kind 9) (= kind 10)) (when (and p (> n (or (.-more p) 0)))
+                                        (set! (.-more p) n)
+                                        (hear-more p kind (.subarray a 10)))
           (or (not= kind 6) (not= (.-length a) 28) (> flags 7) (and p (<= n (.-n p)))) nil
           (<= n (or (.get parted id) 0)) nil
           (pos? (bit-and flags 2)) (goodbye id n)
@@ -199,7 +219,7 @@
     (do (home-view)
         (steer-to (beside p))
         (sets! homing p, moved true)
-        (say-line (str "Flying to " (.-call p)) 2))))
+        (say-line (str "Flying to " (called p)) 2))))
 
 (defn set-online [v]
   (when (not= v online)
