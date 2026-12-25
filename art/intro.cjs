@@ -3,21 +3,23 @@
 const {writeFileSync} = require('node:fs');
 const {join} = require('node:path');
 const run = require('../tests/compat.cjs')(join(__dirname, '../.dev/tests.html'));
-// Metres from the sun. belt(n) is the same generator that fills a square in flight.
-const {found, squares, edge, sun, heat} = JSON.parse(run(`(() => {
+// Metres from its sun. belt(n) is the same generator that fills a square in flight.
+const {found, squares, edge, sun, heat, others} = JSON.parse(run(`(() => {
   home.n = 0;
-  const all = Array.from({length:cols*rows}, (_,i) => i+1).filter(inside);
+  const all = Array.from({length:cols*rows*suns.length}, (_,i) => i+1).filter(inside);
   return JSON.stringify({squares:all.length, edge:rim*span, sun:sunR, heat:limits,
-    found:all.flatMap(n => belt(n).filter(q => q.reset !== 1/0)
-      .map(q => [gx(n)*span+q.x, gy(n)*span+q.y, ringOf(deepAt((gx(n)-gx(stage))*span+q.x, (gy(n)-gy(stage))*span+q.y))]))});
+    others:suns.slice(1).map(s => ({name:s.name, tint:s.tint, edge:s.reach*span, r:s.r})),
+    found:all.flatMap(n => { const s = suns[floor((n-1)/perSun)];
+      return belt(n).filter(q => q.reset !== 1/0)
+        .map(q => [(gx(n)-s.x)*span+q.x, (gy(n)-s.y)*span+q.y, ringOf(deepAt((gx(n)-gx(stage))*span+q.x, (gy(n)-gy(stage))*span+q.y)), s.k]); })});
 })()`));
 
 const {sin, cos, PI, round, hypot} = Math;
 const mint = '#78ffdf', ice = '#edffff', amber = '#ffcf78';
 const count = found.length.toLocaleString('en');
 let out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 440" width="1280" height="440" role="img" aria-labelledby="title desc">
-<title id="title">UMBRA · One sun, ${squares} squares, one HTML file</title>
-<desc id="desc">The game's solar system seen at a tilt. Each of the ${count} dots is an asteroid or a creature a player can gather light from. They crowd toward the sun. A spirit carries a tail of light from there to a small planet on the rim.</desc>
+<title id="title">UMBRA · Four suns, ${squares} squares, one HTML file</title>
+<desc id="desc">The game's solar system seen at a tilt. Each dot is an asteroid or a creature a player can gather light from. They crowd toward its sun. Three more suns shine far behind it, each a different one. A spirit carries a tail of light from there to a small planet on the rim.</desc>
 <defs>
 <linearGradient id="ink" x2="0" y2="1"><stop stop-color="white"/><stop offset=".64" stop-color="#efffff"/><stop offset="1" stop-color="#bcf9ed"/></linearGradient>
 <radialGradient id="air"><stop stop-color="#3a1408"/><stop offset=".3" stop-color="#1c0a12"/><stop offset=".7" stop-color="#040b16"/><stop offset="1" stop-color="#000207" stop-opacity="0"/></radialGradient>
@@ -51,7 +53,7 @@ ring(1,'#b8c9e0',1.2,.5,true); ring(.66,'#ff9aa4',1.2,.5,true);
 // keep successive relative moves small enough for single-digit deltas.
 ['#6f93c4','#7ff0d8','#ffc07a'].forEach((colour,i) => {
   const strip = x => Math.floor(x/6);
-  const points = found.filter(q => q[2] === i).map(([x,y]) => project(x,y).map(round));
+  const points = found.filter(q => q[2] === i && !q[3]).map(([x,y]) => project(x,y).map(round));
   points.sort(([a,b],[c,d]) => strip(a)-strip(c) || d-b || a-c);
   let lastX=0, lastY=0, d='';
   for (const [x,y] of points) {
@@ -60,6 +62,18 @@ ring(1,'#b8c9e0',1.2,.5,true); ring(.66,'#ff9aa4',1.2,.5,true);
     lastX=x; lastY=y;
   }
   path(d,colour,[1.5,1.35,1.4][i],[.8,.62,.8][i]);
+});
+// The other suns, far away. Every ninth thing to gather is enough at this size.
+[[-300,150],[262,-168],[292,150]].forEach(([x,y],i) => {
+  const {tint, edge:reach} = others[i], near = [30,24,27][i]/reach;
+  out += `<g transform="translate(${x} ${y})">`;
+  glow(0,0,34,'halo',.12);
+  path(found.filter(q => q[3] === i+1).filter((_,j) => j%9 === 0).map(([u,v]) => {
+    const a = u*near, b = v*near*tilt;
+    return `M${(a*cos(roll)-b*sin(roll)).toFixed(1)} ${(a*sin(roll)+b*cos(roll)).toFixed(1)}z`;
+  }).join(''),tint,1.1,.75);
+  out += i === 2 ? `<circle r="5" fill="#000207" stroke="${tint}" stroke-width="1.6"/>` : `<circle r="${[6,3.4][i]}" fill="${tint}"/>`;
+  out += '</g>\n';
 });
 // How close the bare spirit and the best armour may go.
 ring(heat[0],'#ff7a3c',1.3,.55); ring(heat.at(-1),'#ff7a3c',1.3,.9);
@@ -97,7 +111,7 @@ const letters=[
  out+='<path transform="translate('+x+' 0)" d="'+letters[i]+'" fill="url(#ink)"/>\n'
 });
 out+='</g>\n';
-label(70,116,'ONE STAR SYSTEM  ·  ONE HTML FILE',18,3.5,mint);
+label(70,116,'FOUR SUNS  ·  ONE HTML FILE',18,3.5,mint);
 path('M442 110H505',mint,1,.65);
 label(68,306,'GATHER LIGHT  /  CARRY IT HOME',22,4.8,mint);
 writeFileSync(join(__dirname,'intro.svg'), out+'</svg>\n');

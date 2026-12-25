@@ -17,10 +17,10 @@
             [umbra.pieces :refer [pieces]]
             [umbra.radio :as radio]
             [umbra.road :refer [raider]]
-            [umbra.rules :as rules :refer [RULES engine enact exact decide rings limits]]
-            [umbra.space :refer [tile gx gy rim span title-of sunward deep-at ring-of distance pilot-fact place-fact]]
+            [umbra.rules :as rules :refer [RULES engine enact exact decide rings limits rim suns]]
+            [umbra.space :refer [square-at gx gy span title-of sunward deep-at ring-of sun-here distance pilot-fact place-fact]]
             [umbra.state :as state :refer [me home stage age cargo rare vital port moved shards hunters rays drops track
-                                           ring-now hot-at woke-at target homing visible]]))
+                                           ring-now hot-at woke-at target homing voyage weather visible]]))
 
 (declare tell-line send)
 
@@ -74,11 +74,12 @@
 ;; ---------- begin where it matters ----------
 (defonce place-was "")
 
-(defn- at "A square and a place in it, counted in squares from the sun." [[x y] load arm]
+(defn- at "A square and a place in it, counted in squares from the first sun." [[x y] load arm]
   (when (not= visible "") (panel))
-  (arrive (tile (round x) (round y)) (* (- x (round x)) span) (* (- y (round y)) span))
+  (arrive (square-at (round x) (round y)) (* (- x (round x)) span) (* (- y (round y)) span))
   (home-view true)
-  (sets! state/port 0, state/moved true, state/cargo load, state/rare 0, state/vital 1, state/hot-at 0, state/woke-at -99)
+  (sets! state/port 0, state/moved true, state/cargo load, state/rare 0, state/vital 1, state/hot-at 0, state/woke-at -99,
+         state/homing nil, state/voyage nil, state/target nil)
   (put! me energy 1)
   (when-not (pos? (.-trips home)) (put! home trips 1))
   (when arm (put! home arm arm)))
@@ -86,6 +87,9 @@
 (defn- home-angle [] (atan2 (gy (.-n home)) (gx (.-n home))))
 (defn- toward "This far from the sun, 1 at the rim, on the side of home." ([r] (toward r 0))
   ([r off] (let [a (+ (home-angle) off)] [(* r rim (cos a)) (* r rim (sin a))])))
+(defn- beside "At another sun, this far from it: 1 is its edge. On its side toward the first one." [k r]
+  (let [s (aget suns k) a (atan2 (- (.-y s)) (- (.-x s))) d (* r (.-reach s))]
+    [(+ (.-x s) (* d (cos a))) (+ (.-y s) (* d (sin a)))]))
 (defn- rest-at-home [] (sets! state/cargo 0, state/rare 0, state/hunters #js []) (enter-home))
 
 (def places
@@ -101,16 +105,21 @@
             (let [h (aget hunters (dec (.-length hunters))) a (home-angle)]
               (put! h x (- (.-x me) (* 600 (cos a))), y (- (.-y me) (* 600 (sin a))))))
    "heat" #(at (toward (+ (aget limits 0) 0.03)) 90 0)
-   "sun" #(let [top (dec (.-length limits))] (at (toward (+ (aget limits top) 0.04)) 200 top))})
+   "sun" #(let [top (dec (.-length limits))] (at (toward (+ (aget limits top) 0.04)) 200 top))
+   "dusk" #(at (beside 1 0.4) 150 nil)
+   "pulse" #(at (beside 2 0.45) 60 nil)
+   "hollow" #(at (beside 3 0.5) 150 nil)
+   "dark" #(at (beside 1 1.9) 120 nil)})
 
 (defn situation []
   {:square (title-of stage) :stage stage :x (round (.-x me)) :y (round (.-y me)) :speed (round (hypot (.-vx me) (.-vy me)))
-   :sun (exact (sunward)) :ring (rings (ring-of (deep-at (.-x me) (.-y me)))) :load cargo :sunlight rare
+   :near (.-name (sun-here)) :out (round (.-out weather)) :sun (exact (sunward)) :ring (rings (ring-of (deep-at (.-x me) (.-y me)))) :load cargo :sunlight rare
    :health (exact vital) :energy (exact (.-energy me)) :armour (.-arm home) :balance shards :trips (or (.-trips home) 0)
    :atHome (not (zero? port)) :seconds (round age) :engine (if js/CLIPS "CLIPS" "small")
    :raiders (for [h hunters] {:gap (round (distance h me)) :hits (.-hp h) :speed (round (.-speed h)) :loot (.-loot h)})})
 
-(defn place "Begins at: home rich swarm rim middle raid heat sun, or again." [name]
+(defn place "Begins at: home rich swarm rim middle raid heat sun
+  dusk pulse hollow dark, or again." [name]
   (let [name (if (= name "again") (if (= place-was "") "raid" place-was) name)
         go (or (places name) (throw (js/Error. (str "Places: " (str/join ", " (keys places)) ", again"))))]
     (go)
@@ -210,7 +219,7 @@
      "umbra-bench"
      (js/JSON.stringify #js {:stage stage :cargo cargo :rare rare :vital vital :port port :moved moved :track track :rays rays
                              :ring ring-now :place place-was :me (copy me) :hunters (.map hunters copy) :target target
-                             :homing (when homing (name homing))
+                             :homing (when (keyword? homing) (name homing)) :voyage (cond (keyword? voyage) (name voyage) voyage (.-k voyage))
                              :drops (.map drops #(js/Object.assign #js {} % #js {:start (- (.-start %) age)}))}))))
 
 (defn- take-back []
@@ -221,6 +230,7 @@
           (sets! state/cargo (.-cargo v), state/rare (.-rare v), state/vital (.-vital v), state/port (.-port v)
              state/moved (.-moved v), state/track (.-track v), state/rays (.-rays v), state/ring-now (.-ring v)
              state/hunters (.-hunters v), state/target (.-target v), state/homing (when (.-homing v) (keyword (.-homing v)))
+             state/voyage (let [w (.-voyage v)] (cond (string? w) (keyword w) (number? w) (aget suns w)))
              state/woke-at -99, place-was (.-place v))
       (js/Object.assign me (.-me v))
       (doseq [d (.-drops v)] (put! d start (+ (.-start d) age)) (.push drops d)))))
