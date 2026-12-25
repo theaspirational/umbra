@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/checkout@v4
-        with: {persist-credentials: false, ref: 164f436, path: before}
+        with: {persist-credentials: false, ref: 164f436bff90eb8743f298da212cd497d78a99ec, path: before}
       - run: (cd before && python3 cljs.py tests)
       - run: python3 cljs.py tests
       - run: python3 tests/speed.py before/.dev/tests.html .dev/tests.html 6
