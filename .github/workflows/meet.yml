@@ -15,6 +15,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Keep the compiler between runs
+        uses: actions/cache@v4
+        with:
+          path: .dev/lib
+          key: ${{ hashFiles('cljs.py') }}
       - run: python3 tests/meet.py
   workshop:
     runs-on: ubuntu-latest
@@ -23,6 +28,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Keep the compiler between runs
+        uses: actions/cache@v4
+        with:
+          path: .dev/lib
+          key: ${{ hashFiles('cljs.py') }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
