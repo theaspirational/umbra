@@ -90,6 +90,7 @@
 ;; ---------- the planet ----------
 (defonce home #js {:id "" :n 0 :name "" :spent 0 :shown 0 :grown #js [] :flew 0 :used 0 :arm 0})
 (defonce shards (max 0 (min 1e9 (let [n (js/parseInt (read-local "shards"))] (if (js/isNaN n) 0 n)))))
+(defonce others (js/Map.))        ; your other planets by id, see estate.cljs
 (defonce port 0)                  ; the square of the planet while the spirit rests there
 (defonce home-save 0)             ; when to save next
 (defonce saved-at 0)
@@ -101,6 +102,7 @@
 (defonce pilots (js/Map.))
 (defonce online (not= (read-local "solo") "1"))
 (defonce serial 0)                ; counts what this pilot has sent
+(defonce unseen-till 0)              ; until then nothing is said in the open sky
 
 ;; ---------- linked devices ----------
 (defonce link nil)                ; the secret and the counters

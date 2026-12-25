@@ -6,7 +6,7 @@
             [umbra.canvas :refer [label paint-stones] :refer-macros [saved]]
             [umbra.devices :refer [hand keep-up show-chain wake-link]]
             [umbra.flight :refer [flight]]
-            [umbra.friends :as friends :refer [called callsign chat-on set-online sweep transmit]]
+            [umbra.friends :as friends :refer [called callsign chat-on set-online sweep transmit unseen?]]
             [umbra.helm :refer [stop]]
             [umbra.home :refer [forge save-home settle]]
             [umbra.hud :as hud :refer [hud stat show-perf]]
@@ -33,6 +33,7 @@
 (defn- who-is-here []
   (cond
     (not online) (if link "Only your own devices hear from this one." "Offline. Nothing is sent.")
+    (unseen?) "You arrive here under a new callsign. Nobody sees you for a moment."
     (connected?) (str "You are " (callsign pilot-id) ". "
                       (if (pos? (.-size pilots))
                         (str "Here now: " (.join (.map (.slice (arr (.values pilots)) 0 12) #(if (.-planet %) (str (called %) " (" (.-call %) ")") (.-call %))) ", ") ".")
@@ -72,11 +73,12 @@
     "home" (home-view)
     "nest" (go-home)
     "forge" (forge)
+    "switch" (panel "planets")
     "friend" (share-home)
     "chat" (open-talk)
     "boost" (when (zero? (.-detail e)) (tap-boost)))
   (when (not= id "chat") (.blur ($ id))))
-(doseq [id ["help" "audio" "boost" "home" "nest" "friend" "forge" "chat"]]
+(doseq [id ["help" "audio" "boost" "home" "nest" "friend" "forge" "chat" "switch"]]
   (let [b ($ id)]
     (set! (.-onmouseenter b) #(set! hover id))
     (set! (.-onmouseleave b) #(set! hover ""))
@@ -118,6 +120,7 @@
             "KeyM" (toggle-map)
             "KeyH" (panel "help")
             "KeyG" (panel "journey")
+            "KeyP" (panel "planets")
             "KeyB" (go-home)
             "KeyV" (toggle-sound)
             ("Enter" "KeyT") (do (.preventDefault e) (open-talk))

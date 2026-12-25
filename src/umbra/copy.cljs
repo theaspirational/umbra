@@ -2,61 +2,94 @@
 (ns umbra.copy
   "A planet travels as one text file: JSON with a checksum against damage, not
   against cheating. Phones share .txt and refuse endings they do not know.
-  Version 1 lists exactly one planet. The fields are in PROTOCOL.md. Editions
-  before 4.5 pass over the keys and the planets you know."
-  (:require [umbra.base :refer [encode-text check-sum read-json save-local arr]]
-            [umbra.chain :refer [planet-now untouched?]]
+  Version 1 holds one planet, version 2 several. The fields are in PROTOCOL.md.
+  Editions before 4.5 pass over the keys and the planets you know, and those before
+  4.6 ask for an update when they see version 2."
+  (:require [umbra.base :refer [encode-text check-sum read-json save-local]]
+            [umbra.chain :refer [planet-now untouched? tally]]
             [umbra.home :refer [planet-of save-home]]
-            [umbra.keys :refer [own-keys]]
-            [umbra.met :refer [planets]]
-            [umbra.sky :refer [archive base64 from-base64]]
+            [umbra.keys :refer [own-keys keys-of]]
+            [umbra.met :refer [rows-now]]
+            [umbra.sky :refer [archive moons base64 from-base64]]
+            [umbra.state :refer [others]]
             [umbra.lang :refer [attempt]]))
 
 (defn sum-of [o] (check-sum (encode-text (js/JSON.stringify o))))
 
-(defn pack "The planet as text, with these [square bytes] pairs of stars. A
-  copy without them stays on this device, and so does the list of planets you know."
-  ([] (pack #js []))
+(defn- file-of "A text with these fields and a checksum, which covers their order too." [version note fields]
+  (let [o #js {:umbra version :note note}]
+    (doseq [[k v] fields] (aset o k v))
+    (aset o "sum" (sum-of o))
+    (js/JSON.stringify o)))
+(defn- star-rows [stars] (.map stars (fn [[n bytes]] #js [n (base64 bytes)])))
+
+(defn pack-one "One planet as text. Editions since 4.2 open it."
+  [planet {:keys [k friends relics stars]}]
+  (file-of 1 "A copy of a planet and its keys. Anyone who has this file holds the planet."
+           [["world" js/WORLD] ["saved" (js/Date.now)] ["planets" #js [planet]] ["keys" k]
+            ["friends" (or friends #js [])] ["relics" (or relics #js [])] ["stars" (star-rows (or stars #js []))]]))
+
+(defn pack "All your planets as text, the one at home first, with these [square bytes]
+  pairs of stars. Without them it is a copy of the present planet that stays on this device,
+  and so does the list of planets it knows."
+  ([] (save-home) (pack-one (planet-now) {:k (.-k (own-keys)) :relics (js/Array.from archive)}))
   ([stars]
    (save-home)
-   (let [o #js {:umbra 1
-                :note "A copy of a planet and its keys. Anyone who has this file holds the planet."}]
-     ;; The checksum covers the order of the fields too.
-     (doseq [[k v] [["world" js/WORLD]
-                    ["saved" (js/Date.now)]
-                    ["planets" #js [(planet-now)]]
-                    ["keys" (.-k (own-keys))]
-                    ["friends" (if (zero? (.-length stars)) #js [] (arr (.values planets)))]
-                    ["relics" (js/Array.from archive)]
-                    ["stars" (.map stars (fn [[n bytes]] #js [n (base64 bytes)]))]]]
-       (aset o k v))
-     (aset o "sum" (sum-of o))
-     (js/JSON.stringify o))))
+   (let [mine {:k (.-k (own-keys)) :friends (rows-now) :relics (js/Array.from archive) :stars stars}
+         rest (js/Array.from (.values others))]
+     (if (zero? (.-length rest))
+       (pack-one (planet-now) mine)
+       (file-of 2 "A copy of several planets and their keys. Anyone who has this file holds them all and sees that they belong together."
+                [["world" js/WORLD] ["saved" (js/Date.now)]
+                 ["planets" (.concat #js [(planet-now)] (.map rest #(.-p %)))]
+                 ["keys" (.concat #js [(:k mine)] (.map rest #(or (keys-of (.. % -p -id)) 0)))]
+                 ["friends" (.concat #js [(rows-now)] (.map rest #(.-f %)))]
+                 ["counts" (.map (.concat #js [tally] rest) (fn [t] #js {:v (.-v t) :u (.-u t) :w (.-w t)}))]
+                 ["relics" (:relics mine)] ["stars" (star-rows stars)]])))))
+(defn pack-home "The present planet alone, for somebody else: no stars, no relics but its moons, nothing of your other planets." []
+  (save-home)
+  (pack-one (js/Object.assign (planet-now) #js {:moons (moons)}) {:k (.-k (own-keys)) :friends (rows-now) :relics (moons)}))
 
-(defn unpack "The planet in a text, or an Error." [text]
-  (let [o (js/JSON.parse text) sum (.-sum o) bad #(throw (js/Error. "Not a planet"))]
+(defn unpack "The planet in a text, or an Error. More of them, if there are, wait in the field more." [text]
+  (let [o (js/JSON.parse text) sum (.-sum o) many (= (.-umbra o) 2) bad #(throw (js/Error. "Not a planet"))]
     (js-delete o "sum")
-    (when (> (.-umbra o) 1)
+    (when (> (.-umbra o) 2)
       (throw (ex-info "This file comes from a newer Umbra. Update the game, then open it again." {:for-people true})))
-    (when-not (and (= (.-umbra o) 1) (= (.-world o) js/WORLD) (= sum (sum-of o)) (= (.-length (.-planets o)) 1)) (bad))
-    #js {:text text
-         :saved (.-saved o)
-         :planet (planet-of (aget (.-planets o) 0))
-         :keys (.-keys o)
-         :friends (.-friends o)
-         :relics (.slice (.-relics o))
-         :stars (.map (.-stars o)
-                      (fn [[n s]]
-                        (let [bytes (from-base64 s)]
-                          (when (not= (.-length bytes) 512) (bad))
-                          #js [n bytes])))}))
+    (when-not (and (or many (= (.-umbra o) 1)) (= (.-world o) js/WORLD) (= sum (sum-of o))
+                   (if many (<= 2 (.-length (.-planets o)) 64) (= (.-length (.-planets o)) 1)))
+      (bad))
+    (let [found (.map (.-planets o)
+                      (fn [p i]
+                        (let [t (when many (aget (.-counts o) i))]
+                          #js {:p (planet-of p)
+                               :k (if many (aget (.-keys o) i) (.-keys o))
+                               :f (if many (aget (.-friends o) i) (.-friends o))
+                               :v (some-> t .-v) :u (some-> t .-u) :w (some-> t .-w)})))
+          one (aget found 0)]
+      (when (not= (count (set (.map found #(.. % -p -id)))) (.-length found)) (bad))
+      #js {:text text
+           :saved (.-saved o)
+           :planet (.-p one)
+           :keys (.-k one)
+           :friends (.-f one)
+           :counts (when many one)
+           :more (.slice found 1)
+           :relics (.slice (.-relics o))
+           :stars (.map (.-stars o)
+                        (fn [[n s]]
+                          (let [bytes (from-base64 s)]
+                            (when (not= (.-length bytes) 512) (bad))
+                            #js [n bytes])))})))
 
-(defn shelf "Planets replaced on this device wait here, the latest first." []
+(defn shelf "Older copies and planets replaced on this device wait here, the latest first." []
   (let [a (attempt (read-json "shelf"))] (if (array? a) a #js [])))
+(defn shelve "Puts packed planets on the shelf. False if there is no room."
+  ([text] (shelve text (shelf)))
+  ([text list] (save-local "shelf" (js/JSON.stringify (.slice (.concat #js [text] list) 0 12)))))
 (defn shelved
   "Puts the present planet on the shelf. False if there is no room for it."
   ([list] (shelved list (untouched?)))
-  ([list bare] (or bare (save-local "shelf" (js/JSON.stringify (.slice (.concat #js [(pack)] list) 0 12))))))
+  ([list bare] (or bare (shelve (pack) list))))
 
 ;; The spare key goes into a file of its own, to be kept away from the devices.
 (defn pack-spare [name k]

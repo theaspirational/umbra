@@ -4,23 +4,18 @@
   double tap that slides zoom. Taps that open or grow something wait a moment,
   because a second touch in the same place would make them a zoom."
   (:refer-clojure :exclude [max abs])
-  (:require [umbra.base :refer [now clamp some-text?]]
+  (:require [umbra.base :refer [now clamp]]
             [umbra.helm :refer [fly-to steer-to]]
-            [umbra.home :refer [grow-at save-home]]
+            [umbra.home :refer [grow-at]]
             [umbra.lang :refer [max abs sin cos atan2 hypot log sets! put!]]
             [umbra.lens :refer [home-view set-depth]]
+            [umbra.panels :refer [panel]]
             [umbra.sky :refer [artifact findable]]
             [umbra.sound :refer [bell]]
             [umbra.space :refer [span sx sy spot free planet-at mooring radius slots slot-angle]]
             [umbra.state :refer [canvas H home stage port taps view-scale visible touches dragged multi pinch slide tapped
                                  want target homing pending-gate resting?]]
             [umbra.travel :refer [hit-gate open-gate]]))
-
-(defn- name-planet []
-  (let [name (js/prompt "Name your planet" (.-name home))]
-    (when (and (string? name) (some-text? (.trim name)))
-      (set! (.-name home) (.slice (.trim name) 0 16))
-      (save-home))))
 
 (defn- slot-toward "The place on the ground in this direction, if there is one." [u v]
   (let [r (radius)]
@@ -40,7 +35,7 @@
         (when-not (or (and (findable) (< (hypot (- (sx (.-x artifact)) x) (- (sy (.-y artifact)) y)) 26))
                       (> d (* (+ r 66) z)))
           (if (< d (* r 0.5 z))
-            name-planet
+            #(panel "planets")
             (let [i (slot-toward u v)] #(when (some? i) (grow-at i)))))))))
 
 (defn touched "What a tap here would open, grow or start. Empty space is a point to fly to." [x y]

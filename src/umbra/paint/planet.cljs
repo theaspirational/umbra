@@ -7,7 +7,7 @@
              :refer-macros [saved at path]]
             [umbra.home :refer [born born-at full? head-home]]
             [umbra.lang :refer [min abs cos sin atan2 sqrt log2 pow floor round each *! sets!]]
-            [umbra.sky :refer [archive relic tint]]
+            [umbra.sky :refer [moons relic tint]]
             [umbra.space :refer [distance span near sx sy edge away radius slots slot-angle lights at-home adrift wealth ripe]]
             [umbra.state :refer [c W H me home stage age shards less-motion compact view-scale clean taps]]))
 
@@ -192,7 +192,7 @@
              (let [alpha (clamp (- (* z 12) 0.6) 0 1)] (when (pos? alpha) (draw-garden r t alpha here)))
              (when (and here (not clean)) (draw-offers r))
              ;; Relics became moons.
-             (each [m (.slice (js/Array.from archive) -8) i]
+             (each [m (moons) i]
                (let [a (+ (* t 0.16) (/ (* i T) 8)) color (tint (.-grade (relic m)))
                      mx (* (cos a) (+ r 64)) my (* (sin a) (+ r 64))]
                  (flare mx my 11 color 0.7)

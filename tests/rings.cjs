@@ -19,8 +19,14 @@ assert(g(`(()=>{
   all.every(n=>tile(gx(n),gy(n))===n&&zone(n)!==zone(tile(gx(n)+1,gy(n)))&&zone(n)!==zone(tile(gx(n),gy(n)+1)))
 })()`));
 assert(g('Object.keys(atlas).every(n=>inside(+n)&&+n!==1)'));
-assert(g('[...Array(60)].every(()=>{home.n=0;settle();let d=hypot(gx(home.n),gy(home.n));return zone(home.n)===0&&d>=6.6&&d<=8.2&&ringOf(deepOf(home.n))===0})'));
-console.log('PASS 233 named squares, landmarks and a home on the quiet rim');
+assert(g('[...Array(60)].every(()=>{home.n=0;settle();let d=hypot(gx(home.n),gy(home.n));return !atlas[home.n]&&d>=6&&d<=8.4&&ringOf(deepOf(home.n))===0})'));
+// Room for thousands of homes, none of them on a gate, over an edge or next to nothing to gather.
+assert(g('homeSquares.reduce((s,n)=>s+places(n).length,0)')>3500);
+assert(g(`[...Array(300)].every(()=>{const p=newPlanet('');Object.assign(home,p);belts.clear();const q=placeOf(p),w=waygate(p.n),b=belt(p.n);
+ return p.id.length===16&&abs(q.x)<=1710&&abs(q.y)<=1710&&hypot(q.x-w.x,q.y-w.y)>330&&planetAt(p.n)===q&&b.filter(r=>r.own&&r.hp>0&&abs(r.x)<2100&&abs(r.y)<2100).length===4})`));
+// A planet of 4.0 to 4.5 stands where it always stood.
+assert(g(`homeSquares.every(n=>{const w=waygate(n),k=2+n%3*.6,q=placeOf({n,id:'abcdefgh'+String(n).padStart(4,'0')});return q.x===round(w.x*cos(k)-w.y*sin(k))&&q.y===round(w.x*sin(k)+w.y*cos(k))})`));
+console.log('PASS 233 named squares, landmarks and room for thousands of homes on the quiet rim');
 
 // Light counts only once it is home.
 let disk,a,load0;
