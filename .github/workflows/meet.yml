@@ -21,8 +21,6 @@ jobs:
           path: .dev/lib
           key: ${{ hashFiles('cljs.py') }}
       - run: python3 tests/meet.py
-        env:
-          PICTURES: pictures
   workshop:
     runs-on: ubuntu-latest
     timeout-minutes: 8

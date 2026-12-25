@@ -4,7 +4,6 @@ import base64
 import functools
 import http.server
 import json
-import os
 import re
 import subprocess
 import sys
@@ -46,34 +45,6 @@ class Pilot:
 
     def close(self):
         command('DELETE', self.path)
-
-
-def pictures(a, b):
-    """What the pages look like, if somebody wants to see it: PICTURES=folder python3 tests/meet.py"""
-    folder = os.environ.get('PICTURES')
-    if not folder:
-        return
-    Path(folder).mkdir(parents=True, exist_ok=True)
-
-    def take(p, name):
-        time.sleep(.7)
-        shot = command('GET', p.path+'/screenshot')
-        Path(folder, name+'.png').write_bytes(base64.b64decode(shot))
-        print('PICTURE', name, shot.replace('\n', ''), flush=True)
-    for p, other, size in ((a, b, 'phone'), (b, a, 'wide')):
-        address = json.dumps(other.do('ownKeys().address'))
-        take(p, size+'-flight')
-        p.do('openLetters(null);0')
-        take(p, size+'-list')
-        p.do(f'openLetters({address});0')
-        take(p, size+'-talk')
-        p.do('panel("journey");document.getElementById("metCount").parentNode.open=true;document.getElementById("metCount").scrollIntoView();0')
-        take(p, size+'-journey')
-        p.do('panel("help");0')
-        take(p, size+'-help')
-        p.do('panel();openTalk();0')
-        take(p, size+'-chat')
-        p.do('closeTalk();0')
 
 
 def main():
@@ -126,7 +97,6 @@ def main():
                 t = wait(f'lettersOf({known[1]}).m.some(l=>l[4]==={json.dumps(text)})', 'a private message', 30, two)
                 wait(f'waitingFor(lettersOf({known[0]})).length===0', 'the word that it is there', 15, one)
                 print(f'PASS private message, {t-sent:.2f} s', flush=True)
-            pictures(a, b)
             for i, name in enumerate(('EMQX', 'HiveMQ')):
                 for p in pilots:  # leave only this server to both
                     p.do(f'brokers[{1-i}].hold||=brokers[{1-i}].url;brokers[{1-i}].url="wss://127.0.0.1:1/mqtt";brokers[{1-i}].ws?.close();'

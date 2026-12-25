@@ -28,8 +28,8 @@ section button:disabled{opacity:.58;cursor:default}
 .steps span:last-of-type{color:#d5e3f5}
 .steps b{font-size:14px}
 #collection div,#metList div{gap:8px}
-#metList div{display:flex;align-items:center;padding:4px 0;font-size:13px;color:#a1b7cf}
-#metList span{flex:1}
+#metList div{display:flex;flex-wrap:wrap;align-items:center;padding:4px 0;font-size:13px;color:#a1b7cf}
+#metList span{flex:1;min-width:84px}
 #metList button{min-height:32px;padding:5px 10px;font-size:12px}
 #homeRow div,#ownList div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:10px 0;font-size:15px}
 #ownList div{border-top:1px solid #c7e8ff22}
@@ -264,7 +264,7 @@ select{font:600 15px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <details><summary>Who can read this</summary>
 <p>You two and nobody else. A message is sealed before it leaves the device, and the game checks the keys of the planet it came from. It waits on your device until the other one has it. With a node, a sealed copy waits there too.</p>
 <p>The two public servers see your network addresses, that these two talk, when, and roughly how much. They see no names and no words. Others who know the planet can tell that somebody called there, not who.</p>
-<p>What was delivered stays on your devices and on theirs, up to 100 messages, and whoever holds an unlocked device can read it there. It is not in the file with your planet. The code that seals all this was written for this game, and no outside expert has checked it.</p>
+<p>What was delivered stays on your devices and on theirs, up to 100 messages, and whoever holds an unlocked device can read it there. Lost a phone? Give your planets new keys under <b>Your devices</b>, and it can no longer write as you. Messages are not in the file with your planet. The code that seals them was written for this game, and no outside expert has checked it.</p>
 </details>
 </div>
 <div id="deal" hidden>

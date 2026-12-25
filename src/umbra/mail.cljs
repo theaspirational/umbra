@@ -87,7 +87,7 @@
     (text! "mailMute" (if (= (.-q r) 1) "Unmute" "Mute"))
     (hide! "mailMute" (= (.-q r) 2))
     (text! "mailBlock" (if (= (.-q r) 2) "Unblock" "Block"))
-    (text! "mailWipe" (if sure-to-wipe "Tap again: delete all" "Delete messages"))))
+    (text! "mailWipe" (if sure-to-wipe "Tap again" "Delete all"))))
 
 (defn show-mail "Called twice a second while the page is open, and after every change." []
   (when (= visible "letters")
