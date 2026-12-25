@@ -40,6 +40,11 @@ for(let a=0;a<4;a++){
 }
 const q=start();fly(q,2);tap(q,...q('(p=>[sx(p.x),sy(p.y)])(planetAt(stage))'));fly(q,1);
 assert(q("port&&visible===''")&&/bring it light/.test(q('flash')));
+// Straight on with empty hands: the way home shows before the dark does.
+for(const [x,y] of [[1,0],[-1,0],[0,1],[0,-1]]){
+ const g=start();fly(g,2);let t=0;for(;t<60&&early(g).includes('nest');t++){g(`steerTo({x:me.x+${600*x},y:me.y+${600*y}});cargo=0`);fly(g,1)}
+ assert(t<20&&g('!port&&vital>.9'),'no way home after '+t+' s '+g('stage'))
+}
 console.log('PASS every tap leads away from home');
 
 // Whoever follows the cues has light within seconds and brings it home in the first minute.
