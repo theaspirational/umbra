@@ -247,15 +247,16 @@
     (text! "ownNote" (cond (resting?) "Another device flies now."
                            (pos? cargo) "You carry light. Bring it home first, then you can go to another planet."
                            :else ""))
+    (.replaceChildren ($ "homeRow") (planet-row (.-name home) (about shards (.-arm home)) true nil))
     (.apply (.-replaceChildren ($ "ownList")) ($ "ownList")
-            (.concat #js [(planet-row (.-name home) (about shards (.-arm home)) true nil)]
-                     (.map (.sort (arr (.values others)) #(.localeCompare (.. %1 -p -name) (.. %2 -p -name)))
-                           (fn [r] (let [p (.-p r)] (planet-row (.-name p) (about (.-shards p) (.-arm p)) false #(travel-to (.-id p))))))))
+            (.map (.sort (arr (.values others)) #(.localeCompare (.. %1 -p -name) (.. %2 -p -name)))
+                  (fn [r] (let [p (.-p r)] (planet-row (.-name p) (about (.-shards p) (.-arm p)) false #(travel-to (.-id p)))))))
     (set! (.-disabled ($ "makePlanet")) (or (pos? cargo) (resting?)))))
 (defmethod opened "planets" [_]
   (set! (.-value ($ "planetName")) (.-name home))
   (set! (.-value ($ "newName")) "")
   (text! "renamed" "Rename")
+  (set! (.-open ($ "another")) (zero? (.-size others)))
   (show-estate))
 
 (set! (.-onsubmit ($ "nameForm"))

@@ -31,10 +31,12 @@ section button:disabled{opacity:.58;cursor:default}
 #metList div{display:flex;align-items:center;padding:4px 0;font-size:13px;color:#a1b7cf}
 #metList span{flex:1}
 #metList button{min-height:32px;padding:5px 10px;font-size:12px}
-#ownList div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:10px 0;border-bottom:1px solid #c7e8ff22;font-size:15px}
-#ownList span{grid-row:2;font-size:12px;color:#a1b7cf}
-#ownList button,#ownList i{grid-area:1/2/3;font-size:13px}
-#ownList i{color:#89efff}
+#homeRow div,#ownList div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:10px 0;font-size:15px}
+#ownList div{border-top:1px solid #c7e8ff22}
+#ownList{margin-top:10px}
+#homeRow span,#ownList span{grid-row:2;font-size:12px;color:#a1b7cf}
+#ownList button,#homeRow i{grid-area:1/2/3;font-size:13px}
+#homeRow i{color:#89efff}
 #planetName,#newName{flex:1;min-width:0;font:16px system-ui;padding:10px 12px;color:#f5fbff;background:#060f1b;border:1px solid #51859d;border-radius:11px}
 #nameForm button,#newForm button{flex:none}
 #ownNote:empty{display:none}
@@ -144,10 +146,11 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 </div>
 <div id="worlds" hidden>
 <h2>Your planets</h2>
+<div id="homeRow"></div>
+<form id="nameForm" class="row"><input id="planetName" maxlength="16" autocomplete="off" aria-label="Name of the planet you are at"><button id="renamed">Rename</button></form>
 <div id="ownList"></div>
 <p id="ownNote" role="status"></p>
-<form id="nameForm" class="row"><input id="planetName" maxlength="16" autocomplete="off" aria-label="Name of the planet you are at"><button id="renamed">Rename</button></form>
-<details><summary>Make another planet</summary>
+<details id="another"><summary>Make another planet</summary>
 <p>For whatever you want to keep apart: one for yourself, one for your café. It costs nothing and starts with nothing.</p>
 <form id="newForm" class="row"><input id="newName" maxlength="16" autocomplete="off" placeholder="Its name" aria-label="Name of the new planet"><button id="makePlanet">Make it</button></form>
 </details>
