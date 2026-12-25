@@ -15,6 +15,7 @@
             [umbra.keys :refer [own-keys keys-of address-of spell unspell four four-at head starts? same? who key-hash day-key mark-shown unproven? KEY SIGNATURE]]
             [umbra.lang :refer [min max put! sets!]]
             [umbra.lattice :refer [sha3 sign valid?]]
+            [umbra.ledger :refer [owes row-of]]
             [umbra.met :refer [planets file-planet familiar-planets forget-planet title-for card-of]]
             [umbra.panels :as panels :refer [text!]]
             [umbra.radio :refer [connected? broadcast]]
@@ -37,10 +38,13 @@
 (defonce ^:private answers 8)             ; a signature takes time too, and its answer has five thousand bytes
 (defonce ^:private quota 8)              ; checking takes time, and anyone at the door may ask for it
 (defonce ^:private quota-at 0)
+(defonce hear-call (fn [_ _]))            ; what else is said at a door, see parley.cljs
 
-(defn- shown? [] (pos? (.-t (.-k (own-keys)))))
-(defn- flying? [] (and online (connected?) (not gone) (not (resting?)) (not (friends/unseen?)) (some? js/crypto.subtle)))
+(defn shown? "Has anybody seen this planet?" [] (pos? (.-t (.-k (own-keys)))))
+(defn flying? [] (and online (connected?) (not gone) (not (resting?)) (not (friends/unseen?)) (some? js/crypto.subtle)))
+(defonce hang-up (fn []))                ; ends all private talks, see parley.cljs
 (defn start-over "Another planet is home. It owes nobody an answer." []
+  (hang-up)
   (.splice knocks 0)
   (sets! cards 0, word-at -1e5))
 (defn- word "What a pilot from this planet says." [address id]
@@ -56,7 +60,7 @@
   (let [mine (own-keys) asked (.splice knocks 0 16) name (encode-text (.-name home))]
     (apply joined (head 3 (.-length asked)) place (unspell (.-address mine)) (four (.-v (.-k mine))) (four pilot-id) (four left-id)
            (.concat asked #js [#js [(.-length name)] name]))))
-(defn- papers "The lists that lead from the address to the day key." []
+(defn papers "The lists that lead from the address to the day key." []
   (let [k (.-k (own-keys))] (joined (from-base64 (.-g k)) (from-base64 (.-u k)))))
 
 (defn- answer-knocks []
@@ -69,6 +73,7 @@
   (when (.has lanes (.-address (own-keys)))
     (seal (.-address (own-keys)) (joined #js [5] (papers)))))
 
+(defn mark-as-shown "Somebody hears our address in private." [] (when (mark-shown) (tell)))
 (defn show-planet "Gives our card to the pilots nearby. Whoever listens to the open servers may keep it too." []
   (if-not js/crypto.subtle
     (say-line "This needs a secure https address" 3)
@@ -104,7 +109,7 @@
         first-time (and (not mine) (or (nil? row) (= (.-x row) 1) (= (.-n row) "")))
         was row
         row (if mine #js {:a address :n (.-name home) :v ver} (file-planet address name ver))]
-    (when-not (or mine (identical? row was)) (whisper #js {:f #js [row]}))
+    (when-not (or mine (identical? row was)) (whisper #js {:f #js [row] :i (.-id home)}))
     (put! p planet row, title (if mine (.-n row) (title-for row)), proof (now), ask (+ (now) ASK), tries 0, first (or (.-first p) first-time), twin mine)
     (when-not (.-told p)
       (set! (.-told p) true)
@@ -161,7 +166,7 @@
     3 (when (and (= (.-length b) 17) (= address (.-address (own-keys))) (< (.-length knocks) 48)) (.push knocks (.slice b 1)))
     4 (when (> (.-length b) 5400) (hear-answer address b))
     5 (when (> (.-length b) 111) (hear-change address b))
-    nil))
+    (hear-call address b)))
 
 (defn- hear-more "Packets that editions before 4.5 pass over: 9 is the word, 10 a card." [p kind body]
   (cond
@@ -227,17 +232,22 @@
               (.map rows
                     (fn [r]
                       (let [row (js/document.createElement "div") name (js/document.createElement "b")
-                            met (js/document.createElement "span") b (js/document.createElement "button")]
+                            met (js/document.createElement "span") b (js/document.createElement "button") open (js/document.createElement "button")
+                            owed (owes (row-of (.-a r)))]
+                        (set! (.-textContent open) (cond (pos? owed) (str "Owes you " owed) (neg? owed) (str "You owe " (- owed)) :else "Promises"))
+                        (set! (.-onclick open) #(panels/open-planet (.-a r)))
                         (set! (.-textContent name) (title-for r))
                         (set! (.-textContent met) (if (= (.-n r) "") "card opened, not met yet" (str "met " (since-when (.-t r)))))
                         (set! (.-textContent b) "Forget")
                         (set! (.-onclick b)
                               (fn []
-                                (forget-planet (.-a r))
-                                (whisper #js {:f #js [(.get planets (.-a r))]})
-                                (.forEach pilots #(when (= (.-card %) (.-a r)) (unmark %) (set! (.-card %) nil)))
-                                (show-met)))
-                        (.append row name met b)
+                                (if-not (zero? (owes (row-of (.-a r))))
+                                  (panels/open-planet (.-a r)) ; a debt has to be settled or crossed out first
+                                  (do (forget-planet (.-a r))
+                                      (whisper #js {:f #js [(.get planets (.-a r))]})
+                                      (.forEach pilots #(when (= (.-card %) (.-a r)) (unmark %) (set! (.-card %) nil)))
+                                      (show-met)))))
+                        (.append row name met open b)
                         row)))))))
 
 (defn open-card "A card came as a link." [address]

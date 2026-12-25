@@ -16,7 +16,7 @@ async function pair(host,guest){host('startPair()');await net.until(9000,()=>hos
 (async()=>{
  // ---------- one more planet, there and back ----------
  const a=await net.open(file,{online:false});a('home.name="Solanum"');earn(a,900);a('port=home.n;forge()');
- a('home.moons=null;remember(5);remember(40);saveRelics()');                 // as before 4.7
+ a('home.moons=null;remember(5);remember(40);saveRelics()');                 // as before 4.8
  a('cargo=9;port=0');a('makePlanet("Café")');assert(a('others.size===0&&shards===820'),'not with a load');a('cargo=0');
  a('makePlanet("  Café\\n ")');assert(a('home.name==="Café"&&shards===0&&home.arm===0&&home.trips===0&&port===home.n&&others.size===1'));
  assert(a('home.n!==[...others.values()][0].p.n'),'a square of its own');
@@ -115,5 +115,31 @@ async function pair(host,guest){host('startPair()');await net.until(9000,()=>hos
  assert.deepEqual(keys(P),old);const v=JSON.parse(P('JSON.stringify([home.id,...others.keys()].map(i=>keysOf(i).v))'));assert.equal(new Set(v).size,5);
  await net.pass(1000);L('leave()');await net.pass(500);await pair(P,L);L("offer&&$('take').onclick()");await net.until(40000,()=>L('[home.id,...others.keys()].every(i=>keysOf(i).v>0&&keysOf(i).u!=="")'),'and their proofs on the other device');
  assert.equal(JSON.stringify(all(P)),JSON.stringify(all(L)));
- console.log('PASS linked devices share all planets, also after flying apart');process.exit()
+ console.log('PASS linked devices share all planets, also after flying apart');
+
+ // ---------- promises belong to the planet that made them ----------
+ const {addr:me,row,trust,give,both:swap}=require('./promises.cjs'),{near:close,meet,talk,wish}=require('./parley.cjs');
+  {const D=await net.open(file),B=await net.open(file,{online:false});D('home.name="Uno"');trust(B,D,10);give(D,B,3);swap(D,B);const uno=me(D);
+  D('makePlanet("Due")');const due=me(D);assert(due!==uno&&D('rowsKept().length')===0,'a new planet owes nothing');assert.equal(row(B,D).owes,0);
+  trust(B,D,10);give(D,B,4);swap(D,B);assert.deepEqual([row(D,B).owes,row(B,D).ok],[-4,4]);
+  const D2=await net.open(file,{disk:D.disk});net.close(D);assert.equal(row(D2,B).owes,-4);go(D2,'Uno');assert.deepEqual([row(D2,B).owes,me(D2)],[-3,uno]);
+  const E=await net.open(file);await open(E,D2('pack([...skies])'));E('offer&&moveIn()');for(const [n,x] of [['Uno',-3],['Due',-4]]){if(E('home.name')!==n)go(E,n);assert.equal(row(E,B).owes,x,'in a file with several planets')}
+  const F=await net.open(file);await open(F,D2('packHome()'));F('offer&&moveIn()');assert.equal(row(F,B).owes,-3);assert(!D2('packHome()').includes(due),'one planet says nothing of the other debt');
+  // Two linked devices: what one promises for a planet that waits on the other gets there, and both lines count.
+  net.close(E);net.close(F);const M=await net.open(file,{kind:'laptop'});await pair(D2,M);M("offer&&$('take').onclick()");
+  const owe=(g,n)=>g(`(id,a)=>inBook(id,()=>owes(rowOf(a)))`)(g(`[home.id,...others.keys()].find(i=>addressOf(keysOf(i))==='${n}')`),me(B));
+  const agree=(u,d)=>net.until(60000,()=>[D2,M].every(g=>owe(g,uno)===u&&owe(g,due)===d),'both books '+[D2,M].map(g=>[owe(g,uno),owe(g,due)]));
+  await agree(-3,-4);D2('takeTurn()');await net.pass(1500);if(D2('home.name')!=='Due')go(D2,'Due');give(D2,B,1);go(D2,'Uno');give(D2,B,2);await agree(-5,-5);
+  for(const g of [D2,M]){g.me.cut=true;g('brokers.forEach(b=>b.ws?.close())')}await net.pass(500);M('takeTurn()');D2('takeTurn()');give(D2,B,1);go(M,'Due');give(M,B,7);go(M,'Uno');give(M,B,1);await net.pass(3000);for(const g of [D2,M]){g.me.cut=false;g('redial()')}
+  await agree(-7,-12);for(const g of [D2,M,B])net.close(g)}
+ // A talk ends when its planet is left. Whoever was in it hears nothing from the next one.
+ {const D=await net.open(file),B=await net.open(file);D('home.name="Uno"');await meet(D,B);trust(B,D,10);wish(D,B);await net.until(20000,()=>talk(D,B)&&talk(B,D),'a talk');const uno=me(D),code=D(`talks.get('${me(B)}').code`);
+  give(D,B,2);D(`deliverSheets('${me(B)}')`);await net.until(6000,()=>row(B,D).ok===2,'heard');const mark=net.wire.length;D('cargo=0;makePlanet("Due")');
+  assert(D('talks.size===0&&wished===null')&&!D(`lanes.has('${code}')`));B(`deliverSheets('${uno}')`);await net.pass(15000);assert(D('rowsKept().length===0'));
+  assert(net.wire.slice(mark).every(m=>m.from!==D.me.name||!m.t.startsWith('umbra/c1/')),'nothing more in the old talk');
+  // Leaving in the middle of a call.
+  go(D,'Uno');const m2=net.wire.length;B(`wished='${uno}'`);close(D,100);D('showPlanet()');
+  await net.until(110000,()=>net.wire.slice(m2).some(m=>m.t.startsWith('umbra/k1/')&&m.body.length>1185&&m.body.length<1300),'a call');D('cargo=0;travelTo([...others.keys()][0])');await net.pass(9000);
+  assert.equal(D('talks.size'),0);assert.equal(D('rowsKept().length'),0);assert(!B(`talks.has('${me(D)}')`)&&!B(`planets.has('${me(D)}')`));for(const g of [D,B])net.close(g)}
+ console.log('PASS every planet keeps its own promises, in files and on linked devices too, and talks end with a journey');process.exit()
 })().catch(e=>{console.error(e);process.exit(1)});

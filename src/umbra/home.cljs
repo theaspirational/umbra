@@ -50,7 +50,7 @@
          :trips (tame (.-trips v))
          :arm (tame (.-arm v) (dec (.-length limits)))
          :met (tame (.-met v) 1)
-         ;; Relics found from this planet circle it as moons. Before 4.7 nobody wrote down which.
+         ;; Relics found from this planet circle it as moons. Before 4.8 nobody wrote down which.
          :moons (when (array? (.-moons v)) (.slice (.filter (.-moons v) square?) -8))
          ;; Where the last flight stopped: load, square, place, sunlight, health, shade.
          :at (if (and at (square? (aget at 1)))

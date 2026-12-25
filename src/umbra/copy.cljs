@@ -4,14 +4,15 @@
   against cheating. Phones share .txt and refuse endings they do not know.
   Version 1 holds one planet, version 2 several. The fields are in PROTOCOL.md.
   Editions before 4.5 pass over the keys and the planets you know, and those before
-  4.7 ask for an update when they see version 2."
+  4.8 ask for an update when they see version 2."
   (:require [umbra.base :refer [encode-text check-sum read-json save-local]]
             [umbra.chain :refer [planet-now untouched? tally]]
             [umbra.home :refer [planet-of save-home]]
             [umbra.keys :refer [own-keys keys-of]]
+            [umbra.ledger :refer [share-book]]
             [umbra.met :refer [rows-now]]
             [umbra.sky :refer [archive moons base64 from-base64]]
-            [umbra.state :refer [others]]
+            [umbra.state :refer [home others]]
             [umbra.lang :refer [attempt]]))
 
 (defn sum-of [o] (check-sum (encode-text (js/JSON.stringify o))))
@@ -24,18 +25,18 @@
 (defn- star-rows [stars] (.map stars (fn [[n bytes]] #js [n (base64 bytes)])))
 
 (defn pack-one "One planet as text. Editions since 4.2 open it."
-  [planet {:keys [k friends relics stars]}]
+  [planet {:keys [k friends promises relics stars]}]
   (file-of 1 "A copy of a planet and its keys. Anyone who has this file holds the planet."
            [["world" js/WORLD] ["saved" (js/Date.now)] ["planets" #js [planet]] ["keys" k]
-            ["friends" (or friends #js [])] ["relics" (or relics #js [])] ["stars" (star-rows (or stars #js []))]]))
+            ["friends" (or friends #js [])] ["promises" (or promises nil)] ["relics" (or relics #js [])] ["stars" (star-rows (or stars #js []))]]))
 
 (defn pack "All your planets as text, the one at home first, with these [square bytes]
   pairs of stars. Without them it is a copy of the present planet that stays on this device,
-  and so does the list of planets it knows."
+  and so do the planets it knows and its promises."
   ([] (save-home) (pack-one (planet-now) {:k (.-k (own-keys)) :relics (js/Array.from archive)}))
   ([stars]
    (save-home)
-   (let [mine {:k (.-k (own-keys)) :friends (rows-now) :relics (js/Array.from archive) :stars stars}
+   (let [mine {:k (.-k (own-keys)) :friends (rows-now) :promises (share-book (.-id home)) :relics (js/Array.from archive) :stars stars}
          rest (js/Array.from (.values others))]
      (if (zero? (.-length rest))
        (pack-one (planet-now) mine)
@@ -44,11 +45,12 @@
                  ["planets" (.concat #js [(planet-now)] (.map rest #(.-p %)))]
                  ["keys" (.concat #js [(:k mine)] (.map rest #(or (keys-of (.. % -p -id)) 0)))]
                  ["friends" (.concat #js [(rows-now)] (.map rest #(.-f %)))]
+                 ["promises" (.concat #js [(:promises mine)] (.map rest #(or (share-book (.. % -p -id)) 0)))]
                  ["counts" (.map (.concat #js [tally] rest) (fn [t] #js {:v (.-v t) :u (.-u t) :w (.-w t)}))]
                  ["relics" (:relics mine)] ["stars" (star-rows stars)]])))))
 (defn pack-home "The present planet alone, for somebody else: no stars, no relics but its moons, nothing of your other planets." []
   (save-home)
-  (pack-one (js/Object.assign (planet-now) #js {:moons (moons)}) {:k (.-k (own-keys)) :friends (rows-now) :relics (moons)}))
+  (pack-one (js/Object.assign (planet-now) #js {:moons (moons)}) {:k (.-k (own-keys)) :friends (rows-now) :promises (share-book (.-id home)) :relics (moons)}))
 
 (defn unpack "The planet in a text, or an Error. More of them, if there are, wait in the field more." [text]
   (let [o (js/JSON.parse text) sum (.-sum o) many (= (.-umbra o) 2) bad #(throw (js/Error. "Not a planet"))]
@@ -64,6 +66,7 @@
                           #js {:p (planet-of p)
                                :k (if many (aget (.-keys o) i) (.-keys o))
                                :f (if many (aget (.-friends o) i) (.-friends o))
+                               :b (if many (some-> (.-promises o) (aget i)) (.-promises o))
                                :v (some-> t .-v) :u (some-> t .-u) :w (some-> t .-w)})))
           one (aget found 0)]
       (when (not= (count (set (.map found #(.. % -p -id)))) (.-length found)) (bad))
@@ -72,6 +75,7 @@
            :planet (.-p one)
            :keys (.-k one)
            :friends (.-f one)
+           :promises (.-b one)
            :counts (when many one)
            :more (.slice found 1)
            :relics (.slice (.-relics o))

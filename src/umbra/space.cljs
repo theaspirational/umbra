@@ -89,7 +89,7 @@
 (defn places "Where planets can stand in a square: six by six, but not on its gate." [n]
   (let [gate (waygate n) at #(- (* 640 %) 1600)]
     (vec (for [j (range 6) i (range 6) :when (> (hypot (- (at i) (.-x gate)) (- (at j) (.-y gate))) 480)] [(at i) (at j)]))))
-(defn newer? "Planets made since 4.7 have a longer id, and their place follows from it.
+(defn newer? "Planets made since 4.8 have a longer id, and their place follows from it.
   So every device agrees on it, and older versions that pass a planet on cannot lose it." [p] (= (count (.-id p)) 16))
 (defonce ^:private placed (js/Map.))
 (defn place-of "Where a planet stands in its square." [p]

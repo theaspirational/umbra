@@ -2,8 +2,8 @@
 (ns umbra.estate
   "Your planets. You fly from one of them, the one at home, and the others wait.
 
-  Light, armour, familiars, name, keys and acquaintances belong to a planet, and none
-  of it moves to another one. So nothing can be counted twice, whatever is saved,
+  Light, armour, familiars, name, keys, acquaintances and promises belong to a
+  planet, and none of it moves to another one. So nothing can be counted twice, whatever is saved,
   copied or linked. Stars, relics and the level they make are yours.
 
   Others must not see that two planets are yours. So you leave one under its
@@ -19,6 +19,7 @@
             [umbra.home :refer [new-planet planet-of save-home save-shards tame wake] :as nest]
             [umbra.keys :refer [adopt-keys keys-of link-keys own-keys]]
             [umbra.lang :refer [min max ceil sets! put! attempt]]
+            [umbra.ledger :refer [in-book book-mark book-lists]]
             [umbra.met :refer [file-rows join-rows know-only met-mark rows-now]]
             [umbra.panels :refer [opened panel text! hide!]]
             [umbra.passport :refer [start-over]]
@@ -81,6 +82,7 @@
   (let [id (.. r -p -id) k (link-keys id)]
     (check-sum (encode-text (js/JSON.stringify
                              #js [id (progress-of (.-p r)) (.sort (.map (js/Object.entries (.-v r)) #(.join % ":"))) (met-mark (.-f r))
+                                  (in-book id book-mark)
                                   (when k #js [(.-g k) (.-v k) (.-t k) (.-o k)])])))))
 (defn- estate-number [] (reduce (fn [h r] (bit-xor h (mark-of r))) 0 (arr (.values others))))
 (set! chain/estate-mark #(estate-number))
@@ -121,6 +123,10 @@
   (let [id (.-id planet) from #js {:id (.-id home) :n (.-n home)} same (= id (.-id from))
         leaves (not (or same (untouched?)))
         waiting (.get others id)
+        ;; Another device left from an older copy than the one that waits here. Ours goes on, and it hears of it.
+        ours (boolean (and waiting y (not chosen) (holds? waiting y) (not (holds? y waiting))))
+        planet (if ours (js/Object.assign #js {} (.-p waiting)) planet)
+        y (if ours waiting y)
         before (cond same tally waiting waiting :else nil)
         news (cond chosen "" y (progress-of planet) same (.-m tally) waiting (progress-of (.-p waiting)) :else nil)
         rest (or y (when-not chosen before) (blank-tally id))]
@@ -135,7 +141,7 @@
         (when-not same (save-local "shards" "0"))
         (adopt-keys id k chosen)
         (.delete others id)
-        (when (and waiting y (not chosen) (holds? waiting y) (not (holds? y waiting)))
+        (when ours
           (.push unheard #js {:o #js {:p (.-p waiting) :v (.-v waiting) :u (.-u waiting) :w (.-w waiting)}}))
         (keep-tally (js/Object.assign (blank-tally id)
                                       (if (and before (not (holds? rest before))) (overrule rest before) (counts-of rest))
@@ -206,7 +212,8 @@
               (let [id (.. r -p -id) k (link-keys id)]
                 (concat [#js {:o #js {:p (.-p r) :v (.-v r) :u (.-u r) :w (.-w r)}}]
                         (when k [#js {:ok #js [id k]}])
-                        (map (fn [rows] #js {:f rows :i id}) (in-sixes (.-f r))))))
+                        (map (fn [rows] #js {:f rows :i id}) (in-sixes (.-f r)))
+                        (book-lists id))))
             (arr (.values others)))
     [#js {:e (estate-number)}])))
 
