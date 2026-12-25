@@ -20,6 +20,7 @@
 (defonce ^:private listed-mail "")       ; what the page shows, so that it is not built twice
 (defonce ^:private refused "")           ; why the last message was not taken
 (defonce ^:private sure-to-wipe false)
+(def ^:private no-room-here "This browser has no room, so nothing has changed.")
 
 (defn- name-for [a] (if-let [r (known-friend a)] (title-for r) "A planet"))
 (defn- when-written [t]
@@ -145,7 +146,7 @@
             (show-mail))))))
 
 (let [click (fn [id f] (set! (.-onclick ($ id)) f)) field ($ "mailText")
-      rule (fn [level] (fn [] (quiet-planet with (if (= (.-q (letters-of with)) level) 0 level)) (set! refused "") (show-mail)))]
+      rule (fn [level] (fn [] (set! refused (if (quiet-planet with (if (= (.-q (letters-of with)) level) 0 level)) "" no-room-here)) (show-mail)))]
   (set! (.-maxLength field) LONGEST)
   (set! (.-onsubmit ($ "mailForm")) (fn [e] (.preventDefault e) (send-typed)))
   (set! (.-onkeydown field) (fn [e] (when (and (= (.-key e) "Enter") (not (.-shiftKey e)) (not (.-isComposing e))) (.preventDefault e) (send-typed))))
@@ -155,7 +156,7 @@
   (click "mailMute" (rule 1))
   (click "mailBlock" (rule 2))
   (click "mailWipe" #(if sure-to-wipe
-                       (do (set! sure-to-wipe false) (wipe-letters with) (show-mail))
+                       (do (sets! sure-to-wipe false, refused (if (wipe-letters with) "" no-room-here)) (show-mail))
                        (do (set! sure-to-wipe true) (show-mail))))
   (click "letters" #(open-mail nil))
   (set! (.-onchange ($ "mailOn")) #(allow-letters (.-checked ($ "mailOn")))))

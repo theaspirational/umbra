@@ -57,7 +57,9 @@ def pictures(a, b):
 
     def take(p, name):
         time.sleep(.7)
-        Path(folder, name+'.png').write_bytes(base64.b64decode(command('GET', p.path+'/screenshot')))
+        shot = command('GET', p.path+'/screenshot')
+        Path(folder, name+'.png').write_bytes(base64.b64decode(shot))
+        print('PICTURE', name, shot.replace('\n', ''), flush=True)
     for p, other, size in ((a, b, 'phone'), (b, a, 'wide')):
         address = json.dumps(other.do('ownKeys().address'))
         take(p, size+'-flight')

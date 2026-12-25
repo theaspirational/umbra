@@ -257,9 +257,14 @@
 (defonce ^:private mail-said -1e5)       ; when we last said ours
 (defonce ^:private mail-owed false)
 (defn- compare-mail [g] (when (and (int? g) (not= g (chain/letters-mark))) (set! mail-owed true)))
-(defn- send-mail [id r] (send-pages id #js {:mail r}))
+(defn- send-mail "A long conversation goes in parts. Each part can be joined by itself." [id r]
+  (dotimes [i (max 1 (ceil (/ (.-length (.-m r)) 20)))]
+    (send-pages id #js {:mail (js/Object.assign #js {} r #js {:m (.slice (.-m r) (* i 20) (* (inc i) 20))} (if (zero? i) #js {} #js {:g #js [] :e #js []}))})))
+(defonce ^:private mail-pause 6000)      ; grows while the devices do not come to the same
+(defonce ^:private mail-last 0)
 (defn- say-mail "What is here, when another device has something else." []
-  (when (and mail-owed (> (- (now) mail-said) 6000) (zero? (.-length pieces-out)) (zero? (.-length letters)))
+  (when (and mail-owed (> (- (now) mail-said) mail-pause) (zero? (.-length pieces-out)) (zero? (.-length letters)))
+    (let [mine (chain/letters-mark)] (sets! mail-pause (if (= mine mail-last) (min 6e5 (* 2 mail-pause)) 6000), mail-last mine))
     (sets! mail-owed false, mail-said (now))
     (.push.apply letters letters (letter-lists))))
 (defn- hear-mail-list [[id i n rows on ot]]

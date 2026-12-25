@@ -9,7 +9,7 @@
   lost or doubled by it. It never goes into the file with your planet, because
   that file is made to be handed on."
   (:refer-clojure :exclude [min max])
-  (:require [umbra.base :refer [arr check-sum encode-text read-json save-local tidy]]
+  (:require [umbra.base :refer [arr check-sum encode-text random-bytes read-json save-local tidy]]
             [umbra.chain :as chain :refer [token]]
             [umbra.keys :refer [own-keys spell unspell four]]
             [umbra.lang :refer [min max attempt put!]]
@@ -23,7 +23,7 @@
 (def QUEUE "Messages that may wait for one planet." 40)
 (def UNASKED "What a planet that you never wrote to may send before you answer." 3)
 (def ^:private PEOPLE 200)
-(def ^:private ROOM "Characters that all letters may take. The browser gives five million for the whole game." 1200000)
+(def ^:private ROOM "Characters that all letters may take. The browser gives five million for the whole game." 800000)
 (def ^:private IDS 64)
 
 ;; A row: a their address; m messages [id, time, 1 if mine, state, text], where the state
@@ -33,21 +33,23 @@
 ;; e epochs.
 ;; An epoch is what two planets keep of a talk, so that one can leave something for the
 ;; other at a node: i its name, t when, v and w the versions of their and my keys, b where
-;; its boxes are, o the number of my next copy and the key for it, r the same of theirs,
-;; s what my copy there says, y the ids in the last copy of theirs that I read.
+;; its boxes are, u what lets me replace my copy, o the number of my next copy and the key
+;; for it, s what my copy there says, c how often these two changed, r the number and key of
+;; their next copy, y the ids in the last one that I read, x how often these two changed.
 (defn new-row-of [a] #js {:a a :m #js [] :g #js [] :q 0 :qt 0 :z 0 :k 0 :p #js [] :pt 0 :e #js []})
 
 (defn- whole [v top] (let [n (js/Number v)] (if (int? n) (min top (max 0 n)) 0)))
 (defn letter-id? [s] (and (string? s) (.test (js/RegExp. "^[0-9a-z]{10}$") s)))
 (defn- some-of [v f most] (.filter (.map (if (array? v) (.slice v 0 most) #js []) #(attempt (f %))) some?))
-(defn- by-time [a b] (let [d (- (aget a 1) (aget b 1))] (if (zero? d) (compare (aget a 0) (aget b 0)) d)))
+(defn- by-time [a b] (let [d (- (aget a 1) (aget b 1))] (if (zero? d) (compare (.join a) (.join b)) d)))
 (defn waits? "One of mine that they do not have yet." [l] (and (= (aget l 2) 1) (zero? (aget l 3))))
 
 (defn- read-end [v] (when (= (.-length (from-base64 (aget v 1))) 32) #js [(whole (aget v 0) 4294967295) (aget v 1)]))
 (defn- read-epoch [e]
   (when (and (letter-id? (.-i e)) (unspell (.-b e)) (read-end (.-o e)) (read-end (.-r e)))
     #js {:i (.-i e) :t (whole (.-t e) 1e14) :v (whole (.-v e) 4294967295) :w (whole (.-w e) 4294967295) :b (.-b e)
-         :o (read-end (.-o e)) :r (read-end (.-r e)) :s (if (string? (.-s e)) (.slice (.-s e) 0 2000) "")
+         :u (if (string? (.-u e)) (.slice (.-u e) 0 44) "") :c (whole (.-c e) 1e9) :x (whole (.-x e) 1e9)
+         :o (read-end (.-o e)) :r (read-end (.-r e)) :s (if (string? (.-s e)) (.slice (.-s e) 0 3000) "")
          :y (some-of (.-y e) #(when (letter-id? %) %) QUEUE)}))
 (defn- in-order "The newest messages, and all that still wait." [m z]
   (let [all (.sort (.filter m #(> (aget % 1) z)) by-time) from (- (.-length all) KEEP)]
@@ -67,23 +69,30 @@
             :e (few-epochs (some-of (.-e r) read-epoch 16))}))))
 
 ;; ---------- two copies of a row ----------
-(defn- united "Everything from both lists, by id. Of two with one id f makes one." [a b f]
-  (let [all (js/Map.)]
-    (doseq [x (.concat a b)] (let [id (if (array? x) (aget x 0) (.-i x)) old (.get all id)] (.set all id (if old (f old x) x))))
-    (arr (.values all))))
-(defn- one-line [a b] (if (> (aget b 3) (aget a 3)) b a))
-(defn- one-epoch [a b]
-  (let [o (if (> (aget (.-o b) 0) (aget (.-o a) 0)) b a) r (if (> (aget (.-r b) 0) (aget (.-r a) 0)) b a)]
-    (js/Object.assign #js {} a #js {:o (.-o o) :s (.-s o) :r (.-r r) :y (.-y r)})))
 (defn- some-gap "The difference, or nil if there is none." [a b] (let [d (- a b)] (when-not (zero? d) d)))
+(defn- united "Everything from both lists, by name. Of two with one name f makes one." [a b name-of f]
+  (let [all (js/Map.)]
+    (doseq [x (.concat a b)] (let [id (name-of x) old (.get all id)] (.set all id (if old (f old x) x))))
+    (arr (.values all))))
+;; Whatever ties has to be decided the same way on both devices, or they send for ever.
+(defn- by-text [a b] (compare (js/JSON.stringify a) (js/JSON.stringify b)))
+(defn- one-line [a b]
+  (let [l (.slice (if (neg? (or (some-gap (aget a 1) (aget b 1)) (compare (aget a 4) (aget b 4)))) b a))]
+    (aset l 3 (max (aget a 3) (aget b 3)))
+    l))
+(defn- one-epoch [a b]
+  (let [mine (fn [e] #js {:o (.-o e) :s (.-s e) :c (.-c e)}) theirs (fn [e] #js {:r (.-r e) :y (.-y e) :x (.-x e)})
+        later (fn [n part] (if (neg? (or (some-gap (n a) (n b)) (by-text (part a) (part b)))) (part b) (part a)))
+        base (if (neg? (or (some-gap (.-t b) (.-t a)) (by-text (.-u a) (.-u b)))) b a)]
+    (js/Object.assign #js {} base (later #(.-c %) mine) (later #(.-x %) theirs))))
 (defn- last-ids [g] (.slice (.sort g #(by-time %2 %1)) 0 IDS))
 (defn join-letters "What two devices know of one conversation. The order of the two does not matter." [a b]
   (let [z (max (.-z a) (.-z b))
         rule (if (neg? (or (some-gap (.-qt a) (.-qt b)) (- (.-q a) (.-q b)))) b a)
         told (if (neg? (or (some-gap (.-pt a) (.-pt b)) (compare (.join (.-p a)) (.join (.-p b))))) b a)]
-    #js {:a (.-a a) :m (in-order (united (.-m a) (.-m b) one-line) z) :g (last-ids (united (.-g a) (.-g b) #(if (pos? (by-time %1 %2)) %1 %2)))
+    #js {:a (.-a a) :m (in-order (united (.-m a) (.-m b) #(str (aget % 0) (aget % 2)) one-line) z) :g (last-ids (united (.-g a) (.-g b) #(aget % 0) #(if (pos? (by-time %1 %2)) %1 %2)))
          :q (.-q rule) :qt (.-qt rule) :z z :k (max (.-k a) (.-k b)) :p (.-p told) :pt (.-pt told)
-         :e (few-epochs (united (.-e a) (.-e b) one-epoch))}))
+         :e (few-epochs (united (.-e a) (.-e b) #(.-i %) one-epoch))}))
 
 ;; ---------- the drawers ----------
 (defonce ^:private drawers nil)          ; id of a planet to its rows by address, and whether anybody may write to it
@@ -109,9 +118,9 @@
     (when (and (pos? tries) (> (count (all-drawers)) ROOM))
       (let [rows (.flatMap (arr (.values drawers)) (fn [d] (.map (arr (.values (.-rows d))) (fn [r] #js [d r (count (js/JSON.stringify (.-m r)))]))))
             [d r] (.reduce rows #(if (> (aget %2 2) (aget %1 2)) %2 %1))
-            old (.filter (.-m r) #(not (waits? %)))
-            z (when (> (.-length old) 1) (aget (aget old (bit-shift-right (.-length old) 1)) 1))]
-        (when z
+            old (.filter (.-m r) #(not (waits? %))) first-waiting (.reduce (.filter (.-m r) waits?) #(min %1 (aget %2 1)) js/Infinity)
+            z (when (> (.-length old) 1) (min (dec first-waiting) (aget (aget old (bit-shift-right (.-length old) 1)) 1)))]
+        (when (and z (some #(<= (aget % 1) z) (.-m r)))
           (.set (.-rows d) (.-a r) (js/Object.assign #js {} r #js {:z z :m (.filter (.-m r) #(or (waits? %) (> (aget % 1) z)))}))
           (recur (dec tries)))))))
 
@@ -130,6 +139,8 @@
 (defn- put-row "Files a row in place of the one before. False if there was no room, and then nothing has changed." [id r]
   (set! counted nil)
   (let [rows (.-rows (drawer-of id)) old (.get rows (.-a r))]
+    (when (and (nil? old) (>= (.-size rows) PEOPLE)) ; an empty one makes room
+      (when-let [idle (.find (arr (.values rows)) #(and (zero? (.-length (.-m %))) (zero? (.-q %))))] (.delete rows (.-a idle))))
     (if (and (nil? old) (>= (.-size rows) PEOPLE))
       false
       (do (.set rows (.-a r) r)
@@ -160,6 +171,9 @@
     (boolean
      (when (and (not= text "") (known-friend a) (not= (.-q r) 2) (< (.-length (waiting-for r)) QUEUE))
        (change-letters a (fn [r] (put! r k 1 m (.concat (.-m r) #js [#js [(token 10) (max (js/Date.now) (inc (last-time r))) 1 0 text]]))))))))
+(defn- filing-time "Their clock may be wrong. Nothing comes from the future, from before it was deleted, or from so long ago that it would be dropped at once." [r t now]
+  (let [n (.-length (.-m r)) oldest (when (>= n KEEP) (aget (aget (.sort (.slice (.-m r)) by-time) (- n KEEP)) 1))]
+    (max (inc (.-z r)) (min t now) (if oldest (inc oldest) 0))))
 (defn- has-letter? [r id] (or (.some (.-g r) #(= (aget % 0) id)) (.some (.-m r) #(and (= (aget % 0) id) (zero? (aget % 2))))))
 (defn take-letters
   "What came from a planet that proved itself: its messages [id time text], the
@@ -176,12 +190,11 @@
            (fn [r]
              (doseq [[id t text] list]
                (when (and open (not= (.-q r) 2) (not (has-letter? r id))
-                          (or (= (.-k r) 1) (< (.-length (.filter (.-m r) #(zero? (aget % 2)))) UNASKED)))
-                 ;; Their clock may be wrong. Nothing comes from the future or from before it was deleted.
+                          (or (= (.-k r) 1) (< (.-length (.-g r)) UNASKED)))
                  (put! r g (.concat #js [#js [id now]] (.-g r)))
                  (when (not= text "")
                    (swap! new inc)
-                   (put! r m (.concat (.-m r) #js [#js [id (max (inc (.-z r)) (min t now)) 0 0 text]])))))
+                   (put! r m (.concat (.-m r) #js [#js [id (filing-time r t now) 0 0 text]])))))
              (put! r m (.map (.-m r) #(if (and (waits? %) (.has got (aget % 0))) #js [(aget % 0) (aget % 1) 1 1 (aget % 4)] %)))
              (let [p (some-of eras #(when (letter-id? %) %) 8)]
                (when (and (array? eras) (not= (.join p) (.join (.-p r)))) (put! r p p pt (max now (inc (.-pt r))))))
@@ -199,8 +212,10 @@
     (change-letters a (fn [r] (put! r m (.map (.-m r) #(if (zero? (aget % 2)) #js [(aget % 0) (aget % 1) 0 1 (aget % 4)] %)))))))
 (defn let-write "I want to hear more of them." [a] (change-letters a #(put! % k 1)))
 (defn quiet-planet "0 for all, 1 without a sound, 2 not at all." [a level] (change-letters a #(put! % q level qt (max (js/Date.now) (inc (.-qt %))))))
-(defn wipe-letters "Deletes the conversation here and on linked devices, and takes back what still waits." [a]
-  (change-letters a #(put! % z (max (js/Date.now) (last-time %)))))
+(defn wipe-letters "Deletes the conversation here and on linked devices, and takes back what still waits. Nil if that could not be kept." [a]
+  (if (zero? (.-length (.-m (letters-of a))))
+    true
+    (change-letters a #(put! % z (max (js/Date.now) (last-time %))))))
 (defn allow-letters [on]
   (let [d (drawer-of (.-id home))]
     (put! d on (if on 1 0) ot (max (js/Date.now) (inc (.-ot d))))
@@ -217,7 +232,7 @@
   (let [root (sha3 (label "keep") hash (unspell caller) (unspell answerer)) first-key #(sha3 (label "first") root (unspell %))
         theirs (if (= mine caller) answerer caller)]
     #js {:i (.slice (spell (sha3 (label "name") root)) 0 10) :t (js/Date.now) :v their-version :w (.-v (.-k (own-keys)))
-         :b (spell (sha3 (label "box") root)) :o #js [0 (base64 (first-key mine))] :r #js [0 (base64 (first-key theirs))] :s "" :y #js []}))
+         :b (spell (sha3 (label "box") root)) :o #js [0 (base64 (first-key mine))] :r #js [0 (base64 (first-key theirs))] :s "" :y #js [] :c 0 :x 0 :u (base64 (random-bytes 16))}))
 (defn good-epoch? "Neither side has new keys since then. Whoever stole a device had the old ones." [a e]
   (let [r (.get planets a)] (and r (>= (.-v e) (.-v r)) (= (.-w e) (.-v (.-k (own-keys)))))))
 
@@ -244,6 +259,7 @@
       (when (or (nil? old) (not= (letter-mark old) (letter-mark all)))
         (when (put-row id all) (when (= id (.-id home)) (letters-changed)) true)))))
 (defn share-letters "All of a planet, for a shelf at a node." [id] (share-drawer id))
+(defn some-letters? "Is there anything in this drawer?" [id] (let [d (drawer-of id)] (or (pos? (.. d -rows -size)) (pos? (.-ot d)))))
 (defn adopt-drawer [id o] (when o (adopt-allowed id (.-on o) (.-ot o)) (doseq [r (if (array? (.-rows o)) (.-rows o) #js [])] (adopt-letters id r))))
 (defn share-rules "Who is muted or blocked, for the file with the planet. No message goes in there." [id]
   (let [d (share-drawer id)]

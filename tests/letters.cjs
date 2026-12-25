@@ -13,7 +13,7 @@ const letters='umbra/m1/',wire=(from,f)=>net.wire.slice(from).filter(f);
 const parts={
  async talk(){
   const A=await named('Solanum'),B=await named('Borshch',{kind:'laptop'}),C=await named('Chai');await meet(A,B,C);
-  assert(wire(0,m=>m.t.startsWith(letters)||m.t.startsWith('umbra/k1/')&&m.body.length>1200&&m.body.length<1300).length===0,'nobody calls without a reason');
+  assert(wire(0,m=>m.t.startsWith(letters)||m.t.startsWith('umbra/k1/')&&m.body.length>1240&&m.body.length<1300).length===0,'nobody calls without a reason');
   // They fly to other ends of the disc and do not see each other any more.
   far(A,B,C);await net.pass(3000);let mark=net.wire.length;
   assert(write(A,B,'Привіт! Meet me at Dusk 🌒'));await net.until(8000,()=>got(B,A,'Привіт! Meet me at Dusk 🌒')&&!waits(A,B),'the first message');
@@ -42,7 +42,7 @@ const parts={
   const real=addr(M);M(`globalThis.trueKeys=ownKeys;ownKeys=()=>({...trueKeys(),address:'${addr(A)}'})`);write(M,B,'I am Aster');await net.pass(12000);
   assert.equal(B('letterRows().length'),0);assert(!B(`posts.has('${addr(A)}')`));M('ownKeys=trueKeys');assert.equal(addr(M),real);
   // M answers calls for B in place of B.
-  M(`openDoor('${addr(B)}',b=>{if(b[0]!==10)return;wingEnclose(b.slice(1)).then(e=>seal('${addr(B)}',joined([11],sha3(b.slice(1)).slice(0,16),e.box,sign(dayKey(),new Uint8Array(132)),dayKey().pk,papers())))})`);
+  M(`openDoor('${addr(B)}',b=>{if(b[0]!==10)return;wingEnclose(b.slice(1,1217)).then(e=>seal('${addr(B)}',joined([11],sha3(b.slice(1,1217)).slice(0,16),e.box,sign(dayKey(),new Uint8Array(132)),dayKey().pk,papers())))})`);
   net.lose=m=>m.from===B.me.name&&m.t.startsWith('umbra/k1/');write(A,B,'only for Basil');await net.pass(15000);assert.equal(waits(A,B),1);assert(!A(`posts.has('${addr(B)}')`),'an answer needs the key of the house');net.lose=()=>false;
   await net.until(200000,()=>got(B,A,'only for Basil'),'the real one');
   // Old keys of B, after it got new ones: M could have found the old ones.
@@ -125,7 +125,44 @@ const parts={
   net.close(P2);await net.pass(14000);write(Q,P,'six');await net.until(30000,()=>Q(`leftAtNode('${addr(P)}')`),'left');net.close(Q);const L2=await net.open(file,{disk:L.disk,kind:'laptop',node:url});far(L2);await net.until(90000,()=>got(L2,Q,'six'),'read on the laptop');
   // The file with the planet has no word of it, but it knows who is blocked.
   quiet(L2,Q,2);const f=L2('pack([])');assert(!/five|"six"/.test(f)&&f.includes('"quiet"'));assert(!L2('packHome()').includes(`"q":2`));const X=await net.open(file);X('t=>{offer=unpack(t);moveIn()}')(f);assert.equal(X('home.name'),'Pine');assert.equal(texts(X,Q).length,0);assert.equal(X(`lettersOf('${addr(Q)}').q`),2);
-  for(const g of [L2,X])net.close(g);console.log('PASS linked devices share the letters, also through a node, and the file has none')}
+  for(const g of [L2,X])net.close(g);console.log('PASS linked devices share the letters, also through a node, and the file has none')},
+ // What a careful reader broke in the first draft. Each of these went wrong once.
+ async broken(){
+  const A=await named('Acorn',{node:url}),B=await named('Berry',{node:url}),C=await named('Clove',{node:url});await meet(A,B,C);far(A,B,C);write(A,B,'hi');await net.until(9000,()=>got(B,A,'hi'),'hi');write(B,A,'hey');write(C,B,'c');write(B,C,'b');await net.pass(9000);
+  // The finder of a lost phone sits in an open talk while its owner gives new keys.
+  const disk=net.disk(Object.fromEntries(A.disk.m));net.close(A);await net.pass(1000);const T=await net.open(file,{disk:net.disk(Object.fromEntries(disk.m))});far(T);write(T,B,'I am still Acorn');await net.until(30000,()=>got(B,T,'I am still Acorn'),'the finder talks');
+  const A2=await net.open(file,{disk});far(A2);await net.pass(3000);write(T,B,'t');await net.pass(1000);A2('changeKeys()');await net.until(9000,()=>B(`planets.get('${addr(A2)}').v`)>0,'B hears of it');write(T,B,'send light');write(B,A2,'who is this?');await net.pass(20000);assert(!got(B,A2,'send light')&&!got(T,B,'who is this?'));await net.until(200000,()=>got(A2,B,'who is this?'),'the owner hears it');net.close(T);
+  // Somebody puts a lock on a box of B. Letters of others still come and go.
+  net.close(A2);net.close(C);await net.pass(14000);write(C,B,'x');const name=JSON.parse(B(`JSON.stringify(lettersOf('${addr(C)}').e.map(e=>'letters/'+e.b+'/'+ownKeys().address.slice(0,10)))`));
+  for(const n of name){B(`openDoor('${n}@'+node,()=>0,'umbra/b1/').then(l=>globalThis.boxName=l.name)`);await net.pass(300);const t=B('boxName');B(`closeLane('${n}@'+node)`);net.vault.boxes.set(t,{lock:Buffer.alloc(16,1),data:[8,1,...Buffer.alloc(60)]})}
+  write(B,C,'never arrives there');write(B,A2,'this does');const no=net.vault.refused;await net.until(60000,()=>B(`leftAtNode('${addr(A2)}')`),'the other box');await net.pass(300000);assert(net.vault.refused-no<20,'tries '+(net.vault.refused-no));
+  // The node loses everything, or another one is chosen: letters are left again.
+  net.vault.boxes.clear();await net.until(700000,()=>net.vault.boxes.size>0,'left again');B(`chooseNode('wss://other.example/umbra',Date.now())`);assert(!B(`leftAtNode('${addr(A2)}')`));net.close(B);
+  console.log('PASS a finder in an open talk, a box that somebody locked, and a node that forgets')},
+ async crowd(){
+  const A=await named('Agave',{node:url}),B=await named('Bean',{node:url});await meet(A,B);far(A,B);write(A,B,'1');await net.until(9000,()=>got(B,A,'1')&&!waits(A,B),'one');await net.pass(100000);
+  // Whoever knows a planet calls at its door again and again without a name, and answers calls with nonsense.
+  const M=await named('Moss');M(`filePlanet('${addr(B)}','Bean',0);filePlanet('${addr(A)}','Agave',0)`);let checks=0;B('f=>{const v=proven;proven=(...a)=>{f();return v(...a)}}')(()=>checks++);A('f=>{const v=proven;proven=(...a)=>{f();return v(...a)}}')(()=>checks++);
+  M(`globalThis.found=[];const at=b=>{if(b[0]===10&&!globalThis.mineOnly?.has(b[1]+','+b[2]))for(let i=0;i<30;i++)seal('${addr(B)}',joined([11],sha3(b.slice(1,1217)).slice(0,16),new Uint8Array(1120),randomBytes(3309),dayKey().pk,papers()))};openDoor('${addr(B)}',at)`);await net.pass(500);
+  M(`globalThis.mineOnly=new Set;setInterval(()=>wingPair().then(p=>{mineOnly.add(p.pk[0]+','+p.pk[1]);seal('${addr(B)}',joined([10],p.pk,randomBytes(16)))}),1)`);await net.pass(30000);assert(B('letterRows().length')===1);checks=0;write(A,B,'through the crowd');await net.until(30000,()=>got(B,A,'through the crowd'),'a friend gets in');assert(checks<150,checks+' signatures looked at');net.close(M);await net.pass(20000);
+  // Three messages and no answer: the rest comes through the node too, once B says yes.
+  await net.until(200000,()=>!waits(A,B),'delivered');write(A,B,'3');await net.until(200000,()=>!waits(A,B),'three');net.close(B);await net.pass(100000);for(const t of ['4','5'])write(A,B,t);await net.pass(30000);assert(A(`leftAtNode('${addr(B)}')`));net.close(A);
+  const B2=await net.open(file,{disk:B.disk});far(B2);await net.pass(90000);assert.equal(texts(B2,A).length,3);B2(`letWrite('${addr(A)}')`);await net.until(90000,()=>texts(B2,A).length===5,'let in from the node');
+  // A clock that is hours behind, and a conversation that is full.
+  B2(`changeLetters('${addr(A)}',r=>{r.m=Array.from({length:100},(_,i)=>['old'+String(i).padStart(7,'0'),Date.now()-1000+i,1,1,'x']);return r})`);const n=B2(`takeLetters('${addr(A)}',[['slowclock0',5,'late']],[],[],null)`);assert(n.new===1&&n.here.length===1&&got(B2,A,'late'));net.close(B2);
+  console.log('PASS a crowd at the door, letters that had to wait for a yes, and a slow clock')},
+ async joined(){
+  // Two devices have to come to the same, whatever they heard and in which order.
+  const g=await net.open(file,{online:false}),r=g(`(seed=>{let s=seed,same=true;const n=k=>{s^=s<<13;s^=s>>>17;s^=s<<5;return(s>>>0)%k},pick=a=>a[n(a.length)],id=k=>'abcdefghi'+marks[k],key=k=>base64(new Uint8Array(32).fill(k)),place=spell(new Uint8Array(32).fill(7));
+   const row=()=>({a:place,m:Array.from({length:n(5)},()=>{const i=n(6);return[id(i),same?i+1:1+n(9),n(2),n(2),pick(['one','two'])]}),g:Array.from({length:n(4)},()=>[id(n(6)),n(5)]),q:n(3),qt:n(3),z:n(3),k:n(2),p:[id(n(3))],pt:n(3),
+    e:Array.from({length:n(4)},()=>{const i=n(3);return{i:id(i),t:i,v:0,w:0,b:place,u:'',o:[n(3),key(n(2))],c:n(3),s:pick(['','[1]']),r:[n(3),key(n(2))],x:n(3),y:n(2)?[id(1)]:[]}})});
+   const clean=x=>joinLetters(x,x),j=joinLetters,k=letterMark;let bad=[];
+   for(let i=0;i<3000;i++){const[a,b,c]=[clean(row()),clean(row()),clean(row())],ab=j(a,b);if(k(ab)!==k(j(b,a)))bad.push('order '+i);if(k(j(ab,b))!==k(ab)||k(j(ab,a))!==k(ab))bad.push('twice '+i);if(same&&k(j(ab,c))!==k(j(a,j(b,c))))bad.push('grouping '+i);same=i%2===0}return JSON.stringify([bad.length,bad.slice(0,5)])})`)(20261225);
+  assert.equal(r,'[0,[]]');net.close(g);
+  const P=await named('Plum'),L=await net.open(file,{kind:'laptop'}),Q=await named('Quinoa');await meet(P,Q);P('startPair()');await net.until(5000,()=>P('!!pair'),'a code');L(`join(readCode(${JSON.stringify(P('pageLink(pair.code)'))}))`);await net.until(12000,()=>L('!!link&&!link.fresh'),'linked');P('takeTurn()');await net.pass(3000);
+  P(`changeLetters('${addr(Q)}',r=>{r.k=1;r.m=Array.from({length:100},(_,i)=>['long'+String(i).padStart(6,'0'),Date.now()-1000+i,1,1,'🌒'.repeat(400)]);return r})`);await net.until(200000,()=>texts(L,Q).length===100&&L('allLettersMark()')===P('allLettersMark()'),'a long conversation on the laptop');
+  const n=net.wire.length;await net.pass(60000);assert(wire(n,m=>m.t.startsWith('umbra/s1/')).length<20,'and then silence');for(const x of [P,L,Q])net.close(x);
+  console.log('PASS copies of a conversation join in any order, long ones too')}
 };
 module.exports={write,lines,texts,waits,got,far};
 if(require.main===module)(async()=>{for(const[name,f]of Object.entries(parts))if(!only||only===name)await f();process.exit()})().catch(e=>{console.error(e);process.exit(1)});

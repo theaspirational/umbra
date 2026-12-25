@@ -14,7 +14,7 @@
             [umbra.keys :refer [adopt-keys keys-of link-keys own-keys]]
             [umbra.lang :refer [min max round attempt put! sets!]]
             [umbra.ledger :refer [adopt-book share-book]]
-            [umbra.letters :refer [adopt-drawer share-letters]]
+            [umbra.letters :refer [adopt-drawer share-letters some-letters?]]
             [umbra.met :refer [file-rows rows-now]]
             [umbra.sky :refer [skies archive absorb remember save-relics]]
             [umbra.state :refer [home others link gone resting?]]
@@ -22,9 +22,11 @@
 
 ;; ---------- shelves ----------
 ;; 0 to 15 hold squares with their stars and relics. 16 to 23 hold your planets, each
-;; with its keys, the planets it knows and its promises. A long shelf goes on in more
-;; boxes, and all boxes have one size.
-(def SHELVES 24)
+;; with its keys, the planets it knows and its promises. 24 to 27 hold private messages,
+;; which editions before them do not know. A long shelf goes on in more boxes, and all
+;; boxes have one size.
+(def SHELVES 28)
+(def ^:private MAIL 24)
 (def ^:private PLANETS 16)
 (def ^:private SQUARE 515)
 
@@ -37,16 +39,15 @@
          :o (if r #js {:p (.-p r) :v (.sort (js/Object.entries (.-v r))) :u (.sort (js/Object.entries (.-u r))) :w (.-w r)} nil)
          :k (when k (js/Object.assign (link-keys id) #js {:u (or (.-u k) "")}))
          :f (by-address (if r (.-f r) (rows-now)))
-         :b b
-         :l (share-letters id)}))
+         :b b}))
 (defn- take-planet [o]
   (let [id (.-i o) r (.-o o)]
     (when r (hear-estate #js {:o #js {:p (.-p r) :v (js/Object.fromEntries (.-v r)) :u (js/Object.fromEntries (.-u r)) :w (.-w r)}}))
     (when (or (= id (.-id home)) (.has others id))
       (when (.-k o) (adopt-keys id (.-k o) false) (own-keys))
       (if (= id (.-id home)) (file-rows (.-f o)) (hear-estate #js {:f (.-f o) :i id}))
-      (adopt-book id (.-b o))
-      (adopt-drawer id (.-l o)))))
+      (adopt-book id (.-b o)))))
+(defn- take-mail [b] (doseq [o (js/JSON.parse (.decode plain b))] (when (or (= (.-i o) (.-id home)) (.has others (.-i o))) (adopt-drawer (.-i o) (.-l o)))))
 
 (defn shelf-of "The bytes on a shelf, or nil if there is nothing to keep." [i]
   (if (< i PLANETS)
@@ -54,8 +55,9 @@
       (when (pos? (.-length ns))
         (.apply joined nil (.flatMap ns (fn [n] #js [#js [(bit-shift-right n 8) (bit-and n 255) (if (.has archive n) 1 0)]
                                                      (or (.get skies n) (js/Uint8Array. 512))])))))
-    (let [ids (.filter (.sort (.concat #js [(.-id home)] (arr (.keys others)))) #(= (bit-and (check-sum (encode-text %)) 7) (- i PLANETS)))]
-      (when (pos? (.-length ids)) (encode-text (js/JSON.stringify (.map ids planet-file)))))))
+    (let [mail (>= i MAIL) place (if mail (- i MAIL) (- i PLANETS))
+          ids (.filter (.sort (.concat #js [(.-id home)] (arr (.keys others)))) #(and (= (bit-and (check-sum (encode-text %)) (if mail 3 7)) place) (or (not mail) (some-letters? %))))]
+      (when (pos? (.-length ids)) (encode-text (js/JSON.stringify (.map ids (if mail (fn [id] #js {:i id :l (share-letters id)}) planet-file))))))))
 
 (defn- mark [i] (if-let [b (shelf-of i)] (check-sum b) 0))
 (defn- take-squares "Adds what another device left. Nothing here gets lost by it." [b]
@@ -128,7 +130,7 @@
                                   lost #(stop p))
                             (put-in-box (name p) (aget leaves p))))))
         compare-all (fn [theirs]
-                      (when theirs (attempt ((if (< i PLANETS) take-squares take-planets) theirs)))
+                      (when theirs (attempt ((cond (< i PLANETS) take-squares (< i MAIL) take-planets :else take-mail) theirs)))
                       (let [mine (shelf-of i) m (if mine (check-sum mine) 0)]
                         (cond
                           (and theirs mine (= m (check-sum theirs))) (do (aset marks i m) (set! busy nil))

@@ -64,7 +64,8 @@
        str/trim
        arr
        (.slice 0 most)
-       (.join ""))))
+       (.join "")
+       str/trim)))
 
 ;; ---------- codes that people see ----------
 (def marks "0123456789abcdefghjkmnpqrstvwxyz")   ; no i, l, o or u to misread
