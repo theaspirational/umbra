@@ -10,7 +10,7 @@
   (:require [umbra.base :refer [read-json save-local tidy arr clamp]]
             [umbra.crew :refer [jobs idle-count trades]]
             [umbra.helm :refer [steer-to arrive]]
-            [umbra.lang :refer [min max sin cos hypot exp pow round attempt sets! put! +!]]
+            [umbra.lang :refer [min max hypot exp pow round attempt sets! put! +!]]
             [umbra.lens :refer [home-view]]
             [umbra.met :refer [planets title-for]]
             [umbra.sky :refer [moons relic]]
@@ -57,21 +57,23 @@
 (defonce looks (js/Map.))                ; address to a look, as it was seen last
 (defonce ^:private asleep (js/Map.))     ; looks of planets that only another planet of yours knows
 
+(def ^:private raster (for [x (range -3 4) y (range -3 4)] #js {:x (* 560 x) :y (* 560 y)}))
 (defn- settle-seats
   "Two planets may have the same square, and even the same spot in it. Your own
-  stay, then the lowest address, and the rest move on around the middle."
+  stay, then the lowest address, and the rest move to the next free spot."
   []
   (let [list (.sort (arr (.values looks)) #(if (< (.-a %1) (.-a %2)) -1 1))
         taken (.map (.concat #js [home] (.map (arr (.values others)) #(.-p %))) (fn [p] (let [q (place-of p)] #js {:n (.-n p) :x (.-x q) :y (.-y q)})))]
     (doseq [l list]
       (let [o (.-at (.-o l)) x (whole (aget o 0) -2000 2000) y (whole (aget o 1) -2000 2000)
-            gate (waygate (.-n l))
-            free? (fn [p] (and (> (distance p gate) 380)
-                               (not (.some taken #(and (= (.-n %) (.-n l)) (< (distance % p) 560))))))
-            seat (loop [i 0]
-                   (let [a (* i 0.55) k (if (< i 12) 1 (/ 1650 (max 1 (hypot x y))))
-                         p #js {:x (round (* k (- (* x (cos a)) (* y (sin a))))) :y (round (* k (+ (* x (sin a)) (* y (cos a)))))}]
-                     (if (or (free? p) (>= i 24)) p (recur (inc i)))))]
+            gate (waygate (.-n l)) here (.filter taken #(= (.-n %) (.-n l)))
+            wish #js {:x x :y y}
+            gap (fn [p] (reduce #(min %1 (distance %2 p)) (* 1.5 (distance p gate)) here))
+            seat (loop [[p & more] (cons wish (sort-by #(distance % wish) raster)) best wish most 0]
+                   (cond (nil? p) best           ; more planets than fit: as far apart as can be
+                         (>= (gap p) 560) p
+                         (> (gap p) most) (recur more p (gap p))
+                         :else (recur more best most)))]
         (put! l x (.-x seat), y (.-y seat))
         (.push taken l)))))
 
