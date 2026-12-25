@@ -7,6 +7,7 @@
             [umbra.base :refer [PI $]]
             [umbra.belt :refer [belts]]
             [umbra.crew :refer [jobs skill-fact]]
+            [umbra.gatherers :refer [gatherer ripen]]
             [umbra.helm :refer [arrive]]
             [umbra.home :refer [enter-home save-home]]
             [umbra.lang :refer [cos sin atan2 round hypot attempt sets! put! each]]
@@ -104,6 +105,11 @@
                         {:strength 8 :speed 400}))
             (let [h (aget hunters (dec (.-length hunters))) a (home-angle)]
               (put! h x (- (.-x me) (* 600 (cos a))), y (- (.-y me) (* 600 (sin a))))))
+   "race" (fn []
+            (at (toward 0.55) 30 nil)
+            (put! home trips 9)
+            (dotimes [_ 2] (gatherer (first (:habit rules/law))))
+            (ripen {:size 6 :times 3 :buds 4 :lasts 40}))
    "heat" #(at (toward (+ (aget limits 0) 0.03)) 90 0)
    "sun" #(let [top (dec (.-length limits))] (at (toward (+ (aget limits top) 0.04)) 200 top))
    "dusk" #(at (beside 1 0.4) 150 nil)
@@ -118,7 +124,7 @@
    :atHome (not (zero? port)) :seconds (round age) :engine (if js/CLIPS "CLIPS" "small")
    :raiders (for [h hunters] {:gap (round (distance h me)) :hits (.-hp h) :speed (round (.-speed h)) :loot (.-loot h)})})
 
-(defn place "Begins at: home rich swarm rim middle raid heat sun
+(defn place "Begins at: home rich swarm rim middle raid race heat sun
   dusk pulse hollow dark, or again." [name]
   (let [name (if (= name "again") (if (= place-was "") "raid" place-was) name)
         go (or (places name) (throw (js/Error. (str "Places: " (str/join ", " (keys places)) ", again"))))]

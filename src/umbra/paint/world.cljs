@@ -7,6 +7,7 @@
             [umbra.lang :refer [min max cos sin floor each]]
             [umbra.paint.crew :refer [draw-guards draw-escort draw-courier draw-lamplight]]
             [umbra.paint.estate :refer [draw-estate]]
+            [umbra.paint.gatherers :refer [draw-bounty draw-gatherers]]
             [umbra.paint.life :refer [draw-belt]]
             [umbra.paint.map :refer [universe-map markers beacons draw-others]]
             [umbra.paint.planet :refer [draw-home draw-neighbours map-home map-neighbours way-home]]
@@ -130,6 +131,7 @@
     (when (>= size 60) (draw-suns size))
     (when (< size 260) (universe-map size))
     (draw-borders)
+    (draw-bounty)
     (when (> size 150) (draw-belt))
     (when (and (> size 200) (not (in-dark? stage))) (constellations))
     (when (>= size 112) (each-world 115 draw-gate))
@@ -140,6 +142,7 @@
     (draw-tail)
     (draw-rays)
     (draw-guards)
+    (draw-gatherers)
     (draw-hunters)
     (draw-courier)
     (way-home)

@@ -5,6 +5,7 @@
   (:require [umbra.base :refer [now]]
             [umbra.chores :refer [chores]]
             [umbra.familiar :refer [wander mining]]
+            [umbra.gatherers :refer [compete]]
             [umbra.helm :refer [sector arrive]]
             [umbra.home :refer [tend]]
             [umbra.lang :refer [min max cos sin atan2 hypot exp floor round pow each each-back +! -! sets! put!]]
@@ -17,7 +18,7 @@
             [umbra.space :refer [distance span gx gy adjacent free near sun-here in-dark? centre? title-of axis waygate at-gate]]
             [umbra.state :refer [me wisp stage age clock stamp light notice shots target moved pending-gate rejoin held boost-finger
                                  visible touches tapped map-open cx cy pan-x pan-y view-scale scale
-                                 track rays hunters ring-now pilot-id weather resting?]]
+                                 track rays hunters gatherers ring-now pilot-id weather resting?]]
             [umbra.voyage :refer [sun-spot]]))
 
 (defn record "Keeps the last half second of a flight, for the trail behind it." [p]
@@ -50,7 +51,8 @@
                       [u v])
             wide map-open]
         (doseq [list [#js [me wisp] (.-trail me) shots track rays hunters]] (each [p list] (shift p)))
-        (each [h hunters] (each [p (.-trail h)] (shift p)))
+        (doseq [list [hunters gatherers]] (each [h list] (each [p (.-trail h)] (shift p))))
+        (each [g gatherers] (shift g) (each [p (.-track g)] (shift p)))
         (when target (shift target))
         (-! cx cu) (-! cy cv) (-! pan-x cu) (-! pan-y cv)
         (sector n)
@@ -136,6 +138,7 @@
       (steer dt)
       (cross-tile)
       (hunt dt)
+      (compete dt)
       (sunshine dt)
       (if (and (pos? pending-gate) (at-gate))
         (jump pending-gate)

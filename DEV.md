@@ -106,6 +106,7 @@ If a rule is wrong, the last good set stays in force. The file, the line and the
 | Place | |
 | --- | --- |
 | `raid` | 150 light on the way and a raider 600 units behind |
+| `race` | Middle Ring, two gatherers, and a rich place that ripens in 4 seconds |
 | `middle` | Middle Ring with 60 light |
 | `heat` | just outside the heat line, no armour, 90 light |
 | `sun` | the same with full armour and 200 light |

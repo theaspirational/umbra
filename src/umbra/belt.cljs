@@ -9,7 +9,7 @@
             [umbra.rules :refer [asteroid-law decide]]
             [umbra.sound :refer [bell]]
             [umbra.space :refer [span gx gy zone inside in-dark? sun-of deep-at waygate place-of neighbours square-rule first-names lights]]
-            [umbra.state :refer [me home stage age world-offset cargo rare harvested home-save drops sparks]]))
+            [umbra.state :refer [me home stage age world-offset cargo rare harvested home-save drops sparks bounty]]))
 
 (defonce belts (js/Map.))
 
@@ -125,8 +125,10 @@
     (when (and b (= n (.-n to))) (.set belts n b))))
 
 ;; ---------- gathering ----------
+(defn times-of "How many times the usual light a rock or creature holds: more in a rich place, see gatherers.cljs." [p]
+  (if (and bounty (>= age (.-ripe bounty)) (.includes (.-list bounty) (or (.-of p) p))) (.-times bounty) 1))
 (defn left-by "What stays when something is finished: {:pieces … :energy …}." [kind hits p]
-  (or (first (:leaves (decide [:finished {:kind kind :hits hits :depth (deep-at (.-x p) (.-y p)) :of (.-k (sun-of stage))}]))) {:pieces 0 :energy 0}))
+  (or (first (:leaves (decide [:finished {:kind kind :hits hits :depth (deep-at (.-x p) (.-y p)) :of (.-k (sun-of stage)) :rich (times-of p)}]))) {:pieces 0 :energy 0}))
 
 (defn load-up "What is caught joins the tail." [kind pieces]
   (when-let [got (first (:loads (decide [:caught {:kind kind :pieces pieces}])))]

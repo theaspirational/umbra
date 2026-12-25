@@ -10,9 +10,9 @@
   (:require [umbra.base :refer [T clamp rng check-sum encode-text]]
             [umbra.crew :refer [skill skill-fact]]
             [umbra.lang :refer [min max abs cos sin hypot floor round exp log log2 each]]
-            [umbra.rules :refer [rim sun-r suns dark-law ring-start size-law remembered decide exact]]
+            [umbra.rules :refer [rim sun-r suns dark-law people-law ring-start size-law remembered decide exact]]
             [umbra.state :refer [W H me stage world-offset home shards cargo rare vital cx cy cent-x cent-y view-scale guest
-                                 scale depth loose port portrait others]]))
+                                 scale depth loose port portrait others pilots]]))
 
 (def span 4200)                          ; metres along a square
 (def cols 19)
@@ -184,6 +184,10 @@
   (let [s (sun-here) x (.-x me) y (.-y me)]
     [:place {:sun (from-sun s x y) :home (/ (homeward) span) :surface (ground-of me)
              :of (.-k s) :turn (turn-of s) :out (out-of s x y)}]))
+(defn people-near "Other pilots who fly near you, as far as this device can see." []
+  (let [n (volatile! 0) x (g-x) y (g-y) near (:near people-law)]
+    (.forEach pilots #(when (and (not (.-away %)) (< (hypot (- (.-x %) x) (- (.-y %) y)) near)) (vswap! n inc)))
+    @n))
 (defn planet-fact [] [:planet {:light (floor (.-shown home)) :used (.-used home)}])
 
 (defn burn "Health lost in a second at this distance from the sun."

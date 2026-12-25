@@ -13,6 +13,7 @@
   (slot reach (type NUMBER))     ; from its centre to its edge, in squares, 9 at most
   (slot radius (type NUMBER))    ; of its body, in metres
   (slot raiders (type NUMBER))   ; so many times the usual
+  (slot gatherers (type NUMBER)) ; and so many times the gatherers and rich places
   (slot gives (type NUMBER))     ; so many times the light in rocks and creatures at its edge
   (slot deeper (type NUMBER))    ; and so many more toward its middle
   (slot rays (type NUMBER))      ; so many times the sunlight
@@ -28,9 +29,9 @@
   (slot tears (type NUMBER)))    ; that share of the load a second, for each time your speed on top
 
 (deffacts suns
-  (sun (number 0) (name "The Sun") (tint "#ffb25e") (raiders 1) (gives 1) (rays 1) (heat 1))
+  (sun (number 0) (name "The Sun") (tint "#ffb25e") (raiders 1) (gatherers 1) (gives 1) (rays 1) (heat 1))
   (sun (number 1) (name "Dusk") (says "no heat, and raiders all the way in") (tint "#ff6f4e")
-       (east -13) (south 12) (reach 5.5) (radius 2200) (raiders 1.8) (gives 2) (deeper 5))
+       (east -13) (south 12) (reach 5.5) (radius 2200) (raiders 1.8) (gatherers 1) (gives 2) (deeper 5))
   (sun (number 2) (name "Pulse") (says "go in after a flare, be out before the next") (tint "#8fc0ff")
        (east 2) (south -18) (reach 3.6) (radius 900) (raiders 0) (gives 2) (deeper 6) (rays 10)
        (heat 0.4) (beat 75) (rest 0.76) (swell 0.3) (warns 8))
