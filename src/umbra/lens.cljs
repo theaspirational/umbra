@@ -4,8 +4,8 @@
   (:refer-clojure :exclude [min max abs])
   (:require [umbra.base :refer [clamp]]
             [umbra.lang :refer [min max abs hypot sqrt exp log round sets! +!]]
-            [umbra.space :refer [span cols rows gx gy planet-at free middle mix-at lens-scale whole deepest fit-home hub-lift]]
-            [umbra.state :refer [canvas c W H dpr portrait compact low scale me stage target port
+            [umbra.space :refer [span cols rows gx gy planet-at free middle mix-at lens-scale whole deepest fit-home hub-lift docked]]
+            [umbra.state :refer [canvas c W H dpr portrait compact low scale me stage target port guest
                                  cx cy cent-x cent-y view-scale map-open map-mix depth want loose rejoin pan-x pan-y dragged touches]]))
 
 (defn resize []
@@ -45,19 +45,19 @@
   ([v x y from-x from-y drag]
    (let [held (free)
          before (if held (lens-scale) view-scale)
-         v (if (and (pos? port) (zero? depth) (not loose)) (+ v (log (/ scale view-scale))) v)
+         v (if (and (docked) (zero? depth) (not loose)) (+ v (log (/ scale view-scale))) v)
          a (+ (if held pan-x cx) (/ (- from-x cent-x) before))
          b (+ (if held pan-y cy) (/ (- from-y (if held (middle before) cent-y)) before))
          far (> (* (hypot (- a (/ (- x (/ W 2)) scale) (.-x me)) (- b (/ (- y (middle scale)) scale) (.-y me))) scale)
                 (* (min W H) 0.42))
-         v (clamp v (if (or (pos? port) loose) -1.3 -0.86) (deepest))]
+         v (clamp v (if (or (docked) loose) -1.3 -0.86) (deepest))]
      ;; Out on the map a drag is only looking around. Near the spirit it lets go of it.
      (cond
        (> v 1) (set! loose false)
        (or drag (and (pos? depth) (<= v 0.025) far)) (set! loose true))
      (sets! rejoin false, depth v)
      (when (and (not loose) (<= (abs v) 0.025))
-       (if (pos? port) (set! depth 0.03) (home-view)))
+       (if (docked) (set! depth 0.03) (home-view)))
      (set! want v)
      (when (or loose (not (zero? depth)))
        (set! map-open (> (abs depth) 0.025))
@@ -76,9 +76,9 @@
   (when (free) (set! depth (min depth (deepest))) (bound-camera))
   (let [k (- 1 (exp (* (- dt) (if (and dragged (pos? (.-size touches))) 26 9))))
         old view-scale
-        hub (when (and (pos? port) (not (free))) (planet-at port))
+        hub (when-not (free) (if (pos? port) (planet-at port) guest))
         z (cond (or loose (not (zero? depth))) (lens-scale)
-                hub (fit-home)
+                hub (if (pos? port) (fit-home) (fit-home (.-r guest)))
                 (.-boost me) (* scale 0.83)
                 :else scale)]
     (set! view-scale (exp (+ (* (log (max old 0.0001)) (- 1 k)) (* (log z) k))))

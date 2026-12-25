@@ -9,13 +9,14 @@
             [umbra.crew :refer [crew-total idle-count]]
             [umbra.home :refer [here]]
             [umbra.lang :refer [min max sin pow floor log10 each]]
+            [umbra.neighbours :refer [name-of seen]]
             [umbra.paint.planet :refer [house]]
             [umbra.paint.sun :refer [tone]]
             [umbra.radio :refer [brokers connected?]]
             [umbra.rules :refer [rings armour]]
             [umbra.space :refer [span sx sy edge ring-of deep-at free adrift at-home look-world title-of wealth]]
             [umbra.state :refer [c W H me home age port cx cy scale view-scale compact coarse hover visible clean muted flash notice
-                                 map-open cargo shards pilots pilot-id online courier-load runner]]
+                                 map-open cargo shards pilots pilot-id online courier-load runner guest]]
             [umbra.talk :refer [talking?]]))
 
 (defonce show-perf false)
@@ -49,7 +50,8 @@
 
 (defn- where-line [y]
   (let [far (< (* view-scale span) 100)
-        name (cond far js/TITLE (at-home) (.-name home) :else (title-of (look-world)))
+        there (when (and guest (not (adrift))) guest)
+        name (cond far js/TITLE (at-home) (.-name home) there (name-of there) :else (title-of (look-world)))
         ring (ring-of (if (free) (deep-at cx cy) (deep-at (.-x me) (.-y me))))
         size (if compact 14 17)]
     (at [(if compact 17 30) y]
@@ -58,8 +60,8 @@
           (set! (.-shadowColor c) "#000")
           (set! (.-shadowBlur c) 5)
           (label name 0 -8 (* size fit) white "left" 600))
-        (label (if far (str "✦ " (wealth) " light gathered") (rings ring))
-               0 12 (cond (< W 360) 9 compact 10 :else 11) (if far sub (tone ring)) "left" 500 true)
+        (label (cond far (str "✦ " (wealth) " light gathered") there (seen there) :else (rings ring))
+               0 12 (cond (< W 360) 9 compact 10 :else 11) (if (or far there) sub (tone ring)) "left" 500 true)
         (house 5 32 0.5 ice)
         (label shards 17 32 13 ice "left" 600 true)
         (when (pos? cargo)

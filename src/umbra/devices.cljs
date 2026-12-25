@@ -2,6 +2,7 @@
 (ns umbra.devices
   "Your devices: how they link, which of two planets goes on, the copy in a
   file, and the page where all of that is shown."
+  (:refer-clojure :exclude [min])
   (:require [umbra.base :refer [$ now arr read-local save-local read-json plain some-text? tidy on root]]
             [umbra.belt :refer [belts]]
             [umbra.chain :as chain
@@ -12,8 +13,8 @@
             [umbra.friends :refer [announce take-number]]
             [umbra.home :refer [planet-of tame wake save-home save-shards]]
             [umbra.keys :refer [own own-keys adopt-keys unproven? renew forget-spare mark-shown]]
-            [umbra.lang :refer [round sets! put! attempt ceil]]
-            [umbra.met :refer [planets file-rows met-mark read-card card-of]]
+            [umbra.lang :refer [min round sets! put! attempt ceil]]
+            [umbra.met :refer [planets file-rows met-mark guest-mark read-card read-invitation]]
             [umbra.panels :refer [panel opened closed text! hide! clear-input]]
             [umbra.passport :refer [announce-change show-met open-card]]
             [umbra.qr :refer [draw-code]]
@@ -23,7 +24,9 @@
             [umbra.space :refer [wealth]]
             [umbra.state :refer [home age shards cargo rare vital warm hot-at woke-at shots light target homing runner
                                  visible coarse link gone queue resting?]]
-            [umbra.talk :refer [close-talk]]))
+            [umbra.talk :refer [close-talk]]
+            [umbra.vault :refer [node choose-node read-node node-open?]]
+            [umbra.visit :refer [my-card]]))
 
 (defonce offer nil)                      ; a planet that may take the place of this one
 (defonce choice nil)                     ; the same from a device that is being linked
@@ -36,7 +39,8 @@
 (defonce ^:private spare-out false)      ; it was saved to a file a moment ago
 (defonce ^:private sure false)           ; new keys were asked for once
 (defonce ^:private knocking nil)
-(declare carry show-chain leave settle-with move-in join)
+(defonce copy-note (fn [] ""))            ; when the node got our last copy, see stores.cljs
+(declare carry show-node show-chain leave settle-with move-in join)
 
 (def ^:private no-room "There is no room here to keep your present planet, so ")
 
@@ -124,6 +128,7 @@
                               (str "\nSaved " (.toLocaleString (js/Date. (.-saved offer)) "en" #js {:dateStyle "medium" :timeStyle "short"}))))
        (hide! "older" (or linking (>= (+ (.-shards p) (.-spent p)) (wealth))))))
    (show-keys)
+   (show-node)
    (.apply (.-replaceChildren ($ "shelf")) ($ "shelf") (.filter (.map (shelf) #(shelf-button %)) some?))
    (show-chain)))
 
@@ -179,11 +184,11 @@
 
 (defn- share-met "The planets you know, a few to a note." []
   (let [rows (arr (.values planets))]
-    (dotimes [i (ceil (/ (.-length rows) 6))] (.push letters #js {:f (.slice rows (* i 6) (+ (* i 6) 6))}))))
+    (dotimes [i (ceil (/ (.-length rows) 5))] (.push letters #js {:f (.slice rows (* i 5) (+ (* i 5) 5))}))))
 (defn- share-proof "The proof of a key change, in pieces that look like any other note." []
   (let [u (.-u (.-k (own-keys))) n (ceil (/ (count u) 900))]
     (dotimes [i n] (.push letters #js {:c #js [i n (.slice u (* i 900) (+ (* i 900) 900))]}))))
-(defn- hear-piece [[i n text]]
+(defn hear-piece [[i n text]]
   (when (and (int? i) (int? n) (<= 0 i) (< i n 20) (string? text) (unproven?))
     (when-not (and proof (= (.-length proof) n)) (set! proof (js/Array. n)))
     (aset proof i text)
@@ -194,6 +199,7 @@
 (defn- hear-keys "Two linked devices settle on the same keys for their planet." [S]
   (when (and (.-k S) (= (.-id (.-p S)) (.-id home)))
     (when (adopt-keys (.-id home) (.-k S) false) (own-keys))))
+(defn take-news "The list of planets you know has grown." [] (show-met))
 (defn- hear-note "What comes without a planet." [S]
   (when (.-f S) (when (file-rows (.-f S)) (show-met)))
   (when (.-c S) (hear-piece (.-c S)))
@@ -266,7 +272,10 @@
             (show-rest)
             (show-chain)
             (hear-keys S)
-            (when (and (some? (.-m S)) (not= (.-m S) (met-mark)) (zero? (.-length letters))) (share-met))
+            (when (and (or (and (some? (.-m S)) (not= (.-m S) (met-mark)))
+                           (and (some? (.-j S)) (not= (.-j S) (guest-mark))))
+                       (zero? (.-length letters)))
+              (share-met))
             (when (or (.-ask S) (and less (not take))) (answer S))
             (when (and (pos? (.-full S)) (not= (.-s S) (sky-mark))) (share-sky))))))))
 
@@ -278,8 +287,10 @@
       (if (.-bye S)
         (do (js-delete (.-peers link) from) (keep-link) (show-chain))
         (do
+          (when (and (array? (.-q S)) (choose-node (read-node (aget (.-q S) 0)) (tame (aget (.-q S) 1) (js/Date.now)))) (show-node))
           (when (or (< (count (js/Object.keys (.-peers link))) 16) (aget (.-peers link) from))
-            (aset (.-peers link) from #js {:name (.slice (tidy (js/String (.-n S))) 0 12) :at (js/Date.now)}))
+            (aset (.-peers link) from #js {:name (.slice (tidy (js/String (.-n S))) 0 12)
+                                           :at (if (.-z S) (min (js/Date.now) (tame (.-z S) 1e14)) (js/Date.now))}))
           (when (and pair (= (.-guest pair) from)) (end-pair))
           (if-not (.-p S)
             (do (keep-link) (show-chain) (when-not (.-fresh link) (hear-note S) (when (.-ask S) (answer S))))
@@ -430,7 +441,7 @@
 
 (defn take-hash "A scanned code opens the game with the code after #. It leaves the address at once." []
   (let [code (reduce (fn [code w]
-                       (or (attempt (let [hash (.. w -location -hash) c (read-code hash) c (if (= c "") (read-card hash) c)]
+                       (or (attempt (let [hash (.. w -location -hash) c (read-code hash) c (if (= c "") (str (read-card hash) (read-invitation hash)) c)]
                                       (when (not= c "")
                                         (.replaceState (.-history w) nil "" (str (.. w -location -pathname) (.. w -location -search)))
                                         c)))
@@ -438,12 +449,19 @@
                      "" [js/window (.-parent js/window)])]
     (when (not= code "")
       (cond
-        (= (count code) 52) (open-card code)
+        (>= (count code) 52) (open-card (.slice code 0 52) (.slice code 52))
         (and (not link) (untouched?)) (join code)
         link (do (panel "carry") (carry "This device is linked already. Leave first, then open the code again."))
         :else (do (panel "carry")
                   (set! (.-value ($ "joinCode")) code)
                   (carry "A code to link this device was opened. Tap Link if it is yours."))))))
+
+(defn show-node "What the node has, on the page Your devices." []
+  (when (= visible "carry")
+    (when-not (identical? js/document.activeElement ($ "nodeUrl")) (set! (.-value ($ "nodeUrl")) node))
+    (text! "nodeNote" (cond (= node "") "No node. Copies go only between devices that are open."
+                            (node-open?) (str "Connected to " (.-host (js/URL. node)) (copy-note))
+                            :else (str "Looking for " (.-host (js/URL. node)) "…")))))
 
 (defn- ago [t]
   (let [m (round (/ (- (js/Date.now) t) 6e4))]
@@ -557,11 +575,19 @@
                     (try (await (js/navigator.clipboard.writeText (page-link (.-code pair))))
                          (text! "pairNote" "Copied.")
                          (catch :default _ nil))))
+  (set! (.-onsubmit ($ "nodeForm"))
+        (fn [e]
+          (.preventDefault e)
+          (let [typed (.trim (.-value ($ "nodeUrl"))) url (read-node typed)]
+            (.blur ($ "nodeUrl"))
+            (if (and (not= typed "") (= url ""))
+              (text! "nodeNote" "This is no address of a node. It looks like node.example.org")
+              (do (choose-node url (js/Date.now)) (tell) (show-node))))))
   (click "newKeys" #(if sure (change-keys) (do (set! sure true) (show-keys))))
   (click "spareOut" #(take-spare-out))
   (click "myCard" (^:async fn []
                     (mark-shown)
                     (tell)
-                    (try (await (js/navigator.clipboard.writeText (page-link (card-of (.-address (own-keys))))))
+                    (try (await (js/navigator.clipboard.writeText (page-link (my-card))))
                          (text! "myCard" "Card copied")
                          (catch :default _ (say-line "The browser did not let the game copy" 3))))))

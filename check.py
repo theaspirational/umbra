@@ -17,7 +17,8 @@ from build import ROOT, render, read, metadata
 FROZEN = ['tests/v1.html.in', 'tests/v2.html.in', 'tests/v3.html.in']
 # v4.1.0 made the same decisions in code. The rules are held against it.
 LAST = 'tests/v4.html.in'
-# The game promises to talk to these two servers and to nothing else.
+# The game promises to talk to these two servers and to nothing else, but for a node
+# that release.json names or the player chose.
 SERVERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt']
 LIMIT = 640*1024
 NETWORK = r'RTCPeer|WebTransport|XMLHttpRequest|EventSource|BroadcastChannel|sendBeacon|\bfetch\(|\bimport\('
@@ -55,12 +56,12 @@ def check():
             if re.search(r'umbraDoor|umbra-bench|UMBRA\.live|goog\.require|\beval\(', script + boot):
                 raise ValueError('The workbench and the tests must stay out of the game')
             if (re.search(NETWORK, script + boot) or script.count('new WebSocket(') != 1
-                    or re.findall(r'wss?://[^\'"`]*', script + boot) != SERVERS):
+                    or re.findall(r'wss?://[^\'"`]*', script + boot) != [n for n in [metadata().get('node')] if n] + SERVERS):
                 raise ValueError('Unexpected network access')
             f.write_text(render(name, tests), encoding='utf-8')
             paths.append(str(f))
         jobs = [['rules', paths[0], LAST, '8', '3'], ['compat', *FROZEN], ['memory', *paths], ['move', *paths],
-                *(['rings', p, FROZEN[2]] for p in paths), ['friends', *paths[:1]], ['sync', *paths[:1]], ['keys', *paths[:1]], ['passport', paths[0], LAST], ['engine', paths[0], LAST]]
+                *(['rings', p, FROZEN[2]] for p in paths), ['friends', *paths[:1]], ['sync', *paths[:1]], ['keys', *paths[:1]], ['passport', paths[0], LAST], ['visit', paths[0]], ['stores', paths[0]], ['engine', paths[0], LAST]]
         jobs = [['node', f'tests/{name}.cjs', *files] for name, *files in jobs]+[[sys.executable, 'tests/bench.py']]
 
         def run(job):

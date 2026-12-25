@@ -18,6 +18,7 @@
             [umbra.paint.world :refer [world]]
             [umbra.roster]
             [umbra.panels :as panels :refer [panel clear-input text!]]
+            [umbra.neighbours :refer [wake-looks]]
             [umbra.passport :refer [vouch]]
             [umbra.radio :refer [connected? maintain]]
             [umbra.sky :refer [memory-note open-memory]]
@@ -25,9 +26,12 @@
             [umbra.space :refer [adrift at-home deepest sx sy waygate wealth]]
             [umbra.state :refer [canvas c W H home stage age clock scale view-scale want held boost-finger hover visible low
                                  clean muted link online pilots pilot-id resting?]]
+            [umbra.stores :refer [keep-stores leave-soon]]
             [umbra.talk :refer [open-talk close-talk nearby]]
             [umbra.touch]
-            [umbra.travel :refer [go-home hit-gate open-gate]]))
+            [umbra.travel :refer [go-home hit-gate open-gate]]
+            [umbra.vault :refer [wake-node tend-boxes]]
+            [umbra.visit :refer [visits away-soon]]))
 
 (defonce last-frame 0)
 
@@ -140,7 +144,7 @@
     (fn []
       (clear-input)
       (set! last-frame 0)
-      (when (.-hidden js/document) (save-home))
+      (when (.-hidden js/document) (save-home) (away-soon) (leave-soon))
       (when (and actx (not muted)) (if (.-hidden js/document) (.suspend actx) (.resume actx)))))
 
 ;; ---------- a frame ----------
@@ -170,7 +174,7 @@
       (when (and (not (chart-ready?)) (> age 1)) (build-chart chart-row)))))
 
 (defonce ^:private beat
-  (js/setInterval (fn [] (maintain) (transmit) (sweep) (nearby) (vouch) (keep-up)) 120))
+  (js/setInterval (fn [] (maintain) (transmit) (sweep) (nearby) (vouch) (visits) (keep-up) (keep-stores) (tend-boxes)) 120))
 
 (defn ^:export start []
   (paint-stones)
@@ -183,6 +187,8 @@
   (hud)
   (dawn)
   (set! (.-hidden ($ "issue")) true)
+  (wake-looks)
+  (wake-node)
   (wake-link)
   (maintain)
   (js/setInterval #(info) 500)

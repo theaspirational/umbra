@@ -76,13 +76,16 @@
 ;; g first list, d day key, s spare key or "", u change of keys or "", v version in
 ;; force, t when the planet was first shown to somebody, o when the spare key was
 ;; taken out. Bytes are Base64. Older versions of the game never touch this record.
+;; w is the guest key, 26 marks or "": whoever has it may look at the planet. l is 0
+;; while the door is closed to guests, p says when the owner decided that last.
 (defn- born-keys []
   (let [day (random-bytes 32) spare (random-bytes 32)]
     #js {:g (base64 (key-list nobody 0 (key-hash (.-pk (key-pair spare))) (key-hash (.-pk (key-pair day)))))
-         :d (base64 day) :s (base64 spare) :u "" :v 0 :t 0 :o 0}))
+         :d (base64 day) :s (base64 spare) :u "" :v 0 :t 0 :o 0 :w "" :l 1 :p 0}))
 
 (defn- moment [v] (let [n (js/Number v)] (if (and (<= 0 n 1e14) (int? n)) n 0)))
 (defn- bytes-of [s] (if (string? s) (from-base64 s) (js/Uint8Array. 0)))
+(defn guest-code? [w] (and (string? w) (.test (js/RegExp. "^[0-9a-hjkmnp-tv-z]{26}$") w)))
 (defn- hash-of [seed] (key-hash (.-pk (key-pair seed))))
 
 (defn read-keys "Keys that a file, a device or this browser holds, or nil if they do not fit together." [k]
@@ -95,8 +98,12 @@
                 (or (> v (.-ver one)) (.some (.-days one) #(same? % (hash-of d)))))
        #js {:g (.-g k) :d (.-d k)
             :s (if (and (= (.-length s) 32) (same? (hash-of s) (.-spare (read-list g)))) (.-s k) "")
-            :u (if (> v (.-ver one)) "" (or (.-u k) "")) :v v :t (moment (.-t k)) :o (moment (.-o k))}))))
+            :u (if (> v (.-ver one)) "" (or (.-u k) "")) :v v :t (moment (.-t k)) :o (moment (.-o k))
+            :w (if (guest-code? (.-w k)) (.-w k) "") :l (if (= (.-l k) 0) 0 1) :p (moment (.-p k))}))))
 
+(defn- guests-of [k] #js {:w (or (.-w k) "") :l (if (= (.-l k) 0) 0 1) :p (or (.-p k) 0)})
+(defn- decided "The later word about guests counts." [k]
+  (let [g (guests-of k)] (str (.padStart (str (.-p g)) 15 "0") (.-w g) (.-l g))))
 (defn- merge-keys "Two records of one planet. Every device comes to the same answer." [old new chosen]
   (cond
     (nil? old) new
@@ -108,7 +115,8 @@
           shown (.filter #js [(.-t old) (.-t new)] pos?)]
       (js/Object.assign #js {} later
                         #js {:s (if (pos? out) "" (if (= (.-s old) "") (.-s new) (.-s old)))
-                             :t (if (zero? (.-length shown)) 0 (reduce #(min %1 %2) shown)) :o out}))
+                             :t (if (zero? (.-length shown)) 0 (reduce #(min %1 %2) shown)) :o out}
+                        (guests-of (if (neg? (compare (decided new) (decided old))) old new))))
     chosen new
     ;; Two devices gave the planet keys before they heard of each other. The ones
     ;; that somebody has seen first stay.
@@ -149,13 +157,21 @@
           true)))))
 
 (defn link-keys "What linked devices tell each other. The proof of a change is long and goes on its own." []
-  (let [k (.-k (own-keys))] #js {:g (.-g k) :d (.-d k) :s (.-s k) :v (.-v k) :t (.-t k) :o (.-o k)}))
+  (let [k (.-k (own-keys))] #js {:g (.-g k) :d (.-d k) :s (.-s k) :v (.-v k) :t (.-t k) :o (.-o k) :w (or (.-w k) "") :l (if (= (.-l k) 0) 0 1) :p (or (.-p k) 0)}))
 (defn unproven? "The proof of the last change is still on another device." []
   (let [k (.-k (own-keys))] (and (pos? (.-v k)) (= (.-u k) ""))))
 
 (defn mark-shown "Somebody is about to learn the address." []
   (let [k (.-k (own-keys))] (when (zero? (.-t k)) (set-keys (js/Object.assign #js {} k #js {:t (js/Date.now)})) true)))
 (defn forget-spare [] (set-keys (js/Object.assign #js {} (.-k (own-keys)) #js {:s "" :o (js/Date.now)})))
+
+;; ---------- who may visit ----------
+(defn guest-key "The key for guests, or \"\" if there is none yet." [] (or (.-w (.-k (own-keys))) ""))
+(defn welcoming? "May those who have the guest key look at the planet?" [] (not= (.-l (.-k (own-keys))) 0))
+(defn admit "Opens the door to guests or closes it. A new lock leaves everyone outside who has the old key." [open lock]
+  (let [k (.-k (own-keys))]
+    (set-keys (js/Object.assign #js {} k #js {:l (if open 1 0) :p (max (inc (or (.-p k) 0)) (js/Date.now))
+                                              :w (or lock (guest-key))}))))
 
 (defn renew "A new day key, signed by the spare one. False if this is not the spare key." [spare]
   (let [k (.-k (own-keys)) g (from-base64 (.-g k)) pair (key-pair (from-base64 spare)) day (random-bytes 32)

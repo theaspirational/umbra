@@ -8,7 +8,7 @@
             [umbra.paint.crew :refer [draw-guards draw-escort draw-courier draw-lamplight]]
             [umbra.paint.life :refer [draw-belt]]
             [umbra.paint.map :refer [universe-map markers draw-others]]
-            [umbra.paint.planet :refer [draw-home map-home way-home]]
+            [umbra.paint.planet :refer [draw-home draw-neighbours map-home map-neighbours way-home]]
             [umbra.paint.spirit :refer [spirit draw-tail draw-hunters constellations]]
             [umbra.paint.sun :refer [draw-sun draw-rays glare]]
             [umbra.sky :refer [artifact findable tint]]
@@ -121,9 +121,9 @@
     (when (> size 200) (constellations))
     (set! (.-length taps) 0)
     (when (>= size 112) (each-world 115 draw-gate))
-    (when (>= size 150) (draw-home))
+    (when (>= size 150) (draw-neighbours) (draw-home))
     (draw-lamplight)
-    (when (< size 260) (map-home))
+    (when (< size 260) (map-neighbours) (map-home))
     (draw-tail)
     (draw-rays)
     (draw-guards)

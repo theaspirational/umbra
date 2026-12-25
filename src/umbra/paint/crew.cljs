@@ -6,7 +6,7 @@
   (:refer-clojure :exclude [min max])
   (:require [umbra.base :refer [PI T gold white clamp]]
             [umbra.canvas :refer [new-canvas flare arc ellipse label diamond stroke!] :refer-macros [saved at path]]
-            [umbra.crew :refer [jobs crew-size idle-count escort-size skill]]
+            [umbra.crew :refer [jobs crew-size escort-size skill]]
             [umbra.lang :refer [min max cos sin floor each *! sets!]]
             [umbra.paint.spirit :refer [guide]]
             [umbra.rules :refer [law]]
@@ -68,9 +68,9 @@
 (def ^:private turn-x (cos lean))
 (def ^:private turn-y (sin lean))
 
-(defn- teams "Who has an orbit now, from the ground outwards: [job size orbit]." []
+(defn- teams "Who has an orbit now, from the ground outwards: [job size orbit]." [crew idle]
   (map-indexed (fn [i [job n]] [job n i])
-               (filter #(pos? (second %)) (conj (mapv (juxt identity crew-size) jobs) ["" (idle-count)]))))
+               (filter #(pos? (second %)) (conj (mapv (fn [job] [job (or (aget crew job) 0)]) jobs) ["" idle]))))
 (defn- reach-of "The long half of an orbit." [r i] (+ r 24 (* i 12)))
 
 (defn- spot "Where the k-th of n is, from the middle of the planet, and how near it is: -1 behind, 1 in front." [r i k n t visit]
@@ -79,14 +79,16 @@
         x (* a (cos q)) y (* a flat (sin q))]
     (visit (- (* x turn-x) (* y turn-y)) (+ (* x turn-y) (* y turn-x)) (sin q))))
 
-(defn draw-orbits "One half of all orbits, inside the picture of the planet." [r t front alpha]
+(defn draw-orbits
+  "One half of all orbits, inside the picture of a planet, its own or another
+  one: crew says how many have each job. The last guards may be gone with the spirit."
+  [r t front {:keys [crew idle gone]}]
   (let [z view-scale
-        close (* alpha (clamp (- (* z 6) 1) 0 1)) ; from afar they are grains of a ring
+        close (clamp (- (* z 6) 1) 0 1) ; from afar they are grains of a ring
         grain (/ (max 1.1 (* z 2.6)) z)]
-    (doseq [[job n i] (teams)]
+    (doseq [[job n i] (teams crew idle)]
       (let [a (reach-of r i) color (colours job)]
         (saved
-         (*! (.-globalAlpha c) alpha)
          (.beginPath c)
          (.ellipse c 0 0 a (* a flat) lean (if front 0 PI) (if front PI T))
          (stroke! (str color (if front "4d" "2b")) (/ 0.9 z))
@@ -97,7 +99,7 @@
              (spot r i (+ k (* 0.37 (sin (* k 12.9)))) 34 (* t 0.8)
                    (fn [x y s] (when (= front (pos? s))
                                  (let [w (+ 0.5 (* 0.7 (js-mod k 3) 0.5)) o (* 2.4 (sin (* k 7.7)))] (.fillRect c x (+ y o) w w)))))))
-         (dotimes [k (if (and (= job "guard") (> along 0.02)) (- n (escort-size)) n)]
+         (dotimes [k (if (= job "guard") (- n gone) n)]
            (spot r i k n t
                  (fn [x y s]
                    (when (= front (pos? s))

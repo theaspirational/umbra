@@ -2,17 +2,18 @@
 (ns umbra.paint.planet
   "The planet. Until 4.4 fifteen things could grow on it, and where they did they
   still stand. What lives around it now is in paint/crew.cljs."
-  (:refer-clojure :exclude [min abs])
+  (:refer-clojure :exclude [min max abs])
   (:require [umbra.base :refer [PI T ice white rng clamp]]
             [umbra.canvas :refer [new-canvas flare arc ellipse label diamond fill! stroke! glitter]
              :refer-macros [saved at path]]
             [umbra.home :refer [head-home]]
-            [umbra.crew :refer [jobs crew-size]]
+            [umbra.crew :refer [jobs idle-count escort-size]]
             [umbra.paint.crew :refer [draw-orbits colour-of]]
-            [umbra.lang :refer [min abs cos sin atan2 sqrt log2 pow floor round each *! sets!]]
-            [umbra.sky :refer [archive relic tint]]
+            [umbra.lang :refer [min max abs cos sin atan2 sqrt log2 pow floor round each *! sets!]]
+            [umbra.neighbours :refer [looks moons-of from-here fly-there name-of]]
+            [umbra.sky :refer [tint]]
             [umbra.space :refer [distance span near sx sy edge away radius lights at-home adrift wealth]]
-            [umbra.state :refer [c W H me home stage age shards less-motion compact view-scale clean taps]]))
+            [umbra.state :refer [c W H me home stage age shards less-motion compact view-scale clean taps guest along]]))
 
 ;; ---------- what grew ----------
 ;; 0,0 is the ground and up is negative. t is the time, sway the wind.
@@ -127,35 +128,35 @@
 
 ;; ---------- the planet ----------
 (defn- slot-angle "Sunflower order." [i] (- (* i 2.39996) (/ T 4)))
-(defonce ^:private ground nil)
-(defonce ^:private ground-key "")
-(defn- paint-ground "What has grown colours the ground around it, and so do the familiars that look after it." []
-  (let [key (js/JSON.stringify #js [(.-n home) (.-grown home) (.-crew home)])]
-    (when (not= key ground-key)
+(defonce ^:private grounds (js/Map.))     ; the last few, painted once
+(defn- paint-ground "What has grown colours the ground around it, and so do the familiars that look after it." [{:keys [n grown crew]}]
+  (let [key (js/JSON.stringify #js [n grown crew])]
+    (when-not (.has grounds key)
+      (when (> (.-size grounds) 11) (.delete grounds (.. grounds keys next -value)))
       (let [img (new-canvas 256 256) b (.getContext img "2d")]
-        (sets! ground-key key, ground img)
+        (.set grounds key img)
         (doto b (.beginPath) (.arc 128 128 127 0 T) (.clip))
-        (let [r (rng (+ (* (.-n home) 131) 9))]
+        (let [r (rng (+ (* n 131) 9))]
           (doseq [job jobs k (range 7)]  ; the places are the same for every planet of this square
             (let [a (* T (r)) d (* 112 (sqrt (r))) size (+ 40 (* 46 (r)))]
-              (when (< (* k k) (crew-size job))
+              (when (< (* k k) (or (aget crew job) 0))
                 (flare (+ 128 (* d (cos a))) (+ 128 (* d (sin a))) size (colour-of job) 0.34 size b)))))
-        (each [g (.-grown home) i]
+        (each [g grown i]
           (when g
             (let [a (slot-angle i) size (+ 64 (* (.-l g) 9))]
               (doseq [k (distinct [(floor (/ (.-k g) 10)) (js-mod (.-k g) 10)])]
                 (flare (+ 128 (* (cos (+ a (* k 0.07))) 104)) (+ 128 (* (sin (+ a (* k 0.07))) 104))
-                       size (lights k) (+ 0.4 (* (.-l g) 0.06)) size b))))))))
-  ground)
+                       size (lights k) (+ 0.4 (* (.-l g) 0.06)) size b)))))))
+    (.get grounds key)))
 
-(defn- craters [r]
-  (let [q (rng (+ (* (.-n home) 77) 5))]
+(defn- craters [n r]
+  (let [q (rng (+ (* n 77) 5))]
     (dotimes [_ 9]
       (let [a (* (q) T) d (* (sqrt (q)) r 0.9) w (+ 3 (* (q) r 0.16)) d (min d (- r w))]
         (arc (* (cos a) d) (* (sin a) d) w "#00000040" (str ice "26") 1)))))
 
-(defn- draw-garden [r t alpha]
-  (each [g (.-grown home) i]
+(defn- draw-garden [grown r t alpha]
+  (each [g grown i]
     (when g
       (let [e (+ 0.72 (* (.-l g) 0.16))
             t (+ t (* i 1.9))]
@@ -173,44 +174,76 @@
           (flare x y 8 "#53eabd" k)
           (diamond x y 2.4 "#80ffd5" true))))))
 
-(defn draw-home []
-  (when-not (and (not= stage (.-n home)) (< (* view-scale span) 170))
-    (let [q (away) x (sx (.-x q)) y (sy (.-y q)) z view-scale r (radius) t (if less-motion 0 age)
-          here (at-home) life (min 1 (/ shards 900))]
-      (when-not (or (edge x y (* (- (+ (* r 3) 60)) z)) (< (* z span) 150))
-        (saved
-         (set! (.-globalAlpha c) (* (if (= stage (.-n home)) 1 (near 170 300)) (near 150 230)))
-         (at [x y 0 z]
-             (flare 0 0 (* r (+ 2 (* life 1.6))) ice (+ 0.25 (* life 0.45)))
-             (draw-orbits r t false 1)
-             (arc 0 0 r "#04070f")
-             (.drawImage c (paint-ground) (- r) (- r) (* 2 r) (* 2 r))
-             ;; The savings glow from inside.
-             (flare 0 0 (* r 0.95) "#80ffd5" (+ 0.2 (* life 0.5) (* 0.05 (sin (* t 1.3)))))
-             (craters r)
-             (arc 0 0 r nil (str ice "b0") 1.3)
-             (let [alpha (clamp (- (* z 12) 0.6) 0 1)] (when (pos? alpha) (draw-garden r t alpha)))
-             (draw-orbits r t true 1)
-             (when (and here (not clean)) (draw-stream r))
-             ;; Relics became moons.
-             (each [m (.slice (js/Array.from archive) -8) i]
-               (let [a (+ (* t 0.16) (/ (* i T) 8)) color (tint (.-grade (relic m)))
-                     mx (* (cos a) (+ r 64)) my (* (sin a) (+ r 64))]
-                 (flare mx my 11 color 0.7)
-                 (arc mx my 2.6 color)))))
-        (when (and (not here) (>= (* z span) 260))
-          (label (.-name home) x (+ y (* (+ r 62) z) 10) 12 ice "center" 600))))))
+;; A planet is drawn from what a visitor would know of it, the own one too:
+;; {:n square :r radius :life glow :grown :crew :idle :gone :moons}.
+(defn- draw-planet "Around the origin of the canvas." [{:keys [n r life grown moons] :as look}]
+  (let [t (if less-motion 0 age)]
+    (flare 0 0 (* r (+ 2 (* life 1.6))) ice (+ 0.25 (* life 0.45)))
+    (draw-orbits r t false look)
+    (arc 0 0 r "#04070f")
+    (.drawImage c (paint-ground look) (- r) (- r) (* 2 r) (* 2 r))
+    ;; The savings glow from inside.
+    (flare 0 0 (* r 0.95) "#80ffd5" (+ 0.2 (* life 0.5) (* 0.05 (sin (* t 1.3)))))
+    (craters n r)
+    (arc 0 0 r nil (str ice "b0") 1.3)
+    (let [alpha (clamp (- (* view-scale 12) 0.6) 0 1)] (when (pos? alpha) (draw-garden grown r t alpha)))
+    (draw-orbits r t true look)
+    ;; Relics became moons.
+    (each [grade moons i]
+      (let [a (+ (* t 0.16) (/ (* i T) 8)) color (tint grade)
+            mx (* (cos a) (+ r 64)) my (* (sin a) (+ r 64))]
+        (flare mx my 11 color 0.7)
+        (arc mx my 2.6 color)))))
 
-(defn map-home "On the far map the planet is a star, as bright as it is rich." []
-  (let [q (away) x (sx (.-x q)) y (sy (.-y q))
-        shine (+ 13 (* 9 (log2 (+ 1 (/ shards 25))))) ; light kept, not light spent
+(defn- in-view "Draws at q, a place seen from this square, if a planet of the square n is to be seen there." [n q r draw]
+  (let [size (* view-scale span) x (sx (.-x q)) y (sy (.-y q)) own (= n stage)]
+    (when-not (or (< size (if own 150 170)) (edge x y (* (- (+ (* r 3) 60)) view-scale)))
+      (saved
+       (set! (.-globalAlpha c) (* (if own 1 (near 170 300)) (near 150 230)))
+       (at [x y 0 view-scale] (draw)))
+      true)))
+(defn- name-under [name q r color]
+  (when (>= (* view-scale span) 260)
+    (label name (sx (.-x q)) (+ (sy (.-y q)) (* (+ r 62) view-scale) 10) 12 color "center" 600)))
+
+(defn draw-home []
+  (let [q (away) r (radius) here (at-home)]
+    (when (in-view (.-n home) q r
+                   (fn []
+                     (draw-planet {:n (.-n home) :r r :life (min 1 (/ shards 900)) :grown (.-grown home) :crew (.-crew home)
+                                   :idle (idle-count) :gone (if (> along 0.02) (escort-size) 0) :moons (moons-of)})
+                     (when (and here (not clean)) (draw-stream r))))
+      (when-not here (name-under (.-name home) q r ice)))))
+
+(defn draw-neighbours "The planets of others, as they were seen last." []
+  (.forEach looks
+            (fn [l]
+              (let [q (from-here l) r (.-r l) docked (and guest (= (.-a guest) (.-a l)) (not (adrift)))]
+                (when (in-view (.-n l) q r
+                               #(draw-planet {:n (.-n l) :r r :life (.-life l) :grown (.-grown l) :crew (.-crew l)
+                                              :idle (.-idle l) :gone 0 :moons (.-moons l)}))
+                  (when-not docked
+                    (name-under (name-of l) q r white)
+                    (.push taps #js {:x (sx (.-x q)) :y (sy (.-y q)) :r (max 24 (* (+ r 26) view-scale)) :f #(fly-there l)})))))))
+
+(defn- star "On the far map a planet is a star, as bright as it is rich." [q light name]
+  (let [x (sx (.-x q)) y (sy (.-y q))
+        shine (+ 13 (* 9 (log2 (+ 1 (/ light 25)))))
         w (* shine (clamp (+ 0.4 (/ (* view-scale span) 30)) 0 1))]
     (when-not (edge x y (- w))
       (flare x y (* w 1.6) "#80ffd5" 0.55)
       (flare x y w ice 1)
       (glitter c x y (* w 0.4) "#e8fffb")
       (when (< (* (distance me q) view-scale) 14) (arc x y 13 nil (str ice "88") 1))
-      (label (.-name home) x (+ y (* w 0.35) 17) 12 "#d8fff6" "center" 600))))
+      (label name x (+ y (* w 0.35) 17) 12 "#d8fff6" "center" 600)
+      true)))
+(defn map-home [] (star (away) shards (.-name home))) ; light kept, not light spent
+(defn map-neighbours []
+  (.forEach looks
+            (fn [l]
+              (let [q (from-here l)]
+                (when (star q (* 700 (.-life l)) (name-of l))
+                  (.push taps #js {:x (sx (.-x q)) :y (sy (.-y q)) :r 24 :f #(fly-there l)}))))))
 
 (defn house [x y s color]
   (at [x y 0 s]

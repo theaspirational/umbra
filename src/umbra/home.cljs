@@ -178,12 +178,13 @@
 
 (defn course "The way to a planet or a pilot bends around the heat instead of through it." []
   (when (nil? target) (set! homing nil))
-  (when (and homing (not (keyword? homing)) (not (.has pilots (.-id homing)))) (set! homing nil))
+  (when (and homing (not (keyword? homing)) (if (.-berth homing) (nil? ((.-berth homing))) (not (.has pilots (.-id homing))))) (set! homing nil))
   (when homing
-    (let [q (if (keyword? homing)
-              (let [q (away) m (mooring) p (planet-at (.-n home))]
-                #js {:x (- (+ (.-x q) (.-x m)) (.-x p)) :y (- (+ (.-y q) (.-y m)) (.-y p))})
-              (beside homing))
+    (let [q (cond
+              (keyword? homing) (let [q (away) m (mooring) p (planet-at (.-n home))]
+                                  #js {:x (- (+ (.-x q) (.-x m)) (.-x p)) :y (- (+ (.-y q) (.-y m)) (.-y p))})
+              (.-berth homing) ((.-berth homing))
+              :else (beside homing))
           X (g-x) Y (g-y) r (hypot X Y)
           safe (* (+ (aget limits (.-arm home)) 0.02) rim span)
           to (atan2 (- (.-y q) (.-y me)) (- (.-x q) (.-x me)))

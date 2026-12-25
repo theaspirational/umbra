@@ -10,10 +10,15 @@
 
 (defonce brokers #js [#js {:url "wss://broker.emqx.io:8084/mqtt"}
                       #js {:url "wss://broker.hivemq.com:8884/mqtt"}])
+;; Nodes keep sealed copies and do nothing else, so they get their own topics and
+;; no others. The published game knows none. See vault.cljs.
+(defonce nodes #js [])
+(defn- box-topic? [topic] (.startsWith topic "umbra/b1/"))
 (def channel (str "umbra/p4/" js/WORLD "/sky"))
 ;; Topic to listener: the open sky, and a private one while devices are linked.
 (defonce wires (js/Map.))
 (defonce ready (fn []))                  ; called when a server is ready to listen
+(defonce node-up (fn []))                ; the same for a node
 
 (defn connected? [] (.some brokers #(boolean (.-open %))))
 
@@ -37,26 +42,33 @@
   ([bytes topic]
    (let [p (packet 48 (text-field topic) bytes)]
      (each [b brokers] (when (.-open b) (emit b p))))))
+(defn leave-at-nodes "The same with the mark that asks a server to keep it." [bytes topic]
+  (let [p (packet 49 (text-field topic) bytes)]
+    (each [b nodes] (when (.-open b) (emit b p)))))
+
+(defn- lines [] (.concat brokers nodes))
+(defn- topics-of [b] (.filter (arr (.keys wires)) #(= (box-topic? %) (boolean (.-keeps b)))))
 
 (defn- enlist "Asks a server for all our topics." [b]
   (set! (.-asked b) (now))
-  (emit b (apply packet 130 #js [0 1] (mapcat (fn [t] [(text-field t) #js [0]]) (arr (.keys wires))))))
+  (emit b (apply packet 130 #js [0 1] (mapcat (fn [t] [(text-field t) #js [0]]) (topics-of b)))))
 
 (defn- take-packet "One whole packet, a[from, to) without its length." [b head a from to]
   (case head
     ;; A busy server may confirm the subscription many seconds late, and already
     ;; passes packets on by then. So talk at once, and greet again when it confirms.
     32 (if (zero? (aget a (inc from)))
-         (do (put! b open true, fail 0, ping (now)) (enlist b) (ready))
+         (do (put! b open true, fail 0, ping (now)) (enlist b) (if (.-keeps b) (node-up) (ready)))
          (.close (.-ws b)))
     144 (if (zero? (aget a (+ from 2)))
-          (do (set! (.-asked b) 0) (ready))
+          (do (set! (.-asked b) 0) (when-not (.-keeps b) (ready)))
           (.close (.-ws b)))
-    48 (when (> (- to from) 2)
-         (let [k (+ from 2 (* 256 (aget a from)) (aget a (inc from)))]
-           (when (< k to)
-             (when-let [hear (.get wires (.apply js/String.fromCharCode nil (.subarray a (+ from 2) k)))]
-               (hear (.subarray a k to))))))
+    ;; 49 brings a copy that was kept, maybe an empty one. Only a node may say so.
+    (48 49) (when (and (> (- to from) 2) (or (= head 48) (.-keeps b)))
+              (let [k (+ from 2 (* 256 (aget a from)) (aget a (inc from)))]
+                (when (or (< k to) (and (= k to) (.-keeps b)))
+                  (when-let [hear (.get wires (.apply js/String.fromCharCode nil (.subarray a (+ from 2) k)))]
+                    (hear (.subarray a k to) (= head 49))))))
     nil))
 
 (defn- parse "A chunk of the stream may hold several packets, or half of one." [b chunk]
@@ -100,31 +112,37 @@
           onclose (fn [] (when (identical? (.-ws b) ws) (drop-line b)))))
   (when-not (.-ws b) (set! (.-retry b) (+ (now) 30000))))
 
+(defn- hang-up [b]
+  (when-let [ws (.-ws b)]
+    (put! b ws nil, open false)
+    (.close ws)))
+
 (defn maintain "Called all the time: opens, watches and revives both links." []
   (when (pos? (.-size wires))
-    (each [b brokers]
-      (let [t (now) due (or (.-due b) 0) asked (or (.-asked b) 0)]
+    (each [b (lines)]
+      (let [t (now) due (or (.-due b) 0) asked (or (.-asked b) 0) idle (and (.-keeps b) (zero? (.-length (topics-of b))))]
         (cond
+          idle (hang-up b)
           (not (.-ws b)) (when (>= t (or (.-retry b) 0)) (connect b))
           (and (pos? due) (> (- t due) (if (and (.-open b) (zero? asked)) 6000 20000))) (drop-line b)
           (and (pos? asked) (> (- t asked) 9000)) (enlist b) ; no answer yet: ask again
           (and (.-open b) (zero? due) (> (- t (.-ping b)) 7000))
           (do (put! b due t, ping t) (emit b (js/Uint8Array. #js [192 0]))))))))
 
-(defn- hang-up []
-  (each [b brokers]
-    (let [ws (.-ws b)]
-      (put! b ws nil, open false)
-      (when ws (.close ws)))))
-(defn redial [] (each [b brokers] (put! b fail 0, retry 0, ping 0)) (maintain))
+(defn redial [] (each [b (lines)] (put! b fail 0, retry 0, ping 0)) (maintain))
 
 (defn tune "Listen to one more topic, or without a listener stop." 
   ([topic] (tune topic nil))
   ([topic hear]
    (if hear (.set wires topic hear) (.delete wires topic))
-   (each [b brokers]
-     (when (.-open b)
+   (each [b (lines)]
+     (when (and (.-open b) (= (box-topic? topic) (boolean (.-keeps b))))
        (emit b (if hear
                  (packet 130 #js [0 1] (text-field topic) #js [0])
                  (packet 162 #js [0 2] (text-field topic))))))
-   (cond hear (maintain) (zero? (.-size wires)) (hang-up))))
+   (cond hear (maintain) (zero? (.-size wires)) (each [b (lines)] (hang-up b)))))
+
+(defn use-nodes "The nodes in force, by their addresses." [urls]
+  (each [b nodes] (hang-up b))
+  (set! nodes (.map urls (fn [url] #js {:url url :keeps true})))
+  (maintain))

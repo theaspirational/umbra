@@ -9,6 +9,7 @@
             [umbra.home :refer [tend]]
             [umbra.lang :refer [min max cos sin atan2 hypot exp floor round pow each each-back +! -! sets! put!]]
             [umbra.lens :refer [camera home-view]]
+            [umbra.neighbours :refer [call-on]]
             [umbra.road :refer [hunt sunshine]]
             [umbra.rules :refer [flight-law]]
             [umbra.sky :refer [salvage]]
@@ -129,6 +130,7 @@
           (wander dt)
           (mining dt)
           (tend dt)
+          (call-on dt)
           (chores dt)
           (camera dt)
           (when (not= stamp clock)       ; once in a frame

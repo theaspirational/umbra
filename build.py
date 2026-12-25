@@ -63,13 +63,21 @@ def metadata():
     return json.loads(read('release.json'))
 
 
+def node(address):
+    """The node that every player of this edition uses, or none."""
+    if address and not re.fullmatch(r'wss://[a-z0-9.-]+\.[a-z]+(:[0-9]+)?(/[a-z0-9-]+)?', address):
+        raise ValueError('A node looks like wss://node.example.org/umbra')
+    return address
+
+
 def constants(world, rules_text=None):
     """What the code finds when it starts: the sky, its locations and the rules."""
     spec = json.loads(read('worlds/'+world+'.json'))
     offset = spec['skyOffset']
     if type(offset) is not int or not 0 <= offset <= 1000:
         raise ValueError('Invalid sky index')
-    values = dict(OFFSET=offset, TITLE=label(spec['title']), ATLAS=assets(world), RULES=rules_text or rules())
+    values = dict(OFFSET=offset, TITLE=label(spec['title']), ATLAS=assets(world), RULES=rules_text or rules(),
+                  NODE=node(metadata().get('node', '')))
     return 'const '+','.join(k+'='+json.dumps(v,ensure_ascii=False,separators=(',',':')) for k,v in values.items())+';'
 
 
