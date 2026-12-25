@@ -18,6 +18,7 @@ SKY = re.compile(rb'umbra/p4/[a-z][a-z0-9-]{0,31}/sky(/[1-9])?')  # every pilot 
 MEMORY = re.compile(rb'umbra/m1/([a-z][a-z0-9-]{0,31})/([1-9][0-9]{0,3})')
 CONNECT = b'\x00\x04MQTT\x04\x02\x00\x1e'
 PING = b'\xc0\x00'
+SKIES = 3  # a pilot who crosses from sun to sun hears two of them, and three for a moment
 
 
 def route(topic, parents):
@@ -56,14 +57,22 @@ def topics(request):
     while data:
         size = int.from_bytes(data[:2], 'big')
         name, flag = data[2:2+size], data[2+size:3+size]
-        if not (TOPIC.fullmatch(name) or MEMORY.fullmatch(name) or SKY.fullmatch(name)) or flag != b'\0' or len(result) >= 2:
+        if not (TOPIC.fullmatch(name) or MEMORY.fullmatch(name) or SKY.fullmatch(name)) or flag != b'\0' or len(result) >= SKIES:
             raise ValueError()
         result.append(name)
         data = data[3+size:]
-    if not result or len(result) == 2 and (result[0].endswith(b'/map') or
-            result[1] != result[0].rsplit(b'/', 1)[0] + b'/map'):
+    if not result or len(result) > 1 and not all(map(SKY.fullmatch, result)) and (len(result) > 2 or
+            result[0].endswith(b'/map') or result[1] != result[0].rsplit(b'/', 1)[0] + b'/map'):
         raise ValueError()
     return result
+
+
+def forgotten(request):
+    kind, data = split(request)
+    size = int.from_bytes(data[2:4], 'big')
+    if kind != 162 or data[4+size:]:
+        raise ValueError()
+    return data[:2], data[4:]
 
 
 def publication(data):
@@ -168,6 +177,24 @@ class Hub:
             await asyncio.sleep(delay)
             delay = min(32, delay*2)
 
+    def join(self, ws, name, names):
+        if name in names:
+            return
+        names.append(name)
+        if name not in self.subscribers:
+            self.subscribers[name] = set()
+            if self.parents:
+                self.links[name] = asyncio.create_task(self.upstream(name))
+        self.subscribers[name].add(ws)
+
+    def leave(self, ws, name):
+        group = self.subscribers[name]
+        group.discard(ws)
+        if not any(isinstance(sock, ServerConnection) for sock in group):
+            if name in self.links:
+                self.links.pop(name).cancel()
+            self.subscribers.pop(name)
+
     async def handle(self, ws):
         if ws.request.path != '/mqtt' or ws.subprotocol != 'mqtt' or self.clients >= self.limit:
             await ws.close(1013)
@@ -180,17 +207,13 @@ class Hub:
                     or data[10:] != field(data[12:])):
                 raise ValueError()
             await ws.send(b'\x20\x02\0\0')
-            names = topics(await asyncio.wait_for(ws.recv(), 7))
-            for name in names:
-                if name not in self.subscribers:
-                    self.subscribers[name] = set()
-                    if self.parents:
-                        self.links[name] = asyncio.create_task(self.upstream(name))
-                self.subscribers[name].add(ws)
+            for name in topics(await asyncio.wait_for(ws.recv(), 7)):
+                self.join(ws, name, names)
             await ws.send(packet(144, b'\0\1'+bytes(len(names))))
             await self.replay(ws, names[0])
             # Single-topic connections multiplex the pilots of a downstream relay.
-            rate = 160 if len(names) == 1 else 8
+            sky = all(map(SKY.fullmatch, names))
+            rate = 160 if sky or len(names) == 1 else 8
             tokens, last = rate*2, time.monotonic()
             while True:
                 msg = await asyncio.wait_for(ws.recv(), 45)
@@ -201,6 +224,20 @@ class Hub:
                     raise ValueError()
                 if msg == PING:
                     await ws.send(b'\xd0\0')
+                elif sky and msg[:1] == b'\x82':  # on the way to another sun
+                    more = topics(msg)
+                    if not all(map(SKY.fullmatch, more)) or len({*names, *more}) > SKIES:
+                        raise ValueError()
+                    for name in more:
+                        self.join(ws, name, names)
+                    await ws.send(packet(144, b'\0\1'+bytes(len(more))))
+                elif sky and msg[:1] == b'\xa2':
+                    stamp, name = forgotten(msg)
+                    if name not in names:
+                        raise ValueError()
+                    names.remove(name)
+                    self.leave(ws, name)
+                    await ws.send(b'\xb0\2'+stamp)
                 else:
                     self.dispatch(msg, ws, names)
         except (ConnectionClosed, asyncio.TimeoutError):
@@ -210,12 +247,7 @@ class Hub:
         finally:
             self.clients -= 1
             for name in names:
-                group = self.subscribers[name]
-                group.discard(ws)
-                if not any(isinstance(sock, ServerConnection) for sock in group):
-                    if name in self.links:
-                        self.links.pop(name).cancel()
-                    self.subscribers.pop(name)
+                self.leave(ws, name)
             if not self.clients:
                 self.seen.clear()
 

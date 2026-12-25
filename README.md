@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**Four suns in one HTML file of 454,317 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
+**Four suns in one HTML file of 454,365 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -170,12 +170,12 @@ The limit is **655,360 bytes for the complete HTML file on disk**. Everything th
 
 | Step | Bytes |
 | --- | ---: |
-| The compiled game with the rules | 551,436 |
-| The same after DEFLATE, as Base64 text | 227,256 |
+| The compiled game with the rules | 551,468 |
+| The same after DEFLATE, as Base64 text | 227,304 |
 | CLIPS as WebAssembly | 415,851 |
 | The same after DEFLATE, as Base64 text | 201,932 |
-| With the page, styles and help | **454,317** |
-| Left | **201,043** |
+| With the page, styles and help | **454,365** |
+| Left | **200,995** |
 
 **Why ClojureScript costs bytes, and why we pay.** Until 4.3 the game was JavaScript. Finding out how a flight should feel takes hundreds of small changes, and each one meant a reload. In ClojureScript a function is replaced while the raider is still behind you. The price is 70 KB for the language, a few hundredths of a second at the start, and a compiler. A frame takes as long as before. To be sure the game was the same, we played both editions in a real browser with one clock and the same dice, through 44 steps of taps, gestures and keys, and compared the page and every pixel.
 
@@ -305,7 +305,7 @@ A node here is a [small program](node/vault.py) that keeps the last sealed copy 
 | --- | --- |
 | The network address you come from | Whose planet it is, its name or address |
 | That some box was opened or changed | What is in it: the key never leaves your devices and guests |
-| Which boxes one connection opens, also those of several planets of yours | How much is in it: there are two fixed sizes |
+| Which boxes one connection opens, also those of several planets of yours | Exactly how much is in it: every box has one of two sizes |
 
 - **Nobody can overwrite your copy.** Replacing one takes a password that only your devices can compute. The node stores no more than its hash.
 - **It can lose a copy or show an old one, not a false one.** Your devices keep everything and leave it again. Every guest checks the signature.
@@ -364,7 +364,7 @@ A tick means that it works in v4.10 or that the tool is in this repository. Open
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 201,043 bytes free
+- [x] One HTML file under 640 KiB, 200,995 bytes free
 - [x] A build that needs only Python, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
@@ -422,7 +422,7 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**201,043 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
+**200,995 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |
