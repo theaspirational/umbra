@@ -8,10 +8,12 @@
             [umbra.friends :refer [callsign hue-of chat-on mutes mine audible unseen?]]
             [umbra.crew :refer [crew-total idle-count]]
             [umbra.cues :refer [cue too-early?]]
+            [umbra.defence :refer [besieged?]]
             [umbra.home :refer [here]]
             [umbra.lang :refer [min max sin pow floor log10 each]]
             [umbra.letters :refer [unread any-letters?]]
             [umbra.neighbours :refer [name-of how-old]]
+            [umbra.paint.defence :refer [draw-wave-line]]
             [umbra.paint.planet :refer [house]]
             [umbra.paint.spirit :refer [guide]]
             [umbra.paint.sun :refer [tone]]
@@ -268,7 +270,7 @@
        (pill text)))))
 
 (defn- nest-button "The way home, while you are not there." []
-  (let [here (at-home) hidden (or here clean (not= visible "") (too-early? "nest")) [x y r] (corner)]
+  (let [here (or (at-home) (besieged?)) hidden (or here clean (not= visible "") (too-early? "nest")) [x y r] (corner)]
     (hide "nest" (or here (too-early? "nest")))
     (when-not hidden
       (region "nest" (- x r 4) (- y r 5) (+ (* 2 r) 8) (+ (* 2 r) 10))
@@ -285,8 +287,8 @@
       (arc 0 0 4.4 (str ice "44") ice 1.6)
       (doseq [q [0.5 2.9 4.8]] (arc (* 13 (js/Math.cos q)) (* 5 (sin q)) 2.6 color))))
 
-(defn- crew-button "Sits where the way home is while you are there." []
-  (let [hidden (or (not (at-home)) clean (too-early? "crew")) idle (idle-count)]
+(defn- crew-button "Sits where the way home is while you are there, and in a wave also when the view is open." []
+  (let [hidden (or (not (or (at-home) (besieged?))) clean (too-early? "crew")) idle (idle-count)]
     (hide "crew" hidden)
     (when-not hidden
       (let [[x y r] (corner)]
@@ -341,6 +343,7 @@
 (defn hud []
   (bubbles)
   (status)
+  (draw-wave-line)
   (let [off (adrift) docked (pos? port)]
     (hide "home" (not off))
     (hide "boost" (or off docked (too-early? "boost")))

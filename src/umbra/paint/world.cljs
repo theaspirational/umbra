@@ -6,6 +6,7 @@
             [umbra.canvas :refer [flare arc label diamond stroke! glitter] :refer-macros [saved at path]]
             [umbra.lang :refer [min max cos sin floor each]]
             [umbra.paint.crew :refer [draw-guards draw-escort draw-courier draw-lamplight]]
+            [umbra.paint.defence :refer [draw-siege]]
             [umbra.paint.estate :refer [draw-estate]]
             [umbra.paint.gatherers :refer [draw-bounty draw-gatherers]]
             [umbra.paint.life :refer [draw-belt]]
@@ -141,6 +142,7 @@
     (when (< size 260) (map-neighbours) (map-home))
     (draw-tail)
     (draw-rays)
+    (when (>= size 150) (draw-siege))
     (draw-guards)
     (draw-gatherers)
     (draw-hunters)

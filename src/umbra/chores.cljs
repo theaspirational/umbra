@@ -6,6 +6,7 @@
   (:refer-clojure :exclude [min max])
   (:require [umbra.belt :refer [regrow]]
             [umbra.crew :refer [jobs crew-size idle-count escort-size skill skill-fact]]
+            [umbra.defence :refer [nearest ground from-spirit spot-of smite]]
             [umbra.familiar :refer [strike]]
             [umbra.home :refer [save-home save-shards save-soon]]
             [umbra.lang :refer [min max hypot exp floor round each each-back +! -! sets! put!]]
@@ -37,25 +38,27 @@
 
 (defn- shoot
   "Each guard has its own pause, so more of them shoot more often. The guards
-  from first on count as one watch, gap says how far a raider is from it."
-  [watch first size reach gap dt]
+  from first on count as one watch, gap says how far a raider is from it, and
+  far how far a rock or moth of a wave is. The nearest of all is shot."
+  [watch first size reach gap far dt]
   (aset loaded watch (min 2 (+ (aget loaded watch) (/ (* dt size) (:pause watch-law)))))
   (when (and (pos? size) (>= (aget loaded watch) 1))
     (let [near (volatile! nil) best (volatile! reach)]
       (each [h hunters] (let [d (gap h)] (when (< d @best) (vreset! best d) (vreset! near h))))
-      (when-let [h @near]
-        (aset loaded watch (dec (aget loaded watch)))
-        (set! turn (inc turn))
-        (.push bolts #js {:i (+ first (mod turn size)) :h h :t age})
-        (bell (+ 300 (* 9 (.-hp h))) 0.12)
-        (strike h)))))
+      (let [q (nearest @best far)]
+        (when-let [h (if q (spot-of q) @near)]
+          (aset loaded watch (dec (aget loaded watch)))
+          (set! turn (inc turn))
+          (.push bolts #js {:i (+ first (mod turn size)) :h h :t age})
+          (bell (+ 300 (* 9 (.-hp h))) 0.12)
+          (if q (smite q) (strike h)))))))
 
 (defn- guard [dt]
   (each-back [b bolts i] (when (> (- age (.-t b)) 0.22) (.splice bolts i 1)))
   (let [n (crew-size "guard") away (if (zero? port) (escort-size) 0)]
     (+! along (* (- (if (zero? port) 1 0) along) (- 1 (exp (* dt -1.6)))))
-    (shoot 0 0 (- n away) (skill "guard") ground-of dt)
-    (shoot 1 (- n away) away (* 1.3 (:reach (:fight familiar-law))) #(distance % me) dt)))
+    (shoot 0 0 (- n away) (skill "guard") ground-of ground dt)
+    (shoot 1 (- n away) away (* 1.3 (:reach (:fight familiar-law))) #(distance % me) (from-spirit) dt)))
 
 ;; ---------- couriers ----------
 (defn- land-spot [] (let [n (.-n home) p (planet-at n)] #js {:x (+ (* (gx n) span) (.-x p)) :y (+ (* (gy n) span) (.-y p))}))

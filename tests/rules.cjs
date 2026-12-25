@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 // Holds the rules against v4.1.0, where the same decisions were still code, on a
 // planet where no familiar works yet and no gatherer comes, by a pilot who needs no lesson, and
-// the two engines against each other.
+// the two engines against each other. No wave sets out for the planet either.
 const load=require('./compat.cjs'),assert=require('node:assert/strict'),zlib=require('node:zlib'),fs=require('node:fs');
 const [,,file,before,minutes=4,seeds=3,first=1]=process.argv;
 const mulberry=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -21,7 +21,7 @@ const old=(seed,extras)=>open(before,seed,extras,s=>{
  return s.replace('(()=>{','(()=>{\nconst ROLL='+dice+';')
 });
 // The new game knows more squares to live in, so both get the planet that the old one chose.
-const same=(seed,extras,planet)=>{const g=open(file,seed,extras,s=>s,planet);g('novice=()=>false;home.crew={};compete=()=>{};pace=0;exact=v=>v;roll='+dice);return g};
+const same=(seed,extras,planet)=>{const g=open(file,seed,extras,s=>s,planet);g('novice=()=>false;home.crew={};compete=()=>{};arrived=()=>{};pace=0;exact=v=>v;roll='+dice);return g};
 // A pilot of few habits: out, gather, home, spend. It looks only at what both games have.
 const pilot=bold=>`globalThis.fly=(function(){
  let plan='out',goal,until=0,think=0,draw=0,turn=()=>{draw=(draw*16807+11)%2147483647;return draw/2147483647};
