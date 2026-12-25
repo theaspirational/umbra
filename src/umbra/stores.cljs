@@ -14,6 +14,7 @@
             [umbra.keys :refer [adopt-keys keys-of link-keys own-keys]]
             [umbra.lang :refer [min max round attempt put! sets!]]
             [umbra.ledger :refer [adopt-book share-book]]
+            [umbra.letters :refer [adopt-drawer share-letters some-letters?]]
             [umbra.met :refer [file-rows rows-now]]
             [umbra.sky :refer [skies archive absorb remember save-relics]]
             [umbra.state :refer [home others link gone resting?]]
@@ -21,9 +22,11 @@
 
 ;; ---------- shelves ----------
 ;; 0 to 15 hold squares with their stars and relics. 16 to 23 hold your planets, each
-;; with its keys, the planets it knows and its promises. A long shelf goes on in more
-;; boxes, and all boxes have one size.
-(def SHELVES 24)
+;; with its keys, the planets it knows and its promises. 24 to 27 hold private messages,
+;; which editions before them do not know. A long shelf goes on in more boxes, and all
+;; boxes have one size.
+(def SHELVES 28)
+(def ^:private MAIL 24)
 (def ^:private PLANETS 16)
 (def ^:private SQUARE 515)
 
@@ -44,6 +47,7 @@
       (when (.-k o) (adopt-keys id (.-k o) false) (own-keys))
       (if (= id (.-id home)) (file-rows (.-f o)) (hear-estate #js {:f (.-f o) :i id}))
       (adopt-book id (.-b o)))))
+(defn- take-mail [b] (doseq [o (js/JSON.parse (.decode plain b))] (when (or (= (.-i o) (.-id home)) (.has others (.-i o))) (adopt-drawer (.-i o) (.-l o)))))
 
 (defn shelf-of "The bytes on a shelf, or nil if there is nothing to keep." [i]
   (if (< i PLANETS)
@@ -51,8 +55,9 @@
       (when (pos? (.-length ns))
         (.apply joined nil (.flatMap ns (fn [n] #js [#js [(bit-shift-right n 8) (bit-and n 255) (if (.has archive n) 1 0)]
                                                      (or (.get skies n) (js/Uint8Array. 512))])))))
-    (let [ids (.filter (.sort (.concat #js [(.-id home)] (arr (.keys others)))) #(= (bit-and (check-sum (encode-text %)) 7) (- i PLANETS)))]
-      (when (pos? (.-length ids)) (encode-text (js/JSON.stringify (.map ids planet-file)))))))
+    (let [mail (>= i MAIL) place (if mail (- i MAIL) (- i PLANETS))
+          ids (.filter (.sort (.concat #js [(.-id home)] (arr (.keys others)))) #(and (= (bit-and (check-sum (encode-text %)) (if mail 3 7)) place) (or (not mail) (some-letters? %))))]
+      (when (pos? (.-length ids)) (encode-text (js/JSON.stringify (.map ids (if mail (fn [id] #js {:i id :l (share-letters id)}) planet-file))))))))
 
 (defn- mark [i] (if-let [b (shelf-of i)] (check-sum b) 0))
 (defn- take-squares "Adds what another device left. Nothing here gets lost by it." [b]
@@ -81,7 +86,7 @@
 
 (defn- main-box [] (.get boxes code))
 (defn- text-of "All but the times that change by themselves." [o]
-  (js/JSON.stringify #js [(.-p o) (.-t o) (.-k o) (.-s o) (.-m o) (.-j o) (.-q o) (.-e o) marks]))
+  (js/JSON.stringify #js [(.-p o) (.-t o) (.-k o) (.-s o) (.-m o) (.-j o) (.-q o) (.-e o) (.-g o) marks]))
 
 (defn- hear-word "The last word of the device that flew, or news of one that flies now." [b kept]
   (if (nil? b)
@@ -92,7 +97,7 @@
           (set! marks (js/Array.from #js {:length SHELVES} (fn [_ i] (or (aget theirs i) 0))))
           (dotimes [i SHELVES] (when (and (not (zero? (aget marks i))) (not= (aget marks i) (mark i))) (.add todo i))))
         ;; Nobody waits for an answer, and the shelves have the rest.
-        (when kept (doseq [k ["ask" "full" "m" "j" "q" "e"]] (js-delete S k)))
+        (when kept (doseq [k ["ask" "full" "m" "j" "q" "e" "g"]] (js-delete S k)))
         (when (and link (not= (.-d S) (.-id link)))
           (let [flying (not (resting?))]
             (hear-state S)
@@ -125,7 +130,7 @@
                                   lost #(stop p))
                             (put-in-box (name p) (aget leaves p))))))
         compare-all (fn [theirs]
-                      (when theirs (attempt ((if (< i PLANETS) take-squares take-planets) theirs)))
+                      (when theirs (attempt ((cond (< i PLANETS) take-squares (< i MAIL) take-planets :else take-mail) theirs)))
                       (let [mine (shelf-of i) m (if mine (check-sum mine) 0)]
                         (cond
                           (and theirs mine (= m (check-sum theirs))) (do (aset marks i m) (set! busy nil))
@@ -182,7 +187,7 @@
 
 (set! chain/told-all
       (fn [o]
-        (let [m (str (.-q o) " " (.-e o) " " (.-j o))]
+        (let [m (str (.-q o) " " (.-e o) " " (.-j o) " " (.-g o))]
           (when (not= m counted) (sets! counted m, counted-at -1e6))) ; a promise should not wait
         (set! word o)))
 (set! devices/copy-note #(if (pos? kept-at) (str ". Last copy " (max 0 (round (/ (- (js/Date.now) kept-at) 6e4))) " min ago") ""))

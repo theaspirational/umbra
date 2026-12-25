@@ -28,7 +28,10 @@
                                  (let [more (js/document.createElement "button")]
                                    (put! more type "button", onclick #(panels/open-planet (.-card p)))
                                    (set! (.-textContent more) (str "Promises · " (.-title p)))
-                                   #js [b more])
+                                   (let [write (js/document.createElement "button")]
+                                     (put! write type "button", onclick #(panels/open-letters (.-card p)))
+                                     (set! (.-textContent write) (str "Write privately · " (.-title p)))
+                                     #js [b write more]))
                                  #js [b])))))))))
 
 (defn open-talk []

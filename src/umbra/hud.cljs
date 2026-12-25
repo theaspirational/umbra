@@ -10,6 +10,7 @@
             [umbra.cues :refer [cue too-early?]]
             [umbra.home :refer [here]]
             [umbra.lang :refer [min max sin pow floor log10 each]]
+            [umbra.letters :refer [unread any-letters?]]
             [umbra.neighbours :refer [name-of how-old]]
             [umbra.paint.planet :refer [house]]
             [umbra.paint.spirit :refer [guide]]
@@ -121,6 +122,21 @@
                   (doto c (.beginPath) (.moveTo -4 4) (.lineTo -5 9) (.lineTo 1 5) (.ellipse 0 -1 9 6.5 0 1.4 (+ 1.4 (* T 0.93))) (.closePath))
                   (stroke! white 1.7)))))))
 
+(defn- mail-button "Private messages. It is there once somebody wrote, and says how many are new." [x y r]
+  (let [n (unread) hidden (or clean (not= visible "") (talking?) (not (any-letters?)))]
+    (hide "mail" hidden)
+    (when-not hidden
+      (ease "mail"
+            (fn []
+              (when (pos? n) (flare x y (* r 1.9) ice 0.5))
+              (round-button "mail" x y r)
+              (at [x y]
+                  (path [-9 -6, 9 -6, 9 6, -9 6, -9 -6] nil (if (pos? n) ice white) 1.7)
+                  (path [-9 -6, 0 1.5, 9 -6] nil (if (pos? n) ice white) 1.7)
+                  (when (pos? n)
+                    (arc 11 -10 8 ice)
+                    (label (if (> n 9) "9+" n) 11 -9.5 10 "#051c26" "center" 700))))))))
+
 (defn- message "The line that says what just happened." []
   (when (and (pos? notice) (not map-open))
     (let [w (min (- W 18) (+ (* (count flash) 8.8) 30))
@@ -140,6 +156,7 @@
     (label "?" x (+ y 0.7) 18 white "center" 600)
     (sound-button (- x step) y r)
     (chat-button x (+ y step) r)
+    (mail-button (- x step) (+ y step) r)
     (message)))
 
 ;; ---------- chat bubbles ----------

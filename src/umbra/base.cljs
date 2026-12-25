@@ -54,15 +54,18 @@
         (recur (js/Math.imul (bit-xor h (aget bytes i)) 16777619) (inc i))
         (unsigned-bit-shift-right h 0)))))
 
-(defn tidy "Plain text on one line: what people write to each other and call their planets." [s]
-  (-> (.normalize s "NFC")
-      (.replace (js/RegExp. "[\\p{C}\\p{Zl}\\p{Zp}]" "gu") " ")
-      (.replace (js/RegExp. "(\\p{M}{2})\\p{M}+" "gu") "$1")
-      (.replace (js/RegExp. "\\s+" "g") " ")
-      str/trim
-      arr
-      (.slice 0 80)
-      (.join "")))
+(defn tidy "Plain text on one line: what people write to each other and call their planets."
+  ([s] (tidy s 80))
+  ([s most]
+   (-> (.normalize s "NFC")
+       (.replace (js/RegExp. "[\\p{C}\\p{Zl}\\p{Zp}]" "gu") " ")
+       (.replace (js/RegExp. "(\\p{M}{2})\\p{M}+" "gu") "$1")
+       (.replace (js/RegExp. "\\s+" "g") " ")
+       str/trim
+       arr
+       (.slice 0 most)
+       (.join "")
+       str/trim)))
 
 ;; ---------- codes that people see ----------
 (def marks "0123456789abcdefghjkmnpqrstvwxyz")   ; no i, l, o or u to misread

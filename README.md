@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**Four suns in one HTML file of 465,356 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
+**Four suns in one HTML file of 486,111 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -24,6 +24,7 @@ You are a spirit with a planet of your own on the quiet rim. Fly out, gather lig
 7. **Meet.** A friend says where they are. Zoom out, find their name, tap it, and your spirit flies there. Say something, and it appears in a bubble above you.
 8. **Visit.** A friend shows you their planet, and it stands on your map. Fly there and see how it glows and who lives on it. [How a visit works](#how-do-you-visit-a-friends-planet)
 9. **Promise.** Got something from a planet you know? Sign it a few units. That works with no internet too, from one screen to the other camera. [How](#how-can-two-planets-owe-each-other)
+10. **Write.** Send a private message to a planet you know, from any sun. Only the two of you can read it. If the other one is away, it waits. [What others can still tell](#how-do-two-planets-write-to-each-other)
 
 > **You are not alone out there.** Open the game and you see everyone else who has it open: on the map, and next to you when you meet. No account, no code, no address. It also plays offline. [What is shared and what is not](#what-do-pilots-share).
 
@@ -204,16 +205,16 @@ A spirit, a planet and one place to tap. Nothing else, because the game had grow
 
 ## How it fits
 
-The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes about half of the file. Planet keys and everything that checks them cost 14.5 KB, promises with their camera and their sealed talks 28.7 KB, several planets 11.7 KB, visits and copies at a node 16.5 KB, gatherers 8.5 KB.
+The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes about half of the file. Planet keys and everything that checks them cost 14.5 KB, promises with their camera and their sealed talks 28.7 KB, several planets 11.7 KB, visits and copies at a node 16.5 KB, gatherers 8.5 KB, private messages 20.8 KB.
 
 | Step | Bytes |
 | --- | ---: |
-| The compiled game with the rules | 576,753 |
-| The same after DEFLATE, as Base64 text | 238,032 |
+| The compiled game with the rules | 614,509 |
+| The same after DEFLATE, as Base64 text | 255,152 |
 | CLIPS as WebAssembly | 415,851 |
 | The same after DEFLATE, as Base64 text | 201,932 |
-| With the page, styles and help | **465,356** |
-| Left | **190,004** |
+| With the page, styles and help | **486,111** |
+| Left | **169,249** |
 
 **Why ClojureScript costs bytes, and why we pay.** Until 4.3 the game was JavaScript. Finding out how a flight should feel takes hundreds of small changes, and each one meant a reload. In ClojureScript a function is replaced while the raider is still behind you. The price is 70 KB for the language, a few hundredths of a second at the start, and a compiler. A frame takes as long as before. To be sure the game was the same, we played both editions in a real browser with one clock and the same dice, through 44 steps of taps, gestures and keys, and compared the page and every pixel.
 
@@ -240,7 +241,7 @@ Only what you can see. A packet has 28 bytes: a random number for this launch, w
 | A line of chat, when you write one | Stars, relics, level |
 | Your planet and its name, [once you show it](#how-does-a-friend-know-that-it-is-you) | Your planet and its name, until then |
 | How the planet looks, [to the guests you let in](#how-do-you-visit-a-friends-planet) | How it looks, to everybody else |
-| | Promises: only the two planets see them |
+| | Promises and [private messages](#how-do-two-planets-write-to-each-other): only the two planets see them |
 
 **Raiders, gatherers, asteroids and cargo stay your own.** Nobody can take your light, and you cannot take theirs. If two phones disagree about who holds the light, it is either copied or lost, and a modified client could simply claim it. That needs rules for agreement which do not exist yet. A position needs none: a false one harms nobody.
 
@@ -250,7 +251,7 @@ Only what you can see. A packet has 28 bytes: a random number for this launch, w
 
 **Strangers write packets too.** Whatever does not fit the format is dropped: impossible places, speeds and looks, old numbers, oversized text. Chat is drawn on the canvas as plain text, up to 80 characters, only from pilots within 1.5 km, and it is throttled. You can mute a pilot or switch bubbles off.
 
-**Know the limits.** These are free test servers that we do not run. Positions and chat are not encrypted, so write nothing private. The server sees your network address, as any website does. A packet can be forged, and a determined stranger can crowd the sky with false pilots. Everyone receives everything, which suits groups of friends and some dozens of others. A device follows 160 pilots at most.
+**Know the limits.** These are free test servers that we do not run. Positions and chat are not encrypted, so write nothing private there. [Messages](#how-do-two-planets-write-to-each-other) are. The server sees your network address, as any website does. A packet can be forged, and a determined stranger can crowd the sky with false pilots. Everyone receives everything, which suits groups of friends and some dozens of others. A device follows 160 pilots at most.
 
 **Fly with others** under **?** switches all of it off. Then the game sends nothing, unless you linked devices of your own. [check.py](check.py) fails the build if the code addresses any other public server. The only other address is a [node](#what-does-a-node-learn) that you choose yourself.
 
@@ -269,7 +270,7 @@ You scan a code once. After that, the device you opened last flies and the other
 - **All of your planets come along.** Linked devices share the whole list. Each planet is counted on its own. If the phone and the laptop flew from different ones without a connection, both flights count.
 - **A lost device.** Give the planet [new keys](#what-if-a-phone-is-lost) and link the devices you still have again. They get a new secret. The lost one keeps the copy it had, and friends stop believing it.
 
-**Need not be open together.** Without a node, both devices must be open at the same moment to catch up, because the public servers keep nothing. Enter a node under **Your devices** on one of them, and the others hear of it. From then on the device that flies leaves its [last word](src/umbra/stores.cljs) there, sealed with the same shared secret: all your planets, the load, stars, relics, promises and the planets you know. The laptop picks it up in the evening, long after the phone went dark. The same rules decide which flight counts.
+**Need not be open together.** Without a node, both devices must be open at the same moment to catch up, because the public servers keep nothing. Enter a node under **Your devices** on one of them, and the others hear of it. From then on the device that flies leaves its [last word](src/umbra/stores.cljs) there, sealed with the same shared secret: all your planets, the load, stars, relics, promises, messages and the planets you know. The laptop picks it up in the evening, long after the phone went dark. The same rules decide which flight counts.
 
 **Know the limits.** The public servers can see that two connections use the same address. Someone next to you may guess that you changed devices, because one pilot leaves where another appears. An installed app on an iPhone has its own storage, so open the link there with **I have a code**.
 
@@ -335,6 +336,34 @@ Show your planet to a pilot nearby, or send your card. The one who gets it finds
 
 **Know the limits.** What a guest has seen, they keep: a closed door hides only what comes later. A guest could pass the guest key on. Somebody who records the handover in flight and owns a quantum computer one day could read it, so for the long run send the card or change the lock. A card made before 4.10 still proves your planet, but does not open the door.
 
+### How do two planets write to each other?
+
+A friend's planet is on your map, and you want to tell them something that is nobody else's business. Open **Messages** (the envelope, the **?** page or the **L** key), choose the planet and write. You can be at different suns. If you are both in the game, it arrives in about a second.
+
+- **Only the two of you can read it.** For [every talk](src/umbra/post.cljs) the two planets agree on a new secret with [X-Wing](src/umbra/wing.cljs). It puts two locks on one door: X25519, tested for many years, and ML-KEM-768, made for the time of quantum computers. Whoever wants to listen has to break both.
+- **The writer is proven.** Both sides sign the talk with the [day key](#how-does-a-friend-know-that-it-is-you) of their planet, and the caller also signs whom they mean. A borrowed name, a changed message or a recorded one that is played again does nothing.
+- **It waits.** If your friend is away, the message [stays on your device](src/umbra/letters.cljs) and goes out by itself when you are both in the game. If you both use the same [node](#what-does-a-node-learn), a sealed copy waits there, and you can close the game. ✓ means that it is on their device. Whether they have read it, nobody tells you.
+- **You decide who writes.** Only a planet that you know can write to you. It gets three messages until you answer. You can mute it, block it, delete the conversation, or switch messages off for everybody.
+- **An old recording stays closed.** Both sides forget the secret when a talk ends, and every copy at a node has a key of its own that is thrown away after use. Somebody who recorded the servers and gets your phone a year later cannot open the old talks with it.
+- **Your devices have the same messages.** Linked ones pass them on to each other. **Copy in a file** contains none.
+
+| Who | What they can still tell |
+| --- | --- |
+| The two public servers | Your network address, that two connections talk, when, and whether little or much was said. Not who, and not what |
+| Others who know your planet | That somebody knocked at its door. Not who |
+| A node | Your network address, and that some boxes changed. Every message box has the same size |
+
+**Know the limits.** Messages are safe on the way, not from everything:
+
+- **What is on the phone can be read on the phone.** Whoever holds your device unlocked reads the conversations there. Delete what should not stay. Your friend keeps their half.
+- **After a loss, give [new keys](#what-if-a-phone-is-lost).** A friend's game stops talking to the lost phone as soon as it hears of them. Until then the finder can read what arrives and write in your name.
+- **Linked devices have one lasting key.** Somebody who recorded what they told each other, and later gets into one of them, could read the messages passed on that way. Linking them again makes a new key.
+- **A crowd can hold up a new friend.** Whoever knows your planet can knock without a name. If many do, a first message may take long. Friends you have already talked to have a word of their own and get through.
+- **Blocked is not said, but it can be guessed.** Your game stays silent. A changed game on the other side might tell silence from absence.
+- **No outside expert has reviewed it.** The [tests](tests/wing.cjs) hold X-Wing against the examples of its authors and against another implementation, and [others](tests/letters.cjs) forge, repeat, lose and delay everything. That finds mistakes. It does not prove that none are left.
+
+A message has up to 400 characters, and a conversation keeps the last 100. Both sides need 4.13 or later. **Rooms** for more than two are not here: a room has to agree on who is in it, and it shows its guests to each other. That is another promise than this one.
+
 ### What does a node learn?
 
 A node here is a [small program](node/vault.py) that keeps the last sealed copy and nothing before it. It is one Python file without other packages, and a Raspberry Pi is enough. **There is no public one yet, and the game plays the same without.** [How to run one](NODE.md#сховище-копій-vaultpy) (in Ukrainian, the commands speak for themselves).
@@ -343,7 +372,7 @@ A node here is a [small program](node/vault.py) that keeps the last sealed copy 
 | --- | --- |
 | The network address you come from | Whose planet it is, its name or address |
 | That some box was opened or changed | What is in it: the key never leaves your devices and guests |
-| Which boxes one connection opens, also those of several planets of yours | Exactly how much is in it: every box has one of two sizes |
+| Which boxes one connection opens, also those of several planets of yours and those of two friends who write to each other | Exactly how much is in it: every box has one of two sizes |
 
 - **Nobody can overwrite your copy.** Replacing one takes a password that only your devices can compute. The node stores no more than its hash.
 - **It can lose a copy or show an old one, not a false one.** Your devices keep everything and leave it again. Every guest checks the signature.
@@ -382,7 +411,7 @@ A signed promise cannot be taken back or denied, and the one who holds it can sh
 
 ## Roadmap
 
-A tick means that it works in v4.12 or that the tool is in this repository. Open items say how far they got.
+A tick means that it works in v4.13 or that the tool is in this repository. Open items say how far they got.
 
 **The flight**
 
@@ -402,7 +431,7 @@ A tick means that it works in v4.12 or that the tool is in this repository. Open
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 190,004 bytes free
+- [x] One HTML file under 640 KiB, 169,249 bytes free
 - [x] A build that needs only Python, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
@@ -419,7 +448,8 @@ A tick means that it works in v4.12 or that the tool is in this repository. Open
 - [x] See everyone who is in the game, on the map and up close, without a code
 - [x] Fly to a pilot with one tap, around the heat
 - [x] Speech bubbles for pilots nearby, with mute
-- [ ] Private messages and rooms. *Not started. Public servers would need encryption*
+- [x] [Private messages](#how-do-two-planets-write-to-each-other) between two planets that know each other, sealed for the two of them
+- [ ] Rooms for more than two. *Idea. A room has to agree on who is in it, and it shows its guests to each other*
 - [ ] Agreement on cargo, theft and health between players who do not trust each other. *Open question, and the key to shared play*
 - [x] [Visit a friend's planet](#how-do-you-visit-a-friends-planet), with a node also while the friend is away
 - [x] Room for many homes: about 3,800 places in 111 squares of the rim
@@ -461,7 +491,7 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**190,004 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
+**169,249 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |

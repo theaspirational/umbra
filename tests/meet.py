@@ -86,6 +86,17 @@ def main():
             print(f'PASS planet shown and proved, {t-sent:.2f} s', flush=True)
             t = wait('[...looks.values()].some(l=>l.name==="Borshch")', 'a look at the planet', 30)
             print(f'PASS planet on the map of the friend, {t-sent:.2f} s', flush=True)
+            a.do('home.name="Solanum";showPlanet();0')
+            wait(f"!!pilots.get({a.do('pilotID')})?.planet", 'the other planet', 30, b)
+            for p, x in ((a, 0), (b, 9000)):     # out of sight of each other
+                p.do(f'sector(tile(-6,2));resetFlight({x},0);port=0;moved=true;0')
+            for one, two, text in ((a, b, 'Чую тебе. Meet me at Dusk?'), (b, a, 'On my way, with armour 2')):
+                known = json.dumps(two.do('ownKeys().address')), json.dumps(one.do('ownKeys().address'))
+                sent = time.monotonic()
+                assert one.do(f'writeLetter({known[0]},{json.dumps(text)})&&(postNow({known[0]}),true)')
+                t = wait(f'lettersOf({known[1]}).m.some(l=>l[4]==={json.dumps(text)})', 'a private message', 30, two)
+                wait(f'waitingFor(lettersOf({known[0]})).length===0', 'the word that it is there', 15, one)
+                print(f'PASS private message, {t-sent:.2f} s', flush=True)
             for i, name in enumerate(('EMQX', 'HiveMQ')):
                 for p in pilots:  # leave only this server to both
                     p.do(f'brokers[{1-i}].hold||=brokers[{1-i}].url;brokers[{1-i}].url="wss://127.0.0.1:1/mqtt";brokers[{1-i}].ws?.close();'
