@@ -32,6 +32,8 @@ jobs:
           node-version: 22
       - name: Fly in a workshop with four Chrome windows and two local message servers
         run: python3 tests/workshop.py --local
+      - name: Play the first minutes on a phone
+        run: python3 tests/first.py
       - name: Exercise real WebSockets across four local nodes
         run: |
           python3 -m venv "$RUNNER_TEMP/relay"

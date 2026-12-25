@@ -32,7 +32,7 @@
 
 (defn memory-note []
   (set! (.-disabled ($ "pack")) (= storage-kind "Opening…"))
-  (set! (.-textContent ($ "memoryCount")) (str "✦ " (.toLocaleString total-stars "en") " stars · " (.-size skies) " sectors"))
+  (set! (.-textContent ($ "memoryCount")) (str "✦ " (.toLocaleString total-stars "en") " stars · " (.-size skies) (if (= 1 (.-size skies)) " square" " squares")))
   (set! (.-textContent ($ "memoryMode")) storage-kind))
 
 (declare persist-sky)

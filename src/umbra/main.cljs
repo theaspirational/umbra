@@ -63,6 +63,7 @@
 (defn toggle-map [] (if (adrift) (home-view) (set-depth (deepest))))
 
 (defn ^:async share-home "A picture of the planet without buttons, to show a friend." []
+  (panel)
   (set! clean true)
   (world)
   (set! clean false)
@@ -70,7 +71,7 @@
    (set! (.-shadowColor c) "#000")
    (set! (.-shadowBlur c) 9)
    (label (.-name home) (/ W 2) (- H 100) 30 white "center" 700)
-   (label (str "✦ " (wealth) " light gathered  ·  UMBRA") (/ W 2) (- H 68) 14 sub "center" 500))
+   (label (str "◆ " (wealth) " light gathered  ·  UMBRA") (/ W 2) (- H 68) 14 sub "center" 500))
   (let [blob (await (js/Promise. (fn [done] (.toBlob canvas done))))]
     (hand (js/File. #js [blob] "my-planet.png" #js {:type "image/png"}) "Picture saved")))
 
@@ -89,11 +90,10 @@
     "send" (send-courier)
     "forge" (forge)
     "switch" (panel "planets")
-    "friend" (share-home)
     "chat" (open-talk)
     "boost" (when (zero? (.-detail e)) (tap-boost)))
   (when (not= id "chat") (.blur ($ id))))
-(doseq [id ["help" "audio" "boost" "home" "nest" "friend" "forge" "chat" "switch" "crew" "send" "mail"]]
+(doseq [id ["help" "audio" "boost" "home" "nest" "forge" "chat" "switch" "crew" "send" "mail"]]
   (let [b ($ id)]
     (set! (.-onmouseenter b) #(set! hover id))
     (set! (.-onmouseleave b) #(set! hover ""))
@@ -105,6 +105,7 @@
   (set! (.-onpointerdown boost)
         #(when (= (.-button %) 0) (set! boost-finger (.-pointerId %)) (.setPointerCapture boost (.-pointerId %))))
   (set! (.-onlostpointercapture boost) #(set! boost-finger nil))
+  (set! (.-onclick ($ "friend")) #(share-home))
   (set! (.-onclick ($ "journey")) #(panel "journey"))
   (set! (.-onclick ($ "close")) #(panel))
   (set! (.-onclick ($ "back")) #(panel))

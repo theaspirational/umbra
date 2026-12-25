@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**Four suns in one HTML file of 454,365 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
+**Four suns in one HTML file of 456,722 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -157,6 +157,15 @@ Motion, drawing, sound and networking are [ClojureScript](src/umbra), because th
 
 **Did the move change the game?** The [tests](tests/rules.cjs) fly v4.1.0 and this version side by side with the same dice, on a planet where no familiar works, and they never drift apart. In play there are three small differences: heat and raiders react up to a tenth of a second later, numbers are cut to four decimals, and one asteroid of 13,042 is gone because of that.
 
+### What does a new player see first?
+
+A spirit, a planet and one place to tap. Nothing else, because the game had grown faster than anybody could learn it.
+
+- **One thing at a time.** A [cue](src/umbra/cues.cljs) points at the one thing that matters now, in the world itself and in a few words. What you have done once is not pointed at again.
+- **A button comes when it is of use.** The house with the first light, the familiars once a second one lives there, the double arrow when raiders may come, armour after two trips.
+- **The first tap leads to light.** Until 4.10 nothing to gather was in sight, and a tap near the planet opened a page or drew you back.
+- **[A simulated newcomer](tests/first.cjs)** that follows the cues has a second familiar in under half a minute. People are slower and more surprising, so here is [how to watch one](WATCHING.md).
+
 ### What did we try and drop?
 
 - **Unique resources and trade.** Two prototypes gave planets or regions their own materials, with neighbours who bartered and lent. Trade became the centre of the game and pushed flying aside. There is now one resource and nobody to bargain with.
@@ -170,12 +179,12 @@ The limit is **655,360 bytes for the complete HTML file on disk**. Everything th
 
 | Step | Bytes |
 | --- | ---: |
-| The compiled game with the rules | 551,468 |
-| The same after DEFLATE, as Base64 text | 227,304 |
+| The compiled game with the rules | 557,493 |
+| The same after DEFLATE, as Base64 text | 229,744 |
 | CLIPS as WebAssembly | 415,851 |
 | The same after DEFLATE, as Base64 text | 201,932 |
-| With the page, styles and help | **454,365** |
-| Left | **200,995** |
+| With the page, styles and help | **456,722** |
+| Left | **198,638** |
 
 **Why ClojureScript costs bytes, and why we pay.** Until 4.3 the game was JavaScript. Finding out how a flight should feel takes hundreds of small changes, and each one meant a reload. In ClojureScript a function is replaced while the raider is still behind you. The price is 70 KB for the language, a few hundredths of a second at the start, and a compiler. A frame takes as long as before. To be sure the game was the same, we played both editions in a real browser with one clock and the same dice, through 44 steps of taps, gestures and keys, and compared the page and every pixel.
 
@@ -344,7 +353,7 @@ A signed promise cannot be taken back or denied, and the one who holds it can sh
 
 ## Roadmap
 
-A tick means that it works in v4.10 or that the tool is in this repository. Open items say how far they got.
+A tick means that it works in v4.11 or that the tool is in this repository. Open items say how far they got.
 
 **The flight**
 
@@ -364,7 +373,7 @@ A tick means that it works in v4.10 or that the tool is in this repository. Open
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 200,995 bytes free
+- [x] One HTML file under 640 KiB, 198,638 bytes free
 - [x] A build that needs only Python, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
@@ -373,7 +382,8 @@ A tick means that it works in v4.10 or that the tool is in this repository. Open
 - [x] Flight, drawing and everything else changed while you play, from an editor
 - [x] A [workshop](DEV.md#change-it-for-your-friends-too) where one host changes the game and friends feel it mid-flight, with the same raiders for all
 - [ ] Measure real iPhones, Android phones and Macs: frame time, battery, sound. *Next. So far only headless Chromium*
-- [ ] Watch new players in their first minute. *Next*
+- [x] A first flight that shows one thing at a time
+- [ ] Watch new players in their first minute. *Next. [How to do it](WATCHING.md)*
 
 **Flying together**
 
@@ -422,10 +432,11 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**200,995 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
+**198,638 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |
+| [WATCHING.md](WATCHING.md) | What to ask and what to look for when somebody plays for the first time |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Your first landmark, your own world in a fork |
 | [DEV.md](DEV.md) | Changing a running game, by hand or with Claude Code, alone or with friends in it |
 | [HOSTING.md](HOSTING.md) | Publishing, mirrors, updates and offline play |

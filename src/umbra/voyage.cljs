@@ -109,7 +109,7 @@
     (when (< at 0.8) (set! dared nil))
     (when (and homing (.-reach homing) (not (identical? homing s)) (not (identical? homing dared))
                (< (* (- 1 at) (.-reach s) span) 700) (< cargo (fare homing)))
-      (say-line (str "Gather ✦ " (fare homing) " first, or you freeze out there") 4.5)
+      (say-line (str "Gather ◆ " (fare homing) " first, or you freeze out there") 4.5)
       (bell 165 0.5)
       (sets! dared homing, voyage nil)
       (steer-to #js {:x (+ (.-x me) (* 0.6 (.-vx me))) :y (+ (.-y me) (* 0.6 (.-vy me)))}))))

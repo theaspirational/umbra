@@ -67,6 +67,10 @@ g(`belts.clear();globalThis.rock=belt(squareAt(suns[1].x+1,suns[1].y)).find(q=>q
 assert(g('home.from===2&&cargo>=2*rock.cap'),g('JSON.stringify([home.from,cargo,rock.cap])'));
 g('saveHome();globalThis.n0=stage;arrive(home.n,mooring().x,mooring().y);globalThis.m=home.from');assert(g('m')===2);
 g('cargo=30;fly(3,()=>!cargo)');assert(g('home.suns===2&&home.from===0&&said.some(t=>/First light from Dusk/.test(t))'),g('said.join("|")'));
+// Also when a courier takes all of it, and then the next load is not from there.
+g('home.suns=0;home.used=20;home.crew={guard:1,courier:20};home.called=0;bare();at(0,.6,2,20);home.from=2;fly(1);sendCourier();fly(60,()=>home.sent)');
+assert(g('!cargo&&home.sent===20&&home.suns===2&&home.from===0&&said.some(t=>/^First light from Dusk/.test(t))'),g('JSON.stringify([cargo,home.sent,home.suns,home.from,said])'));
+g('fly(60,()=>!runner);home.crew={guard:1};home.used=0;home.from=0');
 console.log('PASS Dusk');
 
 // Pulse: the line moves with time, the same time for everybody. Armour does not stop a flare.

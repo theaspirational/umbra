@@ -36,6 +36,8 @@ const fly=(g,seconds)=>{for(let i=0;i<seconds*30&&!g('!!guest');i++){net.stamp+=
  console.log('PASS a planet shown in flight is on the map of those who were near, and only of those');
 
  // ---------- the visit ----------
+ // A planet stands in any quiet square, and next door one flies: so from the other side.
+ B(`sector(tile(gx(${seen.n})<0?6:-6,2));resetFlight(300,0);port=0;moved=true`);
  B('W=800;H=600;cargo=0');B(`goThere(looks.get('${addr(A)}'))`);B('flight(.1)');
  assert(B(`guest?.a==='${addr(A)}'&&stage===${seen.n}&&port===0`),'an empty spirit takes the gates');
  for(let i=0;i<90;i++)B('flight(1/30)');assert(B('Math.hypot(me.x-guest.x,me.y-guest.y)>guest.r+60&&!!guest'),'and rests beside it');

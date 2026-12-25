@@ -16,7 +16,7 @@
             [umbra.road :refer [follow tail-look]]
             [umbra.sound :refer [bell say-line]]
             [umbra.space :refer [span g-x g-y lights too-hot? sun-near sun-here out-of from-sun]]
-            [umbra.state :refer [me home age visible pilots pilot-id left-id online serial unseen-till homing voyage moved resting?]]))
+            [umbra.state :refer [me home age visible pilots pilot-id left-id online serial unseen-till homing voyage moved notice novice? resting?]]))
 
 (def ^:private words (.split "Ash Birch Comet Dune Ember Fern Glow Heron Iris Juniper Kite Lark Moss Nova Onyx Pearl Quill Raven Sable Tide" " "))
 (defn callsign [id] (str (aget words (js-mod id 20)) " " (+ 10 (js-mod (floor (/ id 20)) 90))))
@@ -81,8 +81,12 @@
 
 (defn greet "A server is ready to listen." []
   (set! last-sent -1e5)
-  (hail)
-  (when (and online (not (read-local "met")) (save-local "met" "1"))
+  (hail))
+(defonce ^:private met (some? (read-local "met")))
+(defn- introduce "Said once, when the first light is home." []
+  (when (and online (not met) (connected?) (not (novice?)) (<= notice 0))
+    (set! met true)
+    (save-local "met" "1")
     (say-line "Online · other pilots can see you" 4)))
 (set! radio/ready #(greet))
 
@@ -121,6 +125,7 @@
 
 (defn transmit "Speaks only when the others' guess of our flight has gone wrong." []
   (change-sky)
+  (introduce)
   (when (and online (not left) (not (resting?)) (not (unseen?)) (connected?))
     (if (nil? last-said)
       (announce)
@@ -180,7 +185,7 @@
   (let [p #js {:id id :x x :y y :a 0 :trail #js [] :track #js [] :said 0 :flow 0 :call (callsign id) :col (hue-of id)
                :wisp #js {:x x :y y :dx 36 :dy -24 :vx 0 :vy 0}}]
     (.set pilots id p)
-    (when (and (connected?) (< (.-size pilots) 4))
+    (when (and (connected?) (< (.-size pilots) 4) (not (novice?)))
       (say-line (str (.-call p) " is here") 2.4)
       (bell 659 0.5)
       (bell 988 0.6 0.15))
