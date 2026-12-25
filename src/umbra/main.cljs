@@ -5,6 +5,8 @@
   (:require [umbra.base :refer [$ on arr sub white save-local]]
             [umbra.canvas :refer [label paint-stones] :refer-macros [saved]]
             [umbra.devices :refer [hand keep-up show-chain wake-link]]
+            [umbra.eye]
+            [umbra.flicker]
             [umbra.flight :refer [flight]]
             [umbra.friends :as friends :refer [called callsign chat-on set-online sweep transmit]]
             [umbra.helm :refer [stop]]

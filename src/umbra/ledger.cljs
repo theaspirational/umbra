@@ -150,7 +150,9 @@
       (set! whose (str (.-id me) (.-address me)))
       (set! book (read-book (.-address me) (or (aget (all-books) (.-id me)) #js {}))))
     book))
+(defonce ^:private marked nil)           ; the number of the whole book, until something changes
 (defn- save-book "False if this browser has no room, and then nothing may be said to others." []
+  (set! marked nil)
   (and (not gone)
        (let [all (all-books)]
          (aset all (.-id home) (plain-book))
@@ -317,7 +319,10 @@
 ;; ---------- linked devices and files ----------
 (defn row-mark [r] (check-sum (encode-text (js/JSON.stringify (plain-row r)))))
 (defn book-mark "One number for the whole book." []
-  (reduce (fn [h r] (bit-xor h (row-mark r))) (check-sum (encode-text (str (.-pot (open-book)) (.-pt book)))) (rows-kept)))
+  (let [rows (rows-kept)]
+    (when (or (nil? marked) (not (identical? (aget marked 0) book)))
+      (set! marked #js [book (reduce (fn [h r] (bit-xor h (row-mark r))) (if (zero? (.-pt book)) 0 (check-sum (encode-text (str (.-pot book) (.-pt book))))) rows)]))
+    (aget marked 1)))
 (defn share-row [address] (plain-row (row-of address)))
 (defn share-book "For a file. The line stays with this device, so a copy starts a line of its own." []
   (let [b (when (open-book) (plain-book))] (when b (js-delete b "line") b)))

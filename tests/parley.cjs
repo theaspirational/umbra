@@ -61,5 +61,28 @@ if(require.main===module)(async()=>{
  trust(B2,A3,10);const b3=net.disk(Object.fromEntries(B2.disk.m));b3.setItem('umbra/p3/rings/promises','{}');net.close(B2);const B3=await net.open(file,{disk:b3});near(B3,150);
  assert.equal(row(B3,A3).owes,0);wish(B3,A3);await net.until(40000,()=>row(B3,A3).owes===10,'the debtor brings it');await net.pass(3000);assert.equal(row(B3,A3).ok,10,'what counted before counts again');
  net.close(A3);net.close(B3);net.close(C);
- console.log('PASS an old copy and an empty book catch up from the other side');process.exit()
+ console.log('PASS an old copy and an empty book catch up from the other side');
+
+ // ---------- side by side, without any server ----------
+ const off=()=>net.open(file,{online:false}),show=(g,to)=>[...g(to?`noteFor('${addr(to)}')`:'cardNote()')],see=(g,b)=>JSON.parse(g('b=>JSON.stringify(takeNote(Uint8Array.from(b)))')(b),(k,v)=>k==='row'?undefined:v);
+ {const X=await off(),Y=await off(),Z=await off();X('home.name="Xenon"');Y('home.name="Yarrow"');const w=net.wire.length;
+  assert.equal(see(Y,show(X)).address,addr(X));assert.equal(Y(`planets.get('${addr(X)}').n`),'Xenon','a card held out makes us known');trust(Y,X,10);
+  assert.equal(see(X,show(Y,X)).address,addr(Y));give(X,Y,4);const n=show(X,Y);let r=see(Y,n);assert.equal(r.news.counted,4);assert(n.length<5700,'one message, '+n.length+' bytes');
+  assert.equal(see(Y,n).news.change,0,'the same picture twice');assert.equal(see(X,n).own,true);assert.equal(see(Z,n).other,true,'a promise for somebody else');
+  settle(Y,X,1);see(X,show(Y,X));assert.equal(row(X,Y).owes,-3);
+  for(const at of [0,1,30,60,900,2030,2100,2300,3900]){const bad=[...n];bad[at]^=1;const before=row(Y,X);see(Y,bad);assert.deepEqual(row(Y,X),before)}for(const l of [0,1,2,33,58,59,2000,2200])assert(!see(Y,n.slice(0,l))||l>32);
+  // X lost its book. Y sees that from its message and gives the sheet back with its own.
+  X.disk.setItem('umbra/p3/rings/promises','{}');net.close(X);const X2=await net.open(file,{disk:X.disk,online:false});see(Y,show(X2,Y));see(X2,show(Y,X2));assert.equal(row(X2,Y).owes,-3);
+  assert.equal(net.wire.length,w,'not one byte went over a server');for(const g of [X2,Y,Z])net.close(g)}
+ console.log('PASS side by side: cards, promises, a lost book, and no server');
+
+ // ---------- linked devices ----------
+ {const P=await net.open(file),L=await net.open(file,{kind:'laptop'}),Q=await net.open(file,{online:false});P('home.name="Pine"');P('shards=50;saveShards();saveHome()');
+  see(P,show(Q));see(Q,show(P));trust(P,Q,10);P('choosePot(100)');give(P,Q,2);give(Q,P,9);see(P,show(Q,P));
+  P('startPair()');await net.until(5000,()=>P('!!pair'),'a code');L(`join(readCode(${JSON.stringify(P('pageLink(pair.code)'))}))`);await net.until(12000,()=>L('!!link&&!link.fresh'),'linked');
+  await net.until(40000,()=>row(L,Q).owes===7&&L('bookMark()')===P('bookMark()'),'the laptop holds the same promises');assert.equal(L('book.pot'),100);
+  // The laptop flies now, and the phone hears what it does.
+  L('takeTurn()');await net.pass(2000);settle(L,Q,3);give(L,Q,6);await net.until(40000,()=>L('bookMark()')===P('bookMark()'),'the phone too');assert.equal(row(P,Q).owes,-2);
+  assert(new Set(net.wire.filter(m=>m.t.startsWith('umbra/s1/')).map(m=>m.body.length)).size<=2,'two sizes only');for(const g of [P,L,Q])net.close(g)}
+ console.log('PASS linked devices hold one book, and the servers cannot tell it from stars');process.exit()
 })().catch(e=>{console.error(e);process.exit(1)});

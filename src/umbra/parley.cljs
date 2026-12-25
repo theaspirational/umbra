@@ -11,18 +11,18 @@
   Then each side says what it holds, and sends what the other one lacks. The
   sheets are signed one by one, see ledger.cljs."
   (:refer-clojure :exclude [min max])
-  (:require [umbra.base :refer [arr encode-text joined now random-bytes]]
+  (:require [umbra.base :refer [arr encode-text joined now plain random-bytes tidy]]
             [umbra.chain :refer [open-door close-lane lanes seal]]
             [umbra.kem :refer [kem-pair enclose disclose]]
-            [umbra.keys :refer [own-keys spell unspell four four-at head same? who key-hash day-key SIGNATURE KEY]]
-            [umbra.lang :refer [min max put! sets!]]
+            [umbra.keys :refer [own-keys spell unspell four four-at head same? who key-hash day-key mark-shown SIGNATURE KEY]]
+            [umbra.lang :refer [min max attempt put! sets!]]
             [umbra.lattice :refer [sha3 sign valid?]]
             [umbra.ledger :refer [SHEET row-of keep-row rows-kept totals latest my-sheets read-sheet take-sheets world-mark
                                   write-reference keep-word weigh-word]]
             [umbra.met :refer [planets file-planet]]
             [umbra.passport :as passport :refer [flying? shown? papers]]
             [umbra.sky :refer [from-base64]]
-            [umbra.state :refer [pilots]]))
+            [umbra.state :refer [home pilots]]))
 
 (def PAGE (+ SHEET SIGNATURE))           ; bytes of one sheet
 (def ^:private space "umbra/c1/")
@@ -84,20 +84,21 @@
     (when-let [mine (my-sheets address)] (tell-sheets talk mine))
     true))
 
+(defn- pages-in "The sheets in a message, from this byte on." [b at]
+  (.filter (js/Array.from #js {:length (/ (- (.-length b) at) PAGE)} (fn [_ i] (read-sheet (.slice b (+ at (* i PAGE)) (+ at (* (inc i) PAGE))))))
+           some?))
+(defn- lacks? "Do they know less than these sums? They told their own numbers first, then ours." [b sums from]
+  (.some #js [(.-p sums) (.-s sums) (.-f sums)] (fn [v i] (< (four-at b (+ 1 (* 4 (+ from i)))) (min 4294967295 v)))))
 (defn- hear-sheets [talk b]
   (when (and (>= (.-length b) 25) (zero? (js-mod (- (.-length b) 25) PAGE)))
-    (let [address (.-address talk) at #(four-at b (+ 1 (* 4 %)))
-          list (.filter (js/Array.from #js {:length (/ (- (.-length b) 25) PAGE)}
-                                       (fn [_ i] (read-sheet (.slice b (+ 25 (* i PAGE)) (+ 25 (* (inc i) PAGE))))))
-                        some?)
+    (let [address (.-address talk)
+          list (pages-in b 25)
           was (row-of address)
           news (take-sheets address (.-v talk) (.-pk talk) list)]
       (when news
-        (let [r (.-row news) m (totals (.-m r)) o (totals (.-o r))
-              lacks (fn [sums from] (or (< (at from) (min 4294967295 (.-p sums))) (< (at (+ from 1)) (min 4294967295 (.-s sums))) (< (at (+ from 2)) (min 4294967295 (.-f sums)))))
-              ;; They told their own numbers first, then ours.
-              theirs (if (lacks o 0) (.-o r) #js [])
-              mine (when (or (.-theirs news) (lacks m 3)) (my-sheets address))
+        (let [r (.-row news)
+              theirs (if (lacks? b (totals (.-o r)) 0) (.-o r) #js [])
+              mine (when (or (.-theirs news) (lacks? b (totals (.-m r)) 3)) (my-sheets address))
               pile (.concat theirs (or mine #js []))]
           (when (or (.-theirs news) (.-mine news)) (heard-sheets address news))
           ;; A few answers, so that two books which can not agree do not go on for ever.
@@ -108,6 +109,49 @@
           (when (and (pos? (.-e r)) (not= (.-e r) (.-g r)))
             (when (keep-row (js/Object.assign #js {} r #js {:g (.-e r)}))
               (say-to talk #js [7] (write-reference r)))))))))
+
+;; ---------- side by side ----------
+;; The same without a talk: one message from a screen to a camera, or as a file.
+(defonce behind (js/Set.))               ; planets that lack a sheet of their own which we hold
+(defn card-note "Who I am, for somebody who does not know my planet yet." []
+  (mark-shown)
+  (joined #js [1] (unspell (.-address (own-keys))) (encode-text (.-name home))))
+(defn note-for "All they need to believe me. Nil if there was no room to keep it here." [address]
+  (when-let [mine (my-sheets address)]
+    (mark-shown)
+    (let [r (row-of address) lists (papers) name (encode-text (.-name home)) n (.-length lists)]
+      (apply joined #js [2] (six (totals (.-m r)) (totals (.-o r))) (unspell (.-address (own-keys)))
+             #js [(.-length name)] name (.-pk (day-key)) #js [(bit-shift-right n 8) (bit-and n 255)] lists
+             (.map (.concat (.slice mine -3) (if (.has behind address) (.slice (.-o r) -2) #js [])) #(.-b %))))))
+(defn- tidy-name [b] (.slice (tidy (or (attempt (.decode plain b)) "")) 0 16))
+(defn take-note
+  "What another device showed. Gives whose it was and what changed, or nil if
+  that was no such message. Somebody held it out to us, so we know them now."
+  [b]
+  (case (aget b 0)
+    1 (when (> (.-length b) 32)
+        (let [address (spell (.slice b 1 33)) name (tidy-name (.slice b 33 97))]
+          (if (= address (.-address (own-keys)))
+            #js {:own true}
+            (do (when-not (acquainted address) (file-planet address name 0)) #js {:address address}))))
+    2 (when (> (.-length b) 58)
+        (let [address (spell (.slice b 25 57)) pk-at (+ 58 (aget b 57)) lists-at (+ pk-at KEY 2)
+              sheets-at (+ lists-at (* 256 (or (aget b (- lists-at 2)) 0)) (or (aget b (- lists-at 1)) 0))]
+          (cond
+            (= address (.-address (own-keys))) #js {:own true}
+            (or (> sheets-at (.-length b)) (not (zero? (js-mod (- (.-length b) sheets-at) PAGE)))) nil
+            :else
+            (let [is (proven address (.slice b pk-at (- lists-at 2)) (.slice b lists-at sheets-at))
+                  list (pages-in b sheets-at)]
+              (cond
+                (nil? is) #js {:false true}
+                (not (.some list #(= (.-to %) (.-address (own-keys))))) #js {:other true}
+                :else
+                (do (file-planet address (tidy-name (.slice b 58 pk-at)) (.-v is))
+                    (when-let [news (take-sheets address (.-v is) (.-pk is) list)]
+                      (if (lacks? b (totals (.-o (row-of address))) 0) (.add behind address) (.delete behind address))
+                      #js {:address address :news news})))))))
+    nil))
 
 ;; ---------- words about somebody ----------
 (defn- blurred "A planet's address as only this talk can read it." [talk address] (.slice (sha3 word-mark (.-hash talk) (unspell address)) 0 8))
