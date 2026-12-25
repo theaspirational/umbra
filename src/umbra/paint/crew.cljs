@@ -5,13 +5,13 @@
   behind the planet, the near half in front of it."
   (:refer-clojure :exclude [min max])
   (:require [umbra.base :refer [PI T gold white clamp]]
-            [umbra.canvas :refer [flare arc ellipse label diamond stroke!] :refer-macros [saved at path]]
+            [umbra.canvas :refer [new-canvas flare arc ellipse label diamond stroke!] :refer-macros [saved at path]]
             [umbra.crew :refer [jobs crew-size idle-count escort-size skill]]
-            [umbra.lang :refer [min max cos sin floor each *!]]
+            [umbra.lang :refer [min max cos sin floor each *! sets!]]
             [umbra.paint.spirit :refer [guide]]
             [umbra.rules :refer [law]]
             [umbra.space :refer [span near sx sy edge away radius gx gy ground-of guarded? lights]]
-            [umbra.state :refer [c me home stage age scale view-scale less-motion hunters bolts runner along]]))
+            [umbra.state :as state :refer [c dpr me home stage age scale view-scale less-motion hunters bolts runner along]]))
 
 (def ^:private colours (let [[amber aqua pink leaf violet] lights]
                          {"guard" amber "courier" aqua "lamplighter" violet "gardener" leaf "weaver" pink "" white}))
@@ -21,19 +21,20 @@
 (defn- wing "One side of the wings, s is 1 or -1." [s long h color]
   (path [(* s 2) -2, (* s long) (- h), (* s long 0.72) 1, (* s 2) 3] (str color "66") color 0.9))
 
+(def ^:private beat 3.3)                 ; everything about it moves in this rhythm, so it can be kept
 (defn- mark "What it carries tells its job." [job t color]
   (case job
     "guard" (path [-2 -3.4, 0 -10, 2 -3.4] "#fff3d0" color 0.9)
     "courier" (diamond 0 6.4 2 "#80ffd5" true)
     "lamplighter" (do (path [0 -3, 0 -8] nil color 0.9)
-                      (flare 0 -10 12 color (+ 0.75 (* 0.25 (sin (* t 2)))))
+                      (flare 0 -10 12 color (+ 0.75 (* 0.25 (sin (* t beat)))))
                       (arc 0 -10 1.7 white))
     "gardener" (doseq [s [-1 1]] (at [(* s 2.6) -6.4 (* s 0.7)] (ellipse 0 0 1.6 3.6 (str color "88") color 0.9)))
-    "weaver" (dotimes [i 2] (let [a (+ (* t (if (zero? i) 1.6 -1.1)) i)] (arc 0 0 (+ 8 (* 2.6 i)) nil color 0.9 a (+ a 2.3))))
+    "weaver" (dotimes [i 2] (let [a (+ (* t beat (if (zero? i) 1 -1)) i)] (arc 0 0 (+ 8 (* 2.6 i)) nil color 0.9 a (+ a 2.3))))
     (label "+" 0 -9 9 white "center" 700)))
 
 (defn draw-one "A familiar at the origin of the canvas, about 20 units wide." [job t]
-  (let [color (colours job) h (+ 5 (* 2.4 (sin (* t 3.3)))) long (if (= job "courier") 12 8.4)]
+  (let [color (colours job) h (+ 5 (* 2.4 (sin (* t beat)))) long (if (= job "courier") 12 8.4)]
     (flare 0 0 19 color 0.85)
     (wing -1 long h color)
     (wing 1 long h color)
@@ -41,6 +42,25 @@
     (arc -1.3 -0.2 0.7 "#33231c")
     (arc 1.3 -0.2 0.7 "#33231c")
     (mark job t color)))
+
+;; A crowd is drawn from pictures: 48 moments of one beat of the wings for each job.
+(def ^:private moments 48)
+(def ^:private room 25)                  ; units from the middle of a picture to its edge
+(defonce ^:private pictures (js/Map.))
+(defn- picture [job i]
+  (let [key (str job i)]
+    (or (.get pictures key)
+        (let [img (new-canvas 120 120) screen state/c]
+          (set! state/c (.getContext img "2d"))
+          (sets! (.-lineJoin state/c) "round", (.-lineCap state/c) "round")
+          (try (at [60 60 0 (/ 60 room)] (draw-one job (/ (* i T) moments beat)))
+               (finally (set! state/c screen)))
+          (.set pictures key img)
+          img))))
+(defn- draw-kept [job t]
+  (if (> (* view-scale dpr) 3)           ; so close that a picture would be soft
+    (draw-one job t)
+    (.drawImage c (picture job (mod (floor (/ (* t beat moments) T)) moments)) (- room) (- room) (* 2 room) (* 2 room))))
 
 ;; ---------- the orbits ----------
 (def ^:private lean 0.36)                ; the plane is turned clockwise by this
@@ -73,8 +93,8 @@
          ;; Dust in the orbit makes it a ring.
          (set! (.-fillStyle c) (str color "88"))
          (when (> z 0.12)
-           (dotimes [k 46]
-             (spot r i (+ k (* 0.37 (sin (* k 12.9)))) 46 (* t 0.8)
+           (dotimes [k 34]
+             (spot r i (+ k (* 0.37 (sin (* k 12.9)))) 34 (* t 0.8)
                    (fn [x y s] (when (= front (pos? s))
                                  (let [w (+ 0.5 (* 0.7 (js-mod k 3) 0.5)) o (* 2.4 (sin (* k 7.7)))] (.fillRect c x (+ y o) w w)))))))
          (dotimes [k (if (and (= job "guard") (> along 0.02)) (- n (escort-size)) n)]
@@ -87,7 +107,7 @@
                        (saved
                         (*! (.-globalAlpha c) close)
                         (at [x y (* 0.16 (sin (+ (* t 1.3) (* k 2.1)))) (* (+ 1 (* 0.2 s)) (if (> n 16) 0.72 0.94))]
-                            (draw-one job (+ t (* k 1.7)))))))))))))))
+                            (draw-kept job (+ t (* k 1.7)))))))))))))))
 
 ;; ---------- at work ----------
 (defn- guard-spot "Where the k-th guard is: in orbit, beside the spirit, or on the way between." [k visit]

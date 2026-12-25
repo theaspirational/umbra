@@ -49,7 +49,7 @@ const close=g=>{games.delete(g);for(const h of hubs.values())for(const s of [...
 const sleep=g=>{g('document.hidden=true');g.me.cut=true;g.me.asleep=true;for(const h of hubs.values())for(const s of [...h])if(s.owner===g.me){h.delete(s);s.dead=true}};
 const earn=(g,n)=>g(`cargo=0;enterHome();shards+=${n};home.trips=(home.trips||0)+1;saveLocal('shards',String(shards));saveHome()`);
 const look=g=>JSON.parse(g('JSON.stringify({light:shards,all:wealth(),arm:home.arm,name:home.name,id:home.id,rest:resting(),stars:totalStars,relics:archive.size,shelf:shelf().length,cargo,stage,members:link&&Object.values(link.peers).map(p=>p.name).sort(),visible})'));
-async function pair(host,guest){host('startPair()');await pass(900);guest(`join(readCode(${JSON.stringify(host('pageLink(pair.code)'))}))`);await pass(6000)}
+async function pair(host,guest){host('startPair()');await pass(900);for(let i=0;i<50&&!host('pair');i++)await pass(120);guest(`join(readCode(${JSON.stringify(host('pageLink(pair.code)'))}))`);await pass(6000)}
 
 (async()=>{
  // A scan, and the empty laptop plays the phone's planet.
