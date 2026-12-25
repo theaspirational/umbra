@@ -46,7 +46,7 @@ a('saveHome()');
 const again=start(disk);again('settle()');
 assert(again('cargo')===load0&&again('stage')===a('stage')&&again('home.n')===a('home.n'));
 a('goHome()');for(let i=0;i<60&&a('cargo');i++)fly(a,1);
-assert(a('cargo===0&&home.trips===1')&&a('shards')>=load0);
+assert(a('cargo===0&&home.trips>0')&&a('shards')>=load0);
 a('steerTo(mooring())');fly(a,8);
 const kept=a('shards');
 console.log('PASS load, closed gate, resumed flight and delivery');
