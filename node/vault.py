@@ -11,7 +11,9 @@ steps.
 A game opens a box by its address, 128 random-looking bits, and gets the last
 message left there. The message is sealed, and the node has no key. To replace a
 message takes a token that only its owner can compute. The node keeps the hash of
-the token, the message and the day, and writes down nothing about who came.
+the token, the message and the day, and writes down nothing about who came. So
+that nobody can fill it alone, one network address gets a tenth of the lines and
+of the new boxes a day.
 
 Spoken is a small part of MQTT 3.1.1 over WebSocket. The formats are in
 PROTOCOL.md, "Скринька b1".
@@ -21,7 +23,9 @@ import asyncio
 import base64
 import contextlib
 import hashlib
+import ipaddress
 import re
+import secrets
 import signal
 import sqlite3
 import time
@@ -32,6 +36,8 @@ LONGEST = 12 * 1024          # of a sealed message
 FRAME = LONGEST + 256
 OPEN = 64                    # boxes that one connection may have open
 IDLE = 45                    # seconds without a word, then the line is dropped
+SHARE = 10                   # one address gets a tenth of the lines and of the new boxes a day
+WAITING = 8 << 20            # bytes in memory, then they go to the disk before the minute is over
 KEEP = 400                   # days without a change or a visit, then a box is given up
 
 
@@ -53,6 +59,8 @@ class Shelf:
                         '(name BLOB PRIMARY KEY, lock BLOB NOT NULL, data BLOB NOT NULL, day INTEGER NOT NULL) WITHOUT ROWID')
         self.most, self.new_a_day = megabytes << 20, new_a_day
         self.fresh = {}      # name to (lock, data, day), not on the disk yet
+        self.waiting = 0     # bytes in there, or a little more
+        self.by = {}         # new boxes of today by who left them, see Vault.source
         self.count, self.size = self.db.execute('SELECT count(*), coalesce(sum(length(data)), 0) FROM box').fetchone()
         self.new, self.day = 0, today()
 
@@ -67,9 +75,10 @@ class Shelf:
             return b''
         if row[2] < today() - 30:    # still in use: remember that, but not when exactly
             self.fresh[name] = row[0], row[1], today()
+            self.waiting += len(row[1])
         return row[1]
 
-    def leave(self, name, token, lock, data):
+    def leave(self, name, token, lock, data, who=b''):
         """Replaces a message. The first one to leave something sets the lock."""
         row = self.get(name)
         if row and hash16(token) != row[0]:
@@ -80,12 +89,17 @@ class Shelf:
         if not row:
             if self.day != today():
                 self.new, self.day = 0, today()
-            if self.new >= self.new_a_day:
+                self.by.clear()
+            if self.new >= self.new_a_day or self.by.get(who, 0) >= self.new_a_day // SHARE:
                 return False
+            self.by[who] = self.by.get(who, 0) + 1
             self.new += 1
             self.count += 1
         self.size += grows
         self.fresh[name] = lock, data, today()
+        self.waiting += len(data) + 200
+        if self.waiting > WAITING:
+            self.flush()
         return True
 
     def flush(self):
@@ -95,6 +109,7 @@ class Shelf:
                 self.db.executemany('INSERT OR REPLACE INTO box VALUES (?, ?, ?, ?)',
                                     [(n, *row) for n, row in self.fresh.items()])
             self.fresh.clear()
+            self.waiting = 0
 
     def clear_out(self):
         """Gives up boxes that nobody has opened for more than a year."""
@@ -152,6 +167,7 @@ class Line:
     def __init__(self, reader, writer):
         self.reader, self.writer = reader, writer
         self.boxes = set()
+        self.who = b''
         self.closed = False
 
     async def frame(self):
@@ -189,7 +205,7 @@ class Line:
     def write(self, kind, data):
         if self.closed or self.writer.transport.is_closing():
             return
-        if self.writer.transport.get_write_buffer_size() > 40 * FRAME:
+        if self.writer.transport.get_write_buffer_size() > 8 * FRAME:
             self.end()
             return
         size = len(data)
@@ -209,6 +225,25 @@ class Vault:
         self.shelf, self.limit = shelf, limit
         self.lines = 0
         self.open = {}       # name to the lines that have the box open
+        self.salt = secrets.token_bytes(16)
+        self.by = {}         # lines by who holds them
+
+    def source(self, writer, has):
+        """Who shares one part of what the node has to give, so that nobody takes all of it.
+
+        A hash of the network address that only this process can make. It stays in
+        memory and is never written down. If a server with a certificate stands in
+        front, it says whose words it passes on."""
+        def read(text):
+            ip = ipaddress.ip_address(text.strip().partition('%')[0])
+            return getattr(ip, 'ipv4_mapped', None) or ip
+        who = read((writer.get_extra_info('peername') or ['::'])[0])
+        if who.is_private:
+            with contextlib.suppress(ValueError):
+                who = read(has.get('x-forwarded-for', '').rpartition(',')[2])
+        if who.version == 6:         # a household has at least so many of them
+            who = ipaddress.ip_network((int(who), 64), strict=False)
+        return hash16(self.salt + str(who).encode())
 
     async def welcome(self, line):
         """HTTP first. A browser gets a line of text, a game gets a WebSocket."""
@@ -223,7 +258,8 @@ class Vault:
             line.writer.write(b'HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\n'
                               b'Content-Length: %d\r\n\r\n' % len(text) + text)
             return False
-        if self.lines >= self.limit or 'mqtt' not in [p.strip() for p in has.get('sec-websocket-protocol', '').split(',')]:
+        line.who = self.source(line.writer, has)
+        if self.lines >= self.limit or self.by.get(line.who, 0) >= max(8, self.limit // SHARE) or 'mqtt' not in [p.strip() for p in has.get('sec-websocket-protocol', '').split(',')]:
             line.writer.write(b'HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
             return False
         accept = base64.b64encode(hashlib.sha1(key.encode() + b'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest())
@@ -231,7 +267,7 @@ class Vault:
                           b'Sec-WebSocket-Protocol: mqtt\r\nSec-WebSocket-Accept: ' + accept + b'\r\n\r\n')
         return True
 
-    def subscribe(self, line, body):
+    async def subscribe(self, line, body):
         names = []
         for name, rest in self.asked(body[2:]):
             if not BOX.fullmatch(name):
@@ -245,6 +281,8 @@ class Vault:
             self.open.setdefault(name, set()).add(line)
             # Always an answer, so that the game knows when a box is empty.
             line.send(packet(49, field(name) + self.shelf.open(name)))
+            await asyncio.wait_for(line.writer.drain(), IDLE)    # who does not read gets no more
+        return len(names)
 
     @staticmethod
     def asked(data):
@@ -268,7 +306,7 @@ class Vault:
             if not group:
                 del self.open[name]
 
-    def publish(self, body):
+    def publish(self, body, who=b''):
         size = int.from_bytes(body[:2], 'big')
         name, data = body[2:size+2], body[size+2:]
         token, lock, sealed = data[:16], data[16:32], data[32:]
@@ -276,7 +314,7 @@ class Vault:
                 len(sealed) < 46 or sealed[:2] != b'\x08\x01'):
             raise ValueError('Not a copy')
         # A wrong token gets no answer. The sender hears its own message when it is kept.
-        if self.shelf.leave(name, token, lock, sealed):
+        if self.shelf.leave(name, token, lock, sealed, who):
             for peer in tuple(self.open.get(name, ())):
                 peer.send(packet(48, field(name) + sealed))
 
@@ -299,11 +337,11 @@ class Vault:
             if kind == 192:
                 line.send(b'\xd0\0')
             elif kind == 130:
-                self.subscribe(line, body)
+                tokens -= await self.subscribe(line, body) - 1
             elif kind == 162:
                 self.unsubscribe(line, body)
             elif kind == 49:
-                self.publish(body)
+                self.publish(body, line.who)
             elif kind == 224:
                 return
             else:
@@ -315,10 +353,14 @@ class Vault:
         try:
             if await asyncio.wait_for(self.welcome(line), 10):
                 self.lines += 1
+                self.by[line.who] = self.by.get(line.who, 0) + 1
                 try:
                     await self.talk(line)
                 finally:
                     self.lines -= 1
+                    self.by[line.who] -= 1
+                    if not self.by[line.who]:
+                        del self.by[line.who]
         except (ValueError, OSError, asyncio.TimeoutError, asyncio.IncompleteReadError, asyncio.LimitOverrunError):
             pass                         # nothing is written down about anybody
         finally:

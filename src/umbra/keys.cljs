@@ -34,13 +34,20 @@
                                 two (bit-or (bit-shift-left (aget bytes k) 8) (or (aget bytes (inc k)) 0))]
                             (.charAt marks (bit-and (bit-shift-right two (- 11 (bit-and at 7))) 31)))))
          ""))
-(defn unspell "The way back, or nil." [s]
+(defn- unspelled [s]
   (when (and (string? s) (= (count s) 52))
     (let [out (js/Uint8Array. 32)]
       (dotimes [bit 256]
         (when (odd? (bit-shift-right (.indexOf marks (.charAt s (floor (/ bit 5)))) (- 4 (js-mod bit 5))))
           (let [k (bit-shift-right bit 3)] (aset out k (bit-or (aget out k) (bit-shift-right 128 (bit-and bit 7)))))))
       (when (= (spell out) s) out))))
+(defonce ^:private spelled (js/Map.))    ; the way back takes longer than a hash, and strangers can ask for it
+(defn unspell "The way back, or nil. Nobody may change these bytes." [s]
+  (or (.get spelled s)
+      (when-let [b (unspelled s)]
+        (when (> (.-size spelled) 1000) (.clear spelled))
+        (.set spelled s b)
+        b)))
 
 ;; ---------- lists of keys ----------
 (defn key-hash [pk] (sha3 (head 0 0) pk))

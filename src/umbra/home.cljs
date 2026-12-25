@@ -3,7 +3,7 @@
   "Your planet is home and wallet. Everything gathered in flight is its light:
   the balance to spend, while the planet keeps the glow of all it ever got."
   (:refer-clojure :exclude [min max])
-  (:require [umbra.base :refer [clamp rng tidy read-local save-local some-text? random-number]]
+  (:require [umbra.base :refer [clamp few rng tidy read-local save-local some-text? random-number]]
             [umbra.chain :refer [token note]]
             [umbra.crew :refer [crew-of trades skill]]
             [umbra.helm :refer [sector arrive steer-to]]
@@ -36,7 +36,7 @@
   (let [at (.-at v) name (.-name v)
         used (tame (.-used v) (:most (first (:steps law))))
         ;; What grew until 4.4 stays: twelve places, five levels each.
-        grown (.map (.slice (js/Array.from (or (.-grown v) #js [])) 0 12)
+        grown (.map (few (.-grown v) 12)
                     (fn [g] (when (and g (trades (tame (.-k g)))) #js {:k (tame (.-k g)) :l (max 1 (tame (.-l g) 5))})))]
     (when-not (square? (.-n v)) (throw (js/Error. "No such square")))
     #js {:id (if (.test (js/RegExp. "^[a-z0-9]{4,64}$") (.-id v)) (.-id v) (token 12))
