@@ -125,7 +125,7 @@ def main():
             for p in pilots:
                 p.do('panel();leave();0')
             other = f"pilots.get({b.do('pilotID')})"      # another planet, another callsign
-            wait('!!'+other, 'both flying again', 30)
+            wait('!!'+other, 'both flying again', 90)    # after another planet nobody sees you for up to a minute
             old = b.do('pilotID')
             command('POST', b.path+'/refresh', {})
             gone = time.monotonic()
