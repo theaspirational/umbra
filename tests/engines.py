@@ -181,6 +181,10 @@ class Wired(Window):
         return {'type': 'pointerMove', 'origin': 'viewport', 'duration': ms, 'x': round(x), 'y': round(y)}
     down, up = {'type': 'pointerDown', 'button': 0}, {'type': 'pointerUp', 'button': 0}
 
+    def element(self, name):
+        found = self.ask('POST', self.path+'/element', {'using': 'css selector', 'value': '#'+name})
+        self.ask('POST', self.path+'/element/'+next(iter(found.values()))+'/click')
+
     def act(self, *fingers):
         self.ask('POST', self.path+'/actions', {'actions': list(fingers)})
 
@@ -200,10 +204,14 @@ class Wired(Window):
         # Safari leaves every canvas out of its own pictures, so the whole screen is taken.
         if self.port != SAFARI:
             return base64.b64decode(self.ask('GET', self.path+'/screenshot'))
+        # A simulated iPhone takes minutes for that. There it is the page, or the canvas alone.
+        if self.touch:
+            if self.js("!window.umbraDoor||umbraDoor.visible!==''"):
+                return base64.b64decode(self.ask('GET', self.path+'/screenshot'))
+            return base64.b64decode(self.js("(c=>{umbraDoor.world();umbraDoor.hud();return c.toDataURL('image/png')})(document.getElementById('view'))").split(',')[1])
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder, 'screen.png')
-            subprocess.run(['xcrun', 'simctl', 'io', 'booted', 'screenshot', str(file)] if self.touch else ['screencapture', '-x', str(file)],
-                           check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+            subprocess.run(['screencapture', '-x', str(file)], check=True, timeout=30)
             return file.read_bytes()
 
     def hold(self, x, y, seconds):
@@ -277,6 +285,17 @@ class Trip:
             self.tell(name, value)
             assert value == found[1][name], f'{name}: the other browser has {found[1][name]}'
         self.tell('mathematics to the last digit', [w.js("sum(Array.from({length:4000},(_,i)=>[Math.sin(i),Math.cos(i*.37),Math.pow(i+.1,.3),Math.exp(-i/99),Math.log(i+1),Math.atan2(i,7),Math.hypot(i,3.3),Math.tan(i)].join()).join())") for w in windows])
+
+    def touches(self, w):
+        w.js("""(()=>{window.felt=[];for(const t of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture','gotpointercapture','touchstart','touchend','touchcancel','click','mousedown','mouseup','gesturestart'])
+            addEventListener(t,e=>felt.push([t,e.target.id||e.target.nodeName,e.pointerId,e.pointerType,e.button,e.isPrimary,Math.round(e.clientX),Math.round(e.clientY),Math.round(performance.now()),e.defaultPrevented].join(' ')),{capture:true,passive:true});return 1})()""")
+        for name, f in {'tap on space': lambda: w.tap(300, 200), 'tap on ?': lambda: w.press('help'), 'tap on x': lambda: w.press('close'),
+                        'element click': lambda: w.element('help'), 'drag': lambda: w.drag([(200, 300), (230, 330), (260, 380)]), 'pinch': lambda: w.pinch(200, 340, 130, 50)}.items():
+            f()
+            time.sleep(1.5)
+            print('  ', name, '->', w.game("[visible,!!target,port,touches.size,dragged,want].join()"), flush=True)
+            for line in w.js('felt.splice(0)'):
+                print('      ', line, flush=True)
 
     def newcomer(self, w):
         cue = "(c=>c?[c.id,c.words,c.spot&&c.spot.x!==undefined?[sx(c.spot.x),sy(c.spot.y)]:null]:null)(cue())"
@@ -625,7 +644,7 @@ def play(make, name, folder, only=''):
     trip = Trip(make, f'http://127.0.0.1:{server.server_port}/', wire, folder, name)
     began = time.monotonic()
     w = make(True)
-    alone = {'start': trip.begin, 'a new player': trip.newcomer, 'pages': trip.pages, 'scenes': trip.scenes,
+    alone = {'start': trip.begin, **({'touches': trip.touches} if name == 'iphone' else {}), 'a new player': trip.newcomer, 'pages': trip.pages, 'scenes': trip.scenes,
              'fingers': trip.fingers, 'sound': trip.sound, 'keys': trip.keys, 'after a reload': trip.keeping, 'a second planet': trip.second_planet,
              'files': trip.files, 'camera': trip.camera}
     for title, f in alone.items():
