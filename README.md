@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**Four suns in one HTML file of 456,722 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
+**Four suns in one HTML file of 465,264 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -78,7 +78,16 @@ Now and then half a dozen rocks or creatures ripen together, turn golden and hol
 - **The rim stays calm.** Nobody comes before you have brought four loads home, and never to the squares around it. After that one drops by on the rim now and then. Rich places begin further in.
 - **They fly where the question fits:** at the first sun and at Dusk. At Pulse and Hollow the sun itself is enough to think about.
 
-@@TABLE@@
+The [bot](tests/trips.cjs) flew 200 trips a row with 4.10 and with this version, with and without racing. Light a minute, so that a longer trip does not look better:
+
+| Bot trips | 4.10 | Leaves rich places | Races for them | Robbed, 4.10 and now |
+| --- | ---: | ---: | ---: | ---: |
+| Rim, no armour | 19 | 20 | 20 | 6% · 5% |
+| Middle Ring, no armour | 36 | 38 | 42 | 23% · 26% |
+| Sun Ring, armour 2 | 83 | 87 | 87 | 19% · 13% |
+| Beside the sun, full armour | 91 | 92 | 93 | 48% · 50% |
+
+A difference of two or three is chance. So a trip pays what it paid before. A race seems to pay a little more in the Middle Ring, and nowhere less. It meets a gatherer up close on six trips of ten there and on two of ten at the rim. Simulations again, not players.
 
 **Computer pilots make room for people.** They are there because a new game has few players. When a real pilot flies within five kilometres of you, two of three gatherers leave and raiders come half as often. With two pilots near, no gatherer stays. With three, raiders are down to a fifth, but never gone, or the road home would mean nothing. Your device sees all that by itself: it already knows where the others are, so no new message is sent. A false pilot can therefore chase away your gatherers and some raiders, and nothing worse.
 
@@ -195,16 +204,16 @@ A spirit, a planet and one place to tap. Nothing else, because the game had grow
 
 ## How it fits
 
-The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes about half of the file. Planet keys and everything that checks them cost 14.5 KB, promises with their camera and their sealed talks 28.7 KB, several planets 11.7 KB, visits and copies at a node 16.5 KB.
+The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes about half of the file. Planet keys and everything that checks them cost 14.5 KB, promises with their camera and their sealed talks 28.7 KB, several planets 11.7 KB, visits and copies at a node 16.5 KB, gatherers 8.5 KB.
 
 | Step | Bytes |
 | --- | ---: |
-| The compiled game with the rules | 557,493 |
-| The same after DEFLATE, as Base64 text | 229,744 |
+| The compiled game with the rules | 576,429 |
+| The same after DEFLATE, as Base64 text | 237,940 |
 | CLIPS as WebAssembly | 415,851 |
 | The same after DEFLATE, as Base64 text | 201,932 |
-| With the page, styles and help | **456,722** |
-| Left | **198,638** |
+| With the page, styles and help | **465,264** |
+| Left | **190,096** |
 
 **Why ClojureScript costs bytes, and why we pay.** Until 4.3 the game was JavaScript. Finding out how a flight should feel takes hundreds of small changes, and each one meant a reload. In ClojureScript a function is replaced while the raider is still behind you. The price is 70 KB for the language, a few hundredths of a second at the start, and a compiler. A frame takes as long as before. To be sure the game was the same, we played both editions in a real browser with one clock and the same dice, through 44 steps of taps, gestures and keys, and compared the page and every pixel.
 
@@ -373,7 +382,7 @@ A signed promise cannot be taken back or denied, and the one who holds it can sh
 
 ## Roadmap
 
-A tick means that it works in v4.11 or that the tool is in this repository. Open items say how far they got.
+A tick means that it works in v4.12 or that the tool is in this repository. Open items say how far they got.
 
 **The flight**
 
@@ -393,7 +402,7 @@ A tick means that it works in v4.11 or that the tool is in this repository. Open
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 198,638 bytes free
+- [x] One HTML file under 640 KiB, 190,096 bytes free
 - [x] A build that needs only Python, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
@@ -452,7 +461,7 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**198,638 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
+**190,096 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |
