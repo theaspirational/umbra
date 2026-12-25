@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**Four suns in one HTML file of 486,031 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
+**Four suns in one HTML file of 486,111 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -209,12 +209,12 @@ The limit is **655,360 bytes for the complete HTML file on disk**. Everything th
 
 | Step | Bytes |
 | --- | ---: |
-| The compiled game with the rules | 614,185 |
-| The same after DEFLATE, as Base64 text | 255,072 |
+| The compiled game with the rules | 614,509 |
+| The same after DEFLATE, as Base64 text | 255,152 |
 | CLIPS as WebAssembly | 415,851 |
 | The same after DEFLATE, as Base64 text | 201,932 |
-| With the page, styles and help | **486,031** |
-| Left | **169,329** |
+| With the page, styles and help | **486,111** |
+| Left | **169,249** |
 
 **Why ClojureScript costs bytes, and why we pay.** Until 4.3 the game was JavaScript. Finding out how a flight should feel takes hundreds of small changes, and each one meant a reload. In ClojureScript a function is replaced while the raider is still behind you. The price is 70 KB for the language, a few hundredths of a second at the start, and a compiler. A frame takes as long as before. To be sure the game was the same, we played both editions in a real browser with one clock and the same dice, through 44 steps of taps, gestures and keys, and compared the page and every pixel.
 
@@ -435,7 +435,7 @@ A tick means that it works in v4.13 or that the tool is in this repository. Open
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 169,329 bytes free
+- [x] One HTML file under 640 KiB, 169,249 bytes free
 - [x] A build that needs only Python, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
@@ -495,7 +495,7 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**169,329 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
+**169,249 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |
