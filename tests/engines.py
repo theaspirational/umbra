@@ -35,7 +35,7 @@ SOLO = 'umbra/p3/rings/solo'
 SAFARI = 9517                            # the port of its driver
 # Before the game: when it began, and every error that nobody caught.
 FIRST = """<script>window.oops=[];window.began=performance.now();
-addEventListener('error',e=>oops.push(String(e.message)+' '+((e.error||{}).stack||'')));
+addEventListener('error',e=>oops.push('page: '+String(e.message)+' '+((e.error||{}).stack||'')));
 addEventListener('unhandledrejection',e=>oops.push('promise: '+String(e.reason)+' '+((e.reason||{}).stack||'')));
 new MutationObserver((_,o)=>{const i=document.getElementById('issue');if(i&&i.hidden){window.shown=performance.now();o.disconnect()}}).observe(document,{subtree:true,childList:true,attributes:true});</script>
 """
@@ -126,8 +126,12 @@ class Lively(Window):
         self.page.mouse.up()
 
     def spread(self, x, y):
-        with contextlib.suppress(Exception):            # Chromium alone can be asked for a real pinch
-            self.context.new_cdp_session(self.page).send('Input.synthesizePinchGesture', {'x': x, 'y': y, 'scaleFactor': 2, 'gestureSourceType': 'touch'})
+        if self.context.browser.browser_type.name != 'chromium':        # which alone can be given two real fingers
+            return
+        wire = self.context.new_cdp_session(self.page)
+        for kind, gap in [('touchStart', 40), *[('touchMove', 40+i*8) for i in range(1, 16)], ('touchEnd', 0)]:
+            wire.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': x+s*gap, 'y': y, 'id': k} for k, s in enumerate((-1, 1))] if gap else []})
+            time.sleep(.02)
 
     def key(self, name):
         self.page.keyboard.press(name)
@@ -239,7 +243,7 @@ class Trip:
             with contextlib.suppress(Exception):
                 for line in (w.js('window.oops?window.oops.splice(0):[]') or [])+w.log:
                     print('     page says: '+line[:400], flush=True)
-                    if 'favicon' not in line and 'WebSocket' not in line:
+                    if line.startswith(('page: ', 'promise: ')) or ' at ' in line:
                         self.told.setdefault('errors', []).append(name+': '+line[:300])
                 w.log.clear()
 
