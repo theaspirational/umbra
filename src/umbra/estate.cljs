@@ -2,7 +2,7 @@
 (ns umbra.estate
   "Your planets. You fly from one of them, the one at home, and the others wait.
 
-  Light, armour, garden, name, keys and acquaintances belong to a planet, and none
+  Light, armour, familiars, name, keys and acquaintances belong to a planet, and none
   of it moves to another one. So nothing can be counted twice, whatever is saved,
   copied or linked. Stars, relics and the level they make are yours.
 
@@ -26,7 +26,8 @@
             [umbra.sky :refer [moons]]
             [umbra.sound :refer [bell say-line]]
             [umbra.space :refer [title-of]]
-            [umbra.state :refer [home others age shards cargo rare vital warm hot-at woke-at shots light visible link gone resting?]]))
+            [umbra.state :refer [home others age shards cargo rare vital warm hot-at woke-at shots light visible link gone resting?
+                                 runner courier-load bolts along shade]]))
 
 (def MOST "Planets you can make. More than that may come from files and other devices." 12)
 
@@ -123,7 +124,7 @@
         before (cond same tally waiting waiting :else nil)
         news (cond chosen "" y (progress-of planet) same (.-m tally) waiting (progress-of (.-p waiting)) :else nil)
         rest (or y (when-not chosen before) (blank-tally id))]
-    (when leaves (.set others (.-id from) (record (planet-now) tally (rows-now))))
+    (when leaves (.set others (.-id from) (record (planet-of (planet-now)) tally (rows-now)))) ; a courier on its way arrives
     (if-not (and (or same (save-estate id))
                  (or (nil? waiting) (= (progress-of (.-p waiting)) (progress-of planet)) (and y (holds? y waiting)) (put-aside waiting)))
       (do (when leaves (.delete others (.-id from)))
@@ -147,8 +148,9 @@
           (start-over)
           (know-only (join-rows (or rows #js []) (if waiting (.-f waiting) #js [])))
           (change-belts from planet))
-        (when (and same (not= (.-n from) (.-n planet))) (.clear belts))
-        (sets! cargo 0, rare 0, warm 0, hot-at 0, vital 1, woke-at age, shots #js [], shards (.-shards planet))
+        (when same (if (= (.-n from) (.-n planet)) (.delete belts (.-n planet)) (.clear belts))) ; its gardeners may be others
+        (sets! cargo 0, rare 0, warm 0, hot-at 0, vital 1, woke-at age, shots #js [], shards (.-shards planet)
+               runner nil, courier-load 0, bolts #js [], along 0, shade 0)
         (js-delete planet "shards")
         (js/Object.assign home planet)
         (own-keys)

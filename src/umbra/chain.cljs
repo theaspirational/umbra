@@ -113,7 +113,8 @@
   ([] (progress home shards))
   ([p light]
    (check-sum (encode-text (js/JSON.stringify
-                            #js [(.-id p) (.-name p) light (.-spent p) (.-used p) (.-arm p) (or (.-trips p) 0) (.-grown p)])))))
+                            #js [(.-id p) (.-name p) (+ light (or (.-sent p) 0)) (.-spent p) (.-used p) (.-arm p) (or (.-trips p) 0) (.-grown p) (.-crew p)])))))
+
 ;; Whether one copy of a planet holds all that another one does, however they
 ;; travelled: v counts the changes each device made to it, w is the time of the last
 ;; one. When two copies that flew apart met, one had to go. The other remembers in u

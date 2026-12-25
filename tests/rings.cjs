@@ -35,8 +35,9 @@ for(;;){ // one home has a rock on its doorstep that delivers itself, so try ano
  a('settle()');fly(a,3);
  if(a('cargo||home.trips'))continue;
  assert(a('port===home.n&&shards===0'));
- a('steerTo(belt(stage).filter(q=>q.hp&&distance(q,planetAt(stage))>420).sort((p,q)=>distance(p,me)-distance(q,me))[0])');
- for(let i=0;i<40&&a('cargo')<4;i++)fly(a,1);
+ for(let i=0;i<40&&a('cargo')<4;i++){
+  a('target||steerTo(belt(stage).filter(q=>q.own&&q.hp&&distance(q,planetAt(stage))>420).sort((p,q)=>distance(p,me)-distance(q,me))[0])');fly(a,1)
+ }
  load0=a('cargo');if(!a('home.trips'))break
 }
 assert(load0>=4&&a('shards')===0,'a load is not a balance');
@@ -48,10 +49,26 @@ a('goHome()');for(let i=0;i<60&&a('cargo');i++)fly(a,1);
 assert(a('cargo===0&&home.trips===1')&&a('shards')>=load0);
 a('steerTo(mooring())');fly(a,8);
 const kept=a('shards');
-a('home.shown=8;growAt(0)');assert(!a('home.grown[0]'));
-a('home.shown=9;growAt(0)');
-assert(a('home.grown[0].l===1&&Object.keys(titles).length===15')&&a('shards')===kept,'growth is free');
-console.log('PASS load, closed gate, resumed flight, delivery and growth');
+console.log('PASS load, closed gate, resumed flight and delivery');
+
+// Every load ripens the planet, and familiars come to live there. They cost nothing.
+const c=start(),rule=(...facts)=>c('decide(...'+JSON.stringify(facts)+')');
+c('settle();belts.set(home.n,Object.assign([],{h:habitat(home.n)}))'); // a rock at the door would deliver itself
+assert(c('home.crew.guard===1&&crewTotal()===1&&idleCount()===0'),'the first guard comes with the planet');
+c('shards=8');fly(c,9);assert(c('crewTotal()===1'));c('shards=9');fly(c,9);assert(c('crewTotal()===2&&idleCount()===1&&shards===9'));
+c('employ("courier",1);employ("weaver",1);employ("gardener",-1)');assert(c('home.crew.courier===1&&!home.crew.weaver&&!home.crew.gardener&&!idleCount()'),'nobody works twice');
+c('employ("courier",-1);belts.set(home.n,Object.assign([],{h:habitat(home.n)}));employ("weaver",1)');fly(c,3);assert(c('shade===skill("weaver")&&shade>0'));
+c('belts.set(home.n,Object.assign([],{h:habitat(home.n)}));shards=home.shown=1e5');fly(c,40);assert(c('crewTotal()===61&&idleCount()===59'));
+c('shareOut()');assert(c('!idleCount()&&jobs.every(j=>crewSize(j)>=12)'));
+for(const job of c('jobs')){let was=0;for(let n=1;n<=61;n++){const p=c(`powerOf("${job}",${n})`);assert(p>was&&p<3e3);was=p}assert(c(`powerOf("${job}",0)`)===0)}
+// Things that grew until 4.4 stay, and each of their levels is a familiar with a job.
+assert(c('Object.values(trades).sort().join()')===c('jobs.flatMap(j=>[j,j,j]).sort().join()'),'three of fifteen things for each job');
+const past=JSON.parse(c('JSON.stringify(planetOf({n:home.n,used:9,grown:[{k:4,l:3},null,{k:33,l:2},{k:0,l:3}]}))'));
+assert.deepEqual([past.crew,past.grown.map(g=>g&&[g.k,g.l])],[{guard:4,courier:0,lamplighter:3,gardener:2,weaver:0},[[4,3],null,[33,2],[0,3]]]);
+const liar=c('planetOf({n:home.n,used:3,crew:{guard:99,courier:"7",weaver:-4,king:9},sent:-5,called:7})');
+assert(JSON.stringify(liar.crew)==='{"guard":4,"courier":0,"lamplighter":0,"gardener":0,"weaver":0}'&&liar.sent===0&&liar.called===1);
+for(const odd of ['7','null','[]','"guard"'])assert(c(`planetOf({n:home.n,used:0,crew:${odd}}).crew.guard`)<=1);
+console.log('PASS familiars come, change jobs, and nothing of an old planet is lost');
 
 // A maths library that never rolls low keeps raiders away.
 const calm=Object.create(Math,{random:{value:()=>.999}});
@@ -89,6 +106,39 @@ assert(r('!hunters.length&&cargo>=100'),'beaten raiders drop what they took');
 r('globalThis.peril=sun=>decide(["road",{seconds:.1,chance:1,raiders:0}],["place",{sun,home:3,surface:9999}]).danger?.[0].rate||0');
 assert(r('peril(.2)===0&&peril(.5)>peril(.9)&&peril(1)<.005'));
 console.log('PASS raiders, stolen share and recovery');
+
+// Guards wait for a raider that follows to the door. Without them it turns away before.
+const chased=(guards,s)=>{const w=start(shelf(),file,{Math:calm});
+ w(`settle();home.used=30;home.shown=900;home.trips=1;home.crew={guard:${guards}};belts.set(home.n,Object.assign([],{h:habitat(home.n)}));globalThis.p=planetAt(home.n);resetFlight(p.x+1500,p.y);port=0;moved=true;cargo=80;raider({strength:12,speed:300});hunters[0].x=me.x+500;hunters[0].y=me.y;steerTo(mooring());globalThis.hits=0`);
+ for(let i=0;i<s*10;i++){fly(w,.1);w('hits=max(hits,bolts.length)')}return w};
+assert(chased(0,.3)('!hunters.length&&!hits'));
+let w=chased(1,.3);assert(w('hunters.length===1&&!hits'));
+w=chased(6,14);assert(w('!hunters.length&&hits&&shards>=80'),'guards beat it');
+w('home.crew={guard:15}');assert(w('escortSize()===3'));
+// Lamps keep new raiders away, not those who are here.
+const lit=(home,power)=>rule(['road',{seconds:9,chance:0,raiders:0}],['pilot',{load:90,trips:1}],['place',{sun:.6,home}],['skill',{job:'lamplighter',power}])['raider-comes'];
+assert(lit(2,0)&&!lit(2,1.5)&&lit(2.4,1.5)&&!lit(.7,0));
+// A courier takes a part of the load home, once a trip, and the light is counted once, whatever happens.
+const post=(load,at='sector(tile(-4,3));resetFlight(0,0)')=>{const d=shelf(),x=start(d,file,{Math:calm});x(`settle();home.used=12;home.shown=150;home.trips=1;shards=5;home.crew={courier:9};${at};port=0;moved=true;belts.set(stage,Object.assign([],{h:habitat(stage)}));cargo=${load};rare=${load/2}`);fly(x,.3);x.disk=d;return x};
+assert(post(9)('courierLoad===0')&&post(400,'home.arm=4;sector(tile(2,0));resetFlight(0,0)')('courierLoad===0'));
+let m=post(400);const part=m('courierLoad');assert(part>60&&part<150);
+m('sendCourier()');assert(m('runner&&cargo===400&&!courierLoad'));
+for(let i=0;i<90&&!m('home.sent');i++)fly(m,.5);
+assert(m('home.sent')===part&&m('cargo')===400-part&&m('shards')===5&&Math.abs(m('rare')-(400-part)/2)<=1);
+const cut=start(m.disk);cut('settle()');assert(cut('shards')===5+part&&cut('home.sent')===0&&cut('cargo')===400-part,'closed on the way: the light is home');
+const cut2=start(m.disk);cut2('settle()');assert(cut2('shards')===5+part,'and only once');
+m('hunters=[];belts.set(home.n,Object.assign([],{h:habitat(home.n)}));burnout()');for(let i=0;i<90&&m('runner');i++)fly(m,.5);
+assert(m('shards')===5+part&&m('home.sent===0'),'burning out does not reach it');
+fly(m,1);assert(m('home.called===0'));
+// Shade takes the heat first. Then it burns as always.
+const veil=(power,armour=1)=>{const x=start(shelf(),file,{Math:calm});x(`settle();home.used=20;home.arm=${armour};home.crew={weaver:${power}};home.trips=1;shade=skill("weaver");wokeAt=-99;sector(tile(2,1));resetFlight(0,0);port=0`);return x};
+const bare=veil(0),shaded=veil(12);fly(bare,3);fly(shaded,3);
+assert(bare('vital<.95&&!shade')&&shaded('vital===1&&shade>0&&shade<skill("weaver")-3'));
+fly(shaded,40);assert(shaded('shade===0&&vital<1')||shaded('stage===home.n'));
+// Gardeners fill the home square and no other.
+const plot=start();plot('settle();home.used=30');const near0=plot('belt(home.n).length'),far0=plot('squareRule(tile(-4,3))');
+const bed=plot('squareRule(home.n).share');plot('employ("gardener",20)');assert(Math.abs(plot('squareRule(home.n).share')-bed-plot('skill("gardener")'))<2e-4,'a gardener helps every home');assert(plot('belt(home.n).length')>near0+5);assert.deepEqual(plot('squareRule(tile(-4,3))'),far0);
+console.log('PASS guards, lamps, couriers, shade and gardens');
 
 // Heat asks for armour, and burning out costs only the load.
 const s=start();
@@ -146,15 +196,15 @@ slide(284,270,200);assert(f('depth<-.8&&!target'),'up zooms in');
 f('homeView()');fly(f,3);
 stamp+=9000;f('press(500,300)');stamp+=400;f('press(503,302,[503,330],[503,420])');assert(f('depth===0&&loose'),'too late for a zoom');
 f('homeView();brakeFlight()');fly(f,3);
-// At home a tap waits, so a zoom slide opens and grows nothing.
+// At home a tap waits, so a zoom slide opens nothing.
 const e=start();e('settle();home.trips=1;shards=home.shown=99');fly(e,3);
 e('function press(x,y,...path){let t=(fn,x,y)=>fn({type:"pointerup",pointerId:1,clientX:x,clientY:y,button:0});t(startTouch,x,y);for(let p of path)t(moveTouch,...p);t(endTouch,...(path.at(-1)||[x,y]))}');
-const plus=e('(()=>{let p=planetAt(stage),a=slotAngle(0),r=radius()+15;return [sx(p.x+cos(a)*r),sy(p.y+sin(a)*r)]})()');
-const grow=(...more)=>e(`press(${plus[0]},${plus[1]}${more.map(p=>`,[${p}]`).join("")})`);
-grow();stamp+=150;grow([plus[0],plus[1]+20],[plus[0],plus[1]+90]);stamp+=900;fly(e,.1);
-assert(e('!home.grown[0]&&depth!==0'));e('homeView()');fly(e,3);
-stamp+=9000;grow();assert(e('!home.grown[0]'));stamp+=310;fly(e,.1);assert(e('home.grown[0].l===1'));
-stamp+=9000;grow();stamp+=150;grow();assert(e('home.grown[0].l===2'));stamp+=310;fly(e,.1);assert(e('home.grown[0].l===3'),'quick taps all count');
+const ring=e('(()=>{let p=planetAt(stage),r=radius()+30;return [sx(p.x-r),sy(p.y)]})()');
+const tapRing=(...more)=>e(`press(${ring[0]},${ring[1]}${more.map(p=>`,[${p}]`).join("")})`);
+e('showCrew=()=>{globalThis.shown=1}');
+tapRing();stamp+=150;tapRing([ring[0],ring[1]+20],[ring[0],ring[1]+90]);stamp+=900;fly(e,.1);
+assert(e('visible===""&&depth!==0'));e('homeView()');fly(e,3);
+stamp+=9000;tapRing();assert(e('visible===""'));stamp+=310;fly(e,.1);assert(e('visible==="crew"&&shown'));e('panel()');
 // Pinch out to everything and back.
 stamp+=9000;
 f('for(let i=0;i<4;i++){touch(1,20,startTouch);touch(2,780,startTouch);touch(1,360,moveTouch);touch(2,440,moveTouch);touch(1,360,endTouch);touch(2,440,endTouch)}');fly(f,3);

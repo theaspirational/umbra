@@ -16,7 +16,7 @@ async function pair(host,guest){host('startPair()');await net.until(9000,()=>hos
 (async()=>{
  // ---------- one more planet, there and back ----------
  const a=await net.open(file,{online:false});a('home.name="Solanum"');earn(a,900);a('port=home.n;forge()');
- a('home.moons=null;remember(5);remember(40);saveRelics()');                 // as before 4.6
+ a('home.moons=null;remember(5);remember(40);saveRelics()');                 // as before 4.7
  a('cargo=9;port=0');a('makePlanet("Café")');assert(a('others.size===0&&shards===820'),'not with a load');a('cargo=0');
  a('makePlanet("  Café\\n ")');assert(a('home.name==="Café"&&shards===0&&home.arm===0&&home.trips===0&&port===home.n&&others.size===1'));
  assert(a('home.n!==[...others.values()][0].p.n'),'a square of its own');

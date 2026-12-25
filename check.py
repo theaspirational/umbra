@@ -20,11 +20,17 @@ LAST = 'tests/v4.html.in'
 # The game promises to talk to these two servers and to nothing else.
 SERVERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt']
 LIMIT = 640*1024
+# In a workshop (workshop.py) friends run what their host sends. The published game has no way to:
+# it compiles from src/ alone, takes no message from another page and turns no text into code.
+WORKSHOP = r'umbra/w\d|umbraLoad|\bUMBRA\.|\bGATE\.|srcdoc|sandbox|postMessage|\bonmessage="|["\']message["\']'
+TEXT_TO_CODE = r'(?<!\*)\beval\b(?!\*)|\bnew Function\b|\bFunction\(["\'`]|["\'`]script["\'`]|importScripts|\bWorker\(|javascript:'
 NETWORK = r'RTCPeer|WebTransport|XMLHttpRequest|EventSource|BroadcastChannel|sendBeacon|\bfetch\(|\bimport\('
 
 
 def check():
     cljs.libraries()
+    if strangers := [str(f) for f in (ROOT/'src').rglob('*.clj*') if re.search(r'umbra\.(bench|gate|guest|pack|workshop|dev)\b', f.read_text(encoding='utf-8'))]:
+        raise ValueError('The game must know nothing of the workbench and the workshop: '+', '.join(strangers))
     with ThreadPoolExecutor(2) as pool:
         game, tests = pool.map(cljs.compiled, ('game', 'tests'))
     if game != read('client/umbra.js'):
@@ -54,13 +60,15 @@ def check():
             boot = html.split('<script>')[1].split('const packed=')[0]
             if re.search(r'umbraDoor|umbra-bench|UMBRA\.live|goog\.require|\beval\(', script + boot):
                 raise ValueError('The workbench and the tests must stay out of the game')
+            if found := re.search(WORKSHOP+'|'+TEXT_TO_CODE, script + boot.replace("createElement('script')", '', 1)):
+                raise ValueError('The game must not run what others send: '+found[0])
             if (re.search(NETWORK, script + boot) or script.count('new WebSocket(') != 1
                     or re.findall(r'wss?://[^\'"`]*', script + boot) != SERVERS):
                 raise ValueError('Unexpected network access')
             f.write_text(render(name, tests), encoding='utf-8')
             paths.append(str(f))
         jobs = [['rules', paths[0], LAST, '8', '3'], ['compat', *FROZEN], ['memory', *paths], ['move', *paths],
-                *(['rings', p, FROZEN[2]] for p in paths), ['friends', *paths[:1]], ['sync', *paths[:1]], ['keys', *paths[:1]], ['passport', paths[0], LAST], ['engine', paths[0], LAST]]
+                *(['rings', p, FROZEN[2]] for p in paths), ['friends', *paths[:1]], ['sync', *paths[:1]], ['keys', *paths[:1]], ['estate', *paths[:1]], ['passport', paths[0], LAST], ['engine', paths[0], LAST]]
         jobs = [['node', f'tests/{name}.cjs', *files] for name, *files in jobs]+[[sys.executable, 'tests/bench.py']]
 
         def run(job):

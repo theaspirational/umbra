@@ -3,7 +3,9 @@
 // firing, and the same one that v4.1.0 worked out in code.
 const load=require('./compat.cjs'),assert=require('node:assert/strict'),fs=require('node:fs'),zlib=require('node:zlib');
 const {open}=require('./rules.cjs');
-const [,,file,before]=process.argv,big=open(file,1),small=open(file,1,{CLIPS:null}),old=open(before,1);
+const [,,file,before]=process.argv,old=open(before,1);
+// Both live on the planet that the old game chose, since the new one knows more squares.
+const planet=old('JSON.stringify(home)'),big=open(file,1,{},s=>s,planet),small=open(file,1,{CLIPS:null},s=>s,planet);
 assert(big('!!program.say')&&!small('program.say'));
 const wasm=new WebAssembly.Module(zlib.inflateSync(Buffer.from(fs.readFileSync(file,'utf8').match(/const engine='([^']+)'/)[1],'base64')));
 assert.deepEqual(WebAssembly.Module.imports(wasm),[],'the engine cannot reach anything outside');
@@ -12,18 +14,21 @@ assert.deepEqual(WebAssembly.Module.imports(wasm),[],'the engine cannot reach an
 let s=7;const u=()=>(s=s*48271%2147483647)/2147483647,int=n=>Math.floor(u()*n),of=(...a)=>a[int(a.length)];
 const pilot=()=>['pilot',{load:of(0,int(9),int(500),int(5000)),sunlight:0,health:u(),armour:int(6),trips:int(3)}];
 const place=()=>['place',{sun:u()*1.02,home:of(u(),u()*12),surface:of(-20,u()*300,u()*40000)}];
+const skill=(job,most)=>['skill',{job,power:of(0,u()*most)}],none=job=>['skill',{job,power:0}];
 const questions={
- square:()=>[['square',{depth:u(),own:int(2)}]],
+ team:()=>[['team',{job:of('guard','courier','lamplighter','gardener','weaver'),size:int(62)}]],
+ errands:()=>[['errands',{out:int(2)}],pilot(),place(),skill('courier',400)],
+ square:()=>[['square',{depth:u(),own:int(2)}],skill('gardener',.4)],
  finished:()=>[['finished',{kind:of('asteroid','creature'),hits:1+int(9)}]],
  caught:()=>[['caught',{kind:of('light','sunlight'),pieces:1+int(40)}]],
  gate:()=>[['gate',{sun:u()}],pilot()],
- road:()=>[['road',{seconds:of(.1,.14,1),chance:of(u(),u()*.02),raiders:int(4)}],pilot(),place(),...Array.from({length:int(4)},(_,id)=>['raider',{id,gap:u()*2500,age:u()*40,loot:of(0,int(90))}])],
+ road:()=>[['road',{seconds:of(.1,.14,1),chance:of(u(),u()*.02),raiders:int(4)}],pilot(),place(),skill('guard',2e3),skill('lamplighter',4),...Array.from({length:int(4)},(_,id)=>['raider',{id,gap:u()*2500,ground:u()*4000,age:u()*40,loot:of(0,int(90))}])],
  touch:()=>{let p=pilot();p[1].sunlight=int(p[1].load+1);return[['touch',{strength:1+int(30)}],p]},
  struck:()=>[['struck',{strength:1+int(3),loot:of(0,int(200))}],place()],
- sunshine:()=>[['sunshine',{seconds:of(.1,.14,1),chance:of(u(),u()*.05),awake:u()*20,docked:int(2)}],pilot(),place()],
+ sunshine:()=>[['sunshine',{seconds:of(.1,.14,1),chance:of(u(),u()*.05),awake:u()*20,docked:int(2),shade:of(0,u()*30)}],pilot(),place()],
  'burned-out':()=>[['burned-out'],pilot()],
  purse:()=>[['purse',{light:int(3000)}],pilot()],
- planet:()=>[['planet',{light:int(9000),used:int(61)}],['tend',{level:int(7)}]]
+ planet:()=>[['planet',{light:int(9000),used:int(61)}]]
 };
 const answer=(g,facts)=>g('JSON.stringify(decide(...'+JSON.stringify(facts)+'))');
 const used=new Set;let asked=0;
@@ -45,7 +50,7 @@ const ask=(...f)=>JSON.parse(answer(big,f)),alone=(o={})=>['pilot',{load:0,sunli
 for(let i=0;i<=1000;i++){
  const x=i/1000;
  for(let a=0;a<5;a++)near(big(`burn(${x},${a})`),old(`burn(${x},${a})`),'heat at '+x);
- near(ask(['road',{seconds:.1,chance:1,raiders:0}],at(x)).danger?.[0].rate||0,old(`peril(${x})`),'raiders at '+x);
+ near(ask(['road',{seconds:.1,chance:1,raiders:0}],at(x),none('lamplighter')).danger?.[0].rate||0,old(`peril(${x})`),'raiders at '+x);
  const p=old(`rayRate(${x})`);
  if(p>1e-3)for(const [k,yes] of [[-2e-4,true],[2e-4,false]])assert.equal(!!ask(['sunshine',{seconds:1,chance:p+k,awake:9,docked:0}],alone(),at(x))['sunlight-falls'],yes,'sunlight at '+x)
 }

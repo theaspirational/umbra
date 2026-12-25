@@ -82,7 +82,7 @@
 (defn- describe [id p when-saved]
   (let [at (.-at p)]
     (text! id (str (.-name p) "\n✦ " (+ (.-shards p) (.-spent p)) " light gathered, " (.-shards p) " left\nArmour " (.-arm p)
-                   " · " (.-length (.filter (.-grown p) boolean)) " things grown"
+                   " · " (inc (.-used p)) (if (pos? (.-used p)) " familiars" " familiar")
                    (when (array? at) (str "\n" (aget at 0) " light on the way"))
                    when-saved))))
 
@@ -213,7 +213,7 @@
   (let [id (if (string? (.-i S)) (.-i S) (.-id home))]
     (if (hear-estate S)
       (show-estate)
-      ;; Before 4.6 a device had one list of friends for all planets. It must not join two of yours.
+      ;; Before 4.7 a device had one list of friends for all planets. It must not join two of yours.
       (when (and (.-f S) (or (.-i S) (zero? (.-size others)))) (when (file-rows (.-f S)) (show-met))))
     (share-estate (.-e S))
     (when (and (.-c S) (mine? id)) (hear-piece id (.-c S)))

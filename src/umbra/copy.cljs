@@ -4,7 +4,7 @@
   against cheating. Phones share .txt and refuse endings they do not know.
   Version 1 holds one planet, version 2 several. The fields are in PROTOCOL.md.
   Editions before 4.5 pass over the keys and the planets you know, and those before
-  4.6 ask for an update when they see version 2."
+  4.7 ask for an update when they see version 2."
   (:require [umbra.base :refer [encode-text check-sum read-json save-local]]
             [umbra.chain :refer [planet-now untouched? tally]]
             [umbra.home :refer [planet-of save-home]]

@@ -1,30 +1,21 @@
 ;; SPDX-License-Identifier: MPL-2.0
 (ns umbra.touch
   "Fingers and the mouse. A tap flies, a drag looks around, two fingers or a
-  double tap that slides zoom. Taps that open or grow something wait a moment,
+  double tap that slides zoom. Taps that open something wait a moment,
   because a second touch in the same place would make them a zoom."
   (:refer-clojure :exclude [max abs])
   (:require [umbra.base :refer [now clamp]]
             [umbra.helm :refer [fly-to steer-to]]
-            [umbra.home :refer [grow-at]]
             [umbra.lang :refer [max abs sin cos atan2 hypot log sets! put!]]
             [umbra.lens :refer [home-view set-depth]]
             [umbra.panels :refer [panel]]
             [umbra.sky :refer [artifact findable]]
             [umbra.sound :refer [bell]]
-            [umbra.space :refer [span sx sy spot free planet-at mooring radius slots slot-angle]]
+            [umbra.space :refer [span sx sy spot free planet-at mooring radius]]
             [umbra.state :refer [canvas H home stage port taps view-scale visible touches dragged multi pinch slide tapped
                                  want target homing pending-gate resting?]]
             [umbra.travel :refer [hit-gate open-gate]]))
 
-(defn- slot-toward "The place on the ground in this direction, if there is one." [u v]
-  (let [r (radius)]
-    (loop [i 0 best nil near 1]
-      (if (< i (slots))
-        (let [a (- (atan2 v u) (slot-angle i))
-              e (/ (* (abs (atan2 (sin a) (cos a))) r) 34)]
-          (if (< e near) (recur (inc i) i e) (recur (inc i) best near)))
-        best))))
 
 (defn- hit-planet [x y]
   (when (= stage (.-n home))
@@ -36,9 +27,9 @@
                       (> d (* (+ r 66) z)))
           (if (< d (* r 0.5 z))
             #(panel "planets")
-            (let [i (slot-toward u v)] #(when (some? i) (grow-at i)))))))))
+            #(panel "crew")))))))
 
-(defn touched "What a tap here would open, grow or start. Empty space is a point to fly to." [x y]
+(defn touched "What a tap here would open or start. Empty space is a point to fly to." [x y]
   (or (some #(when (< (hypot (- x (.-x %)) (- y (.-y %))) (.-r %)) (.-f %)) taps)
       (hit-planet x y)
       (when (hit-gate x y) open-gate)))
