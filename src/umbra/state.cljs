@@ -17,6 +17,7 @@
 (defonce compact false)
 (defonce scale 1)                 ; pixels per metre in flight on this screen
 (defonce low false)               ; save power
+(defonce calm false)              ; the camera needs the time that drawing takes
 (defonce muted false)
 (def less-motion (.-matches (js/matchMedia "(prefers-reduced-motion: reduce)")))
 (def coarse (.-matches (js/matchMedia "(pointer: coarse)")))

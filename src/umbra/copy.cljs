@@ -8,6 +8,7 @@
             [umbra.chain :refer [planet-now untouched?]]
             [umbra.home :refer [planet-of save-home]]
             [umbra.keys :refer [own-keys]]
+            [umbra.ledger :refer [share-book]]
             [umbra.met :refer [planets]]
             [umbra.sky :refer [archive base64 from-base64]]
             [umbra.lang :refer [attempt]]))
@@ -15,8 +16,8 @@
 (defn sum-of [o] (check-sum (encode-text (js/JSON.stringify o))))
 
 (defn pack "The planet as text, with these [square bytes] pairs of stars. A
-  copy without them stays on this device, and so does the list of planets you know."
-  ([] (pack #js []))
+  copy without them stays on this device, and so do the planets you know and your promises."
+  ([] (pack nil))
   ([stars]
    (save-home)
    (let [o #js {:umbra 1
@@ -26,9 +27,10 @@
                     ["saved" (js/Date.now)]
                     ["planets" #js [(planet-now)]]
                     ["keys" (.-k (own-keys))]
-                    ["friends" (if (zero? (.-length stars)) #js [] (arr (.values planets)))]
+                    ["friends" (if stars (arr (.values planets)) #js [])]
+                    ["promises" (when stars (share-book))]
                     ["relics" (js/Array.from archive)]
-                    ["stars" (.map stars (fn [[n bytes]] #js [n (base64 bytes)]))]]]
+                    ["stars" (.map (or stars #js []) (fn [[n bytes]] #js [n (base64 bytes)]))]]]
        (aset o k v))
      (aset o "sum" (sum-of o))
      (js/JSON.stringify o))))
@@ -44,6 +46,7 @@
          :planet (planet-of (aget (.-planets o) 0))
          :keys (.-keys o)
          :friends (.-friends o)
+         :promises (.-promises o)
          :relics (.slice (.-relics o))
          :stars (.map (.-stars o)
                       (fn [[n s]]

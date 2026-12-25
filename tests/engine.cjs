@@ -26,6 +26,9 @@ const questions={
  sunshine:()=>[['sunshine',{seconds:of(.1,.14,1),chance:of(u(),u()*.05),awake:u()*20,docked:int(2),shade:of(0,u()*30)}],pilot(),place()],
  'burned-out':()=>[['burned-out'],pilot()],
  purse:()=>[['purse',{light:int(3000)}],pilot()],
+ dealing:()=>[['dealing',{chosen:of(0,5,10,50,100,int(400)),earned:of(0,int(9),int(300)),word:of(0,int(60)),owes:of(0,int(20),int(120)),quiet:u()*60,others:of(0,int(40),int(400)),together:of(0,10,30,100,300)}]],
+ returned:()=>[['returned',{units:1+int(100),today:of(0,int(12))}]],
+ reference:()=>[['reference',{units:int(200),known:int(100),days:u()*300}]],
  planet:()=>[['planet',{light:int(9000),used:int(61)}]]
 };
 const answer=(g,facts)=>g('JSON.stringify(decide(...'+JSON.stringify(facts)+'))');

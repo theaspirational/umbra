@@ -12,6 +12,7 @@
   (:require [umbra.base :refer [$ now encode-text plain joined random-bytes digits16 check-sum save-local arr marks check2 checked]]
             [umbra.keys :refer [link-keys]]
             [umbra.lang :refer [imul put! sets!]]
+            [umbra.ledger :refer [book-mark]]
             [umbra.met :refer [met-mark]]
             [umbra.radio :refer [connected? broadcast tune]]
             [umbra.sky :refer [skies archive absorb remember save-relics]]
@@ -50,9 +51,10 @@
         (absorb n (.slice b 4))
         (when (and (= (aget b 3) 1) (remember n)) (save-relics))))))
 
+(defonce hear-page (fn [_]))             ; a piece of the book of promises, see devices.cljs
 (defn- opener "What to do with a message on this lane." [lane]
   (^:async fn [a]
-    (when (and (<= 46 (.-length a) 16000) (= (aget a 0) 8) (= (aget a 1) 1))
+    (when (and (<= 31 (.-length a) 16000) (= (aget a 0) 8) (= (aget a 1) 1))
       (let [a (.slice a) iv (.slice a 2 14) id (.join iv)]
         (when-not (.has known id)
           (try
@@ -85,7 +87,8 @@
              (fn [b]
                (cond
                  (= (aget b 0) 1) (listener (js/JSON.parse (.decode plain (.slice b 1))))
-                 (and (= (aget b 0) 2) (= (.-length b) 516)) (hear-square b)))
+                 (and (= (aget b 0) 2) (= (.-length b) 516)) (hear-square b)
+                 (and (= (aget b 0) 3) (= (.-length b) 516)) (hear-page b)))
              "umbra/s1/"))
 (defn close-lane [code]
   (let [lane (.get lanes code)]
@@ -144,8 +147,8 @@
        (when-not (.-fresh link)
          (put! o t (.-turn link), h (.-holder link), v (.-vec link), l (.-leg link), w (.-when link), u (.-over link)
                b (if (untouched?) 1 0), s (sky-mark), z (far-mark), p (planet-now)
-               k (link-keys), m (met-mark)))
-       (set! told (js/JSON.stringify #js [(.-p o) (.-t o)]))
+               k (link-keys), m (met-mark), q (book-mark)))
+       (set! told (js/JSON.stringify #js [(.-p o) (.-t o) (.-q o)]))
        (seal (.-code link) o)))))
 (defn whisper "A note without the planet." [more]
   (when (and link (not (.-fresh link)) (not gone))
