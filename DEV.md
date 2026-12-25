@@ -68,6 +68,7 @@ If a rule is wrong, the last good set stays in force. The file, the line and the
 | `heat` | just outside the heat line, no armour, 90 light |
 | `sun` | the same with full armour and 200 light |
 | `rich` | at home with 3,000 light and no armour |
+| `swarm` | at home with 41 familiars, eight in each job |
 | `home`, `rim` | the beginning, and the edge of the galaxy |
 | `again` | the last one once more |
 

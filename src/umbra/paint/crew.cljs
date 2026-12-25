@@ -75,7 +75,7 @@
 
 (defn- spot "Where the k-th of n is, from the middle of the planet, and how near it is: -1 behind, 1 in front." [r i k n t visit]
   (let [a (reach-of r i)
-        q (+ (/ (* k T) n) (* i 0.9) (* t (/ 13 a)))
+        q (+ (/ (* k T) n) (* i 2.4) (* t (/ 13 a)))
         x (* a (cos q)) y (* a flat (sin q))]
     (visit (- (* x turn-x) (* y turn-y)) (+ (* x turn-y) (* y turn-x)) (sin q))))
 
