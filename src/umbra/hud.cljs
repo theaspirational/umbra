@@ -6,15 +6,16 @@
   (:require [umbra.base :refer [$ PI T now clamp gold ice white sub dark]]
             [umbra.canvas :refer [flare arc box label text-width diamond stroke!] :refer-macros [saved at path]]
             [umbra.friends :refer [callsign hue-of chat-on mutes mine audible]]
-            [umbra.home :refer [grown-count here]]
+            [umbra.crew :refer [crew-total idle-count]]
+            [umbra.home :refer [here]]
             [umbra.lang :refer [min max sin pow floor log10 each]]
             [umbra.paint.planet :refer [house]]
             [umbra.paint.sun :refer [tone]]
             [umbra.radio :refer [brokers connected?]]
             [umbra.rules :refer [rings armour]]
-            [umbra.space :refer [span sx sy edge ring-of deep-at free adrift at-home look-world title-of wealth ripe]]
+            [umbra.space :refer [span sx sy edge ring-of deep-at free adrift at-home look-world title-of wealth]]
             [umbra.state :refer [c W H me home age port cx cy scale view-scale compact coarse hover visible clean muted flash notice
-                                 map-open cargo shards pilots pilot-id online]]
+                                 map-open cargo shards pilots pilot-id online courier-load runner]]
             [umbra.talk :refer [talking?]]))
 
 (defonce show-perf false)
@@ -196,20 +197,19 @@
 (defn- advice "One hint at a time, for a new player." [here y]
   (let [verb (if coarse "Tap" "Click") trips (pos? (or (.-trips home) 0))]
     (cond
-      (and here (pos? (ripe)) (< (grown-count) 3)) (pill (str verb " a +") y)
       (and here (not trips)) (pill (str verb " space to fly and gather light") y)
+      (and here (pos? (idle-count))) (pill (let [n (idle-count)] (if (= n 1) "A familiar waits for a job" (str n " familiars wait for a job"))) (if compact (- y 70) y))
       (and here (zero? (.-arm home)) (>= shards (aget armour 0))) (pill "Armour lets you nearer the sun" (if compact (- y 70) y))
       (and (not here) (not (adrift)) (not trips) (> cargo 8)) (pill "Now take it home" (if compact (- y 64) y)))))
 
 (defn- home-buttons []
-  (let [here (at-home) no-friend (or (not here) clean (< (grown-count) 3)) [x y r] (corner)]
+  (let [here (at-home) no-friend (or (not here) clean (< (crew-total) 4)) [x y r] (corner)]
     (hide "nest" here)
     (hide "friend" no-friend)
     (when-not (or (not= visible "") clean)
       (cond
         (not here)
         (do (region "nest" (- x r 4) (- y r 5) (+ (* 2 r) 8) (+ (* 2 r) 10))
-            (when (pos? (ripe)) (flare x y (* r (+ 1.7 (* 0.15 (sin (* age 3))))) "#80ffd5" 0.6))
             (arc x y (+ r 2) (if (= hover "nest") "#1b3444ec" "#070d19db") "#afddfc34")
             (arc x y (- r 2) nil ice 2.3)
             (house x (+ y 1) 1 ice))
@@ -219,6 +219,36 @@
           (box x (- y 21) w 42 21 (if (= hover "friend") "#143038ee" "#05171de8") (str ice "88"))
           (label "Show a friend" (/ W 2) (+ y 0.5) 14 white "center" 600)))
       (when (<= notice 0) (advice here y)))))
+
+(defn- three "Three familiars in orbit." [x y color]
+  (at [x y -0.4]
+      (doto c (.beginPath) (.ellipse 0 0 13 5 0 0 T))
+      (stroke! (str color "88") 1.2)
+      (arc 0 0 4.4 (str ice "44") ice 1.6)
+      (doseq [q [0.5 2.9 4.8]] (arc (* 13 (js/Math.cos q)) (* 5 (sin q)) 2.6 color))))
+
+(defn- crew-button "Sits where the way home is while you are there." []
+  (let [hidden (or (not (at-home)) clean) idle (idle-count)]
+    (hide "crew" hidden)
+    (when-not hidden
+      (let [[x y r] (corner)]
+        (region "crew" (- x r 4) (- y r 5) (+ (* 2 r) 8) (+ (* 2 r) 30))
+        (when (pos? idle) (flare x y (* r (+ 1.75 (* 0.15 (sin (* age 3))))) "#80ffd5" 0.7))
+        (arc x y (+ r 2) (if (= hover "crew") "#1b3444ec" "#070d19db") (if (pos? idle) "#80ffd5" (str ice "44")))
+        (three x y (if (pos? idle) "#80ffd5" white))
+        (label (if (pos? idle) (str "+" idle) (crew-total)) x (+ y r 13) 12 (if (pos? idle) "#80ffd5" sub) "center" 600 true)))))
+
+(defn- send-button "On the road, once a courier would come." []
+  (let [load courier-load hidden (or (at-home) (adrift) clean (some? runner) (<= load 0))]
+    (hide "send" hidden)
+    (when-not hidden
+      (let [[x y r] (corner) y (- y (* 2 r) 30) aqua "#77ffe1"]
+        (region "send" (- x r) (- y r) (* 2 r) (+ (* 2 r) 22))
+        (arc x y (- r 3) (if (= hover "send") "#1b3444ec" "#070d19db") (str aqua "88") 1.4)
+        (at [x (- y 1)]
+            (path [-9 5, 0 -7, 9 5] nil aqua 2.2)
+            (diamond 0 6 3.4 "#80ffd5" true))
+        (label (str load " home") x (+ y r 8) 11 aqua "center" 600 true)))))
 
 (defn- shield [x y color fill]
   (at [x y] (path [0 -11, 9 -7, 8 3, 0 11, -8 3, -9 -7, 0 -11] fill color 2)))
@@ -255,4 +285,6 @@
       (not docked) (do (boost-button) (first-steps))))
   (home-buttons)
   (forge-button)
+  (crew-button)
+  (send-button)
   (flight-stats))

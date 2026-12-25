@@ -18,7 +18,7 @@
             [umbra.sky :refer [skies archive absorb remember save-relics sky-file? merge-snapshot]]
             [umbra.sound :refer [bell chord say-line]]
             [umbra.space :refer [wealth]]
-            [umbra.state :refer [home age shards cargo rare vital warm hot-at woke-at shots light target homing
+            [umbra.state :refer [home age shards cargo rare vital warm hot-at woke-at shots light target homing runner
                                  visible coarse link gone queue resting?]]
             [umbra.talk :refer [close-talk]]))
 
@@ -34,10 +34,11 @@
 ;; ---------- one planet takes the place of another ----------
 (defn become "The planet of a file, the shelf or another device moves in." [planet]
   (let [n (.-n home)]
-    (sets! cargo 0, rare 0, warm 0, hot-at 0, vital 1, woke-at age, shots #js [], shards (.-shards planet))
+    (sets! cargo 0, rare 0, warm 0, hot-at 0, vital 1, woke-at age, shots #js [], runner nil, shards (.-shards planet))
     (js-delete planet "shards")
     (js/Object.assign home planet)
     (when (not= (.-n home) n) (.clear belts))
+    (.delete belts (.-n home))           ; its gardeners may be others
     (wake)))
 
 (defn move-in "The present planet goes to the shelf first, or nothing happens at all." []
@@ -71,7 +72,7 @@
 (defn- describe [id p when-saved]
   (let [at (.-at p)]
     (text! id (str (.-name p) "\n✦ " (+ (.-shards p) (.-spent p)) " light gathered, " (.-shards p) " left\nArmour " (.-arm p)
-                   " · " (.-length (.filter (.-grown p) boolean)) " things grown"
+                   " · " (inc (.-used p)) (if (pos? (.-used p)) " familiars" " familiar")
                    (when (array? at) (str "\n" (aget at 0) " light on the way"))
                    when-saved))))
 

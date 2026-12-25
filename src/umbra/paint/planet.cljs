@@ -1,17 +1,19 @@
 ;; SPDX-License-Identifier: MPL-2.0
 (ns umbra.paint.planet
-  "The planet and the fifteen things that grow on it, all of them luminous lines."
+  "The planet. Until 4.4 fifteen things could grow on it, and where they did they
+  still stand. What lives around it now is in paint/crew.cljs."
   (:refer-clojure :exclude [min abs])
   (:require [umbra.base :refer [PI T ice white rng clamp]]
             [umbra.canvas :refer [new-canvas flare arc ellipse label diamond fill! stroke! glitter]
              :refer-macros [saved at path]]
-            [umbra.home :refer [born born-at full? head-home]]
+            [umbra.home :refer [head-home]]
+            [umbra.paint.crew :refer [draw-orbits]]
             [umbra.lang :refer [min abs cos sin atan2 sqrt log2 pow floor round each *! sets!]]
             [umbra.sky :refer [archive relic tint]]
-            [umbra.space :refer [distance span near sx sy edge away radius slots slot-angle lights at-home adrift wealth ripe]]
+            [umbra.space :refer [distance span near sx sy edge away radius lights at-home adrift wealth]]
             [umbra.state :refer [c W H me home stage age shards less-motion compact view-scale clean taps]]))
 
-;; ---------- what can grow ----------
+;; ---------- what grew ----------
 ;; 0,0 is the ground and up is negative. t is the time, sway the wind.
 (let [[G A P S V] lights]
   (def ^:private amber G) (def ^:private aqua A) (def ^:private pink P) (def ^:private leaf S) (def ^:private violet V))
@@ -49,7 +51,7 @@
   (arc x y 1.3 white))
 (defn- tower [w h] (path [(- w) 2, (* w -0.6) (- h), (* w 0.6) (- h), w 2] "#17182a" (str white "cc") 1.2))
 
-(defmulti thing "Draws what grows under this number (see titles in home.cljs)." (fn [id _t _sway] id))
+(defmulti thing "Draws what grew under this number (see trades in crew.cljs)." (fn [id _t _sway] id))
 (defmethod thing :default [_ _ _])
 (defmethod thing 0 [_ _ _] (hill -9 12 22) (hill 6 17 38))                       ; Peak
 (defmethod thing 1 [_ t _]                                                       ; Waterfall
@@ -123,10 +125,11 @@
     (lamp (+ x sway) (+ (- (- h) 2) (* (sin (+ (* t 1.4) x)) 2)) violet)))
 
 ;; ---------- the planet ----------
+(defn- slot-angle "Sunflower order." [i] (- (* i 2.39996) (/ T 4)))
 (defonce ^:private ground nil)
 (defonce ^:private ground-key "")
-(defn- paint-ground "What has grown colours the ground around it. Painted again after each change." []
-  (let [key (str (slots) (js/JSON.stringify (.-grown home)))]
+(defn- paint-ground "What has grown colours the ground around it." []
+  (let [key (js/JSON.stringify (.-grown home))]
     (when (not= key ground-key)
       (let [img (new-canvas 256 256) b (.getContext img "2d")]
         (sets! ground-key key, ground img)
@@ -145,12 +148,10 @@
       (let [a (* (q) T) d (* (sqrt (q)) r 0.9) w (+ 3 (* (q) r 0.16)) d (min d (- r w))]
         (arc (* (cos a) d) (* (sin a) d) w "#00000040" (str ice "26") 1)))))
 
-(defn- draw-garden [r t alpha here]
+(defn- draw-garden [r t alpha]
   (each [g (.-grown home) i]
     (when g
-      (let [a (if (and here (= i born)) (clamp (* (- age born-at) 1.6) 0 1) 1)
-            pop (if (< a 1) (- 1 (* (pow (- 1 a) 3) (cos (* a 9)))) 1)
-            e (* pop (+ 0.72 (* (.-l g) 0.16)))
+      (let [e (+ 0.72 (* (.-l g) 0.16))
             t (+ t (* i 1.9))]
         (at [0 0 (+ (slot-angle i) (/ PI 2))]
             (*! (.-globalAlpha c) alpha)
@@ -158,15 +159,7 @@
             (.scale c e e)
             (thing (.-k g) t (* (sin (* t 1.1)) 2)))))))
 
-(defn- draw-offers "A plus wherever something can grow, and the light that streams in." [r]
-  (when (pos? (ripe))
-    (dotimes [i (slots)]
-      (let [g (aget (.-grown home) i) a (slot-angle i)
-            h (+ r (if g (+ 16 (* 38 (+ 0.72 (* (.-l g) 0.16)))) 15))]
-        (when-not (full? g)
-          (at [(* (cos a) h) (* (sin a) h)]
-              (flare 0 0 (+ 15 (* 3 (sin (+ (* age 3.5) i)))) "#80ffd5" 0.75)
-              (label "+" 0 0.5 12 white "center" 700))))))
+(defn- draw-stream "The light that was brought home streams in." [r]
   (let [gap (- (wealth) (.-shown home))]
     (when (> gap 1)
       (dotimes [i (min 26 gap)]
@@ -183,14 +176,16 @@
          (set! (.-globalAlpha c) (* (if (= stage (.-n home)) 1 (near 170 300)) (near 150 230)))
          (at [x y 0 z]
              (flare 0 0 (* r (+ 2 (* life 1.6))) ice (+ 0.25 (* life 0.45)))
+             (draw-orbits r t false 1)
              (arc 0 0 r "#04070f")
              (.drawImage c (paint-ground) (- r) (- r) (* 2 r) (* 2 r))
              ;; The savings glow from inside.
              (flare 0 0 (* r 0.95) "#80ffd5" (+ 0.2 (* life 0.5) (* 0.05 (sin (* t 1.3)))))
              (craters r)
              (arc 0 0 r nil (str ice "b0") 1.3)
-             (let [alpha (clamp (- (* z 12) 0.6) 0 1)] (when (pos? alpha) (draw-garden r t alpha here)))
-             (when (and here (not clean)) (draw-offers r))
+             (let [alpha (clamp (- (* z 12) 0.6) 0 1)] (when (pos? alpha) (draw-garden r t alpha)))
+             (draw-orbits r t true 1)
+             (when (and here (not clean)) (draw-stream r))
              ;; Relics became moons.
              (each [m (.slice (js/Array.from archive) -8) i]
                (let [a (+ (* t 0.16) (/ (* i T) 8)) color (tint (.-grade (relic m)))

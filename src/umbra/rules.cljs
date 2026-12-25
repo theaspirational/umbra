@@ -44,6 +44,8 @@
 (defonce size-law {})
 (defonce familiar-law {})                ; by task: {:mine {:reach … :pause …} …}
 (defonce pull-law {})
+(defonce watch-law {})
+(defonce errand-law {})
 (defonce ^:private answers (js/Map.))
 
 (defn remembered "The answer to a question that is asked often, until the rules change." [question f]
@@ -67,7 +69,9 @@
            theft-law (first (:theft law))
            size-law (first (:size law))
            familiar-law (by :task (:familiar law))
-           pull-law (by :of (:pull law)))
+           pull-law (by :of (:pull law))
+           watch-law (first (:watch law))
+           errand-law (first (:errand law)))
     (.clear answers)))
 
 ;; ---------- a new set of rules ----------
@@ -88,7 +92,8 @@
                      [(:name p) slot]))
         book (collect (.-tables next))]
     (try
-      (doseq [name [:flight :familiar :pull :ring :asteroid :theft :armour :waking :size :steps :growth :relic :levels]]
+      (doseq [name [:flight :familiar :pull :ring :asteroid :theft :armour :waking :size :steps :relic :levels
+                    :job :watch :errand]]
         (when-not (book name) (throw (js/Error. (str "The game needs a (" (cljs.core/name name) " ...) fact.")))))
       (doseq [f (.-tables next)] (check-numbers (aget f 0) (aget f 1) kinds))
       (catch :default e (.close next) (throw e)))

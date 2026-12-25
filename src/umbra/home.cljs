@@ -5,21 +5,17 @@
   (:refer-clojure :exclude [min max abs])
   (:require [umbra.base :refer [clamp rng tidy read-local save-local some-text?]]
             [umbra.chain :refer [token note]]
+            [umbra.crew :refer [crew-of trades skill]]
             [umbra.helm :refer [sector arrive steer-to]]
             [umbra.lang :refer [min max abs cos sin asin atan2 hypot sqrt exp floor round pow sets! put! +! -!]]
             [umbra.lens :refer [home-view]]
-            [umbra.rules :refer [law limits size-law decide]]
+            [umbra.rules :refer [law limits decide]]
             [umbra.sound :refer [bell chord say-line]]
             [umbra.space :refer [distance span cols rows rim inside zone gx gy g-x g-y title-of wealth planet-at radius mooring
-                                 away slot-angle lights planet-fact pilot-fact fit-home hub-lift middle]]
+                                 away guarded? ripe pilot-fact fit-home hub-lift middle]]
             [umbra.state :refer [H me home stage age shards cargo rare vital warm hot-at woke-at track hunters rays shots light
-                                 port homing target moved home-save saved-at gone cx cy cent-y view-scale map-mix pilot-id pilots]]))
-
-(def titles
-  {0 "Peak" 1 "Waterfall" 2 "Mushrooms" 3 "Mill" 4 "Lighthouse" 11 "Pond" 12 "Lotus" 13 "Forest" 14 "Rainbow"
-   22 "Blossom" 23 "Cottage" 24 "Crystals" 33 "Meadow" 34 "World tree" 44 "Lanterns"})
-(defonce born nil)                       ; the slot that grew last
-(defonce born-at -9)
+                                 port homing target moved home-save saved-at gone cx cy cent-y view-scale map-mix pilot-id pilots
+                                 shade runner came-at]]))
 
 ;; ---------- what is saved ----------
 (defn tame "A whole number from 0 to top, whatever it was before."
@@ -33,28 +29,34 @@
   "Whatever a file, another device or an old save says becomes a planet that can
   be played. A new field of the planet has to be added here."
   [v]
-  (let [at (.-at v) name (.-name v) most-steps (:most (first (:growth law)))]
+  (let [at (.-at v) name (.-name v)
+        used (tame (.-used v) (:most (first (:steps law))))
+        ;; What grew until 4.4 stays: twelve places, five levels each.
+        grown (.map (.slice (js/Array.from (or (.-grown v) #js [])) 0 12)
+                    (fn [g] (when (and g (trades (tame (.-k g)))) #js {:k (tame (.-k g)) :l (max 1 (tame (.-l g) 5))})))]
     (when-not (square? (.-n v)) (throw (js/Error. "No such square")))
     #js {:id (if (.test (js/RegExp. "^[a-z0-9]{4,64}$") (.-id v)) (.-id v) (token 12))
          :n (.-n v)
          :name (let [s (tidy (.slice (js/String (or name "")) 0 16))] (if (some-text? s) s (title-of (.-n v))))
-         :shards (tame (.-shards v))
+         :shards (tame (+ (tame (.-shards v)) (tame (.-sent v)))) ; a courier was on its way: it has arrived
          :spent (tame (.-spent v))
          :shown (tame (.-shown v))
-         :grown (.map (.slice (js/Array.from (or (.-grown v) #js [])) 0 (:places size-law))
-                      (fn [g] (when (and g (titles (tame (.-k g))))
-                                #js {:k (tame (.-k g)) :l (max 1 (tame (.-l g) most-steps))})))
-         :used (tame (.-used v) (:most (first (:steps law))))
+         :grown grown
+         :used used
+         :crew (crew-of (.-crew v) grown used)
+         :called (tame (.-called v) 1)
+         :sent 0
          :flew (tame (.-flew v) 2)
          :trips (tame (.-trips v))
          :arm (tame (.-arm v) (dec (.-length limits)))
          :met (tame (.-met v) 1)
-         ;; Where the last flight stopped: load, square, place, sunlight, health.
+         ;; Where the last flight stopped: load, square, place, sunlight, health, shade.
          :at (if (and at (square? (aget at 1)))
                (let [health (aget at 5) health (if (nil? health) 1 (js/Number health))]
                  #js [(tame (aget at 0)) (aget at 1) (place-in (aget at 2)) (place-in (aget at 3))
                       (min (tame (aget at 4)) (tame (aget at 0)))
-                      (clamp (if (js/isNaN health) 0 health) (:health (first (:waking law))) 1)])
+                      (clamp (if (js/isNaN health) 0 health) (:health (first (:waking law))) 1)
+                      (tame (aget at 6) 999)])
                0)}))
 
 (defn save-shards [] (save-local "shards" (str shards)))
@@ -64,7 +66,7 @@
     ;; Wherever the flight stops is where it goes on. At home there is nothing to note.
     (set! (.-at home) (if (pos? port)
                         0
-                        #js [cargo stage (round (.-x me)) (round (.-y me)) rare (js/Number (.toFixed vital 2))]))
+                        #js [cargo stage (round (.-x me)) (round (.-y me)) rare (js/Number (.toFixed vital 2)) (floor shade)]))
     (let [s (js/JSON.stringify (js/Object.assign #js {} home #js {:shards shards}))]
       (when-not (save-local "home" s)
         (try (set! js/window.name (str "home" s)) (catch :default _ nil))))
@@ -88,8 +90,8 @@
     (enter-home)
     (when (array? at)
       ;; Raiders are gone, and the heat waits a moment before it bites again.
-      (let [[k n x y g v] at]
-        (sets! cargo k, rare g, vital v)
+      (let [[k n x y g v s] at]
+        (sets! cargo k, rare g, vital v, shade s)
         (arrive n x y)
         (set! (.-a me) -0.58)
         (sets! moved true, port 0)
@@ -125,7 +127,8 @@
   ([] (deliver {:light cargo :health 1}))
   ([{n :light health :health}]
    (let [n (round n)]
-     (sets! cargo 0, rare 0, track #js [], hunters #js [], vital (clamp health 0 1))
+     (sets! cargo 0, rare 0, track #js [], vital (clamp health 0 1)
+            hunters (.filter hunters guarded?)) ; the guards are not done with these
      (+! shards n)
      (put! home trips (inc (or (.-trips home) 0)), at 0)
      (save-shards)
@@ -146,7 +149,7 @@
       (say-line (if (pos? lost) (str "Burned out · " lost " light lost to the sun") "Burned out · you wake at home") 4))
     (dotimes [i 5] (bell (/ 392 (pow 2 (/ i 3))) 1.2 (* i 0.12)))))
 
-;; ---------- light is spent, or grows ----------
+;; ---------- light is spent ----------
 (defn forge "The next armour, if there is light enough." []
   (when (pos? port)
     (let [{[made] :armour-made [short] :armour-short} (decide [:purse {:light shards}] (pilot-fact))]
@@ -162,38 +165,6 @@
                (chord 196 #js [0 7 12 16 19] 1.5 0.1))
         short (do (bell 165 0.3)
                   (say-line (str "Armour needs " (:price short) " light · you have " shards) 2.4))))))
-
-(defn grown-count [] (.-length (.filter (.-grown home) boolean)))
-(defn full? [g] (and g (>= (.-l g) (:most (first (:growth law))))))
-
-(defn- next-surprise "All fifteen appear before any repeats." []
-  (let [n (grown-count)
-        r (rng (+ (* (.-n home) 7919) (floor (/ n 15))))
-        deck (.sort (to-array (keys titles)) -)]
-    (loop [j 14]
-      (when (pos? j)
-        (let [k (floor (* (r) (inc j))) card (aget deck j)]
-          (aset deck j (aget deck k))
-          (aset deck k card)
-          (recur (dec j)))))
-    (aget deck (js-mod n 15))))
-
-(defn grow-at "Growing costs nothing: every load brought home ripens the planet." [i]
-  (let [g (aget (.-grown home) i)
-        then (:level (first (:grows (decide (planet-fact) [:tend {:level (if g (.-l g) 0)}]))))]
-    (if-not then
-      (when g (say-line (titles (.-k g)) 1.6))
-      (let [g (if g
-                (put! g l then)
-                (aset (.-grown home) i #js {:k (next-surprise) :l then}))
-            p (planet-at stage) a (slot-angle i) r (radius)]
-        (set! (.-used home) (inc (.-used home)))
-        (sets! born i, born-at age)
-        (say-line (str (titles (.-k g)) (when (> (.-l g) 1) (str " · " (.repeat "✦" (.-l g))))) 2.2)
-        (.push shots #js {:x (+ (.-x p) (* (cos a) r)) :y (+ (.-y p) (* (sin a) r)) :r 130 :max 1 :life 1
-                          :col (lights (floor (/ (.-k g) 10)))})
-        (chord 330 #js [0 4 7 12] 1.3 0.09)
-        (save-home)))))
 
 ;; ---------- the way home ----------
 (defn head-home [] (home-view) (steer-to (away)) (set! homing :home) (bell 392 0.5))
@@ -246,7 +217,17 @@
           (when (and (> age tick) (> gap 1))
             (set! tick (+ age 0.09))
             (set! notes (inc notes))
-            (when (zero? (js-mod notes 3)) (bell (* 392 (pow 2 (/ (* (js-mod (/ notes 3) 5) 2) 12))) 0.5)))))))
+            (when (zero? (js-mod notes 3)) (bell (* 392 (pow 2 (/ (* (js-mod (/ notes 3) 5) 2) 12))) 0.5)))))
+      ;; Growing costs nothing: every load brought home ripens the planet, and familiars come to live there.
+      (when (and (pos? (ripe)) (> age (+ came-at 0.5)))
+        (set! came-at age)
+        (set! (.-used home) (inc (.-used home)))
+        (.push shots #js {:x (.-x p) :y (.-y p) :r (+ r 70) :max 1 :life 1 :col "#80ffd5"})
+        (chord 392 #js [0 7 12] 1.2 0.07)
+        (save-soon 0.6))
+      ;; The next trip begins with everybody back and fresh shade.
+      (when (nil? runner) (set! (.-called home) 0))
+      (set! shade (min (skill "weaver") (+ shade (* dt 0.7 (skill "weaver")))))))
   ;; Android may close a page without a word, so a flight is noted every two seconds.
   (when (or (and (pos? home-save) (> age home-save))
             (and (zero? port) (> (- age saved-at) 2))
