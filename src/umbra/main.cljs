@@ -10,6 +10,8 @@
             [umbra.helm :refer [stop]]
             [umbra.home :refer [forge save-home settle]]
             [umbra.hud :as hud :refer [hud stat show-perf]]
+            [umbra.kem]
+            [umbra.ledger]
             [umbra.lang :refer [min ceil round sets! +!]]
             [umbra.lens :refer [home-view resize set-depth]]
             [umbra.paint.map :refer [build-chart chart-ready? chart-row]]
