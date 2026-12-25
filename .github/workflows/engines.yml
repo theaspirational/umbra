@@ -1,10 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
-# The whole game in the engines of Safari and Firefox.
+# The whole game in the engines of Safari and Firefox, on a phone's screen and a laptop's.
 name: Other browsers
-on:
-  push:
-    branches: ['claude/project-thread-ao06su']
-  workflow_dispatch:
+on: [pull_request, push, workflow_dispatch]
 concurrency:
   group: engines-${{ github.ref }}
   cancel-in-progress: true
@@ -36,8 +33,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [chromium, webkit, firefox]
+        engine: [webkit, firefox]
         wide: ['', '--wide']
+        include:
+          - engine: chromium
+            wide: ''
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,33 +59,3 @@ jobs:
           name: pictures-${{ matrix.engine }}${{ matrix.wide }}
           path: pictures
           retention-days: 3
-  sheet:
-    needs: [engines]
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: pictures-*
-          merge-multiple: true
-          path: all
-      - run: |
-          python3 -m pip install -q pillow
-          python3 - <<'E'
-          import base64,io,sys
-          from pathlib import Path
-          from PIL import Image,ImageDraw
-          names=sorted({p.name[:2] if p.name[:2].isdigit() else p.stem.rsplit('-',1)[0] for p in Path('all').glob('*.png')})
-          for kind,engines,w in (('phone',['chromium','webkit','firefox','iphone'],300),('wide',['chromium-wide','webkit-wide','firefox-wide','safari'],420)):
-              for name in names:
-                  found=[(e,p) for e in engines for p in sorted(Path('all').glob(name+'*-'+e+'.png')) if e.endswith('wide')or 'wide' not in p.stem]
-                  if not found: continue
-                  pics=[]
-                  for e,p in found:
-                      i=Image.open(p).convert('RGB');i=i.resize((w,int(i.height*w/i.width)));ImageDraw.Draw(i).text((4,i.height-12),p.stem,fill='yellow');pics.append(i)
-                  s=Image.new('RGB',(w*len(pics),max(i.height for i in pics)))
-                  for k,i in enumerate(pics): s.paste(i,(k*w,0))
-                  b=io.BytesIO();s.save(b,'JPEG',quality=62)
-                  print('PICTURE',kind+'-'+name,base64.b64encode(b.getvalue()).decode())
-          E
