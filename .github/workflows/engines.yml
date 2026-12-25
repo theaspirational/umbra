@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: MPL-2.0
+# The whole game in the engines of Safari and Firefox, on a phone's screen and a laptop's.
+name: Other browsers
+on: [pull_request, push, workflow_dispatch]
+concurrency:
+  group: engines-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: .dev/lib
+          key: ${{ hashFiles('cljs.py') }}
+      - run: python3 cljs.py tests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game
+          path: .dev/tests.html
+          include-hidden-files: true
+          retention-days: 3
+  engines:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [webkit, firefox]
+        wide: ['', '--wide']
+        include:
+          - engine: chromium
+            wide: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: game
+          path: .dev
+      - name: Fetch the engine
+        run: |
+          python3 -m venv "$RUNNER_TEMP/play"
+          "$RUNNER_TEMP/play/bin/python" -m pip install -q playwright==1.66.1
+          if [ ${{ matrix.engine }} = firefox ]; then sudo apt-get update -qq; sudo apt-get install -qq pulseaudio >/dev/null; pulseaudio --start --exit-idle-time=-1; pactl load-module module-null-sink; fi
+          "$RUNNER_TEMP/play/bin/python" -m playwright install --with-deps chromium ${{ matrix.engine }} > "$RUNNER_TEMP/install.log" || { tail -30 "$RUNNER_TEMP/install.log"; exit 1; }
+      - run: '"$RUNNER_TEMP/play/bin/python" tests/engines.py ${{ matrix.engine }} ${{ matrix.wide }} --pictures pictures'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures-${{ matrix.engine }}${{ matrix.wide }}
+          path: pictures
+          retention-days: 3

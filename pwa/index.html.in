@@ -34,7 +34,7 @@ function setup(){
   const doc=frame.contentDocument, guide=doc?.getElementById('guide');
   if(!guide || doc.getElementById('offline-status'))return;
   const info=doc.createElement('div');
-  info.innerHTML='<small id="offline-status" role="status" style="color:#89efff;margin:10px 0"></small><details><summary>Install and update</summary><p>On iPhone, open Safari and tap Share → Add to Home Screen. Launch the game online once and wait for “Ready offline”.</p><p>The game plays offline. Reopen it online to get updates.</p></details>';
+  info.innerHTML='<small id="offline-status" role="status" style="color:#89efff;margin:10px 0"></small><details><summary>Install and update</summary><p>On iPhone, open Safari and tap Share → Add to Home Screen. Launch the game online once and wait for “Ready offline”.</p><p>The game plays offline. Reopen it online to get updates.</p><p>The app on the Home Screen starts with a planet of its own. To take yours along, save a copy under Your devices and open it there.</p></details>';
   guide.append(info);
   show(statusText);
   frame.contentWindow.focus();
