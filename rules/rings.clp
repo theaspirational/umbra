@@ -50,7 +50,7 @@
   (skill (job gardener) (power ?care))
   (crowd (edge ?edge) (deeper ?deeper) (home ?home))
   =>
-  (assert (filled (share (max (+ ?edge (* ?deeper ?depth)) (* ?own (+ ?home ?care)))))))
+  (assert (filled (share (+ (max (+ ?edge (* ?deeper ?depth)) (* ?own ?home)) (* ?own ?care))))))
 
 (defrule square-regrows
   (square (depth ?depth) (own ?own))

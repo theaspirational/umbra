@@ -46,11 +46,12 @@ console.log('PASS load, closed gate, resumed flight and delivery');
 
 // Every load ripens the planet, and familiars come to live there. They cost nothing.
 const c=start(),rule=(...facts)=>c('decide(...'+JSON.stringify(facts)+')');
-c('settle()');assert(c('home.crew.guard===1&&crewTotal()===1&&idleCount()===0'),'the first guard comes with the planet');
+c('settle();belts.set(home.n,Object.assign([],{h:habitat(home.n)}))'); // a rock at the door would deliver itself
+assert(c('home.crew.guard===1&&crewTotal()===1&&idleCount()===0'),'the first guard comes with the planet');
 c('shards=8');fly(c,9);assert(c('crewTotal()===1'));c('shards=9');fly(c,9);assert(c('crewTotal()===2&&idleCount()===1&&shards===9'));
 c('employ("courier",1);employ("weaver",1);employ("gardener",-1)');assert(c('home.crew.courier===1&&!home.crew.weaver&&!home.crew.gardener&&!idleCount()'),'nobody works twice');
-c('employ("courier",-1);employ("weaver",1)');fly(c,3);assert(c('shade===skill("weaver")&&shade>0'));
-c('shards=home.shown=1e5');fly(c,40);assert(c('crewTotal()===61&&idleCount()===59'));
+c('employ("courier",-1);belts.set(home.n,Object.assign([],{h:habitat(home.n)}));employ("weaver",1)');fly(c,3);assert(c('shade===skill("weaver")&&shade>0'));
+c('belts.set(home.n,Object.assign([],{h:habitat(home.n)}));shards=home.shown=1e5');fly(c,40);assert(c('crewTotal()===61&&idleCount()===59'));
 c('shareOut()');assert(c('!idleCount()&&jobs.every(j=>crewSize(j)>=12)'));
 for(const job of c('jobs')){let was=0;for(let n=1;n<=61;n++){const p=c(`powerOf("${job}",${n})`);assert(p>was&&p<3e3);was=p}assert(c(`powerOf("${job}",0)`)===0)}
 // Things that grew until 4.4 stay, and each of their levels is a familiar with a job.
@@ -129,7 +130,7 @@ assert(bare('vital<.95&&!shade')&&shaded('vital===1&&shade>0&&shade<skill("weave
 fly(shaded,40);assert(shaded('shade===0&&vital<1')||shaded('stage===home.n'));
 // Gardeners fill the home square and no other.
 const plot=start();plot('settle();home.used=30');const near0=plot('belt(home.n).length'),far0=plot('squareRule(tile(-4,3))');
-plot('employ("gardener",20)');assert(plot('belt(home.n).length')>near0*1.2);assert.deepEqual(plot('squareRule(tile(-4,3))'),far0);
+const bed=plot('squareRule(home.n).share');plot('employ("gardener",20)');assert(Math.abs(plot('squareRule(home.n).share')-bed-plot('skill("gardener")'))<2e-4,'a gardener helps every home');assert(plot('belt(home.n).length')>near0+5);assert.deepEqual(plot('squareRule(tile(-4,3))'),far0);
 console.log('PASS guards, lamps, couriers, shade and gardens');
 
 // Heat asks for armour, and burning out costs only the load.
