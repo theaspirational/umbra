@@ -9,7 +9,7 @@
             [umbra.crew :refer [crew-total idle-count]]
             [umbra.home :refer [here]]
             [umbra.lang :refer [min max sin pow floor log10 each]]
-            [umbra.neighbours :refer [name-of seen]]
+            [umbra.neighbours :refer [name-of how-old]]
             [umbra.paint.planet :refer [house]]
             [umbra.paint.sun :refer [tone]]
             [umbra.radio :refer [brokers connected?]]
@@ -60,7 +60,7 @@
           (set! (.-shadowColor c) "#000")
           (set! (.-shadowBlur c) 5)
           (label name 0 -8 (* size fit) white "left" 600))
-        (label (cond far (str "✦ " (wealth) " light gathered") there (seen there) :else (rings ring))
+        (label (cond far (str "✦ " (wealth) " light gathered") there (how-old there) :else (rings ring))
                0 12 (cond (< W 360) 9 compact 10 :else 11) (if (or far there) sub (tone ring)) "left" 500 true)
         (house 5 32 0.5 ice)
         (label shards 17 32 13 ice "left" 600 true)

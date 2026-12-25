@@ -106,7 +106,7 @@
 (defn ^:async seal "Says something on a lane. A byte array goes as it is, an object as JSON." [code body]
   (let [lane (.get lanes code)]
     (when (and lane (connected?))
-      (let [e (await (envelope lane (if (instance? js/Uint8Array body) body (as-note body 1200))))]
+      (let [e (await (envelope lane (if (instance? js/Uint8Array body) body (as-note body 1500))))]
         (.add known (.join (.slice e 2 14)))
         (broadcast e (.-name lane))))))
 

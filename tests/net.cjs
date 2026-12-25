@@ -43,7 +43,7 @@ net.open=async(file,{disk=net.disk(),kind='phone',url='https://pilot.example/umb
  g('document.addEventListener=()=>{};document.createElement=()=>({append(){},replaceChildren(){},style:{}});W=800;H=600;centX=400;centY=339;scale=viewScale=1;openMemory();settle()');
  if(node&&!disk.getItem('umbra/p3/rings/node'))disk.setItem('umbra/p3/rings/node',JSON.stringify([node,1]));
  if(!online)g('online=false;wires.clear()');
- g('drawCode=()=>{};hand=()=>{};wakeLooks();wakeNode();wakeLink();maintain()');
+ g('drawCode=()=>{};hand=()=>{};if(typeof wakeLooks!=="undefined"){wakeLooks();wakeNode()}wakeLink();maintain()');
  Object.assign(g,{timers,global,disk,me});games.add(g);await net.pass(240);return g
 };
 net.pass=async(ms,done)=>{

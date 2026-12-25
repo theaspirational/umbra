@@ -99,7 +99,7 @@
 
 (defn name-of [l] (title-for (or (.get planets (.-a l)) #js {:a (.-a l) :n (.-name l)})))
 
-(defn seen "How old the picture is, in a few words." [l]
+(defn how-old "How old the picture is, in a few words." [l]
   (let [m (/ (- (js/Date.now) (max (* 1000 (.-t l)) (or (.-live l) 0))) 6e4)]
     (cond (< m 3) "as it is now"
           (< m 90) (str "as it was " (round m) " min ago")

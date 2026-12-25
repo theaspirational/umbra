@@ -12,14 +12,14 @@
   answers, and a box at a node, if there is one, for the time in between.
   Change the lock, and only those who get the new key see what comes next."
   (:refer-clojure :exclude [min max])
-  (:require [umbra.base :refer [$ now arr encode-text joined random-bytes plain]]
+  (:require [umbra.base :refer [$ now arr encode-text joined random-bytes plain read-json save-local]]
             [umbra.chain :refer [open-door close-lane lanes seal tell whisper token]]
             [umbra.keys :refer [own-keys four four-at head starts? same? unspell who key-hash day-key
                                 guest-key guest-code? welcoming? admit unproven? KEY SIGNATURE]]
             [umbra.lang :refer [min max put! sets! attempt floor round]]
             [umbra.lattice :refer [sha3 sign valid?]]
             [umbra.met :refer [planets keep-guest-key file-planet card-of]]
-            [umbra.neighbours :refer [looks look-of my-look keep-look drop-look go-there name-of seen]]
+            [umbra.neighbours :refer [looks look-of my-look keep-look drop-look go-there name-of how-old]]
             [umbra.panels :as panels :refer [panel text! hide!]]
             [umbra.passport :as passport :refer [afford? flying? papers place shown-at shown-to show-met]]
             [umbra.sound :refer [bell say-line]]
@@ -73,7 +73,7 @@
 (defonce ^:private answered -1e5)
 (defonce ^:private left "")              ; what the node has, or was offered
 (defonce ^:private looked-at 0)
-(defonce ^:private hung "")              ; a box of an earlier key that has to be emptied
+(defonce ^:private old-keys (let [a (attempt (read-json "emptying"))] (if (array? a) a #js []))) ; their boxes have to be emptied
 
 (defn- box-code [w] (str "guests/" w))
 (defn- secret [] (.-d (.-k (own-keys)))) ; guests do not know it
@@ -97,23 +97,24 @@
                                   (set! left (mark-of d))
                                   (put-in-box code (.-bytes d))))))
                     #js {:turns true :done #(close-box code) :lost #(close-box code)}))))))
-(defn- empty-box "Whoever was a guest until now finds nothing there any more." [w]
-  (when (and (not= w "") (not= node ""))
-    (let [code (box-code w)]
-      (when (.has boxes code) (close-box code))
-      (set! hung w)
-      (open-box code (secret) (fn [b kept] (when kept (if b (put-in-box code (js/Uint8Array. 0)) (do (set! hung "") (close-box code)))))
-                #js {:turns true :done #(do (set! hung "") (close-box code)) :lost #(do (set! hung "") (close-box code))}))))
+(defn- keep-old-keys [list] (set! old-keys list) (save-local "emptying" (js/JSON.stringify list)))
+(defn- empty-boxes "Whoever was a guest until now finds nothing there any more, even if the node is out of reach just now." []
+  (let [w (aget old-keys 0) code (box-code w)]
+    (when (and w (not= node "") (not (.has boxes code)))
+      (let [done (fn [] (keep-old-keys (.filter old-keys #(not= % w))) (close-box code))]
+        (open-box code (secret) (fn [b kept] (when kept (if b (put-in-box code (js/Uint8Array. 0)) (done))))
+                  #js {:turns true :done done :lost done})))))
 
 (defn- at-lane [b] (when (and (= (aget b 0) 1) (= (.-length b) 17)) (sets! asked true, company (now))))
 (defn- host "Our side, about ten times a second." []
+  (when (and (pos? (.-length old-keys)) (flying?)) (empty-boxes))
   (let [w (if (and online (flying?) (welcoming?) (not (unproven?))) (guest-key) "") t (now)]
     (when (not= w lane)
       (when (not= lane "") (close-lane lane))
       (sets! lane w, asked false)
       (when (not= w "") (open-door w at-lane live)))
     (when (not= w "")
-      (when (and (not= node "") (= hung "")) (keep-box w))
+      (when (and (not= node "") (not (.includes old-keys w))) (keep-box w))
       (when (and (.has lanes w)          ; it opens a moment later
                  (or (and asked (> (- t answered) 3000))
                      (and (< (- t company) 3e5) (> (- t answered) 5000) drawn (not= (.-text drawn) (my-look)))))
@@ -249,7 +250,7 @@
     #js []
     (let [b (js/document.createElement "button") l (.get looks (.-a r))]
       (set! (.-textContent b) "Visit")
-      (set! (.-title b) (if l (str "Seen " (seen l)) "Not seen yet"))
+      (set! (.-title b) (if l (str "Seen " (how-old l)) "Not seen yet"))
       (set! (.-onclick b)
             (fn []
               (panel)
@@ -270,7 +271,11 @@
     (admit open lock)
     (tell)
     (set! left "")
-    (when (or (not open) lock) (.clear given) (empty-box w))
+    (when (or (not open) lock)
+      (.clear given)
+      (close-box (box-code w))
+      (keep-old-keys (.slice (.concat old-keys (if (= w "") #js [] #js [w])) -9)))
+    (when open (keep-old-keys (.filter old-keys #(not= % (guest-key)))))
     (show-door)))
 
 (defn visits "Called about ten times a second." []

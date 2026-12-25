@@ -44,7 +44,7 @@ const fly=(g,seconds)=>{for(let i=0;i<seconds*30&&!g('!!guest');i++){net.stamp+=
  // The planet changes under the eyes of the guest.
  B('look=()=>0;0');await net.pass(6000);
  A("enterHome();shards+=900;home.shown=2400;home.used=20;home.name='Solanum II';saveHome()");await net.until(12000,()=>look(B,addr(A)).name==='Solanum II','news');
- assert(look(B,addr(A)).life===1&&look(B,addr(A)).r>seen.r&&B('guest.name')==='Solanum II');assert(B("seen(guest)")==='as it is now');
+ assert(look(B,addr(A)).life===1&&look(B,addr(A)).r>seen.r&&B('guest.name')==='Solanum II');assert(B("howOld(guest)")==='as it is now');
  B('guest=null;steerTo({x:-1500,y:0})');for(let i=0;i<300;i++)B('flight(1/30)');assert(B('!guest'),'and leaves');near(B,300);
  const sizes=new Set(topics(0,'umbra/v1/').map(m=>m.body.length));assert.equal(sizes.size,2,'questions of one size, answers of another');
  console.log('PASS the way there, a rest beside the planet, and news of it');
@@ -94,7 +94,7 @@ const fly=(g,seconds)=>{for(let i=0;i<seconds*30&&!g('!!guest');i++){net.stamp+=
  const o=addr(O),[name,box]=[...net.vault.boxes][0];assert.match(name,/^umbra\/b1\/rings\/[0-9a-f]{32}$/);assert.equal(box.data.length,11600+30);
  net.close(F);O("enterHome();home.name='Later';shards=4000;home.shown=4400;saveHome()");await net.pass(4000);await net.until(9000,()=>!O('boxes.size'),'kept and closed');net.close(O);await net.pass(5000);
  const F2=await net.open(file,{node:V,disk:F.disk});assert.equal(look(F2,o).name,'Solanum');net.stamp+=7.2e6;net.clock+=7.2e6;F2(`lookAt('${o}',30)`);await net.until(6000,()=>look(F2,o).name==='Later','the copy at the node');
- assert.equal(F2(`seen(looks.get('${o}'))`),'as it was 2 h ago');
+ assert.equal(F2(`howOld(looks.get('${o}'))`),'as it was 2 h ago');
  // What the node could tell somebody.
  const all=Buffer.concat(net.wire.filter(m=>m.url===V).map(m=>m.body)).toString('latin1')+net.vault.asked.map(x=>x.t).join();for(const s of ['Later','Solanum',o,O('guestKey()'),String(id(O))])assert(!all.includes(s),s);
  // A guest can read, not write. Neither can somebody who saw the token at another node.
