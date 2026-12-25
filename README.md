@@ -17,7 +17,7 @@ You are a spirit with a planet of your own on the quiet rim. Fly out, gather lig
 
 1. **Fly.** Tap to go to a point. Drag to look around. Pinch, scroll, or double tap and slide one finger to zoom from your spirit out to other suns.
 2. **Gather.** Your familiar breaks asteroids and tends creatures. The light follows you as a tail.
-3. **Bring it home.** Only delivered light is yours. On the way, raiders may take a third of the load.
+3. **Bring it home.** Only delivered light is yours. On the way, raiders may take a third of the load. At the planet the tail winds around it and melts into the ground, and the number on the planet grows with every light.
 4. **Give jobs.** The more you bring, the more familiars circle your planet. Guards shoot, couriers fetch light, weavers give shade.
 5. **Go closer.** Light at home buys armour. Armour lets you stand the heat longer.
 6. **Hold your planet.** Light at home draws showers of rocks, and moths that drink it. Your familiars hold them off. Help them, or fly on. [What is at stake](#why-does-a-wave-come-for-the-planet)
@@ -253,7 +253,9 @@ The limit is **655,360 bytes for the complete HTML file on disk**. Everything th
 
 **The map is a formula.** Each square is [generated from its number](src/umbra/belt.cljs). The same number always gives the same rocks, colours, gate and name. Squares you have seen stay in memory, 436 short lists at most. The [cover](art/intro.cjs) calls the same function for the squares of all four suns, which is why its dots are real.
 
-**Zoom is a logarithm.** [Depth](src/umbra/lens.cljs) changes by equal steps for equal finger ratios, and the point under your fingers stays where it is. From far away a square is one prepared sprite and the sky is one cached image. The previous version drew up to about 26,000 shapes per frame at that distance. Bodies, trails and the tail fade by their size on screen, never at a switch, and a wide screen lets go of the shapes sooner.
+**Zoom is a logarithm.** [Depth](src/umbra/lens.cljs) changes by equal steps for equal finger ratios, and the point under your fingers stays where it is. From far away a square is one prepared sprite and the sky is one cached image. The previous version drew up to about 26,000 shapes per frame at that distance. Bodies, trails and the tail fade by their size on screen, never at a switch, and a wide screen lets go of the shapes sooner. The view never comes closer by itself: whoever flies to a planet sees it from as far away as they flew.
+
+**The tail lands, the light is already safe.** What you bring home is counted and saved in one step, before anything moves. [The way of the tail](src/umbra/pour.cljs) into the planet is only a picture: where each light is follows from the time alone, so a page that closes halfway loses nothing. When a friend you can see brings light to a planet on your map, their tail goes into it too. No packet says so: a tail that is gone beside a planet has only one place to be.
 
 **A star takes one bit.** A square has 4,096 stars in 512 bytes. Stars never go out, so a [bitwise OR](src/umbra/sky.cljs) merges two skies in any order. Linked devices use this to add up what each of them woke, and a star that arrives twice changes nothing.
 
@@ -456,6 +458,7 @@ A tick means that it works in v4.15 or that the tool is in this repository. Open
 - [x] The next visit goes on from the exact place you left
 - [x] Three rings, richer and riskier toward the sun
 - [x] Light carried as a tail, delivered at home, partly stolen on the way
+- [x] The tail passes over to the planet light by light, and the light at home is written on it
 - [x] Raiders that you can outrun, fight or rob back
 - [x] Sun particles, heat, health and four levels of armour
 - [x] Familiars that orbit the planet, each with one of five jobs

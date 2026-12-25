@@ -94,7 +94,7 @@
        (each [w lights i]
          (let [f (/ (- t (.-at w)) SINK)]
            (when (< 0 f 1) (vreset! pulse (+ @pulse (* (- 1 f) (- 1 f)))))
-           (when (and (< 0 f 1) (zero? (js-mod i hop)))
+           (when (and (< 0 f 1) (zero? (js-mod i (if low (* 2 hop) hop))))
              (wind! p w 1 r spot)
              (melt x y z r (atan2 (.-y spot) (.-x spot)) f i (< i (.-gold p)) small))))
        ;; The whole planet lights up with what it takes in, with each single light of a small load too.
