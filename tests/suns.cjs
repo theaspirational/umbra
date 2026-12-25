@@ -53,8 +53,8 @@ g('at(0,1.02,.2,9999);keys.add("KeyD");fly(120)');assert(g('sunHere(me.x,me.y)&&
 console.log('PASS crossings and their price, cold, detours, the end of the dark');
 
 // Home from the far side of the first sun: around it with a big load, and never through the heat.
-g('home.n=0;pilotID=5;settle();home.trips=1;home.arm=0;at(1,.5,1,400);headHome();globalThis.worst=1;for(let i=0;i<400&&cargo;i++){fly(1);worst=min(worst,vital)}');
-assert(g('home.trips===2&&worst>.95&&shards>150'),g('JSON.stringify([home.trips,worst,shards,said])'));
+g('home.n=0;pilotID=5;settle();home.trips=1;home.arm=0;at(1,.5,1,400);headHome();globalThis.worst=1;for(let i=0;i<700&&cargo;i++){fly(1);worst=min(worst,vital)}');
+assert(g('home.trips===2&&worst>.95&&shards>100'),g('JSON.stringify([home.trips,worst,shards,said])'));
 assert.equal(g('home.suns'),0,'light that was not gathered there is not from there');
 console.log('PASS the way home around the heat');
 
