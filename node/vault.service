@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MPL-2.0
+# A vault without Docker, on Linux or a Raspberry Pi. The steps are in NODE.md.
+[Unit]
+Description=Umbra vault, sealed copies of planets
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 -B -u /opt/umbra/vault.py --file /var/lib/umbra-vault/vault.db
+StateDirectory=umbra-vault
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+MemoryMax=128M
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

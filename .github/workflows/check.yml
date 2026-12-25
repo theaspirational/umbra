@@ -37,6 +37,29 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/relay"
           "$RUNNER_TEMP/relay/bin/python" -m pip install websockets==16.0
           "$RUNNER_TEMP/relay/bin/python" node/test.py
+      - name: Start a vault as the guide says, with its certificate, and use it
+        env:
+          DOMAIN: localhost
+          NODE_TLS_REJECT_UNAUTHORIZED: '0'
+        run: |
+          docker compose -f node/vault.yaml up -d
+          timeout 60 sh -c 'until curl -sfk https://localhost/ | grep "An Umbra vault"; do sleep 1; done'
+          node node/vault.cjs wss://localhost/umbra .dev/tests.html
+          docker compose -f node/vault.yaml restart vault
+          timeout 60 sh -c 'until curl -sfk https://localhost/ | grep "An Umbra vault"; do sleep 1; done'
+          node node/vault.cjs wss://localhost/umbra .dev/tests.html again
+          docker compose -f node/vault.yaml logs --no-log-prefix vault
+          docker compose -f node/vault.yaml down -v
+      - name: The same as a service without Docker
+        run: |
+          sudo install -D -m 644 node/vault.py /opt/umbra/vault.py
+          sudo cp node/vault.service /etc/systemd/system/umbra-vault.service
+          sudo systemctl enable --now umbra-vault
+          timeout 20 sh -c 'until curl -sf http://127.0.0.1:8766/; do sleep 1; done' || { sudo journalctl -u umbra-vault --no-pager; exit 1; }
+          node node/vault.cjs ws://127.0.0.1:8766/umbra .dev/tests.html
+          sudo systemctl restart umbra-vault
+          timeout 20 sh -c 'until curl -sf http://127.0.0.1:8766/; do sleep 1; done'
+          node node/vault.cjs ws://127.0.0.1:8766/umbra .dev/tests.html again
       - name: Run the standalone game in the mobile Pages shell and offline
         run: |
           python3 pwa/build_site.py universe.html dist/site

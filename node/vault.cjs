@@ -31,7 +31,7 @@ const open=async(greet=true)=>{const ws=new WebSocket(url,'mqtt');ws.binaryType=
  P("enterHome();shards+=777;home.trips=1;saveLocal('shards',String(shards));absorb(9,new Uint8Array(512).fill(85));remember(9);saveHome()");await net.pass(90000);net.close(P);net.clock+=3.6e6;
  const L2=await net.open(file,{node:url,disk:L.disk,kind:'laptop'});await net.until(20000,()=>L2('shards')===777&&L2('archive.has(9)&&totalStars')===2048,'caught up');net.close(L2);
  console.log('PASS a laptop catches up with a phone that is gone, over a real node');
- const page=await(await fetch(url.replace('ws','http'))).text();assert.match(page,/^An Umbra vault\. \d+ sealed copies/);
+ const page=await(await fetch(url.replace(/^ws/,'http'))).text();assert.match(page,/^An Umbra vault\. \d+ sealed copies/);
 
  // Words by hand. An empty box answers too, a kept copy is an echo and an answer to the next one.
  const a=await open(),b=await open();assert.equal((await a.sub(A))[0].length,0);await b.sub(A,box('b'));
@@ -55,8 +55,8 @@ const open=async(greet=true)=>{const ws=new WebSocket(url,'mqtt');ws.binaryType=
  const raw=(send,ms=1500)=>new Promise(ok=>{const u=new URL(url),s=tcp.connect(u.port,u.hostname,()=>s.write('GET /umbra HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Protocol: mqtt\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n'));
   let all=Buffer.alloc(0),sent=false;s.on('data',x=>{all=Buffer.concat([all,x]);if(!sent&&all.includes('\r\n\r\n')){sent=true;assert(all.includes('s3pPLMBiTxaQ9kYGzzhZRbK+xOo='));all=Buffer.alloc(0);send.forEach(f=>s.write(f))}});s.on('error',()=>{});s.on('close',()=>ok({all,closed:true}));setTimeout(()=>{ok({all,closed:false});s.destroy()},ms)});
  const frame=(first,data,mask=true)=>{const m=randomBytes(4);return Buffer.concat([Buffer.from([first,(mask?128:0)|data.length]),mask?m:Buffer.alloc(0),mask?Buffer.from(data.map((v,i)=>v^m[i&3])):data])};
- let r=await raw([frame(2,hello.subarray(0,5)),frame(137,Buffer.from('hi')),frame(128,hello.subarray(5))]);assert.deepEqual([...r.all],[138,2,104,105,130,4,32,2,0,0]);
- for(const f of [[frame(130,hello,false)],[frame(2,hello.subarray(0,5)),frame(130,hello)],[frame(194,hello)],[Buffer.from([130,255,255,255,255,255,255,255,255,255])]])assert((await raw(f)).closed);
+ if(url.startsWith('ws:')){let r=await raw([frame(2,hello.subarray(0,5)),frame(137,Buffer.from('hi')),frame(128,hello.subarray(5))]);assert.deepEqual([...r.all],[138,2,104,105,130,4,32,2,0,0]);
+ for(const f of [[frame(130,hello,false)],[frame(2,hello.subarray(0,5)),frame(130,hello)],[frame(194,hello)],[Buffer.from([130,255,255,255,255,255,255,255,255,255])]])assert((await raw(f)).closed)}
  assert((await a.sub(A))[0].equals(copy(12288,9)),'the others noticed nothing');
  console.log('PASS locks, empty boxes, limits, and clients that misbehave');process.exit()
 })().catch(e=>{console.error(e);process.exit(1)});

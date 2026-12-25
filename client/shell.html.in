@@ -156,7 +156,7 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <div id="unlinked"><p>Link your phone and laptop, and both play this planet. No account. What they tell each other is encrypted before it leaves them.</p></div>
 <div id="chain">
 <div id="members"></div>
-<small>One device flies at a time, the one you opened last. If both flew apart, the later flight counts, and stars and relics add up. No server keeps your planet yet, so both must be open at the same moment to catch up.</small>
+<small>One device flies at a time, the one you opened last. If both flew apart, the later flight counts, and stars and relics add up. They catch up while both are open. With a node that keeps copies, they need not be open together.</small>
 </div>
 <div id="pairing">
 <canvas id="qr" role="img" aria-label="QR code for your other device"></canvas>
@@ -208,8 +208,8 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <label class="toggle">Chat bubbles<input type="checkbox" id="talks"></label>
 <details><summary>What others see</summary>
 <p>Everyone who opens the game can see where your spirit is, how it moves, its armour, its familiar and its tail, under a name that changes at every launch. Tap a pilot to fly to them.</p>
-<p>Your planet and its name stay hidden until you choose <b>Show my planet</b> or send its card. Those who have seen it recognise you at every launch. Nobody else can. Your light and health are never shown. Raiders, asteroids and stars are your own: others do not see them, and nobody can take your light.</p>
-<p>Chat is a short line above your spirit for pilots nearby. All of this passes through two free public servers, EMQX and HiveMQ, without encryption. They see your network address, as any website does. Switch off <b>Fly with others</b> and the game sends nothing, unless you link your devices. Those talk through the same servers in sealed messages that only they can open.</p>
+<p>Your planet and its name stay hidden until you choose <b>Show my planet</b> or send its card. Those who have seen it recognise you at every launch and may visit your planet. Nobody else can. You can close the door to guests under <b>Journey</b>. Your light and health are never shown. Raiders, asteroids and stars are your own: others do not see them, and nobody can take your light.</p>
+<p>Chat is a short line above your spirit for pilots nearby. All of this passes through two free public servers, EMQX and HiveMQ, without encryption. They see your network address, as any website does. Switch off <b>Fly with others</b> and the game sends nothing, unless you link your devices. Those talk through the same servers in sealed messages that only they can open. If you chose a node, sealed copies go there too.</p>
 </details>
 <div class="row"><button id="journey">Journey</button><button id="carry">Your devices</button></div>
 <details><summary>Life and light</summary>

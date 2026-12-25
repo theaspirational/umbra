@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MPL-2.0
+# A vault with its own certificate, for a server with a name of its own:
+#   DOMAIN=node.example.org docker compose -f node/vault.yaml up -d
+services:
+  vault:
+    image: python:3.13-alpine
+    command: [python, -B, -u, /vault.py, --address, 0.0.0.0, --file, /data/vault.db, --megabytes, '${MEGABYTES:-1024}']
+    volumes:
+      - ./vault.py:/vault.py:ro
+      - copies:/data
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+  door:
+    image: caddy:2-alpine
+    command: caddy reverse-proxy --from ${DOMAIN:?Set DOMAIN to the name of this server} --to vault:8766
+    ports: ['80:80', '443:443']
+    volumes:
+      - certificates:/data
+    restart: unless-stopped
+    depends_on: [vault]
+volumes:
+  copies:
+  certificates:

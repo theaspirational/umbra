@@ -84,6 +84,8 @@ def main():
             b.do('home.name="Borshch";showPlanet();0')
             t = wait(f'{other}.title==="Borshch"', 'the proof of a planet', 30)
             print(f'PASS planet shown and proved, {t-sent:.2f} s', flush=True)
+            t = wait('[...looks.values()].some(l=>l.name==="Borshch")', 'a look at the planet', 30)
+            print(f'PASS planet on the map of the friend, {t-sent:.2f} s', flush=True)
             for i, name in enumerate(('EMQX', 'HiveMQ')):
                 for p in pilots:  # leave only this server to both
                     p.do(f'brokers[{1-i}].hold||=brokers[{1-i}].url;brokers[{1-i}].url="wss://127.0.0.1:1/mqtt";brokers[{1-i}].ws?.close();'

@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**A whole solar system in one HTML file of 384,870 bytes.** The picture above takes 71,821. Every dot in it is an asteroid or a creature you can find in the game.
+**A whole solar system in one HTML file of 398,818 bytes.** The picture above takes 71,821. Every dot in it is an asteroid or a creature you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -21,6 +21,7 @@ You are a spirit with a planet of your own on the quiet rim. Fly out, gather lig
 4. **Give jobs.** The more you bring, the more familiars circle your planet. Guards shoot, couriers fetch light, weavers give shade.
 5. **Go closer.** Light at home buys armour. Armour lets you stand the heat longer.
 6. **Meet.** A friend says where they are. Zoom out, find their name, tap it, and your spirit flies there. Say something, and it appears in a bubble above you.
+7. **Visit.** A friend shows you their planet, and it stands on your map. Fly there and see how it glows and who lives on it. [How a visit works](#how-do-you-visit-a-friends-planet)
 
 > **You are not alone out there.** Open the game and you see everyone else who has it open: on the map, and next to you when you meet. No account, no code, no address. It also plays offline. [What is shared and what is not](#what-do-pilots-share).
 
@@ -131,16 +132,16 @@ Motion, drawing, sound and networking are [ClojureScript](src/umbra), because th
 
 ## How it fits
 
-The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes more than half of the file. Planet keys and everything that checks them cost 14.5 KB.
+The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes more than half of the file. Planet keys and everything that checks them cost 14.5 KB, visits and copies at a node 13.9 KB.
 
 | Step | Bytes |
 | --- | ---: |
-| The compiled game with the rules | 415,412 |
-| The same after DEFLATE, as Base64 text | 165,344 |
+| The compiled game with the rules | 444,319 |
+| The same after DEFLATE, as Base64 text | 178,128 |
 | CLIPS as WebAssembly | 415,851 |
 | The same after DEFLATE, as Base64 text | 201,932 |
-| With the page, styles and help | **384,870** |
-| Left | **270,490** |
+| With the page, styles and help | **398,818** |
+| Left | **256,542** |
 
 **Why ClojureScript costs bytes, and why we pay.** Until 4.3 the game was JavaScript. Finding out how a flight should feel takes hundreds of small changes, and each one meant a reload. In ClojureScript a function is replaced while the raider is still behind you. The price is 70 KB for the language, a few hundredths of a second at the start, and a compiler. A frame takes as long as before. To be sure the game was the same, we played both editions in a real browser with one clock and the same dice, through 44 steps of taps, gestures and keys, and compared the page and every pixel.
 
@@ -163,9 +164,10 @@ Only what you can see. A packet has 28 bytes: a random number for this launch, w
 | --- | --- |
 | Position and motion | Amount of light, at home and on the way |
 | Look: armour, familiar, tail | Health |
-| A callsign that changes at every launch | Your familiars |
+| A callsign that changes at every launch | The familiars that fly along with you |
 | A line of chat, when you write one | Stars, relics, level |
 | Your planet and its name, [once you show it](#how-does-a-friend-know-that-it-is-you) | Your planet and its name, until then |
+| How the planet looks, [to the guests you let in](#how-do-you-visit-a-friends-planet) | How it looks, to everybody else |
 
 **Raiders, asteroids and cargo stay your own.** Nobody can take your light, and you cannot take theirs. If two phones disagree about who holds the light, it is either copied or lost, and a modified client could simply claim it. That needs rules for agreement which do not exist yet. A position needs none: a false one harms nobody.
 
@@ -177,15 +179,15 @@ Only what you can see. A packet has 28 bytes: a random number for this launch, w
 
 **Know the limits.** These are free test servers that we do not run. Positions and chat are not encrypted, so write nothing private. The server sees your network address, as any website does. A packet can be forged, and a determined stranger can crowd the sky with false pilots. Everyone receives everything, which suits groups of friends and some dozens of others. A device follows 160 pilots at most.
 
-**Fly with others** under **?** switches all of it off. Then the game sends nothing, unless you linked devices of your own. [check.py](check.py) fails the build if the code addresses any other server.
+**Fly with others** under **?** switches all of it off. Then the game sends nothing, unless you linked devices of your own. [check.py](check.py) fails the build if the code addresses any other public server. The only other address is a [node](#what-does-a-node-learn) that you choose yourself.
 
-The [relay](node/relay.py) in this repository understands these packets, so a server of our own can replace the public ones. The most useful tool for later is the [mirror](node/sky.py). It stores a shared sky as a Merkle tree, so two copies compare one hash and skip every branch that matches. Planets kept on many nodes will need the same trick.
+The [relay](node/relay.py) in this repository understands these packets, so a server of our own can replace the public ones. The [vault](node/vault.py) keeps sealed copies of planets. For later there is the [mirror](node/sky.py). It stores a shared sky as a Merkle tree, so two copies compare one hash and skip every branch that matches. Planets kept on many nodes will need the same trick.
 
 Your v3.4.0 stars, relics and shards are not erased. The game keeps its own storage under a different name and does not read or change the old one. Pilots of v3.4.0 live on another map and do not appear here.
 
 ### How do two devices play one planet?
 
-You scan a code once. After that, the device you opened last flies and the other one rests, with a **Fly here** button. There is no account and no server that keeps your planet.
+You scan a code once. After that, the device you opened last flies and the other one rests, with a **Fly here** button. There is no account. Nothing outside your devices keeps the planet, unless you choose a [node](#what-does-a-node-learn) for a sealed copy.
 
 - **A shared secret.** Linked devices hold the same 130 random bits. An address and a key [follow from it](src/umbra/chain.cljs), and neither gives away the other. Messages are sealed with AES-256-GCM on the device. Servers and strangers see random bytes of two fixed sizes.
 - **The picture is not the secret.** The QR code holds a code that works once, for ten minutes, and only brings the secret across. It stands after the # of the address, which browsers do not send, and the game removes it from the address at once.
@@ -193,7 +195,9 @@ You scan a code once. After that, the device you opened last flies and the other
 - **Nothing is replaced without a word.** When two different planets meet, you choose. The other one goes to the shelf.
 - **A lost device.** Give the planet [new keys](#what-if-a-phone-is-lost) and link the devices you still have again. They get a new secret. The lost one keeps the copy it had, and friends stop believing it.
 
-**Know the limits.** Both devices must be open at the same moment to catch up, because the public servers keep nothing. They can see that two connections use the same address. Someone next to you may guess that you changed devices, because one pilot leaves where another appears. An installed app on an iPhone has its own storage, so open the link there with **I have a code**.
+**Need not be open together.** Without a node, both devices must be open at the same moment to catch up, because the public servers keep nothing. Enter a node under **Your devices** on one of them, and the others hear of it. From then on the device that flies leaves its [last word](src/umbra/stores.cljs) there, sealed with the same shared secret: planet, load, stars, relics and the planets you know. The laptop picks it up in the evening, long after the phone went dark. The same rules decide which flight counts.
+
+**Know the limits.** The public servers can see that two connections use the same address. Someone next to you may guess that you changed devices, because one pilot leaves where another appears. An installed app on an iPhone has its own storage, so open the link there with **I have a code**.
 
 **Or carry it in a file.** **Copy in a file** saves the whole planet: light, armour, familiars, stars, relics, keys, the planets you know and the place you stopped. It is a text file because Android phones refuse to share endings they do not know. The file is a copy, and the two planets do not follow each other. **Whoever holds the file holds the planet**, its name and its keys included. It says when you saved it and nothing else about you. Sky files exported by earlier 4.x versions still open there.
 
@@ -215,11 +219,37 @@ A planet has two keys. The **day key** speaks for it. The **spare key** can do o
 
 **Give new keys**, under **Your devices**, makes the old day key worthless to everyone who knows your planet and hears of the change. But the spare key is on every linked device and in every copy, so whoever finds your phone could do the same. **Take the spare key out** moves it into a file of its own and off the devices. Keep that file somewhere else, and only you can give new keys.
 
-**Know the limits.** Showing a planet cannot be taken back. A card shown in flight crosses the open servers, so whoever listens there at that moment may keep it. A link you send to a friend does not. The servers can tell that the same planet is back, because its door has a fixed address. Someone who has not met you since you changed the keys still believes the old ones, until a node keeps the latest list. The proof says who flies, not what they say: positions and chat lines are not signed.
+**Know the limits.** Showing a planet cannot be taken back. A card shown in flight crosses the open servers, so whoever listens there at that moment may keep it. A link you send to a friend does not. The servers can tell that the same planet is back, because its door has a fixed address. Someone who has not met you since you changed the keys still believes the old ones, unless they visit your planet: the picture of it brings the latest keys along. The proof says who flies, not what they say: positions and chat lines are not signed.
+
+### How do you visit a friend's planet?
+
+Show your planet to a pilot nearby, or send your card. The one who gets it finds your planet on the map, flies there and docks. They see its name, how big and how bright it is, the familiars at work, what still grows on it, and the moons. While you are both in the game, the picture follows within seconds. With a [node](#what-does-a-node-learn) it is there while you sleep, and says how old it is.
+
+- **You decide who comes.** The card holds a guest key besides the address. In flight your game hands it only to pilots who were near when you showed the planet, sealed for each of them. Under **Journey** you can close the door to all guests, or change the lock and show the planet again to those you still want.
+- **The planet signs its own portrait.** Its [day key](#how-does-a-friend-know-that-it-is-you) signs [the picture](src/umbra/visit.cljs) together with the time. Nobody can invent one, touch one up, or pass off an old one to a friend who has seen a newer one.
+- **What stays private.** Your exact light is never sent. The glow has five steps and the size is rounded. Armour, stars, flights and the places of your relics are left out. But familiars come with the light you bring home, so whoever counts them can guess roughly how much that was in all.
+- **A visit changes nothing.** A guest looks. They cannot take, leave or move anything, and you are not told who came.
+- **Two planets in one square stand apart.** Only 14 squares can hold a home, so each guest's map moves a neighbour aside where needed. The gate still leads there.
+
+**Know the limits.** What a guest has seen, they keep: a closed door hides only what comes later. A guest could pass the guest key on. Somebody who records the handover in flight and owns a quantum computer one day could read it, so for the long run send the card or change the lock. A card made before 4.7 still proves your planet, but does not open the door.
+
+### What does a node learn?
+
+A node here is a [small program](node/vault.py) that keeps the last sealed copy and nothing before it. It is one Python file without other packages, and a Raspberry Pi is enough. **There is no public one yet, and the game plays the same without.** [How to run one](NODE.md#сховище-копій-vaultpy) (in Ukrainian, the commands speak for themselves).
+
+| It has to know | It cannot know |
+| --- | --- |
+| The network address you come from | Whose planet it is, its name or address |
+| That some box was opened or changed | What is in it: the key never leaves your devices and guests |
+| Which boxes one connection opens | How much is in it: there are two fixed sizes |
+
+- **Nobody can overwrite your copy.** Replacing one takes a password that only your devices can compute. The node stores no more than its hash.
+- **It can lose a copy or show an old one, not a false one.** Your devices keep everything and leave it again. Every guest checks the signature.
+- **It forgets.** It writes no log. A box that nobody opened for 400 days is thrown away. Closing the door empties your box.
 
 ## Roadmap
 
-A tick means that it works in v4.6 or that the tool is in this repository. Open items say how far they got.
+A tick means that it works in v4.7 or that the tool is in this repository. Open items say how far they got.
 
 **The flight**
 
@@ -239,7 +269,7 @@ A tick means that it works in v4.6 or that the tool is in this repository. Open 
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 270,490 bytes free
+- [x] One HTML file under 640 KiB, 256,542 bytes free
 - [x] A build that needs only Python, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
@@ -257,16 +287,16 @@ A tick means that it works in v4.6 or that the tool is in this repository. Open 
 - [x] Speech bubbles for pilots nearby, with mute
 - [ ] Private messages and rooms. *Not started. Public servers would need encryption*
 - [ ] Agreement on cargo, theft and health between players who do not trust each other. *Open question, and the key to shared play*
-- [ ] See a friend's planet, also while the friend is away. *Designed: the planet has an address and a sealed door now, a node has to keep the copy*
-- [ ] Room for many homes. *Now 14 squares can hold one*
+- [x] [Visit a friend's planet](#how-do-you-visit-a-friends-planet), with a node also while the friend is away
+- [ ] Room for many homes. *Now 14 squares can hold one. Friends who share a square are moved apart on your map*
 - [ ] Raiders give way to people as more of them play. *Idea*
 
 **A network without an owner**
 
 - [x] A [relay](node/relay.py) that anyone can run, and links between relays
 - [x] A [Keeper](node/keeper.py) that remembers the shared sky, and [mirrors](node/sky.py) on a Merkle tree
-- [ ] Our first public relay and Keeper. *The code is ready, nothing is deployed*
-- [ ] A node that keeps the last sealed copy of a planet, so that linked devices need not be open together. *The messages are ready for it, the node is not*
+- [x] A [node](node/vault.py) that keeps the last sealed copy of a planet, so that linked devices need not be open together
+- [ ] Our first public relay, Keeper and node for copies. *The code is ready, nothing is deployed*
 - [ ] Nodes that find each other without a fixed list. *Idea*
 - [ ] Turn our node off, and let two new pilots still meet. *The test for all of the above*
 
@@ -295,13 +325,13 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**270,490 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
+**256,542 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Your first landmark, your own world in a fork |
 | [DEV.md](DEV.md) | Changing a running game, by hand or with Claude Code, alone or with friends in it |
 | [HOSTING.md](HOSTING.md) | Publishing, mirrors, updates and offline play |
-| [NODE.md](NODE.md) · [PROTOCOL.md](PROTOCOL.md) · [AWAKENING.md](AWAKENING.md) | Relays, packets of 4.x and 3.4, linked devices, planet keys, the planet file, the shared sky of v3.4.0 |
+| [NODE.md](NODE.md) · [PROTOCOL.md](PROTOCOL.md) · [AWAKENING.md](AWAKENING.md) | Running a node, relays, packets of 4.x and 3.4, linked devices, planet keys, the planet file, the shared sky of v3.4.0 |
 
 [Fork UMBRA](https://github.com/theaspirational/umbra/fork) · [Releases](https://github.com/theaspirational/umbra/releases) · [MPL-2.0](LICENSE) · CLIPS: [MIT No Attribution](engine/CLIPS-LICENSE.txt)
