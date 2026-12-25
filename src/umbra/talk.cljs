@@ -3,7 +3,8 @@
   "The field to write a line in, and who can read it."
   (:require [umbra.base :refer [$ arr on]]
             [umbra.friends :refer [called audible say mutes chat-on]]
-            [umbra.panels :refer [clear-input hide!]]
+            [umbra.lang :refer [put!]]
+            [umbra.panels :as panels :refer [clear-input hide!]]
             [umbra.state :refer [canvas visible online resting?]]))
 
 (defonce ^:private listed "")
@@ -17,13 +18,18 @@
       (when (not= key listed)
         (set! listed key)
         (.apply (.-replaceChildren ($ "ears")) ($ "ears")
-                (.map near (fn [p]
+                (.flatMap near (fn [p]
                              (let [b (js/document.createElement "button")]
                                (set! (.-type b) "button")
                                (set! (.. b -style -color) (.-col p))
                                (set! (.-textContent b) (str (if (muted p) "Unmute " "Mute ") (called p)))
                                (set! (.-onclick b) #(do (if (muted p) (.delete mutes (.-id p)) (.add mutes (.-id p))) (nearby)))
-                               b))))))))
+                               (if (and (.-planet p) (not (.-twin p)))
+                                 (let [more (js/document.createElement "button")]
+                                   (put! more type "button", onclick #(panels/open-planet (.-card p)))
+                                   (set! (.-textContent more) (str "Promises · " (.-title p)))
+                                   #js [b more])
+                                 #js [b])))))))))
 
 (defn open-talk []
   (when (and chat-on online (= visible "") (not (resting?)))

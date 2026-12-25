@@ -37,7 +37,7 @@ if(require.main===module)(async()=>{
   const before=row(B,A);C(`(b,a)=>{const s=writeSheet(b,{ver:0,line:1,n:9,t:9,p:9,s:9,f:9,P:0,S:0,F:0,room:0,ok:0}),m=s.slice(0,128);m.set(unspell(a),16);const x=joined(m,sign(dayKey(),m));talks.get(b).out.push(joined([2],new Uint8Array(24),x))}`)(addr(B),addr(A));
   await net.pass(3000);assert.deepEqual(row(B,A),before)}
  // Someone B forgot, or never met, is told so.
- B(`forgetPlanet('${addr(C)}')`);C('talks.clear()');await net.pass(500);wish(C,B);await net.pass(15000);assert(!B(`talks.has('${addr(C)}')`));wish(C,null);
+ B(`forgetPlanet('${addr(C)}')`);C('talks.clear()');await net.pass(500);wish(C,B);await net.until(20000,()=>C(`talks.get('${addr(B)}')?.unknown`),'C hears that B does not know it');assert(!B(`talks.has('${addr(C)}')`));wish(C,null);
  console.log('PASS a name has to be proved in the talk too, and strangers are turned away');
 
  // Signed while apart: it is delivered at the next meeting, by itself.
@@ -62,6 +62,20 @@ if(require.main===module)(async()=>{
  assert.equal(row(B3,A3).owes,0);wish(B3,A3);await net.until(40000,()=>row(B3,A3).owes===10,'the debtor brings it');await net.pass(3000);assert.equal(row(B3,A3).ok,10,'what counted before counts again');
  net.close(A3);net.close(B3);net.close(C);
  console.log('PASS an old copy and an empty book catch up from the other side');
+
+ // ---------- what others say ----------
+ {const V=await net.open(file),F=await net.open(file),X=await net.open(file),S=await net.open(file);await meet(V,F,X,S);
+  trust(V,F,10);trust(F,X,10);trust(S,X,10);const deal=async(a,b,n)=>{wish(a,b);await net.until(20000,()=>talk(a,b),'a talk');give(a,b,n);say(a,b);await net.until(9000,()=>row(b,a).ok===n,'owed');settle(b,a,n);say(b,a);await net.until(9000,()=>row(a,b).owes===0,'back');await net.pass(1500);wish(a,null)};
+  await deal(F,V,6);await deal(X,F,8);await deal(X,S,9);
+  assert.equal(X('rowsKept().filter(r=>r.w).length'),2,'X holds the words of F and S');assert.equal(row(V,X).e,0);
+  const m=net.wire.length;wish(X,V);await net.until(20000,()=>talk(X,V)&&talk(V,X),'X and V talk');assert.equal(X(`showStanding('${addr(V)}')`),2);await net.pass(4000);
+  assert.deepEqual(JSON.parse(V(`JSON.stringify(rowOf('${addr(X)}').r.map(w=>[w[0],w[1]]))`)),[[addr(F),8]],'V hears only of F, whom it knows from its own dealings');
+  assert.equal(V(`standingOf(rowOf('${addr(X)}'))`).score,3,'half of what F gave back itself');assert(!V(`book.rows.has('${addr(S)}')`));
+  // A flood of messages from somebody we know costs little.
+  let checked=0;V('f=>{const g=takeSheets;takeSheets=(a,b,c,d)=>{f();return g(a,b,c,d)}}')(()=>checked++);
+  for(let i=0;i<200;i++)X(`talks.get('${addr(V)}').out.push(joined([2],new Uint8Array(24),...rowOf('${addr(V)}').m.map(x=>x.b)))`);await net.pass(9000);assert(checked<45,checked+' of 200 looked at');
+  for(const g of [V,F,X,S])net.close(g)}
+ console.log('PASS words of others reach only those who know the speaker, and a flood is ignored');
 
  // ---------- side by side, without any server ----------
  const off=()=>net.open(file,{online:false}),show=(g,to)=>[...g(to?`noteFor('${addr(to)}')`:'cardNote()')],see=(g,b)=>JSON.parse(g('b=>JSON.stringify(takeNote(Uint8Array.from(b)))')(b),(k,v)=>k==='row'?undefined:v);

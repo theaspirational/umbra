@@ -18,8 +18,9 @@
         fresh (.slice (js/Uint8Array. (.. x -memory -buffer)))
         top (.. x -__stack_pointer -value)
         put (fn [s]
-              (let [a (encode-text s) n (alength a)]
-                (.set (js/Uint8Array. (.. x -memory -buffer) (.buffer x n) n) a)
+              ;; Asking for room may move the memory, so its address comes first.
+              (let [a (encode-text s) n (alength a) at (.buffer x n)]
+                (.set (js/Uint8Array. (.. x -memory -buffer) at n) a)
                 n))
         took (fn
                ([from] (let [n (- (.length x) from)]

@@ -61,7 +61,6 @@
 
 ;; ---------- what is said ----------
 (defn- say-to "One message at a time, because a busy connection drops what comes on top." [talk & parts]
-  (put! talk used (now))
   (.push (.-out talk) (apply joined parts)))
 (defn- introduce [talk]
   (put! talk told (now))
@@ -175,8 +174,7 @@
     (when-let [r (.find (rows-kept) #(and (not= (.-w %) "") (same? (blurred talk (.-a %)) m)))]
       (say-to talk #js [6] (from-base64 (.-w r))))))
 
-(defn- hear-talk [talk b]
-  (put! talk used (now) heard true)
+(defn- hear-body [talk b]
   (if (nil? (.-address talk))
     ;; The caller says who they are.
     (when (and (= (aget b 0) 1) (> (.-length b) 33) (not (.-caller talk)))
@@ -196,10 +194,18 @@
       7 (keep-word (.-address talk) (.-pk talk) (.slice b 1))
       9 (put! talk unknown true)
       nil)))
+(defn- in-time? "Two or three messages a second at most: every one of them has signatures to check." [talk]
+  (let [t (now) left (min 12 (+ (.-left talk) (/ (- t (.-used talk)) 400)))]
+    (put! talk used t left (if (>= left 1) (dec left) left))
+    (>= left 1)))
+(defn- hear-talk [talk b]
+  (let [fine (in-time? talk)]
+    (put! talk heard true)
+    (when fine (hear-body talk b))))
 
 (defn ^:async begin "Opens the sealed topic of a talk." [secret ek box more]
   (let [hash (sha3 topic-mark ek box secret)
-        talk (js/Object.assign #js {:hash hash :code (spell hash) :used (now) :told 0 :tries 0 :answers 0 :out #js []} more)]
+        talk (js/Object.assign #js {:hash hash :code (spell hash) :used (now) :told 0 :tries 0 :answers 0 :left 12 :out #js []} more)]
     (.add halls talk)
     (await (open-door (.-code talk) #(hear-talk talk %) space))
     talk))
@@ -249,6 +255,7 @@
 (defn present? "Is that planet here, with a proof?" [address]
   (.some (arr (.values pilots)) #(and (.-planet %) (not (.-twin %)) (= (.-card %) address))))
 
+(defn calls-to "How often we called there without an answer." [address] (let [c (.get calls address)] (if c (.-n c) 0)))
 (defn converse "Called about ten times a second." []
   (let [t (now) flying (and (flying?) (shown?))]
     (doseq [talk (arr halls)]

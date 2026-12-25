@@ -15,6 +15,7 @@
             [umbra.keys :refer [own-keys spell unspell four four-at head starts? same? who key-hash day-key mark-shown unproven? KEY SIGNATURE]]
             [umbra.lang :refer [min max put! sets!]]
             [umbra.lattice :refer [sha3 sign valid?]]
+            [umbra.ledger :refer [owes row-of]]
             [umbra.met :refer [planets file-planet familiar-planets forget-planet title-for card-of]]
             [umbra.panels :as panels :refer [text!]]
             [umbra.radio :refer [connected? broadcast]]
@@ -67,6 +68,7 @@
   (when (.has lanes (.-address (own-keys)))
     (seal (.-address (own-keys)) (joined #js [5] (papers)))))
 
+(defn mark-as-shown "Somebody hears our address in private." [] (when (mark-shown) (tell)))
 (defn show-planet "Gives our card to the pilots nearby. Whoever listens to the open servers may keep it too." []
   (if-not js/crypto.subtle
     (say-line "This needs a secure https address" 3)
@@ -225,17 +227,22 @@
               (.map rows
                     (fn [r]
                       (let [row (js/document.createElement "div") name (js/document.createElement "b")
-                            met (js/document.createElement "span") b (js/document.createElement "button")]
+                            met (js/document.createElement "span") b (js/document.createElement "button") open (js/document.createElement "button")
+                            owed (owes (row-of (.-a r)))]
+                        (set! (.-textContent open) (cond (pos? owed) (str "Owes you " owed) (neg? owed) (str "You owe " (- owed)) :else "Promises"))
+                        (set! (.-onclick open) #(panels/open-planet (.-a r)))
                         (set! (.-textContent name) (title-for r))
                         (set! (.-textContent met) (if (= (.-n r) "") "card opened, not met yet" (str "met " (since-when (.-t r)))))
                         (set! (.-textContent b) "Forget")
                         (set! (.-onclick b)
                               (fn []
-                                (forget-planet (.-a r))
-                                (whisper #js {:f #js [(.get planets (.-a r))]})
-                                (.forEach pilots #(when (= (.-card %) (.-a r)) (unmark %) (set! (.-card %) nil)))
-                                (show-met)))
-                        (.append row name met b)
+                                (if-not (zero? (owes (row-of (.-a r))))
+                                  (panels/open-planet (.-a r)) ; a debt has to be settled or crossed out first
+                                  (do (forget-planet (.-a r))
+                                      (whisper #js {:f #js [(.get planets (.-a r))]})
+                                      (.forEach pilots #(when (= (.-card %) (.-a r)) (unmark %) (set! (.-card %) nil)))
+                                      (show-met)))))
+                        (.append row name met open b)
                         row)))))))
 
 (defn open-card "A card came as a link." [address]

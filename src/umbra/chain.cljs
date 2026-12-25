@@ -54,7 +54,7 @@
 (defonce hear-page (fn [_]))             ; a piece of the book of promises, see devices.cljs
 (defn- opener "What to do with a message on this lane." [lane]
   (^:async fn [a]
-    (when (and (<= 46 (.-length a) 16000) (= (aget a 0) 8) (= (aget a 1) 1))
+    (when (and (<= 31 (.-length a) 16000) (= (aget a 0) 8) (= (aget a 1) 1))
       (let [a (.slice a) iv (.slice a 2 14) id (.join iv)]
         (when-not (.has known id)
           (try

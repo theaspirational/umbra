@@ -27,6 +27,7 @@
                                  visible coarse link gone queue resting?]]
             [umbra.talk :refer [close-talk]]))
 
+(defonce other-file (fn [_text] false))  ; a promise in a file, see deal.cljs
 (defonce offer nil)                      ; a planet that may take the place of this one
 (defonce choice nil)                     ; the same from a device that is being linked
 (defonce pair nil)                       ; a code that waits for the other device
@@ -139,6 +140,7 @@
           (carry (str "Stars added · " (merge-snapshot a)))
           (let [text (.decode plain a) o (unpack-spare text)]
             (cond
+              (other-file text) nil
               (nil? o) (propose (unpack text))
               (= (.-g o) (.-g (.-k (own-keys))))
               (do (set! spare (.-s o))

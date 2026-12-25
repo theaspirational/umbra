@@ -220,7 +220,7 @@
 (defn- say-units "Changes a copy of the row, signs it and keeps it. The new row, or nil if that cannot be." [address what n f]
   (let [r (copy-of (row-of address))]
     (when (and (int? n) (<= 1 n (:once (first (:trust law)))))
-      (when-let [[p s l] (f r)]
+      (when-let [[p s l] (when (every? #(<= (+ n %) TOP) ((juxt :p :s :f) (js->clj (line-state (.-m r) (my-line r)) :keywordize-keys true))) (f r))]
         (when (pos? s) (count-back r s))
         (put-down r (my-line r) p s l)
         (note-down r what n)
@@ -233,6 +233,13 @@
   (say-units address 2 n (fn [r] (when (<= n (owes r)) [0 n 0]))))
 (defn forgive-units "I let go of so much of what they owe." [address n]
   (say-units address 3 n (fn [r] (when (<= n (owes r)) [0 0 n]))))
+
+(defn cross-out "What came over the limit goes back." [address]
+  (let [r (copy-of (row-of address)) over (- (owes r) (.-ok r)) line (my-line r)]
+    (when (and (pos? over) (<= (+ over (.-f (line-state (.-m r) line))) TOP))
+      (put-down r line 0 0 over)
+      (note-down r 3 over)
+      (when (keep-row r) r))))
 
 (defn choose-trust "How much they may owe me. True if it was kept." [address units]
   (let [r (copy-of (row-of address))]
