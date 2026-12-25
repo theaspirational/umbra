@@ -45,7 +45,7 @@ section button:disabled{opacity:.58;cursor:default}
 #teams output{text-align:center;font:600 16px ui-monospace,monospace;color:#f4f8ff}
 #shareOut{width:100%;margin-bottom:10px}
 #collection span{text-align:right}
-#close{position:absolute;right:16px;top:15px;padding:0;width:36px;height:36px;min-height:36px;border-radius:50%;font-weight:400;font-size:22px}
+#close{position:sticky;float:right;top:0;z-index:1;margin:-8px -9px 0 8px;padding:0;width:36px;height:36px;min-height:36px;border-radius:50%;font-weight:400;font-size:22px}
 header{font:bold 11px ui-monospace,monospace;letter-spacing:2px;color:#ffbe71;margin:5px 0 14px}
 h2{font-size:24px;letter-spacing:-.04em;margin:0 0 14px}
 p,details,li,.toggle{font-size:14px;line-height:1.5;color:#c5d3e5}
@@ -59,6 +59,7 @@ small{display:block;color:#a1b7cf;font-size:12px;line-height:1.52}
 #stats{color:#83f4ff;font:500 13px/1.5 ui-monospace,monospace}
 .toggle,.row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:5px 0}
 .row button{flex:1}
+#guide .row{margin:14px 0 4px}
 input[type=checkbox]{width:20px;height:20px;accent-color:#79e2f7;cursor:pointer}
 #stats{min-height:20px}
 kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
@@ -256,7 +257,7 @@ select{font:600 15px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <div id="guide" hidden>
 <h2>Flight guide</h2>
 <div class="steps">
-<span>↗</span><div><b>Tap to fly</b><small>Tap your spirit to stop. Hold the arrows to go faster.</small></div>
+<span>↗</span><div><b>Tap to fly</b><small>Tap your spirit to stop. Hold the double arrow to go faster.</small></div>
 <span>⤢</span><div><b>Drag to look, pinch to zoom</b><small>With one finger: double tap, hold and slide. With a mouse: the wheel.</small></div>
 <span>◆</span><div><b>Rocks and creatures hold light</b><small>Your familiar gets it out. The light follows you as a tail.</small></div>
 <span>⌂</span><div><b>Bring it home</b><small>Only there it is yours. Your planet grows, and more familiars come to live around it.</small></div>

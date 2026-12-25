@@ -14,9 +14,9 @@
             [umbra.panels :refer [panel]]
             [umbra.sky :refer [artifact findable]]
             [umbra.sound :refer [bell say-line]]
-            [umbra.space :refer [span distance sx sy spot free planet-at mooring radius]]
+            [umbra.space :refer [span distance sx sy spot free docked planet-at mooring radius]]
             [umbra.state :refer [canvas H home stage port taps view-scale visible touches dragged multi pinch slide tapped
-                                 want target homing pending-gate novice? resting?]]
+                                 want target homing guest pending-gate novice? resting?]]
             [umbra.travel :refer [hit-gate open-gate]]))
 
 
@@ -38,7 +38,7 @@
       (hit-planet x y)
       (when (hit-gate x y) open-gate)))
 (defn- outward "A tap close to the planet at rest means away from it, or the spirit would only be drawn back." [q]
-  (let [p (planet-at stage) d (distance p q) far (+ (radius) 230)]
+  (let [p (or guest (planet-at stage)) d (distance p q) far (+ (if guest (.-r guest) (radius)) 230)]
     (if (< 0 d far)
       #js {:x (+ (.-x p) (* (/ far d) (- (.-x q) (.-x p)))) :y (+ (.-y p) (* (/ far d) (- (.-y q) (.-y p))))}
       q)))
@@ -50,7 +50,7 @@
   [x y]
   (let [t (now)
         act (or (touched x y)
-                (when (pos? port) (let [p (or (led x y) (outward (spot x y)))] #(fly-to p))))]
+                (when (docked) (let [p (or (led x y) (outward (spot x y)))] #(fly-to p))))]
     (set! tapped #js {:x x :y y :t t :act act :target target :homing homing :gate pending-gate})
     (when-not act (fly-to (spot x y)))))
 

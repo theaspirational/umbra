@@ -32,6 +32,12 @@ for(let a=0;a<8;a++){
  const [x,y]=g(`(p=>[sx(p.x)+105*cos(${a*Math.PI/4+.2}),sy(p.y)+105*sin(${a*Math.PI/4+.2})])(planetAt(stage))`);
  tap(g,x,y);fly(g,4);assert(g("!port&&visible===''"),'stuck at home after a tap at '+a)
 }
+// The same for a guest at the planet of somebody else.
+for(let a=0;a<4;a++){
+ const g=start();g("home.trips=3;home.shown=shards=40;home.used=3;home.crew={guard:4};looks.set('x',lookOf('x',1,{n:tile(-6,2),at:[300,-400],name:'Friend',size:80,glow:2,crew:{guard:2},grown:[],moons:[]}));goThere(looks.get('x'))");
+ fly(g,2);assert(g("guest&&guest.name==='Friend'"));
+ tap(g,...g(`[sx(guest.x)+(guest.r+40)*viewScale*cos(${a*Math.PI/2+.4}),sy(guest.y)+(guest.r+40)*viewScale*sin(${a*Math.PI/2+.4})]`));fly(g,4);assert(g("!guest&&visible===''"),'stuck at a friend after a tap at '+a)
+}
 const q=start();fly(q,2);tap(q,...q('(p=>[sx(p.x),sy(p.y)])(planetAt(stage))'));fly(q,1);
 assert(q("port&&visible===''")&&/bring it light/.test(q('flash')));
 console.log('PASS every tap leads away from home');
