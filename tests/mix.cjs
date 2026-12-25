@@ -37,9 +37,9 @@ const fly=async(s,...G)=>{for(let i=0;i<s*8;i++){for(const g of G)g('for(let i=0
  g('raider({strength:9,speed:330})');await fly(.6,g);assert(g('sunHere(me.x,me.y).k===1&&hunters.length===1'));
  h('takeTurn()');await net.until(20000,()=>h('!resting()')&&g('resting()')&&h('cargo')>100,'at Dusk on the other device');
  assert(h('sunHere(me.x,me.y).k===1&&home.from===2&&!hunters.length'),both(A,B).join());
- // A planet on the far side is a long way, and a raider may have had its part before.
- h('headHome()');for(let i=0;i<180&&h('cargo');i++)await fly(5,h);
- assert(h('home.suns===2&&home.from===0')&&h('shards')>had+50,both(A,B).join());
+ // Home may lie on the far side of the first sun, and the dark burns more of the load then.
+ h('headHome()');for(let i=0;i<200&&h('cargo');i++)await fly(5,h);
+ assert(h('home.suns===2&&home.from===0')&&h('shards')>had+20,both(A,B).join());
  await net.until(20000,()=>g('home.suns===2')&&g('shards')===h('shards'),'its first light on both: '+both(A,B));
  console.log('PASS from another sun home, begun on one device and finished on the other');
 

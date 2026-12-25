@@ -114,6 +114,17 @@
       (if (in-dark? n)
         nothing
         (let [b (grow-belt n)] (.set belts n b) b))))
+(defn regrow
+  "The gardeners changed, so more or less of the same square is in bloom. What
+  was gathered stays gathered, also where it is out of bloom for a while."
+  [n]
+  (when-let [old (.get belts n)]
+    (let [b (grow-belt n) was (js/Object.assign #js {} (.-was old))]
+      (doseq [p old] (aset was (.-i p) p))
+      (let [now (.map b #(or (aget was (.-i %)) %))]
+        (set! (.-h now) (.-h b))
+        (set! (.-was now) was)
+        (.set belts n now)))))
 (defonce ^:private gardens (js/Map.))    ; the home squares of planets you left, as they were
 (defn change-belts
   "Another planet is home. Its square is richer than others, the one you leave is
