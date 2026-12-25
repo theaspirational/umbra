@@ -4,7 +4,7 @@
   Light, health, the planet and its name never leave the device. Anyone can send
   anything here: whatever does not fit the format of PROTOCOL.md is dropped."
   (:refer-clojure :exclude [min max abs])
-  (:require [umbra.base :refer [now save-local read-local arr plain tidy encode-text joined on some-text? random-number]]
+  (:require [umbra.base :refer [now save-local read-local arr plain tidy encode-text joined on some-text? random-number check-sum]]
             [umbra.chain :refer [hail]]
             [umbra.familiar :refer [swing]]
             [umbra.helm :refer [steer-to]]
@@ -25,7 +25,9 @@
 (def HEAR 2600)                          ; how far a voice carries
 (def EAR 1500)                           ; how far a line of chat is read
 (def LIMIT 160)                          ; how many pilots a device follows
-(defonce parted (js/Map.))               ; last number of those who said goodbye: the slower server may bring older ones
+(defonce parted (js/Map.))               ; last number of those who said goodbye at a sun: the slower server may bring older ones
+(defn- parting "Who, and at which sun." [id k] (+ id (* k 4294967296)))
+(defonce ^:private uttered (js/Map.))    ; what we said under a number, positions apart: the number to a check sum
 (defonce last-said nil)
 (defonce last-sent -1e5)
 (defonce left false)                     ; the page is closing
@@ -43,7 +45,7 @@
 (defn slip-away "The pilot of one planet leaves, and nobody new appears for a while." []
   (set! unseen-till (+ (now) 20000 (* 40000 (/ (random-number) 4294967296))))
   (set! mine nil)
-  (.forEach pilots #(put! % card nil, planet nil, title nil, proof 0, word nil, told false, first nil, twin nil)))
+  (.forEach pilots #(put! % card nil, planet nil, title nil, proof 0, words nil, told false, first nil, twin nil)))
 (defn self []
   (let [hidden (.-hidden js/document) still (or (not= visible "") hidden) look (tail-look)]
     #js {:X (g-x) :Y (g-y) :vx (if still 0 (.-vx me)) :vy (if still 0 (.-vy me))
@@ -57,6 +59,9 @@
     (.setUint32 d 2 pilot-id)
     (.setUint32 d 6 (+! serial 1))
     d))
+(defn utter "Says something that is no position, and remembers that it was us." [bytes]
+  (.set uttered serial (check-sum bytes))
+  (broadcast bytes))
 (defn encode
   ([p] (encode p false))
   ([p quit]
@@ -97,7 +102,7 @@
 (defn sky-topic [k] (if (zero? k) channel (str channel "/" k)))
 (declare hear)
 (defonce skies-heard (js/Set.))          ; numbers of the suns this pilot listens at
-(defonce ^:private speaks-at 0)
+(defonce speaks-at 0)                    ; the number of the sun where this pilot speaks
 
 (defn- skies-near "The numbers of the suns to listen at. The first one is where to speak." []
   (let [x (.-x me) y (.-y me) s (sun-here) was (aget suns speaks-at)
@@ -176,7 +181,7 @@
       (let [head (js/Uint8Array. 10)]
         (set! mine #js {:s s :t (now)})
         (header head 7 0)
-        (broadcast (joined head (encode-text s)))
+        (utter (joined head (encode-text s)))
         (when (zero? (.-length (audible))) (say-line "Nobody is close enough to hear" 2.4))
         true))))
 
@@ -194,19 +199,22 @@
 
 (defn take-number "Says goodbye and goes on as somebody new." []
   (when (connected?) (announce true))
-  (.set parted pilot-id serial)
+  (.set parted (parting pilot-id speaks-at) serial)
+  (.clear uttered)
   (sets! left-id 0, pilot-id (random-number), serial 0, last-said nil)
   (.forEach pilots #(set! (.-greeted %) false)))
 (defn- new-number "Somebody speaks under our number, so we take another one. Nobody can prove
   our planet under the old number any more." [n]
-  (when (> (- (now) renamed) 1e4)
-    (sets! renamed (now), serial (max serial n))
-    (let [old pilot-id] (take-number) (set! left-id old))
-    (say-line (str "Someone copied your callsign · you are " (callsign pilot-id) " now") 4)))
+  ;; Sooner than anybody lets a pilot in who was heard under two voices, see visit.cljs.
+  (when (> (- (now) renamed) 2000)
+    (let [quiet (< (- (now) renamed) 1e4)]
+      (sets! renamed (now), serial (max serial n))
+      (let [old pilot-id] (take-number) (set! left-id old))
+      (when-not quiet (say-line (str "Someone copied your callsign · you are " (callsign pilot-id) " now") 4)))))
 
-(defn- goodbye [id n]
+(defn- goodbye [id n k]
   (.delete pilots id)
-  (.set parted id n)
+  (.set parted (parting id k) n)
   (when (> (.-size parted) 500) (.delete parted (.. parted keys next -value))))
 
 (defn- possible? "Can a pilot be there, as fast as that, and be heard at sun k?" [X Y speed k]
@@ -235,19 +243,19 @@
           kind (aget a 0) flags (aget a 1)
           id (.getUint32 d 2) n (.getUint32 d 6)
           p (.get pilots id)]
-      (when (and (= id pilot-id) (> n serial) (<= 6 kind 7)) (new-number n))
+      (when (and (= id pilot-id) (<= 6 kind 11) (or (> n serial) (and (> kind 6) (not= (.get uttered n) (check-sum a))))) (new-number n))
       (when-not (or (zero? id) (= id pilot-id) (zero? n))
         (cond
           (= kind 7) (when (and p (> n (.-said p)))
                        (set! (.-said p) n)
                        (listen-to p (.subarray a 10)))
-          (or (= kind 9) (= kind 10)) (when (and p (> n (or (.-more p) 0)))
+          (<= 9 kind 11) (when (and p (> n (or (.-more p) 0)))
                                         (set! (.-more p) n)
                                         (hear-more p kind (.subarray a 10)))
           (or (not= kind 6) (not= (.-length a) 28) (> flags 7) (and p (<= n (.-n p)))) nil
-          (<= n (or (.get parted id) 0)) nil
+          (<= n (or (.get parted (parting id k)) 0)) nil
           ;; Who says goodbye at one sun may be heard at another already.
-          (pos? (bit-and flags 2)) (when (or (nil? p) (= (.-sky p) k)) (goodbye id n))
+          (pos? (bit-and flags 2)) (when (or (nil? p) (= (.-sky p) k)) (goodbye id n k))
           :else (see a d id n k)))))))
 
 (defn sweep "Forgets those who fell silent." []

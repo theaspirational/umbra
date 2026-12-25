@@ -7,7 +7,7 @@
   exact light, the armour, the stars and the squares of the relics stay out. How
   a look travels is in visit.cljs, how it is drawn in paint/planet.cljs."
   (:refer-clojure :exclude [min max])
-  (:require [umbra.base :refer [read-json save-local tidy arr clamp]]
+  (:require [umbra.base :refer [read-json save-local tidy arr clamp few]]
             [umbra.crew :refer [jobs idle-count trades]]
             [umbra.helm :refer [steer-to arrive]]
             [umbra.lang :refer [min max hypot exp pow round attempt sets! put! +!]]
@@ -47,9 +47,9 @@
            :r (whole (.-size o) 20 160)
            :life (/ (whole (.-glow o) 0 4) 4)
            :crew crew :idle (whole (.-idle o) 0 @left)
-           :grown (.map (.slice (js/Array.from (or (.-grown o) #js [])) 0 12)
+           :grown (.map (few (.-grown o) 12)
                         (fn [g] (when (and (array? g) (trades (aget g 0))) #js {:k (aget g 0) :l (whole (aget g 1) 1 5)})))
-           :moons (.map (.slice (js/Array.from (or (.-moons o) #js [])) 0 8) #(whole % 0 4))
+           :moons (.map (few (.-moons o) 8) #(whole % 0 4))
            :firsts (whole (.-suns o) 0 0xfffffe)})))
 
 ;; ---------- the planets of others ----------

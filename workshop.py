@@ -282,6 +282,8 @@ Invite only people who trust you: your code runs in their browser.
     def hear(self, text):
         """One guest says who they are, what is in force there and what is missing."""
         o = json.loads(text)
+        if not isinstance(o, dict):
+            return
         name = o.get('g')
         if not isinstance(name, str) or not re.fullmatch('[0-9a-f]{16}', name):
             return
@@ -295,7 +297,7 @@ Invite only people who trust you: your code runs in their browser.
                 if len(self.guests) >= 32:
                     return
                 g = self.guests[name] = {'who': '', 'n': 0, 'bad': '', 'badn': 0, 'joined': time.monotonic()}
-            who, call = tidy(o.get('name') or '', 20), tidy(o.get('call') or '', 12)
+            who, call = (tidy(o.get(k) or '', most).replace('\n', ' ') for k, most in (('name', 20), ('call', 12)))  # one line in a terminal
             who = f'{who} ({call})' if who and call else who or call or 'Someone'
             n, was = o.get('n'), (g['n'], g['badn'])
             g.update(who=who, heard=time.monotonic(), away=bool(o.get('away')), n=n if type(n) is int else 0,

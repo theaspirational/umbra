@@ -595,11 +595,10 @@
     (when (not= code "")
       (cond
         (>= (count code) 52) (open-card (.slice code 0 52) (.slice code 52))
-        (and (not link) (untouched?)) (join code)
         link (do (panel "carry") (carry "This device is linked already. Leave first, then open the code again."))
         :else (do (panel "carry")
                   (set! (.-value ($ "joinCode")) code)
-                  (carry "A code to link this device was opened. Tap Link if it is yours."))))))
+                  (carry "A code to link this device was opened. Tap Link only if you got it from a device of your own: from then on the two share your planets, their keys and your messages."))))))
 
 (defn show-node "What the node has, on the page Your devices." []
   (when (= visible "carry")

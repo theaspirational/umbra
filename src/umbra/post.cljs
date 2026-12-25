@@ -20,10 +20,10 @@
             [umbra.keys :refer [own-keys day-key four four-at head same? spell unspell SIGNATURE KEY]]
             [umbra.lang :refer [min max attempt put! sets!]]
             [umbra.lattice :refer [sha3 sign valid?]]
-            [umbra.ledger :refer [world-mark]]
+            [umbra.ledger :refer [world-mark row-of]]
             [umbra.letters :refer [letters-of letter-rows change-letters take-letters known-friend waiting-for blocked? letters-on?
                                    new-epoch good-epoch? letter-key step-on]]
-            [umbra.met :refer [file-planet]]
+            [umbra.met :as met :refer [file-planet]]
             [umbra.parley :refer [proven present?]]
             [umbra.passport :as passport :refer [afford? flying? shown? papers]]
             [umbra.radio :as radio]
@@ -152,6 +152,13 @@
 ;; Whoever knows our planet may call, also a crowd without names. Friends of an earlier talk
 ;; add a word that only the two of us can make, so they do not have to wait in that crowd.
 (defn- ring-word [e pk-hash] (.slice (sha3 (encode-text "umbra/m1/ring") (unspell (.-b e)) pk-hash) 0 16))
+(defonce ^:private rung (js/Set.))       ; the last calls: nobody needs the same one answered twice
+(defn- new-ring? [b]
+  (let [key (.join (.slice b 1 33))]
+    (when-not (.has rung key)
+      (.add rung key)
+      (when (> (.-size rung) 500) (.delete rung (.. rung values next -value)))
+      true)))
 (defn- old-friend? [pk word]
   (let [h (sha3 pk)] (.some (letter-rows) (fn [r] (and (not= (.-q r) 2) (.some (readable r) #(same? word (ring-word % h))))))))
 (defn- ^:async ring "Calls at a door." [address]
@@ -190,7 +197,7 @@
       (fn [address b]
         (let [own (= address (.-address (own-keys)))]
           (case (aget b 0)
-            10 (when (and own (= (.-length b) 1233) can-write (letters-on?) (flying?) (or (patient-now?) (and (< (.-size rooms) 60) (old-friend? (.slice b 1 1217) (.slice b 1217)))))
+            10 (when (and own (= (.-length b) 1233) can-write (letters-on?) (flying?) (new-ring? b) (or (patient-now?) (and (< (.-size rooms) 60) (old-friend? (.slice b 1 1217) (.slice b 1217)))))
                  (.catch (answer-ring (.slice b 1 1217)) (fn [])))
             11 (when (> (.-length b) 6500) (.catch (take-ring-answer address (.slice b)) (fn [])))
             12 (when-not own (soon address))
@@ -379,6 +386,11 @@
   (when-let [talk (.get posts address)] (put! talk tries 0 fresh true))
   (when-let [c (.get rings address)] (when (> (- (now) (.-at c)) 3000) (put! c n 0)))
   (set! round-at -1e6))
+
+;; Whom we wrote to, muted, trust or owe is not pushed out of the planets we know.
+(set! met/dear?
+      (fn [a] (let [l (letters-of a) r (row-of a)]
+                (or (= (.-k l) 1) (pos? (.-q l)) (pos? (.-c r)) (pos? (.-length (.-m r)))))))
 
 ;; Another planet of ours is home. A talk that goes on would tell the other side that both are ours.
 (set! passport/put-down

@@ -21,7 +21,7 @@
             [umbra.met :refer [planets keep-guest-key file-planet card-of]]
             [umbra.neighbours :refer [looks look-of my-look keep-look sort-looks go-there name-of how-old]]
             [umbra.panels :as panels :refer [panel text! hide!]]
-            [umbra.passport :as passport :refer [afford? flying? papers place shown-at shown-to show-met]]
+            [umbra.passport :as passport :refer [afford? flying? papers place say-kind shown-at shown-to show-met]]
             [umbra.sound :refer [bell say-line]]
             [umbra.state :refer [home pilots pilot-id guest homing online visible stage]]
             [umbra.vault :refer [open-box close-box put-in-box hurry boxes node LARGE]]))
@@ -129,15 +129,34 @@
 (defn- half [] (.generateKey js/crypto.subtle #js {:name "ECDH" :namedCurve "P-256"} false #js ["deriveBits"]))
 (defn- ^:async open-half [pair] (js/Uint8Array. (await (.exportKey js/crypto.subtle "raw" (.-publicKey pair)))))
 
+(defn- vow
+  "Whoever listens knows the address on a card and the number of every pilot, so
+  at the door anybody may use both. That is why each side first says in the open
+  sky, under its own number, which half it will use at the door. If a stranger
+  says so for them, their game hears it and takes another number at once. So a
+  vow counts when it has stood for two seconds."
+  [address open]
+  (.slice (sha3 (encode-text "umbra/vow/") (unspell address) open) 0 16))
+(defn- vowed? [id address open]
+  (let [at (some-> (.get pilots id) .-vows (.get (.join (vow address open))))] (and at (> (- (now) at) 2000))))
+(defonce ^:private our-half nil)         ; for those who were near when we showed the planet: pair, open, left vows to say, at
+(defn- ^:async new-half []
+  (set! our-half nil)
+  (let [pair (await (half))] (set! our-half #js {:pair pair :open (await (open-half pair)) :left 3 :at -1e5})))
+(defn- vow-aloud "Three times, because any packet may get lost." []
+  (when (and our-half (pos? (.-left our-half)) (> (- (now) (.-at our-half)) 1200) (flying?))
+    (put! our-half left (dec (.-left our-half)) at (now))
+    (say-kind 11 (vow (.-address (own-keys)) (.-open our-half)))))
+
 (defonce ^:private wishes (js/Map.))     ; address to who showed it to us, and our half
 (defonce ^:private given (js/Map.))      ; pilot to how often we gave the key
 
 (defn- ^:async let-in "A pilot who was near when we showed the planet asks for the guest key." [address b]
   (let [id (four-at b 1) theirs (.slice b 5) times (or (.get given id) 0)]
     (when (and (= address (.-address (own-keys))) (welcoming?) (not= (guest-key) "") (flying?)
-               (< (- (now) shown-at) 9e4) (.has shown-to id) (.has pilots id) (< times 3))
+               (< (- (now) shown-at) 9e4) (.has shown-to id) our-half (vowed? id address theirs) (< times 3))
       (.set given id (inc times))
-      (let [mine (await (half)) open (await (open-half mine)) iv (random-bytes 12)
+      (let [mine (.-pair our-half) open (.-open our-half) iv (random-bytes 12)
             key (await (shared mine theirs address theirs open))
             box (js/Uint8Array. (await (.encrypt js/crypto.subtle #js {:name "AES-GCM" :iv iv} key (encode-text (guest-key)))))]
         (seal address (joined #js [9] (four id) open iv box))))))
@@ -150,7 +169,7 @@
     (look-at! address 30)))
 (defn- ^:async take-key [address b]
   (let [wish (.get wishes address)]
-    (when (and wish (.-half wish) (= (four-at b 1) pilot-id))
+    (when (and wish (.-half wish) (= (four-at b 1) pilot-id) (vowed? (.-id wish) address (.slice b 5 70)))
       (let [open (.slice b 5 70) key (await (shared (.-half wish) open address (.-open wish) open))
             w (.decode plain (await (.decrypt js/crypto.subtle #js {:name "AES-GCM" :iv (.slice b 70 82)} key (.slice b 82))))]
         (set! (.-tries wish) 9)          ; the card comes three times, one key is enough
@@ -166,10 +185,12 @@
       (when-not (and old (< (- (now) (.-at old)) 20000))
         (.set wishes address #js {:id (.-id p) :at (now) :ask (now) :tries 0})))))
 (defn- ^:async ask-in [address w]
-  (put! w tries (inc (.-tries w)) ask (+ (now) 5000))
-  (when-not (.-half w)
-    (let [h (await (half))] (put! w open (await (open-half h)) half h)))
-  (seal address (joined #js [8] (four pilot-id) (.-open w))))
+  (let [first-time (nil? (.-half w))]
+    (put! w tries (inc (.-tries w)) ask (+ (now) (if first-time 2600 5000)))
+    (when first-time
+      (let [h (await (half))] (put! w open (await (open-half h)) half h)))
+    (say-kind 11 (vow address (.-open w)))
+    (when-not first-time (seal address (joined #js [8] (four pilot-id) (.-open w))))))
 (defn- wish-on []
   (.forEach wishes
             (fn [w address]
@@ -177,7 +198,7 @@
                 (cond
                   (> (- (now) (.-at w)) 6e4) (.delete wishes address)
                   ;; Only a pilot who has proved the planet can let us in.
-                  (and p (< (.-tries w) 6) (.-planet p) (= (.. p -planet -a) address) (.has lanes address) (>= (now) (.-ask w)))
+                  (and p (< (.-tries w) 7) (.-planet p) (= (.. p -planet -a) address) (.has lanes address) (>= (now) (.-ask w)))
                   (.catch (ask-in address w) (fn [])))))))
 
 ;; ---------- looking ----------
@@ -280,6 +301,7 @@
 
 (defn visits "Called about ten times a second." []
   (host)
+  (vow-aloud)
   (wish-on)
   (look-around)
   (sort-looks))
@@ -290,10 +312,10 @@
   (.forEach sought (fn [s _] (close-lane (.-w s)) (close-box (box-code (.-w s)))))
   (doseq [m [sought wishes given checked-at]] (.clear m))
   (.clear shown-to)
-  (sets! lane "", asked false, company -1e6, left "", looked-at 0, drawn nil, newest 0, sure false, passport/shown-at -1e6))
+  (sets! lane "", asked false, company -1e6, left "", looked-at 0, drawn nil, newest 0, sure false, our-half nil, passport/shown-at -1e6))
 (set! passport/shut-door #(leave-door))
 (sets! passport/door-more #(door-more %1 %2), passport/hear-card #(wish %1 %2), passport/row-buttons #(row-buttons %)
-       passport/hear-invitation #(learn %1 %2), passport/before-showing #(do (.clear given) (ready-guests)), panels/show-door #(do (set! sure false) (show-door)))
+       passport/hear-invitation #(learn %1 %2), passport/before-showing #(do (.clear given) (ready-guests) (.catch (new-half) (fn []))), panels/show-door #(do (set! sure false) (show-door)))
 (set! (.-onchange ($ "welcome")) #(do (ready-guests) (decide-guests (.-checked ($ "welcome")) nil)))
 (set! (.-onclick ($ "newLock"))
       #(if sure

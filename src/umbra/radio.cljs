@@ -74,8 +74,10 @@
     nil))
 
 (defn- parse "A chunk of the stream may hold several packets, or half of one." [b chunk]
-  (let [a (if (.-buf b) (joined (.-buf b) chunk) chunk) end (alength a)]
-    (set! (.-buf b) nil)
+  (let [over (min (or (.-skip b) 0) (alength chunk))
+        chunk (if (pos? over) (.subarray chunk over) chunk)
+        a (if (.-buf b) (joined (.-buf b) chunk) chunk) end (alength a)]
+    (put! b buf nil, skip (- (or (.-skip b) 0) over))
     (loop [off 0]
       (when (< off end)
         (let [wait #(set! (.-buf b) (.slice a off))
@@ -86,7 +88,8 @@
                           (if (and (>= v 128) (< m 2e6)) (recur (inc i) n m) [n (inc i)]))))]
           (cond
             (nil? n) (wait)
-            (> n 16384) (.close (.-ws b))
+            ;; Nothing of ours is that long. It is passed over, for anybody may send it to everybody.
+            (> n 16384) (if (<= (+ i n) end) (recur (+ i n)) (set! (.-skip b) (- (+ i n) end)))
             (> (+ i n) end) (wait)
             :else (do (take-packet b (aget a off) a i (+ i n))
                       (recur (+ i n)))))))))
@@ -98,7 +101,7 @@
     (try (when ws (.close ws)) (catch :default _))))
 
 (defn- connect [b]
-  (put! b open false, asked 0, buf nil, due (now))
+  (put! b open false, asked 0, buf nil, skip 0, due (now))
   (when-let [ws (try (js/WebSocket. (.-url b) "mqtt") (catch :default _ nil))]
     (set! (.-ws b) ws)
     (put! ws

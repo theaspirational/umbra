@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**Four suns in one HTML file of 487,188 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
+**Four suns in one HTML file of 488,832 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -209,12 +209,12 @@ The limit is **655,360 bytes for the complete HTML file on disk**. Everything th
 
 | Step | Bytes |
 | --- | ---: |
-| The compiled game with the rules | 615,841 |
-| The same after DEFLATE, as Base64 text | 255,836 |
+| The compiled game with the rules | 619,194 |
+| The same after DEFLATE, as Base64 text | 257,420 |
 | CLIPS as WebAssembly | 415,851 |
 | The same after DEFLATE, as Base64 text | 201,932 |
-| With the page, styles and help | **487,188** |
-| Left | **168,172** |
+| With the page, styles and help | **488,832** |
+| Left | **166,528** |
 
 **Why ClojureScript costs bytes, and why we pay.** Until 4.3 the game was JavaScript. Finding out how a flight should feel takes hundreds of small changes, and each one meant a reload. In ClojureScript a function is replaced while the raider is still behind you. The price is 70 KB for the language, a few hundredths of a second at the start, and a compiler. A frame takes as long as before. To be sure the game was the same, we played both editions in a real browser with one clock and the same dice, through 44 steps of taps, gestures and keys, and compared the page and every pixel.
 
@@ -253,11 +253,11 @@ Only what you can see. A packet has 28 bytes: a random number for this launch, w
 
 **Strangers write packets too.** Whatever does not fit the format is dropped: impossible places, speeds and looks, old numbers, oversized text. Chat is drawn on the canvas as plain text, up to 80 characters, only from pilots within 1.5 km, and it is throttled. You can mute a pilot or switch bubbles off.
 
-**Know the limits.** These are free test servers that we do not run. Positions and chat are not encrypted, so write nothing private there. [Messages](#how-do-two-planets-write-to-each-other) are. The server sees your network address, as any website does. A packet can be forged, and a determined stranger can crowd the sky with false pilots. Everyone receives everything, which suits groups of friends and some dozens of others. A device follows 160 pilots at most.
+**Know the limits.** These are free test servers that we do not run, and anybody may listen to everything that passes through them. Positions and chat are not encrypted, so write nothing private there. [Messages](#how-do-two-planets-write-to-each-other) are. The server sees your network address, as any website does. A packet can be forged. A determined stranger can crowd the sky with false pilots, change your callsign again and again, or make so much noise that nobody hears anybody. Your planet and your light are out of reach. Everyone receives everything, which suits groups of friends and some dozens of others. A device follows 160 pilots at most.
 
 **Fly with others** under **?** switches all of it off. Then the game sends nothing, unless you linked devices of your own. [check.py](check.py) fails the build if the code addresses any other public server. The only other address is a [node](#what-does-a-node-learn) that you choose yourself.
 
-The [relay](node/relay.py) in this repository understands these packets, so a server of our own can replace the public ones. The [vault](node/vault.py) keeps sealed copies of planets. For later there is the [mirror](node/sky.py). It stores a shared sky as a Merkle tree, so two copies compare one hash and skip every branch that matches. Planets kept on many nodes will need the same trick.
+The [relay](node/relay.py) in this repository understands positions and chat, so a server of our own can one day replace the public ones. Planets, visits, promises and messages do not pass through it yet. The [vault](node/vault.py) keeps sealed copies of planets. For later there is the [mirror](node/sky.py). It stores a shared sky as a Merkle tree, so two copies compare one hash and skip every branch that matches. Planets kept on many nodes will need the same trick.
 
 Your v3.4.0 stars, relics and shards are not erased. The game keeps its own storage under a different name and does not read or change the old one. Pilots of v3.4.0 live on another map and do not appear here.
 
@@ -274,11 +274,11 @@ You scan a code once. After that, the device you opened last flies and the other
 
 **Need not be open together.** Without a node, both devices must be open at the same moment to catch up, because the public servers keep nothing. Enter a node under **Your devices** on one of them, and the others hear of it. From then on the device that flies leaves its [last word](src/umbra/stores.cljs) there, sealed with the same shared secret: all your planets, the load, stars, relics, promises, messages and the planets you know. The laptop picks it up in the evening, long after the phone went dark. The same rules decide which flight counts.
 
-**Know the limits.** The public servers can see that two connections use the same address. Someone next to you may guess that you changed devices, because one pilot leaves where another appears. An installed app on an iPhone has its own storage, so open the link there with **I have a code**.
+**Know the limits.** Whoever listens at the public servers can see that two devices use the same address, and when. A code to link devices opens your planets, so tap **Link** only for a device of your own. Someone next to you may guess that you changed devices, because one pilot leaves where another appears. An installed app on an iPhone has its own storage, so open the link there with **I have a code**.
 
 **Safari forgets.** It [erases what a website has stored](https://webkit.org/tracking-prevention/) after seven days without a tap there, and a planet is stored like that. The game says so under **Your devices**. A second device, a copy in a file or the app on the Home Screen keeps the planet safe.
 
-**Or carry it in a file.** **Copy in a file** saves the whole planet: light, armour, familiars, stars, relics, keys, the planets you know, your promises and the place you stopped. It is a text file because Android phones refuse to share endings they do not know. The file is a copy, and the two planets do not follow each other. **Whoever holds the file holds the planet**, its name and its keys included. It says when you saved it and nothing else about you. If you have several planets, the file holds all of them. **Only this planet** makes one for somebody else, without your stars, your other relics and your other planets. Sky files exported by earlier 4.x versions still open there.
+**Or carry it in a file.** **Copy in a file** saves the whole planet: light, armour, familiars, stars, relics, keys, the planets you know, your promises and the place you stopped. It is a text file because Android phones refuse to share endings they do not know. The file is a copy, and the two planets do not follow each other. **Whoever holds the file holds the planet**, its name and its keys included. It says when you saved it and nothing else about you. If you have several planets, the file holds all of them. **Only this planet** makes one for somebody else, without your stars, your other relics and your other planets. It does hold the keys of this one, the planets it knows and its promises. Sky files exported by earlier 4.x versions still open there.
 
 ### How can one person have several planets?
 
@@ -304,7 +304,7 @@ Other pilots cannot, unless you show them both. When you leave a planet, its cal
 **Know the limits.** These links remain:
 
 - **The two public servers see your network address.** It is the same at both planets. Whoever runs them could tell.
-- **Linked devices keep one address of their own.** Only the servers see it, but it is the same for all of your planets.
+- **Linked devices keep one address of their own.** It is the same for all of your planets, and the connection stays open when you go from one to the other. Whoever listens at the servers can see that the same address is busy while one planet leaves and another one comes.
 - **When few people are online, time tells a lot.** One pilot leaves, another appears within a minute, and that happens every evening. Wait a while if it matters to you.
 - **What you do yourself.** The same way of writing in the chat, a familiar name, or showing both planets to one friend. The file with all planets says that they belong together, and so does your unlocked phone.
 
@@ -314,9 +314,9 @@ Your callsign changes at every launch, and anyone may call a planet Solanum. So 
 
 Get close to a pilot, open the chat and choose **Show my planet**. Their game checks the keys, writes **⌂ Solanum** under your spirit and remembers it. At your next launch it finds you again under the new callsign. **Journey** lists the planets you know, and **Copy my card** gives you a link for friends who are not here.
 
-- **Strangers cannot follow you.** Until you show the planet, the game sends nothing about it. After that it says [sixteen bytes](src/umbra/passport.cljs) every ten seconds. Only someone who knows your planet can compute them, and they differ at every launch.
+- **Your callsign gives nothing away.** Until you show the planet, the game sends nothing about it. After that it says [sixteen bytes](src/umbra/passport.cljs) every ten seconds. Only someone who knows your planet can compute them, and they differ at every launch.
 - **A name has to be proved.** A friend's game sends random bytes, and yours signs them together with your present callsign. A recording of an old answer is worth nothing, and neither is one made for another pilot. The proof is asked for again every minute.
-- **A stolen callsign does not help.** If somebody sends packets under your number, your game takes a new one at once, and the planet's name moves with it.
+- **A stolen callsign does not help.** If somebody sends packets under your number, your game takes a new one within a moment, and the planet's name moves with it. The proof also says at which sun you are, so nobody can borrow your number somewhere else.
 - **Two planets of one person have nothing in common.** There is no key above the planets, and each flies under a callsign of its own. [What can still give you away](#who-can-tell-that-two-planets-are-mine)
 - **Made for the time after today's cryptography.** The signature is [ML-DSA-65](src/umbra/lattice.cljs), a standard of NIST that quantum computers are not known to break. A simulated slow phone signs in a few hundredths of a second. We wrote it ourselves, in 300 lines, because everything has to fit into the file. The [tests](tests/keys.cjs) hold it against the vectors of NIST and against another implementation, byte for byte. No outside expert has reviewed it.
 
@@ -326,19 +326,19 @@ A planet has two keys. The **day key** speaks for it. The **spare key** can do o
 
 **Give new keys**, under **Your devices**, makes the old day key worthless to everyone who knows your planet and hears of the change. But the spare key is on every linked device and in every copy, so whoever finds your phone could do the same. **Take the spare key out** moves it into a file of its own and off the devices. Keep that file somewhere else, and only you can give new keys.
 
-**Know the limits.** Showing a planet cannot be taken back. A card shown in flight crosses the open servers, so whoever listens there at that moment may keep it. A link you send to a friend does not. The servers can tell that the same planet is back, because its door has a fixed address. Someone who has not met you since you changed the keys still believes the old ones, unless they visit your planet: the picture of it brings the latest keys along. The proof says who flies, not what they say: positions and chat lines are not signed.
+**Know the limits.** Showing a planet cannot be taken back. A card shown in flight crosses the open servers, so whoever listens there at that moment may keep it. A link you send to a friend does not. After that its door has a fixed address, so whoever listens at the servers can tell that the same planet is back, and with a recorded card also which one. Someone who has not met you since you changed the keys still believes the old ones, unless they visit your planet: the picture of it brings the latest keys along. The proof says who flies, not what they say: positions and chat lines are not signed, and a false line can stand under your name for a moment before your game notices. New planets that show themselves are remembered twelve at once and then one in three minutes, so that nobody can bury your friends under made-up ones.
 
 ### How do you visit a friend's planet?
 
 Show your planet to a pilot nearby, or send your card. The one who gets it finds your planet on the map, flies there and docks. They see its name, how big and how bright it is, the familiars at work, what still grows on it, the moons, and the first lights of other suns. While you are both in the game, the picture follows within seconds. With a [node](#what-does-a-node-learn) it is there while you sleep, and says how old it is.
 
-- **You decide who comes.** The card holds a guest key besides the address. In flight your game hands it only to pilots who were near when you showed the planet, sealed for each of them. Under **Journey** you can close the door to all guests, or change the lock and show the planet again to those you still want.
+- **You decide who comes.** The card holds a guest key besides the address. In flight your game hands it only to pilots who were near when you showed the planet, sealed for each of them, and it tells you how many that were. Under **Journey** you can close the door to all guests, or change the lock and show the planet again to those you still want.
 - **The planet signs its own portrait.** Its [day key](#how-does-a-friend-know-that-it-is-you) signs [the picture](src/umbra/visit.cljs) together with the time. Nobody can invent one, touch one up, or pass off an old one to a friend who has seen a newer one.
 - **What stays private.** Your exact light is never sent. The glow has five steps and the size is rounded. Armour, stars, flights and the places of your relics are left out. But familiars come with the light you bring home, so whoever counts them can guess roughly how much that was in all.
 - **A visit changes nothing.** A guest looks. They cannot take, leave or move anything, and you are not told who came.
 - **Two planets in one square stand apart.** If a friend's planet would touch another one, each guest's map moves it aside a little. The gate still leads there.
 
-**Know the limits.** What a guest has seen, they keep: a closed door hides only what comes later. A guest could pass the guest key on. Somebody who records the handover in flight and owns a quantum computer one day could read it, so for the long run send the card or change the lock. A card made before 4.10 still proves your planet, but does not open the door.
+**Know the limits.** What a guest has seen, they keep: a closed door hides only what comes later. A guest could pass the guest key on. Near means what the map says, and a changed game can say that it is near, so look who is there before you show the planet. The key passes in flight only if both have 4.14 or later. The card works with 4.10. Somebody who records the handover in flight and owns a quantum computer one day could read it, so for the long run send the card or change the lock. A card made before 4.10 still proves your planet, but does not open the door.
 
 ### How do two planets write to each other?
 
@@ -347,14 +347,15 @@ A friend's planet is on your map, and you want to tell them something that is no
 - **Only the two of you can read it.** For [every talk](src/umbra/post.cljs) the two planets agree on a new secret with [X-Wing](src/umbra/wing.cljs). It puts two locks on one door: X25519, tested for many years, and ML-KEM-768, made for the time of quantum computers. Whoever wants to listen has to break both.
 - **The writer is proven.** Both sides sign the talk with the [day key](#how-does-a-friend-know-that-it-is-you) of their planet, and the caller also signs whom they mean. A borrowed name, a changed message or a recorded one that is played again does nothing.
 - **It waits.** If your friend is away, the message [stays on your device](src/umbra/letters.cljs) and goes out by itself when you are both in the game. If you both use the same [node](#what-does-a-node-learn), a sealed copy waits there, and you can close the game. ✓ means that it is on their device. Whether they have read it, nobody tells you.
-- **You decide who writes.** Only a planet that you know can write to you. It gets three messages until you answer. You can mute it, block it, delete the conversation, or switch messages off for everybody.
+- **You decide who writes.** Only a planet that you know can write to you. That includes one that a stranger showed you in flight. It gets three messages until you answer. You can mute it, block it, delete the conversation, or switch messages off for everybody.
 - **An old recording stays closed.** Both sides forget the secret when a talk ends, and every copy at a node has a key of its own that is thrown away after use. Somebody who recorded the servers and gets your phone a year later cannot open the old talks with it.
 - **Your devices have the same messages.** Linked ones pass them on to each other. **Copy in a file** contains none.
 
 | Who | What they can still tell |
 | --- | --- |
-| The two public servers | Your network address, that two connections talk, when, and whether little or much was said. Not who, and not what |
-| Others who know your planet | That somebody knocked at its door. Not who |
+| The two public servers | Your network address, that two connections talk, when, and whether little or much was said. If a planet was ever shown in flight, also that this planet was called. Not what was said |
+| Anybody who listens there | The same without the network address |
+| Others who know your planet | That it is in the game, and that somebody knocked at its door. Not who |
 | A node | Your network address, and that some boxes changed. Every message box has the same size |
 
 **Know the limits.** Messages are safe on the way, not from everything:
@@ -378,8 +379,9 @@ A node here is a [small program](node/vault.py) that keeps the last sealed copy 
 | That some box was opened or changed | What is in it: the key never leaves your devices and guests |
 | Which boxes one connection opens, also those of several planets of yours and those of two friends who write to each other | Exactly how much is in it: every box has one of two sizes |
 
-- **Nobody can overwrite your copy.** Replacing one takes a password that only your devices can compute. The node stores no more than its hash.
+- **Nobody can overwrite your copy.** Replacing one takes a password that only your devices can compute. A guest who is faster than you could take an empty box and keep it from you, and then a new lock helps. The node stores no more than its hash.
 - **It can lose a copy or show an old one, not a false one.** Your devices keep everything and leave it again. Every guest checks the signature.
+- **Nobody gets all of it.** One network address may take a tenth of the lines and of the new boxes a day. For that the node counts addresses in memory, as hashes that it cannot turn back, and forgets them when it stops.
 - **It forgets.** It writes no log. A box that nobody opened for 400 days is thrown away. Closing the door empties your box.
 
 ### How can two planets owe each other?
@@ -415,7 +417,7 @@ A signed promise cannot be taken back or denied, and the one who holds it can sh
 
 ## Roadmap
 
-A tick means that it works in v4.13 or that the tool is in this repository. Open items say how far they got.
+A tick means that it works in v4.14 or that the tool is in this repository. Open items say how far they got.
 
 **The flight**
 
@@ -435,7 +437,7 @@ A tick means that it works in v4.13 or that the tool is in this repository. Open
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 168,172 bytes free
+- [x] One HTML file under 640 KiB, 166,528 bytes free
 - [x] A build that needs only Python, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
@@ -495,7 +497,7 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**168,172 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
+**166,528 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |

@@ -11,15 +11,15 @@
   (:refer-clojure :exclude [min max])
   (:require [umbra.base :refer [$ now arr encode-text joined random-bytes plain tidy]]
             [umbra.chain :refer [open-door close-lane lanes seal tell whisper]]
-            [umbra.friends :as friends :refer [apart header mutes EAR]]
+            [umbra.friends :as friends :refer [apart header mutes utter EAR]]
             [umbra.keys :refer [own-keys keys-of address-of spell unspell four four-at head starts? same? who key-hash day-key mark-shown unproven? welcoming? KEY SIGNATURE]]
             [umbra.lang :refer [min max put! sets!]]
             [umbra.lattice :refer [sha3 sign valid?]]
             [umbra.ledger :refer [owes row-of]]
             [umbra.letters :refer [wipe-letters]]
-            [umbra.met :refer [planets file-planet familiar-planets forget-planet title-for card-of]]
+            [umbra.met :refer [planets met-turn file-planet familiar-planets forget-planet title-for card-of]]
             [umbra.panels :as panels :refer [text!]]
-            [umbra.radio :refer [connected? broadcast]]
+            [umbra.radio :refer [connected?]]
             [umbra.sky :refer [from-base64]]
             [umbra.sound :refer [bell say-line]]
             [umbra.state :refer [home others pilots pilot-id left-id online gone visible resting?]]))
@@ -64,13 +64,16 @@
   (.slice (sha3 word-name (unspell address) (four id)) 0 16))
 
 ;; ---------- our side of the door ----------
-(defn- say-kind [kind body]
+(defn say-kind [kind body]
   (let [h (js/Uint8Array. 10)]
     (header h kind 0)
-    (broadcast (joined h body))))
+    (utter (joined h body))))
 
-(defn- statement "I fly under this number, and you asked just now." []
-  (let [mine (own-keys) asked (.splice knocks 0 16) name (encode-text (.-name home))]
+(defn- statement
+  "I fly under this number at this sun, and you asked just now. The sun stands
+  behind the name as two marks that nobody can see, so older games pass over it."
+  []
+  (let [mine (own-keys) asked (.splice knocks 0 16) name (joined (encode-text (.-name home)) #js [0 (inc friends/speaks-at)])]
     (apply joined (head 3 (.-length asked)) place (unspell (.-address mine)) (four (.-v (.-k mine))) (four pilot-id) (four left-id)
            (.concat asked #js [#js [(.-length name)] name]))))
 (defn papers "The lists that lead from the address to the day key." []
@@ -97,8 +100,9 @@
       (sets! cards 3, card-at -1e5, word-at -1e5, shown-at (now))
       (.clear shown-to)
       (doseq [p (arr (.values pilots))] (when (<= (apart p) EAR) (.add shown-to (.-id p))))
-      (say-line (str (.-name home) (if (welcoming?) " shown · pilots nearby know you from now on, and may visit"
-                                       " shown · pilots nearby can recognise you from now on")) 4))))
+      (let [n (.-size shown-to)]
+        (say-line (str (.-name home) " shown · " (cond (zero? n) "but nobody is near" (= n 1) "one pilot nearby knows you from now on" :else (str n " pilots nearby know you from now on"))
+                       (when (and (pos? n) (welcoming?)) ", and may visit")) 4)))))
 
 ;; ---------- the other side ----------
 (defn- unmark [p] (put! p planet nil, title nil, proof 0))
@@ -107,13 +111,20 @@
     (unmark p)
     (put! p card address, ask 0, tries 0, told false)))
 
+(defonce ^:private hashes 2000)          ; how many we take right now, one more every millisecond
+(defonce ^:private hashes-at 0)
+(defn- words-of "What this pilot would say from each planet that we know. Nil while strangers give us too much to reckon." [p]
+  (let [key (str met-turn (.-address (own-keys)))]
+    (when-not (and (.-words p) (= (.-known p) key))
+      (let [all (.concat #js [(.-address (own-keys))] (.map (familiar-planets) #(.-a %))) t (now) left (min 2000 (+ hashes (- t hashes-at)))]
+        (sets! hashes-at t, hashes left)
+        (set! (.-words p) nil)
+        (when (>= left (.-length all))
+          (set! hashes (- left (.-length all)))
+          (put! p known key words (js/Map. (.map all (fn [a] #js [(.join (word a (.-id p))) a])))))))
+    (.-words p)))
 (defn- hear-word [p body]
-  (let [id (.-id p) heard (.join body)]
-    ;; Looked at once, and again when more planets are known.
-    (when (not= (str heard (.-size planets)) (.-word p))
-      (set! (.-word p) (str heard (.-size planets)))
-      (when-let [address (.find (.concat #js [(.-address (own-keys))] (.map (familiar-planets) #(.-a %))) #(same? body (word % id)))]
-        (recognise p address)))))
+  (when-let [address (some-> (words-of p) (.get (.join body)))] (recognise p address)))
 
 (defn afford? "A few checks a second, whoever asks." []
   (let [t (now)]
@@ -121,6 +132,12 @@
     (set! quota-at t)
     (when (>= quota 1) (set! quota (dec quota)) true)))
 
+(defonce ^:private meetings 12)
+(defonce ^:private met-at 0)
+(defn- one-more? "Making up planets costs a stranger nothing. So we remember twelve new ones at once, and then one in three minutes." []
+  (let [t (now) left (min 12 (+ meetings (/ (- t met-at) 180000)))]
+    (sets! met-at t, meetings (if (>= left 1) (dec left) left))
+    (>= left 1)))
 (defn- believe "The proof holds: this pilot is from that planet." [p address name ver]
   (let [mine (= address (.-address (own-keys)))
         row (.get planets address)
@@ -147,7 +164,9 @@
 
 (defn- hear-answer [address b]
   (let [n (+ (* 256 (aget b 1)) (aget b 2)) end (+ 3 n) s (.slice b 3 end) count (aget s 7)
-        pk-at (+ end SIGNATURE) papers-at (+ pk-at KEY) door (.get doors address) names-at (+ FIRST (* 16 count))]
+        pk-at (+ end SIGNATURE) papers-at (+ pk-at KEY) door (.get doors address) names-at (+ FIRST (* 16 count))
+        ;; Before 4.14 nobody said at which sun.
+        sky (when (and (> n (+ names-at 2)) (zero? (aget s (- n 2)))) (dec (aget s (- n 1))))]
     (when (and door (> n names-at) (> (.-length b) (+ papers-at 109)) (<= 1 count 16)
                (starts? s (head 3 count)) (same? (.slice s 8 16) place) (= (- n names-at 1) (aget s names-at))
                ;; One of the last two knocks has to be ours.
@@ -165,11 +184,12 @@
                 row (if (= address (.-address (own-keys))) #js {:n (.-name home) :v (.-v k)} (.get planets address))
                 name (.slice (tidy (.decode plain (.slice s (inc names-at)))) 0 16)]
             (when (and left (= (.-card left) address)) (unmark left))
-            (when p
+            ;; Its owner hears a thief of the number only at the sun where they fly.
+            (when (and p (or (nil? sky) (= sky (.-sky p))))
               (recognise p address)
-              (if (and row (< (.-ver is) (.-v row)))
-                (distrust p row)
-                (believe p address name (.-ver is))))))))))
+              (cond (and row (< (.-ver is) (.-v row))) (distrust p row)
+                    (or row (one-more?)) (believe p address name (.-ver is))
+                    :else (put! p ask (+ (now) ASK))))))))))
 
 (defn- hear-change "The owner replaced the day key." [address b]
   (let [row (.get planets address)]
@@ -186,11 +206,14 @@
     5 (when (> (.-length b) 111) (hear-change address b))
      (do (door-more address b) (hear-call address b) (hear-post-call address b))))
 
-(defn- hear-more "Packets that editions before 4.5 pass over: 9 is the word, 10 a card." [p kind body]
+(defn- hear-more "Packets that editions before 4.5 pass over: 9 is the word, 10 a card, and 11 a vow, see visit.cljs." [p kind body]
   (cond
     (.has mutes (.-id p)) nil
     (and (= kind 9) (= (.-length body) 16)) (hear-word p (.slice body))
-    (and (= kind 10) (= (.-length body) 32) (<= (apart p) EAR)) (let [address (spell (.slice body))] (recognise p address) (hear-card p address))))
+    (and (= kind 10) (= (.-length body) 32) (<= (apart p) EAR)) (let [address (spell (.slice body))] (recognise p address) (hear-card p address))
+    (and (= kind 11) (= (.-length body) 16)) (let [vows (or (.-vows p) (js/Map.)) key (.join body)]
+                                               (set! (.-vows p) vows)
+                                               (when (and (< (.-size vows) 40) (not (.has vows key))) (.set vows key (now))))))
 (set! friends/hear-more #(hear-more %1 %2 %3))
 
 ;; ---------- all the time ----------

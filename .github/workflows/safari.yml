@@ -1,13 +1,8 @@
 # SPDX-License-Identifier: MPL-2.0
-# The whole game in real Safari, on a Mac and in a simulated iPhone.
+# The whole game in real Safari, on a Mac and in a simulated iPhone. Started by hand before a release:
+# free Macs are few, so it takes long and is no condition for a change.
 name: Safari
-on:
-  push:
-    branches: ['claude/project-thread-ao06su']
-  workflow_dispatch:
-concurrency:
-  group: safari-${{ github.ref }}
-  cancel-in-progress: true
+on: workflow_dispatch
 permissions:
   contents: read
 jobs:
@@ -36,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: [iphone]
+        engine: [safari, iphone]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,14 +53,3 @@ jobs:
           name: pictures-${{ matrix.engine }}
           path: pictures
           retention-days: 3
-      - if: always()
-        run: |
-          python3 -m venv v; v/bin/pip install -q pillow
-          v/bin/python - <<'E'
-          import base64,io
-          from pathlib import Path
-          from PIL import Image
-          for p in sorted(Path('pictures').glob('*.png')):
-              i=Image.open(p).convert('RGB');w=390 if i.height>i.width else 780;i=i.resize((w,int(i.height*w/i.width)))
-              b=io.BytesIO();i.save(b,'JPEG',quality=62);print('PICTURE',p.stem,base64.b64encode(b.getvalue()).decode())
-          E

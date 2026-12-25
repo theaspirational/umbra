@@ -79,7 +79,7 @@ Whoever has the invitation can join and see your changes, so send it to people a
 - **Raiders are shared here.** A raider goes after the pilot whose light drew it, the others see it, and their familiars help to beat it. The helper gets the prize, the stolen light goes back. In the published game raiders are your own.
 - **Test planets.** A friend's planet is gone when they leave. Yours stays in your browser under the name of the room.
 
-**Limits.** One host at a time. Some company networks block the message servers. A friend's endless loop is stopped only by closing the page. What you send can be read by everyone who has the invitation. `--servers wss://one,wss://two` uses other message servers, and `python3 tests/workshop.py --local` shows the whole thing with four Chrome windows on one computer.
+**Limits.** One host at a time. Some company networks block the message servers. A friend's endless loop is stopped only by closing the page. What you send can be read by everyone who has the invitation. Such a guest cannot change anybody's game, but can invent other guests and hold up your changes, so invite people and not a crowd. `--servers wss://one,wss://two` uses other message servers, and `python3 tests/workshop.py --local` shows the whole thing with four Chrome windows on one computer.
 
 ## Two ways to change a rule
 
