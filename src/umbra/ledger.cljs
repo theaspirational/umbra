@@ -27,6 +27,7 @@
 (def SHEET 128)
 (def TOP 1e9)                            ; no number on a sheet is greater
 (def LINES 8)                            ; devices of one planet that a pair keeps apart
+(def STRANGERS "Planets that I neither trust nor promised anything, and what is kept of each: whoever flies by can be one of them." 30)
 (def ROWS 120)                           ; planets that one planet deals with
 (def world-mark (.slice (sha3 (encode-text (str "umbra/world/" js/WORLD))) 0 8))
 (defn- today [] (floor (/ (js/Date.now) 864e5)))
@@ -175,9 +176,11 @@
 (defn rows-kept [] (arr (.values (.-rows (open-book)))))
 (defonce book-changed (fn []))           ; the page and the linked devices listen here
 (defn- say-changed [] (when (nil? holder) (book-changed)))
+(defn- stranger? [r] (and (zero? (.-c r)) (zero? (.-length (.-m r)))))
 (defn keep-row "Files a row in place of the one before. False if there was no room, and then nothing has changed." [r]
   (let [rows (.-rows (open-book)) old (.get rows (.-a r))]
-    (if (and (nil? old) (>= (.-size rows) ROWS))
+    (if (and (nil? old) (or (>= (.-size rows) ROWS)
+                            (and (stranger? r) (>= (.-length (.filter (arr (.values rows)) stranger?)) STRANGERS))))
       false
       (do (.set rows (.-a r) r)
           (if (save-book)
@@ -292,6 +295,7 @@
   [address key-version pk sheets]
   (let [me (.-address (own-keys)) mine-ver (.-v (.-k (own-keys)))
         r (copy-of (row-of address)) was (owes r) was-ok (.-ok r) o-was (.-o r) m-was (.-m r)
+        most (if (stranger? r) 4 16)     ; sheets of theirs. An honest planet needs one for each of its devices
         fresh? (fn [list x] (not (identical? list (gather list x))))
         near? (fn [list x] (let [a (line-state list (.-line x))] (.every #js ["p" "s" "f"] #(<= (aget x %) (+ (aget a %) 1e6)))))]
     (doseq [x (.sort (.slice sheets 0 32) #(- (.-t %1) (.-t %2)))]
@@ -301,7 +305,7 @@
         (do (set! (.-m r) (gather (.-m r) x))
             (set! (.-ok r) (max (.-ok r) (.-ok x))))
         (and (= (.-from x) address) (= (.-to x) me) (= (.-ver x) key-version) (fresh? (.-o r) x) (near? (.-o r) x) (sheet-holds? x pk))
-        (set! (.-o r) (gather (.-o r) x))))
+        (let [o (gather (.-o r) x)] (when (<= (.-length o) (max most (.-length (.-o r)))) (set! (.-o r) o)))))
     (let [theirs (not (identical? o-was (.-o r))) mine (not (identical? m-was (.-m r)))
           new-key (or (nil? (.-k r)) (not= (.-v (.-k r)) key-version))]
       (when new-key (set! (.-k r) #js {:v key-version :pk (base64 pk)}))

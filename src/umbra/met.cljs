@@ -11,6 +11,8 @@
             [umbra.state :refer [gone]]))
 
 (def ^:private MOST 200)
+(defonce dear? (fn [_] false))           ; did you ever write to that planet or deal with it? See post.cljs
+(defonce met-turn 0)                     ; grows with every change
 ;; Address to a row: a address, n name, t when last met, v version of its keys, x 1 if forgotten,
 ;; w the key it gave to its guests, or "".
 (defonce planets (js/Map.))
@@ -32,10 +34,12 @@
       (when (and (= (.-w now) "") (zero? (.-x now))) (set! (.-w now) (.-w other))))
     (.set planets (.-a r) now)
     (when (> (.-size planets) MOST)
-      (.delete planets (.-a (reduce #(if (< (.-t %2) (.-t %1)) %2 %1) (arr (.values planets))))))
+      ;; Strangers can show up with as many planets as they like. They must not push out a friend.
+      (let [worth (fn [r] (+ (.-t r) (if (dear? (.-a r)) 1e15 0)))]
+        (.delete planets (.-a (reduce #(if (< (worth %2) (worth %1)) %2 %1) (arr (.values planets)))))))
     (not= was (js/JSON.stringify now))))
 
-(defn- save-met [] (when-not gone (save-local "planets" (js/JSON.stringify (arr (.values planets))))))
+(defn- save-met [] (set! met-turn (inc met-turn)) (when-not gone (save-local "planets" (js/JSON.stringify (arr (.values planets))))))
 (defn- add-rows [planets rows]
   (pos? (.-length (.filter (.map (if (array? rows) (.slice rows 0 MOST) #js []) #(when-let [r (read-row %)] (file-row planets r))) boolean))))
 (defn file-rows "Rows from elsewhere. True if they brought news." [rows]

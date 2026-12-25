@@ -35,6 +35,8 @@
 (defonce ^:private era 0)                ; counts the planets we spoke for
 (defonce ^:private patience-left 4)      ; an answer costs a signature, and anyone at the door may call
 (defonce ^:private patience-at 0)
+(defonce ^:private checks 24)            ; sheets to look at, for all talks together
+(defonce ^:private checks-at 0)
 (defonce wished nil)                     ; the planet whose page is open
 (defonce heard-sheets (fn [_ _]))        ; the page shows what came in, see deal.cljs
 (defonce heard-words (fn [_ _]))
@@ -199,15 +201,22 @@
   (let [t (now) left (min 12 (+ (.-left talk) (/ (- t (.-used talk)) 400)))]
     (put! talk used t left (if (>= left 1) (dec left) left))
     (>= left 1)))
+(defn- still-good? "Has neither side new keys since this talk began? Whoever stole a device may still be in it." [talk]
+  (and (= (.-w talk) (.-v (.-k (own-keys))))
+       (or (nil? (.-address talk)) (>= (.-v talk) (or (some-> (acquainted (.-address talk)) .-v) 0)))))
+(defn- enough? "Many talks at once must not take all the time there is." []
+  (let [t (now) left (min 24 (+ checks (/ (- t checks-at) 125)))]
+    (sets! checks-at t, checks (if (>= left 1) (dec left) left))
+    (>= left 1)))
 (defn- hear-talk [talk b]
-  (when (.has halls talk)
-    (let [fine (in-time? talk)]
+  (when (and (.has halls talk) (still-good? talk))
+    (let [fine (and (in-time? talk) (enough?))]
       (put! talk heard true)
       (when fine (hear-body talk b)))))
 
 (defn ^:async begin "Opens the sealed topic of a talk." [secret ek box more]
   (let [hash (sha3 topic-mark ek box secret)
-        talk (js/Object.assign #js {:hash hash :code (spell hash) :used (now) :told 0 :tries 0 :answers 0 :left 12 :out #js []} more)]
+        talk (js/Object.assign #js {:hash hash :code (spell hash) :used (now) :w (.-v (.-k (own-keys))) :told 0 :tries 0 :answers 0 :left 12 :out #js []} more)]
     (.add halls talk)
     (await (open-door (.-code talk) #(hear-talk talk %) space))
     talk))
@@ -275,7 +284,7 @@
     (doseq [talk (arr halls)]
       (when (and (.-address talk) (present? (.-address talk))) (put! talk seen true))
       (cond
-        (or (not flying) (> (- t (.-used talk)) (if (.-address talk) 120000 15000))
+        (or (not flying) (not (still-good? talk)) (> (- t (.-used talk)) (if (.-address talk) 120000 15000))
             (and (.-address talk) (not (acquainted (.-address talk))))
             ;; They left. A caller may be here before we have seen a proof of theirs.
             (and (.-seen talk) (not (present? (.-address talk))))) (end-talk talk)

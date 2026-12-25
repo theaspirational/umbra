@@ -18,6 +18,8 @@
 (defn now [] (js/performance.now))
 (defn clamp [a low high] (min high (max low a)))
 (defn arr "An array of whatever can be walked through." [xs] (js/Array.from xs))
+(defn few "The start of a list that somebody sent. Whatever only looks like a list is none:
+  it could claim to have a thousand million entries." [v most] (if (array? v) (.slice v 0 most) #js []))
 (defn some-text? [s] (and (string? s) (not= s "")))
 
 (defn rng "Random numbers that are the same for the same seed, everywhere." [seed]
