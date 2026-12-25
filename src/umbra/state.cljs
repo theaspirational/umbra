@@ -74,6 +74,8 @@
 (defonce flown 0)                 ; the tail as it is drawn, which grows slowly
 (defonce track #js [])            ; the flown path the tail hangs on
 (defonce hunters #js [])
+(defonce gatherers #js [])          ; computer pilots after the same light, see gatherers.cljs
+(defonce bounty nil)               ; the rich place they are after
 (defonce ring-now -1)
 (defonce edge-at -9)
 (defonce vital 1)                 ; health

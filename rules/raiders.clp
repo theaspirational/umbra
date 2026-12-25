@@ -78,8 +78,9 @@
        (** (max 0 (min 1 (/ (- 1 ?at) ?over))) ?curve)
        (max 0 (min 1 (/ (- ?at (* ?sun ?heat)) ?fade))))))))))
 
-(defrule raider-comes "Never on the first trip, never near home or in the light of the lamps"
-  (road (seconds ?seconds) (chance ?roll) (raiders ?here))
+(defrule raider-comes "Never on the first trip, never near home or in the light of the lamps, and seldom among people"
+  (road (seconds ?seconds) (chance ?roll) (raiders ?here) (people ?people))
+  (people (raiders ?keep) (least ?few))
   (pilot (load ?load) (trips ?trips&:(> ?trips 0)))
   (place (sun ?at) (home ?home))
   (danger (rate ?rate))
@@ -89,7 +90,7 @@
   (strength (base ?s) (deeper ?sd) (per ?sp) (most ?sm))
   (speed (base ?v) (deeper ?vd) (per ?vp) (most ?vm))
   (test (< ?here (if (< (- 1 ?at) ?alone) then 1 else (min ?all (+ 1 (integer (/ ?load ?each)))))))
-  (test (< ?roll (* ?seconds ?rate (min ?most (+ ?start (/ ?load ?per))))))
+  (test (< ?roll (* ?seconds ?rate (max ?few (** ?keep ?people)) (min ?most (+ ?start (/ ?load ?per))))))
   =>
   (assert (raider-comes
     (strength (+ ?s (integer (+ 0.5 (* ?sd (max 0 (- 1 ?at))) (min ?sm (/ ?load ?sp))))))
