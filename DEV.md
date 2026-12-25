@@ -53,7 +53,7 @@ You are the host of a workshop. Friends join with an invitation, and what works 
 
 | | What you do | Good for |
 | --- | --- | --- |
-| **A file** | Send `.dev/workshop/umbra-workshop.html`. The invitation is inside | Computers and Android phones. An iPhone does not run a page from a file |
+| **A file** | Send `.dev/workshop/umbra-workshop.html`. The invitation is inside | Computers and Android phones. For an iPhone take the link |
 | **A link** | `brew install cloudflared` once, then `python3 dev.py workshop --link`. The link appears in the terminal | Every phone. No account and no server of your own, but the link is a new one after each start |
 | **Your own page** | Put `.dev/workshop/index.html` on any static hosting, then `python3 dev.py invite https://your.address/` prints the whole link | A link that stays. The page need not be published again when the game changes |
 

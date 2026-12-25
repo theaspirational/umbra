@@ -235,10 +235,14 @@ def main():
             older = forge()
             host.cli('set', 'raiders', 'theft', 'share', '0.6')
             everywhere(share.replace('0.5', '0.6'), 'a true change after three forged ones')
-            forge(older)
-            time.sleep(2)
+            forging = threading.Thread(target=forge, args=(older,))
+            forging.start()             # an old state would soon be put right, so look all the time
+            while forging.is_alive() or time.monotonic()-ended < 2:
+                ended = time.monotonic() if forging.is_alive() else ended
+                assert all(w.game(share.replace('0.5', '0.6')) for w in friends), 'a forged or an old state was taken'
+                time.sleep(.05)
             for w in friends:
-                assert w.game(share.replace('0.5', '0.6')) and 'closed' not in w.outer("document.getElementById('news').innerText")
+                assert 'closed' not in w.outer("document.getElementById('news').innerText")
             print('PASS another key, a wrong signature, changed words and an old state are ignored', flush=True)
 
             # One raider for all.

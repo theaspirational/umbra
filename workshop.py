@@ -166,7 +166,7 @@ Invite only people who trust you: your code runs in their browser.
 
   As a file   {own.relative_to(ROOT)}
               Send it. It opens in a browser on a computer or an Android phone.
-  As a link   {'wait for it below' if self.link else 'python3 dev.py workshop --link, see DEV.md. An iPhone needs the link.'}
+  As a link   {'wait for it below' if self.link else 'python3 dev.py workshop --link, see DEV.md. Take this for an iPhone.'}
   Try it      {self.invite(f'http://127.0.0.1:{self.port}/')}
 """, flush=True)
         if self.link:
