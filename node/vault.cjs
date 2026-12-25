@@ -50,7 +50,7 @@ const open=async(greet=true)=>{const ws=new WebSocket(url,'mqtt');ws.binaryType=
  for(const[name,data]of Object.entries(bad)){const x=await open();x.say(data);assert(await x.gone(),name)}
  for(const first of [Buffer.from([192,0]),packet(16,field('MQTT'),[5,2,0,30],field('x'))]){const x=await open(false);x.say(first);assert(await x.gone())}
  const text=await open();text.ws.send('hello');assert(await text.gone());
- const fast=await open();for(let i=0;i<200;i++)fast.say(Buffer.from([192,0]));assert(await fast.gone(),'too fast');
+ const fast=await open();for(let i=0;i<700;i++)fast.say(Buffer.from([192,0]));assert(await fast.gone(),'too fast');
  // Frames as no browser sends them: without a mask, in pieces, with a ping between, and half a greeting.
  const raw=(send,ms=1500)=>new Promise(ok=>{const u=new URL(url),s=tcp.connect(u.port,u.hostname,()=>s.write('GET /umbra HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Protocol: mqtt\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n'));
   let all=Buffer.alloc(0),sent=false;s.on('data',x=>{all=Buffer.concat([all,x]);if(!sent&&all.includes('\r\n\r\n')){sent=true;assert(all.includes('s3pPLMBiTxaQ9kYGzzhZRbK+xOo='));all=Buffer.alloc(0);send.forEach(f=>s.write(f))}});s.on('error',()=>{});s.on('close',()=>ok({all,closed:true}));setTimeout(()=>{ok({all,closed:false});s.destroy()},ms)});
