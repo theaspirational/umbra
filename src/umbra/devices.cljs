@@ -332,10 +332,10 @@
       (if (.-bye S)
         (do (js-delete (.-peers link) from) (keep-link) (show-chain))
         (do
-          (when (and (array? (.-e S)) (choose-node (read-node (aget (.-e S) 0)) (tame (aget (.-e S) 1) (js/Date.now)))) (show-node))
+          (when (and (array? (.-r S)) (choose-node (read-node (aget (.-r S) 0)) (tame (aget (.-r S) 1) (js/Date.now)))) (show-node))
           (when (or (< (count (js/Object.keys (.-peers link))) 16) (aget (.-peers link) from))
             (aset (.-peers link) from #js {:name (.slice (tidy (js/String (.-n S))) 0 12)
-                                           :at (if (.-z S) (min (js/Date.now) (tame (.-z S) 1e14)) (js/Date.now))}))
+                                           :at (if (.-a S) (min (js/Date.now) (tame (.-a S) 1e14)) (js/Date.now))}))
           (when (and pair (= (.-guest pair) from)) (end-pair))
           (if-not (.-p S)
             (do (keep-link) (show-chain) (when-not (.-fresh link) (hear-note S) (when (.-ask S) (answer S))))

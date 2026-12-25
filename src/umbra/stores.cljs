@@ -97,7 +97,7 @@
   (if (nil? b)
     (do (set! marks (js/Array.from #js {:length SHELVES} (fn [] 0))) (set! counted-at 0))
     (when (= (aget b 0) 1)
-      (let [S (js/JSON.parse (.decode plain (.slice b 1))) theirs (.-y S)]
+      (let [S (js/JSON.parse (.decode plain (.slice b 1))) theirs (.-x S)]
         (when (array? theirs)
           (set! marks (js/Array.from #js {:length SHELVES} (fn [_ i] (or (aget theirs i) 0))))
           (dotimes [i SHELVES] (when (and (not (zero? (aget marks i))) (not= (aget marks i) (mark i))) (.add todo i))))
@@ -184,7 +184,7 @@
 
 (defn- weigh [] (str (.-mark link) " " (.-turn link) (when (and (nil? busy) (zero? (.-size todo))) marks)))
 (defn- leave-word []
-  (let [o (js/Object.assign #js {} word #js {:y marks :z (js/Date.now)}) text (text-of o)]
+  (let [o (js/Object.assign #js {} word #js {:x marks :a (js/Date.now)}) text (text-of o)]
     (sets! place text, left-at (now), weight (weigh))
     (put-in-box code (as-note o (- SMALL 1)))))
 

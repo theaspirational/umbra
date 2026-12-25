@@ -134,7 +134,7 @@
     (set! (.-n link) n)
     (aset (.-vec link) id n)))
 
-(defonce node-choice nil)                ; the node the player chose and when, see vault.cljs
+(defoncr node-choice nil)                ; the node the player chose and when, see vault.cljs
 (defonce told-all (fn [_]))              ; hears the same as the other devices, see stores.cljs
 (defn tell
   "What this device knows: whose turn it is, and the planet, unless it is still
@@ -148,7 +148,7 @@
        (when-not (.-fresh link)
          (put! o t (.-turn link), h (.-holder link), v (.-vec link), l (.-leg link), w (.-when link), u (.-over link)
                b (if (untouched?) 1 0), s (sky-mark), p (planet-now)
-               k (link-keys), m (met-mark), j (guest-mark), q (book-mark), e node-choice))
+               k (link-keys), m (met-mark), j (guest-mark), q (book-mark), r node-choice))
        (set! told (js/JSON.stringify #js [(.-p o) (.-t o) (.-q o)]))
        (when (and (.-p o) (not (.-bye o)) (not (resting?))) (told-all o))
        (seal (.-code link) o)))))
