@@ -16,7 +16,7 @@
             [umbra.state :refer [H me home stage age shards cargo rare vital warm hot-at woke-at track hunters rays shots light
                                  port homing target moved home-save saved-at gone cx cy cent-y view-scale map-mix pilot-id pilots
                                  shade came-at along voyage]]
-            [umbra.voyage :refer [way-to landing resume]]))
+            [umbra.voyage :refer [way-to landing resume think-twice]]))
 
 ;; ---------- what is saved ----------
 (defn tame "A whole number from 0 to top, whatever it was before."
@@ -195,6 +195,7 @@
   (when (nil? target) (set! homing nil))
   (when (and homing (.-id homing) (not (.has pilots (.-id homing)))) (set! homing nil))
   (when (nil? target) (resume))
+  (think-twice)
   (when homing
     (set! target
           (way-to homing

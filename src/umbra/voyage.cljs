@@ -99,6 +99,19 @@
       #js {:x (.-x me) :y (.-y me)}
       #js {:x (+ (.-x c) (* in (/ (- (.-x me) (.-x c)) d))) :y (+ (.-y c) (* in (/ (- (.-y me) (.-y c)) d)))})))
 
+(defonce ^:private dared nil)           ; the sun a flight with too little light has already stopped for
+(defn think-twice
+  "A flight to a sun with too little light stops once at the edge of the dark.
+  Another tap on the map goes on all the same." []
+  (let [s (sun-here) at (from-sun s (.-x me) (.-y me))]
+    (when (< at 0.8) (set! dared nil))
+    (when (and homing (.-reach homing) (not (identical? homing s)) (not (identical? homing dared))
+               (< (* (- 1 at) (.-reach s) span) 700) (< cargo (fare homing)))
+      (say-line (str "Gather ✦ " (fare homing) " first, or you freeze out there") 4.5)
+      (bell 165 0.5)
+      (sets! dared homing, voyage nil)
+      (steer-to #js {:x (+ (.-x me) (* 0.6 (.-vx me))) :y (+ (.-y me) (* 0.6 (.-vy me)))}))))
+
 (defn embark "Sets out for a sun that was tapped." [s]
   (home-view)
   (when-not (< (from-sun s (.-x me) (.-y me)) 1)

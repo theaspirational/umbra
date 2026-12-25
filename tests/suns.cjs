@@ -41,6 +41,10 @@ g('shards=50;at(0,.99,2.4,0);globalThis.trips=home.trips;steerTo({x:me.x-20000,y
 assert(g('port===home.n&&shards===50&&home.trips===trips')&&g('said.some(t=>/froze/.test(t))'),g('said.join("|")'));
 // A little light runs out on the way: the same.
 g('at(0,.99,2.4,3);steerTo({x:me.x-20000,y:me.y+18000})');g('fly(60,()=>port)');assert(g('port===home.n&&cargo===0'));
+// With too little light the flight to another sun stops at the edge, once. Another tap dares it.
+g('bare();at(0,.7,atan2(suns[1].y,suns[1].x),0);belts.clear();cargo=0;embark(suns[1]);fly(120,()=>!homing)');
+assert(g('!homing&&!voyage&&outOf(sunHere(me.x,me.y),me.x,me.y)<200&&share()>.9&&said.some(t=>/^Gather/.test(t))'),g('JSON.stringify([share(),cargo,said])'));
+g('fly(3);cargo=0;embark(suns[1]);fly(30,()=>weather.out>900)');assert(g('weather.out>900||port'));g('home.from=0;bare()');
 // A detour in the dark, and the voyage goes on. A tap on the spirit ends it.
 g('at(0,1.02,atan2(suns[3].y,suns[3].x),200);embark(suns[3]);fly(8);flyTo({x:me.x+900,y:me.y-900})');assert(g('!homing&&voyage===suns[3]'));
 g('fly(4)');assert(g('homing===suns[3]&&!!target'));g('brakeFlight();fly(1)');assert(g('!homing&&!target&&!voyage'));
