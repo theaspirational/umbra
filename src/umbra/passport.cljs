@@ -16,6 +16,7 @@
             [umbra.lang :refer [min max put! sets!]]
             [umbra.lattice :refer [sha3 sign valid?]]
             [umbra.ledger :refer [owes row-of]]
+            [umbra.letters :refer [wipe-letters]]
             [umbra.met :refer [planets file-planet familiar-planets forget-planet title-for card-of]]
             [umbra.panels :as panels :refer [text!]]
             [umbra.radio :refer [connected? broadcast]]
@@ -45,14 +46,18 @@
 (defonce before-showing (fn []))
 (defonce row-buttons (fn [_] #js []))    ; more buttons beside a planet you know
 (defonce hear-call (fn [_ _]))            ; what else is said there, see parley.cljs
+(defonce hear-post-call (fn [_ _]))       ; and there, see post.cljs
+(defonce more-doors (fn [] #js []))       ; planets that a message waits for
 
 (defn shown? "Has anybody seen this planet?" [] (pos? (.-t (.-k (own-keys)))))
 (defn flying? "May this device speak for the planet?" [] (and online (connected?) (not gone) (not (resting?)) (not (friends/unseen?)) (some? js/crypto.subtle)))
 (defonce hang-up (fn []))                ; ends all private talks, see parley.cljs
 (defonce shut-door (fn []))              ; forgets who asked for a visit, see visit.cljs
+(defonce put-down (fn []))               ; ends what is said about messages, see post.cljs
 (defn start-over "Another planet is home. It owes nobody an answer." []
   (hang-up)
   (shut-door)
+  (put-down)
   (.splice knocks 0)
   (sets! cards 0, word-at -1e5))
 (defn- word "What a pilot from this planet says." [address id]
@@ -179,7 +184,7 @@
     3 (when (and (= (.-length b) 17) (= address (.-address (own-keys))) (< (.-length knocks) 48)) (.push knocks (.slice b 1)))
     4 (when (> (.-length b) 5400) (hear-answer address b))
     5 (when (> (.-length b) 111) (hear-change address b))
-     (do (door-more address b) (hear-call address b))))
+     (do (door-more address b) (hear-call address b) (hear-post-call address b))))
 
 (defn- hear-more "Packets that editions before 4.5 pass over: 9 is the word, 10 a card." [p kind body]
   (cond
@@ -228,7 +233,8 @@
                     (.add wanted (.-card p))
                     (when (and (.-planet p) (> (- t (.-proof p)) FADE)) (unmark p))
                     (when (and (>= t (.-ask p)) (knock (.-card p)))
-                      (put! p ask (+ t (if (< (.-tries p) 6) 4000 30000)), tries (inc (.-tries p))))))))
+                      (put! p ask (+ t (if (< (.-tries p) 6) 4000 30000)), tries (inc (.-tries p)))))))
+      (doseq [a (more-doors)] (.add wanted a)))
     (keep-doors wanted)
     (when mine (speak-up mine))))
 
@@ -256,12 +262,17 @@
                               (fn []
                                 (if-not (zero? (owes (row-of (.-a r))))
                                   (panels/open-planet (.-a r)) ; a debt has to be settled or crossed out first
-                                  (do (forget-planet (.-a r))
+                                  (do (wipe-letters (.-a r))
+                                      (forget-planet (.-a r))
                                       (whisper #js {:f #js [(.get planets (.-a r))]})
                                       (.forEach pilots #(when (= (.-card %) (.-a r)) (unmark %) (set! (.-card %) nil)))
                                       (show-met)))))
                         (.append row name met)
                         (doseq [more (row-buttons r)] (.append row more))
+                        (let [write (js/document.createElement "button")]
+                          (set! (.-textContent write) "Write")
+                          (set! (.-onclick write) #(panels/open-letters (.-a r)))
+                          (.append row write))
                         (.append row open b)
                         row)))))))
 

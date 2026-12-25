@@ -19,6 +19,7 @@
 ;; Topic to listener: the open sky, and a private one while devices are linked.
 (defonce wires (js/Map.))
 (defonce ready (fn []))                  ; called when a server is ready to listen
+(defonce linger 0)                       ; how long the line to a node stays open without a box, see post.cljs
 (defonce node-up (fn []))                ; the same for a node
 
 (defn connected? [] (.some brokers #(boolean (.-open %))))
@@ -122,8 +123,9 @@
   (when (pos? (.-size wires))
     (each [b (lines)]
       (let [t (now) due (or (.-due b) 0) asked (or (.-asked b) 0) idle (and (.-keeps b) (zero? (.-length (topics-of b))))]
+        (when-not idle (set! (.-used b) t))
         (cond
-          idle (hang-up b)
+          (and idle (or (not (.-ws b)) (> (- t (or (.-used b) 0)) linger))) (hang-up b)
           (not (.-ws b)) (when (>= t (or (.-retry b) 0)) (connect b))
           (and (pos? due) (> (- t due) (if (and (.-open b) (zero? asked)) 6000 20000))) (drop-line b)
           (and (pos? asked) (> (- t asked) 9000)) (enlist b) ; no answer yet: ask again
