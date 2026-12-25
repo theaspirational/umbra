@@ -164,7 +164,7 @@ A spirit, a planet and one place to tap. Nothing else, because the game had grow
 - **One thing at a time.** A [cue](src/umbra/cues.cljs) points at the one thing that matters now, in the world itself and in a few words. What you have done once is not pointed at again.
 - **A button comes when it is of use.** The house with the first light, the familiars once a second one lives there, the double arrow when raiders may come, armour after two trips.
 - **The first tap leads to light.** Until 4.10 nothing to gather was in sight, and a tap near the planet opened a page or drew you back.
-- **[A simulated newcomer](tests/first.cjs)** that follows the cues has its first familiar in under half a minute. People are slower and more surprising, so here is [how to watch one](WATCHING.md).
+- **[A simulated newcomer](tests/first.cjs)** that follows the cues has a second familiar in under half a minute. People are slower and more surprising, so here is [how to watch one](WATCHING.md).
 
 ### What did we try and drop?
 
