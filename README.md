@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://theaspirational.github.io/umbra/"><img src="art/intro.svg" width="100%" alt="UMBRA · Gather light, carry it home. A tilted solar system plotted from the 13,041 asteroids and creatures in the game."></a>
+  <a href="https://theaspirational.github.io/umbra/"><img src="art/intro.svg" width="100%" alt="UMBRA · Gather light, carry it home. A tilted solar system plotted from asteroids and creatures in the game, with three more suns behind it."></a>
 </p>
 
 <p align="center">
@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**A whole solar system in one HTML file of 384,870 bytes.** The picture above takes 71,821. Every dot in it is an asteroid or a creature you can find in the game.
+**Four suns in one HTML file of 396,913 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -20,7 +20,8 @@ You are a spirit with a planet of your own on the quiet rim. Fly out, gather lig
 3. **Bring it home.** Only delivered light is yours. On the way, raiders may take a third of the load.
 4. **Give jobs.** The more you bring, the more familiars circle your planet. Guards shoot, couriers fetch light, weavers give shade.
 5. **Go closer.** Light at home buys armour. Armour lets you stand the heat longer.
-6. **Meet.** A friend says where they are. Zoom out, find their name, tap it, and your spirit flies there. Say something, and it appears in a bubble above you.
+6. **Cross the dark.** Zoom out and tap another sun. Light burns on the way, and each sun has rules of its own.
+7. **Meet.** A friend says where they are. Zoom out, find their name, tap it, and your spirit flies there. Say something, and it appears in a bubble above you.
 
 > **You are not alone out there.** Open the game and you see everyone else who has it open: on the map, and next to you when you meet. No account, no code, no address. It also plays offline. [What is shared and what is not](#what-do-pilots-share).
 
@@ -65,6 +66,36 @@ The sun throws off the rarest light in the game. One particle is worth eight ord
 - **Heat never forces a trip home.** Health returns in about 18 seconds in any cool place. Only the load makes you turn back.
 - **Burning out costs the load and nothing else.** You wake up at home. The planet, the armour and the savings stay.
 
+### Why other suns?
+
+After some evenings by the first sun you know how it goes: more armour, closer in, more light. Another sun that is only bigger would be more of the same. So each of the three [others](rules/suns.clp) asks a different question.
+
+| Sun | What is there | What you decide |
+| --- | --- | --- |
+| **The Sun** | Heat that armour holds off | How close does my armour let me go? |
+| **Dusk** | An old, cold sun. No heat at all, so you can go right up to it, but raiders come almost twice as often | How much can I carry before they come for it? |
+| **Pulse** | A small white one with no raiders. Every 75 seconds it flares and burns far past its usual line, then its sunlight is richest | When do I run for the shadow? |
+| **Hollow** | No light of its own. It pulls, harder the more you carry, and past a line it tears light out of your tail | How much can I still lift out of here? |
+
+**The dark between them has a price.** You have no planet on the way and nothing shines there, so [your light burns to keep you warm](rules/dark.clp). The map says what a crossing takes. With an empty tail you freeze and wake up at home. Nothing slows you down out there, so a crossing takes about half a minute, and bits of stray sunlight drift past.
+
+**Home stays home.** Light from Hollow counts only on your own planet, so the way back is part of every trip. The first light you bring from a sun stays there: a small likeness of that sun goes around your planet. Gates do not reach across the dark, and couriers do not cross it.
+
+A [bot](tests/far.cjs) flew 32 trips each, from homes on the side of the sun it was going to:
+
+| Bot trips | Light brought home | Minutes | Robbed on the way |
+| --- | ---: | ---: | ---: |
+| Dusk, no armour | 131 | 3.0 | 22% |
+| Dusk, a big load | 203 | 4.9 | 44% |
+| Pulse, no armour | 147 | 3.0 | 6% |
+| Pulse, armour 4 | 232 | 3.8 | 16% |
+| Hollow, staying high | 204 | 6.3 | 22% |
+| Hollow, diving for more | 350 | 5.5 | 72% |
+
+The first sun with full armour still pays best by the minute. The others pay well without it. These are simulations too.
+
+**Pilots meet at each sun.** Every sun has a channel of its own, so a crowd at one costs nothing at another. In the dark you hear both ends. Versions 4.1 to 4.6 know the first sun only, and meet you there as before.
+
 ### Why a planet instead of a counter?
 
 A number in a corner is easy to forget. A [planet](src/umbra/home.cljs) is a home, a wallet and something to show a friend. Its glow is your balance. Its size is everything you have ever brought back. Its orbits are full of those who came to live there.
@@ -99,7 +130,7 @@ How much does a job bring? The same bot, with ten more familiars in one job:
 
 ### Why are the rules not code?
 
-Every price, chance and decision of the game stands in [eight short files](rules): what a raider takes, how heat grows, when the planet is ripe. They are written for [CLIPS](https://www.clipsrules.net/), a rule engine that began at NASA, and the game carries the engine inside.
+Every price, chance and decision of the game stands in [ten short files](rules): what a raider takes, how heat grows, when the planet is ripe. They are written for [CLIPS](https://www.clipsrules.net/), a rule engine that began at NASA, and the game carries the engine inside.
 
 ```clips
 (defrule heat-burns
@@ -135,18 +166,18 @@ The limit is **655,360 bytes for the complete HTML file on disk**. Everything th
 
 | Step | Bytes |
 | --- | ---: |
-| The compiled game with the rules | 415,412 |
-| The same after DEFLATE, as Base64 text | 165,344 |
+| The compiled game with the rules | 441,228 |
+| The same after DEFLATE, as Base64 text | 176,832 |
 | CLIPS as WebAssembly | 415,851 |
 | The same after DEFLATE, as Base64 text | 201,932 |
-| With the page, styles and help | **384,870** |
-| Left | **270,490** |
+| With the page, styles and help | **396,913** |
+| Left | **258,447** |
 
 **Why ClojureScript costs bytes, and why we pay.** Until 4.3 the game was JavaScript. Finding out how a flight should feel takes hundreds of small changes, and each one meant a reload. In ClojureScript a function is replaced while the raider is still behind you. The price is 70 KB for the language, a few hundredths of a second at the start, and a compiler. A frame takes as long as before. To be sure the game was the same, we played both editions in a real browser with one clock and the same dice, through 44 steps of taps, gestures and keys, and compared the page and every pixel.
 
 **No pictures, no audio files.** [Asteroids](src/umbra/canvas.cljs) are drawn once as a random mesh of triangles and reused. [Creatures](src/umbra/paint/life.cljs) come from five body plans with different proportions. [Sounds](src/umbra/sound.cljs) are a few oscillators, so each star you wake adds a note.
 
-**The map is a formula.** Each square is [generated from its number](src/umbra/belt.cljs). The same number always gives the same rocks, colours, gate and name. Squares you have seen stay in memory, 233 short lists at most. The [cover](art/intro.cjs) calls the same function for all 233 squares, which is why its dots are real.
+**The map is a formula.** Each square is [generated from its number](src/umbra/belt.cljs). The same number always gives the same rocks, colours, gate and name. Squares you have seen stay in memory, 436 short lists at most. The [cover](art/intro.cjs) calls the same function for the squares of all four suns, which is why its dots are real.
 
 **Zoom is a logarithm.** [Depth](src/umbra/lens.cljs) changes by equal steps for equal finger ratios, and the point under your fingers stays where it is. From far away a square is one prepared sprite and the sky is one cached image. The previous version drew up to about 26,000 shapes per frame at that distance. Bodies, trails and the tail fade by their size on screen, never at a switch, and a wide screen lets go of the shapes sooner.
 
@@ -161,7 +192,7 @@ Only what you can see. A packet has 28 bytes: a random number for this launch, w
 
 | Shared | Never shown to others |
 | --- | --- |
-| Position and motion | Amount of light, at home and on the way |
+| Position and motion, to those at the same sun | Amount of light, at home and on the way |
 | Look: armour, familiar, tail | Health |
 | A callsign that changes at every launch | Your familiars |
 | A line of chat, when you write one | Stars, relics, level |
@@ -219,7 +250,7 @@ A planet has two keys. The **day key** speaks for it. The **spare key** can do o
 
 ## Roadmap
 
-A tick means that it works in v4.6 or that the tool is in this repository. Open items say how far they got.
+A tick means that it works in v4.7 or that the tool is in this repository. Open items say how far they got.
 
 **The flight**
 
@@ -232,14 +263,14 @@ A tick means that it works in v4.6 or that the tool is in this repository. Open 
 - [x] Familiars that orbit the planet, each with one of five jobs
 - [x] Relics as moons of the planet, a picture to share
 - [x] Smooth zoom from the spirit to other suns
-- [ ] Other suns that you can fly to. *Now they are only drawn on the far map*
+- [x] Three more suns that you can fly to, each with rules of its own, and a dark between them that takes light
 - [ ] Rival gatherers who compete for the same light. *Idea*
-- [ ] Skills or equipment with a real choice between them. *Begun: the team of familiars is such a choice*
-- [ ] Real players instead of a bot decide whether the jobs are balanced. *Next*
+- [ ] Skills or equipment with a real choice between them. *Begun: the team of familiars is such a choice, and so is the sun you fly to*
+- [ ] Real players instead of a bot decide whether the jobs and the suns are balanced. *Next*
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 270,490 bytes free
+- [x] One HTML file under 640 KiB, 258,447 bytes free
 - [x] A build that needs only Python, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
@@ -295,7 +326,7 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**270,490 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
+**258,447 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |
