@@ -258,18 +258,25 @@ class Trip:
         time.sleep(3)
         self.picture(w, '01-first')
 
-    def same_sky(self, w):
-        """Every rock of the four suns, and what the rules answer. Everybody must have the same."""
-        w.js("""(window.sum=text=>{let h=2166136261;for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619);return (h>>>0).toString(16)},1)""")
-        # Around one and the same planet, so that nothing is left to chance.
-        rocks = w.game("""(()=>{const was=[home.id,home.n],fine=[],rough=[];home.id='23456789abcdefgh';home.n=tile(-6,2);belts.clear();let n=0;
-            for(let i=1;i<=1444;i++){if(!inside(i))continue;for(const q of belt(i)){n++;fine.push([i,q.i,q.x,q.y,q.r,q.cap].join());rough.push([i,q.i,Math.round(q.x*1e3),Math.round(q.y*1e3),Math.round(q.r*1e3),q.cap].join())}}
-            home.id=was[0];home.n=was[1];belts.clear();window.fine=fine;return [n,sum(rough.join(';')),sum(fine.join(';'))].join(' ')})()""")
-        self.tell('rocks, to a millimetre, to the last bit', rocks)
-        self.tell('places of 300 planets', w.game("sum(Array.from({length:300},(_,i)=>(p=>[p.x,p.y].join())(placeOf({id:'0123456789abcdef'.slice(4)+String(1e4+i).slice(1),n:2+i%360}))).join(';'))"))
-        asked = w.game("""(()=>{const said=[];for(let i=0;i<200;i++){const a=i/200;said.push(JSON.stringify(decide(['sunshine',{awake:i}],['pilot',{armour:i%5,load:i*3,trips:i%9}],['place',{sun:2.9*a+.3}])))}return sum(said.join(';'))+' '+sum(said.slice(0,20).join())})()""")
-        self.tell('answers of the rules', asked)
-        self.tell('mathematics', w.js("sum(Array.from({length:4000},(_,i)=>[Math.sin(i),Math.cos(i*.37),Math.pow(i+.1,.3),Math.exp(-i/99),Math.log(i+1),Math.atan2(i,7),Math.hypot(i,3.3),Math.tan(i)].join()).join())"))
+    def same_sky(self, *windows):
+        """Every rock of the four suns, the places of planets, what the rules answer, and a signature:
+        the same for everybody, or two pilots would not fly through one sky."""
+        found = []
+        for w in windows:
+            w.js("(window.sum=text=>{let h=2166136261;for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619);return (h>>>0).toString(16)},1)")
+            found.append({
+                # Around one and the same planet, so that nothing is left to chance.
+                'rocks, to a millimetre': w.game("""(()=>{const was=[home.id,home.n],all=[];home.id='23456789abcdefgh';home.n=tile(-6,2);belts.clear();
+                    for(let i=1;i<=1444;i++)if(inside(i))for(const q of belt(i))all.push([i,q.i,...[q.x,q.y,q.r].map(v=>Math.round(v*1e3)),q.cap].join());
+                    home.id=was[0];home.n=was[1];belts.clear();return all.length+' '+sum(all.join(';'))})()"""),
+                'places of 300 planets': w.game("sum(Array.from({length:300},(_,i)=>(p=>[p.x,p.y].join())(placeOf({id:'0123456789abcdef'.slice(4)+String(1e4+i).slice(1),n:2+i%360}))).join(';'))"),
+                'answers of the rules': w.game("sum(Array.from({length:200},(_,i)=>JSON.stringify(decide(['sunshine',{awake:i}],['pilot',{armour:i%5,load:i*3,trips:i%9}],['place',{sun:2.9*i/200+.3}]))).join(';'))"),
+                'a signature': w.game("sum([...signRaw(keyPair(new Uint8Array(32).fill(7)),new Uint8Array(99).fill(3),new Uint8Array(32))].join())"),
+            })
+        for name, value in found[0].items():
+            self.tell(name, value)
+            assert value == found[1][name], f'{name}: the other browser has {found[1][name]}'
+        self.tell('mathematics to the last digit', [w.js("sum(Array.from({length:4000},(_,i)=>[Math.sin(i),Math.cos(i*.37),Math.pow(i+.1,.3),Math.exp(-i/99),Math.log(i+1),Math.atan2(i,7),Math.hypot(i,3.3),Math.tan(i)].join()).join())") for w in windows])
 
     def newcomer(self, w):
         cue = "(c=>c?[c.id,c.words,c.spot&&c.spot.x!==undefined?[sx(c.spot.x),sy(c.spot.y)]:null]:null)(cue())"
@@ -431,8 +438,8 @@ class Trip:
         self.tell('storage is marked to stay', w.js('kept'))
 
     def keys(self, w):
-        w.js("(()=>{const t=performance.now();with(umbraDoor){const k=keyPair(new Uint8Array(32).fill(7)),a=performance.now(),s=signRaw(k,new Uint8Array(99).fill(3),new Uint8Array(32)),b=performance.now();window.keysDone={make:Math.round(a-t),sign:Math.round(b-a),sum:sum([...s].join())}}return 1})()")
-        self.tell('a planet key', w.js('JSON.stringify(keysDone)'))
+        w.js("(()=>{const t=performance.now();with(umbraDoor){const k=keyPair(new Uint8Array(32).fill(7)),a=performance.now();for(let i=0;i<9;i++)sign(k,new Uint8Array(99).fill(i));window.keysDone=`made in ${Math.round(a-t)} ms, signs in ${((performance.now()-a)/9).toFixed(1)}`}return 1})()")
+        self.tell('a planet key', w.js('keysDone'))
 
     def second_planet(self, w):
         w.game("(panel(),cargo=0,hunters.length=0,enterHome(),1)")
@@ -604,7 +611,7 @@ def play(make, name, folder, only=''):
     trip = Trip(make, f'http://127.0.0.1:{server.server_port}/', wire, folder, name)
     began = time.monotonic()
     w = make(True)
-    alone = {'start': trip.begin, 'one sky for everybody': trip.same_sky, 'a new player': trip.newcomer, 'pages': trip.pages, 'scenes': trip.scenes,
+    alone = {'start': trip.begin, 'a new player': trip.newcomer, 'pages': trip.pages, 'scenes': trip.scenes,
              'fingers': trip.fingers, 'sound': trip.sound, 'keys': trip.keys, 'after a reload': trip.keeping, 'a second planet': trip.second_planet,
              'files': trip.files, 'camera': trip.camera}
     for title, f in alone.items():
@@ -614,7 +621,7 @@ def play(make, name, folder, only=''):
         other = make(False)
         trip.part('the other window', lambda v: v.open(trip.url), other)
         w.start(trip.url+'game')
-        for title, f in {'meeting': trip.meeting, 'visiting': trip.visiting, 'promising': trip.promising, 'linking': trip.linking}.items():
+        for title, f in {'one sky for everybody': trip.same_sky, 'meeting': trip.meeting, 'visiting': trip.visiting, 'promising': trip.promising, 'linking': trip.linking}.items():
             trip.part(title, f, w, other)
         other.close()
     if name == 'iphone' and (not only or 'background' in only):

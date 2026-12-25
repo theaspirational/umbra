@@ -225,6 +225,8 @@ The limit is **655,360 bytes for the complete HTML file on disk**. Everything th
 
 **A star takes one bit.** A square has 4,096 stars in 512 bytes. Stars never go out, so a [bitwise OR](src/umbra/sky.cljs) merges two skies in any order. Linked devices use this to add up what each of them woke, and a star that arrives twice changes nothing.
 
+**Not only Chrome.** On every change the [whole game](tests/engines.py) is also played in the engines of Safari and Firefox: a first flight, home, all four suns, keys, promises, two linked devices, a visit, the planet file, sound, a reload, the installed game without a server. All of them get the same 25,366 rocks to a millimetre, the same answers from the rules and the same signatures, although their sines differ in the last digit.
+
 **The build is reproducible.** [build.py](build.py) puts the file together with nothing but Python. Two of its parts come out of a compiler, so both are kept in the repository: the game itself, [umbra.js](client/umbra.js), and the engine, [clips.wasm](engine/clips.wasm). You need not take our word for either. [CI](.github/workflows/check.yml) compiles the [source](src/umbra) again and compares every byte. A [second job](.github/workflows/engine.yml) downloads the original CLIPS 6.4.2 source, checks its hash, compiles it and compares every byte too. The module imports nothing: it cannot read a file, open a connection or look at the clock.
 
 <a id="why-is-this-version-offline"></a>
@@ -272,6 +274,8 @@ You scan a code once. After that, the device you opened last flies and the other
 **Need not be open together.** Without a node, both devices must be open at the same moment to catch up, because the public servers keep nothing. Enter a node under **Your devices** on one of them, and the others hear of it. From then on the device that flies leaves its [last word](src/umbra/stores.cljs) there, sealed with the same shared secret: all your planets, the load, stars, relics, promises and the planets you know. The laptop picks it up in the evening, long after the phone went dark. The same rules decide which flight counts.
 
 **Know the limits.** The public servers can see that two connections use the same address. Someone next to you may guess that you changed devices, because one pilot leaves where another appears. An installed app on an iPhone has its own storage, so open the link there with **I have a code**.
+
+**Safari forgets.** It [erases what a website has stored](https://webkit.org/tracking-prevention/) after seven days without a tap there, and a planet is stored like that. The game says so under **Your devices**. A second device, a copy in a file or the app on the Home Screen keeps the planet safe.
 
 **Or carry it in a file.** **Copy in a file** saves the whole planet: light, armour, familiars, stars, relics, keys, the planets you know, your promises and the place you stopped. It is a text file because Android phones refuse to share endings they do not know. The file is a copy, and the two planets do not follow each other. **Whoever holds the file holds the planet**, its name and its keys included. It says when you saved it and nothing else about you. If you have several planets, the file holds all of them. **Only this planet** makes one for somebody else, without your stars, your other relics and your other planets. Sky files exported by earlier 4.x versions still open there.
 
@@ -410,7 +414,7 @@ A tick means that it works in v4.12 or that the tool is in this repository. Open
 - [x] The rules of the game in readable files, changed while you play
 - [x] Flight, drawing and everything else changed while you play, from an editor
 - [x] A [workshop](DEV.md#change-it-for-your-friends-too) where one host changes the game and friends feel it mid-flight, with the same raiders for all
-- [ ] Measure real iPhones, Android phones and Macs: frame time, battery, sound. *Next. So far only headless Chromium*
+- [ ] Measure real iPhones, Android phones and Macs: frame time, battery, sound. *Next. So far the engines of Chrome, Safari and Firefox on a server*
 - [x] A first flight that shows one thing at a time
 - [ ] Watch new players in their first minute. *Next. [How to do it](WATCHING.md)*
 
