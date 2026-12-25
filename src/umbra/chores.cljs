@@ -54,7 +54,7 @@
           ;; A wave takes many more hits than a raider, so not every one of them rings.
           (when (or (nil? q) (> age (+ rang 0.14)))
             (set! rang age)
-            (bell (+ 300 (* 9 (min 30 (.-hp h)))) 0.12))
+            (bell (+ 300 (* 9 (if q (min 30 (.-hp h)) (.-hp h)))) 0.12))
           (if q (smite q) (strike h)))))))
 
 (defn- guard [dt]
