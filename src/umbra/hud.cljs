@@ -197,8 +197,8 @@
 (defn- advice "One hint at a time, for a new player." [here y]
   (let [verb (if coarse "Tap" "Click") trips (pos? (or (.-trips home) 0))]
     (cond
-      (and here (not trips)) (pill (str verb " space to fly and gather light") y)
-      (and here (pos? (idle-count))) (pill (let [n (idle-count)] (if (= n 1) "A familiar waits for a job" (str n " familiars wait for a job"))) (if compact (- y 70) y))
+      (and here (not trips)) (pill (str verb " space to fly and gather light") (if compact (- y 70) y))
+      (and here (pos? (idle-count))) (pill (let [n (idle-count)] (if (= n 1) "A familiar waits for a job" (str n " familiars wait for a job"))) (- y (if (or compact (>= (crew-total) 4)) 70 0)))
       (and here (zero? (.-arm home)) (>= shards (aget armour 0))) (pill "Armour lets you nearer the sun" (if compact (- y 70) y))
       (and (not here) (not (adrift)) (not trips) (> cargo 8)) (pill "Now take it home" (if compact (- y 64) y)))))
 

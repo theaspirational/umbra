@@ -46,5 +46,9 @@
 (defn power-of "What a team of this size can do. The unit is in rules/familiars.clp." [job size]
   (remembered (str "team " job " " size)
               #(-> (decide [:team {:job job :size size}]) :skill first (:power 0))))
+(defn escort-size "Guards that leave the orbit and fly along with the spirit." []
+  (let [size (crew-size "guard")]
+    (remembered (str "escort " size)
+                #(-> (decide [:team {:job "guard" :size size}]) :escorts first (:size 0)))))
 (defn skill [job] (power-of job (crew-size job)))
 (defn skill-fact [job] [:skill {:job job :power (skill job)}])

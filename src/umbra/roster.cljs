@@ -3,7 +3,7 @@
   "The page where the familiars of the planet get their jobs."
   (:require [umbra.base :refer [$]]
             [umbra.chores :refer [employ share-out]]
-            [umbra.crew :refer [jobs crew-size crew-total idle-count skill power-of]]
+            [umbra.crew :refer [jobs crew-size escort-size crew-total idle-count skill power-of]]
             [umbra.lang :refer [round put!]]
             [umbra.paint.crew :refer [colour-of]]
             [umbra.panels :refer [opened text! hide!]]
@@ -14,7 +14,8 @@
 (defn- does "What the team does now, or would do with the first one." [job]
   (let [n (crew-size job) p (if (pos? n) (skill job) (power-of job 1))]
     (case job
-      "guard" (str "Shoot raiders within " (round p) " m of the planet. Lead them here.")
+      "guard" (str "Shoot raiders within " (round p) " m of the planet. "
+                   (let [e (escort-size)] (if (pos? e) (str e (if (= e 1) " flies" " fly") " along with you.") "Every fifth flies along with you.")))
       "courier" (str "One tap on the road, and they take up to " (round (- p 0.5)) " light home. Once a trip, not near the sun.")
       "lamplighter" (str "No new raider shows up within " (km (* span (+ p (:safe (first (:gang law)))))) " of home.")
       "gardener" (str "The home square has " (round (/ (* 100 p) (:home (first (:crowd law))))) "% more to gather.")

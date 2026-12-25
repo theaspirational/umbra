@@ -5,7 +5,7 @@
   (:require [umbra.base :refer [T ice white clamp]]
             [umbra.canvas :refer [flare arc label diamond stroke! glitter] :refer-macros [saved at path]]
             [umbra.lang :refer [min max cos sin floor each]]
-            [umbra.paint.crew :refer [draw-guards draw-courier draw-lamplight]]
+            [umbra.paint.crew :refer [draw-guards draw-escort draw-courier draw-lamplight]]
             [umbra.paint.life :refer [draw-belt]]
             [umbra.paint.map :refer [universe-map markers draw-others]]
             [umbra.paint.planet :refer [draw-home map-home way-home]]
@@ -135,6 +135,7 @@
     (markers (- 1 (near 190 480)))
     (when (>= size 150)
       (draw-relic)
+      (draw-escort)
       (spirit me true)
       (draw-shots)
       (glare)

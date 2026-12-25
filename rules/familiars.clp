@@ -11,7 +11,8 @@
   (slot half (type NUMBER)))     ; so many more bring half of the way there
 
 (deftemplate watch "Guards"
-  (slot pause (type NUMBER)))    ; seconds between two shots of one guard
+  (slot pause (type NUMBER))     ; seconds between two shots of one guard
+  (slot escort (type NUMBER)))   ; one of so many flies along with the spirit
 
 (deftemplate errand "Couriers"
   (slot least (type NUMBER))     ; a smaller load is not worth the way
@@ -28,12 +29,12 @@
   (job (name guard) (first 650) (most 1900) (half 14))           ; metres around the planet
   (job (name courier) (first 20) (most 260) (half 16))           ; light in one trip
   (job (name lamplighter) (first 0.6) (most 4) (half 14))        ; squares around home without new raiders
-  (job (name gardener) (first 0.06) (most 0.4) (half 12))        ; more of the home square in bloom
-  (job (name weaver) (first 4) (most 30) (half 14))              ; seconds of shade for one trip
-  (watch (pause 1.2))
+  (job (name gardener) (first 0.04) (most 0.25) (half 12))       ; more of the home square in bloom
+  (job (name weaver) (first 6) (most 60) (half 14))              ; seconds of shade for one trip
+  (watch (pause 1.2) (escort 5))
   (errand (least 10) (sun 0.3) (speed 2600))
-  (garden (sooner 1.2))
-  (cloth (deeper 0.5)))
+  (garden (sooner 1))
+  (cloth (deeper 0.25)))
 
 ; ---------- how good is each team? ----------
 (deftemplate team "Asked when somebody changes jobs"
@@ -49,6 +50,15 @@
   =>
   (assert (skill (job ?job) (power
     (if (> ?size 0) then (+ ?first (/ (* (- ?most ?first) (- ?size 1)) (+ ?half (- ?size 1)))) else 0)))))
+
+(deftemplate escorts
+  (slot size (type NUMBER)))
+
+(defrule guards-fly-along
+  (team (job guard) (size ?size))
+  (watch (escort ?each))
+  =>
+  (assert (escorts (size (integer (/ ?size ?each))))))
 
 ; ---------- does a courier come? ----------
 (deftemplate errands "Asked along the road"

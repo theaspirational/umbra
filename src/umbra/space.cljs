@@ -149,7 +149,7 @@
 (defn lens-scale [] (* scale (exp (- depth))))
 (defn mix-at [z] (clamp (* (- 1 (/ z scale)) 1.45) 0 1))
 (defn middle [z] (let [m (mix-at z)] (* H (+ (* (if portrait 0.56 0.565) (- 1 m)) (* 0.5 m)))))
-(defn fit-home [] (/ (min W (- H (if (< H 460) 120 230))) 2 (+ (radius) 80)))
+(defn fit-home [] (/ (min W (- H (if (< H 460) 120 230))) 2 (+ (radius) 96)))
 (defn hub-lift [] (if (< H 460) 14 34))
 
 (defn each-world

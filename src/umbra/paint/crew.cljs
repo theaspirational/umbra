@@ -6,12 +6,12 @@
   (:refer-clojure :exclude [min max])
   (:require [umbra.base :refer [PI T gold white clamp]]
             [umbra.canvas :refer [flare arc ellipse label diamond stroke!] :refer-macros [saved at path]]
-            [umbra.crew :refer [jobs crew-size idle-count skill]]
+            [umbra.crew :refer [jobs crew-size idle-count escort-size skill]]
             [umbra.lang :refer [min max cos sin floor each *!]]
             [umbra.paint.spirit :refer [guide]]
             [umbra.rules :refer [law]]
             [umbra.space :refer [span near sx sy edge away radius gx gy ground-of guarded? lights]]
-            [umbra.state :refer [c home stage age scale view-scale less-motion hunters bolts runner]]))
+            [umbra.state :refer [c me home stage age scale view-scale less-motion hunters bolts runner along]]))
 
 (def ^:private colours (let [[amber aqua pink leaf violet] lights]
                          {"guard" amber "courier" aqua "lamplighter" violet "gardener" leaf "weaver" pink "" white}))
@@ -77,7 +77,7 @@
              (spot r i (+ k (* 0.37 (sin (* k 12.9)))) 46 (* t 0.8)
                    (fn [x y s] (when (= front (pos? s))
                                  (let [w (+ 0.5 (* 0.7 (js-mod k 3) 0.5)) o (* 2.4 (sin (* k 7.7)))] (.fillRect c x (+ y o) w w)))))))
-         (dotimes [k n]
+         (dotimes [k (if (and (= job "guard") (> along 0.02)) (- n (escort-size)) n)]
            (spot r i k n t
                  (fn [x y s]
                    (when (= front (pos? s))
@@ -90,26 +90,47 @@
                             (draw-one job (+ t (* k 1.7)))))))))))))))
 
 ;; ---------- at work ----------
+(defn- guard-spot "Where the k-th guard is: in orbit, beside the spirit, or on the way between." [k visit]
+  (let [n (crew-size "guard") first (- n (escort-size)) t (if less-motion 0 age) p (away)]
+    (spot (radius) 0 k n t               ; guards have the lowest orbit
+          (fn [x y _]
+            (let [x (+ (.-x p) x) y (+ (.-y p) y)]
+              (if (< k first)
+                (visit x y)
+                (let [e (- n first) a (+ (/ (* T (- k first)) e) (* t 0.7)) f (* along along (- 3 (* 2 along)))
+                      u (+ (- (.-x me) (* 0.1 (.-vx me))) (* 74 (cos a)))
+                      v (+ (- (.-y me) (* 0.1 (.-vy me))) (* 58 (sin a)))]
+                  (visit (+ x (* f (- u x))) (+ y (* f (- v y)))))))))))
+
+(defn draw-escort "Guards that fly along with the spirit." []
+  (let [n (crew-size "guard") e (escort-size) seen (near 380 900)]
+    (when (and (pos? e) (> along 0.02) (pos? seen))
+      (saved
+       (*! (.-globalAlpha c) seen)
+       (dotimes [k e]
+         (guard-spot (+ (- n e) k)
+                     (fn [x y] (at [(sx x) (sy y) 0 (* 0.95 (clamp scale 0.77 1.34))] (draw-one "guard" (+ age k))))))))))
+
 (defn draw-guards "Their shots, and how far they reach while a raider is about." []
   (let [seen (near 200 500)]
-    (when (and (pos? seen) (pos? (crew-size "guard")) (some #(< (ground-of %) (+ (skill "guard") 700)) hunters))
-      (let [q (away) x (sx (.-x q)) y (sy (.-y q)) r (radius)]
-        (saved
-         (*! (.-globalAlpha c) seen)
-         (arc x y (* view-scale (+ r (skill "guard"))) nil (str gold "3c") 1.2)
-         (let [[_ n i] (first (teams))]  ; guards have the lowest orbit
-           (each [b bolts]
-             (spot r i (.-i b) n (if less-motion 0 age)
-                   (fn [u v _]
-                     (let [f (- 1 (/ (- age (.-t b)) 0.22)) h (.-h b)
-                           u (+ x (* u view-scale)) v (+ y (* v view-scale)) p (sx (.-x h)) q (sy (.-y h))]
-                       (when (pos? f)
-                         (saved
-                          (*! (.-globalAlpha c) f)
-                          (path [u v, p q] nil (str gold "66") 5)
-                          (path [u v, p q] nil "#fff3d0" 1.4)
-                          (flare u v 16 gold 0.9)
-                          (flare p q 26 gold 0.9)))))))))))))
+    (when (and (pos? seen) (pos? (crew-size "guard")))
+      (saved
+       (*! (.-globalAlpha c) seen)
+       (when (some #(< (ground-of %) (+ (skill "guard") 700)) hunters)
+         (let [q (away)]
+           (arc (sx (.-x q)) (sy (.-y q)) (* view-scale (+ (radius) (skill "guard"))) nil (str gold "3c") 1.2)))
+       (each [b bolts]
+         (let [f (- 1 (/ (- age (.-t b)) 0.22)) h (.-h b) p (sx (.-x h)) q (sy (.-y h))]
+           (when (pos? f)
+             (guard-spot (.-i b)
+                         (fn [x y]
+                           (let [u (sx x) v (sy y)]
+                             (saved
+                              (*! (.-globalAlpha c) f)
+                              (path [u v, p q] nil (str gold "66") 5)
+                              (path [u v, p q] nil "#fff3d0" 1.4)
+                              (flare u v 16 gold 0.9)
+                              (flare p q 26 gold 0.9))))))))))))
 
 (defn draw-courier "On its way, with the light it carries behind it." []
   (when-let [r runner]
@@ -143,7 +164,7 @@
           (when-not (edge x y (- r))
             (saved
              (*! (.-globalAlpha c) seen)
-             (flare x y (* r 1.25) (colours "lamplighter") 0.22)
+             (flare x y (* r 1.25) (colours "lamplighter") 0.15)
              (.setLineDash c #js [3 7])
              (arc x y r nil (str (colours "lamplighter") "80") 1.2)
              (.setLineDash c #js []))))))))

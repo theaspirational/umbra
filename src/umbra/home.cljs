@@ -15,7 +15,7 @@
                                  away guarded? ripe pilot-fact fit-home hub-lift middle]]
             [umbra.state :refer [H me home stage age shards cargo rare vital warm hot-at woke-at track hunters rays shots light
                                  port homing target moved home-save saved-at gone cx cy cent-y view-scale map-mix pilot-id pilots
-                                 shade runner came-at]]))
+                                 shade came-at along]]))
 
 ;; ---------- what is saved ----------
 (defn tame "A whole number from 0 to top, whatever it was before."
@@ -94,7 +94,7 @@
         (sets! cargo k, rare g, vital v, shade s)
         (arrive n x y)
         (set! (.-a me) -0.58)
-        (sets! moved true, port 0)
+        (sets! moved true, port 0, along 1)
         (home-view true)))))
 
 (defn- choose-home "A square of one's own on the quiet rim, chosen once." []
@@ -130,7 +130,8 @@
      (sets! cargo 0, rare 0, track #js [], vital (clamp health 0 1)
             hunters (.filter hunters guarded?)) ; the guards are not done with these
      (+! shards n)
-     (put! home trips (inc (or (.-trips home) 0)), at 0)
+     (set! shade (skill "weaver"))       ; the next trip begins with fresh shade and a courier
+     (put! home trips (inc (or (.-trips home) 0)), at 0, called 0)
      (save-shards)
      (save-home)
      (say-line (str "Home safe · +" n " light") 3.2)
@@ -225,8 +226,7 @@
         (.push shots #js {:x (.-x p) :y (.-y p) :r (+ r 70) :max 1 :life 1 :col "#80ffd5"})
         (chord 392 #js [0 7 12] 1.2 0.07)
         (save-soon 0.6))
-      ;; The next trip begins with everybody back and fresh shade.
-      (when (nil? runner) (set! (.-called home) 0))
+      (set! (.-called home) 0)
       (set! shade (min (skill "weaver") (+ shade (* dt 0.7 (skill "weaver")))))))
   ;; Android may close a page without a word, so a flight is noted every two seconds.
   (when (or (and (pos? home-save) (> age home-save))

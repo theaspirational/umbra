@@ -5,14 +5,14 @@
   rules about raiders, squares and heat ask how good they are."
   (:refer-clojure :exclude [min max])
   (:require [umbra.belt :refer [belts]]
-            [umbra.crew :refer [jobs crew-size idle-count skill skill-fact]]
+            [umbra.crew :refer [jobs crew-size idle-count escort-size skill skill-fact]]
             [umbra.familiar :refer [strike]]
             [umbra.home :refer [save-home save-shards save-soon]]
             [umbra.lang :refer [min max hypot exp floor round each each-back +! -! sets! put!]]
-            [umbra.rules :refer [decide watch-law errand-law]]
+            [umbra.rules :refer [decide watch-law errand-law familiar-law]]
             [umbra.sound :refer [bell chord say-line]]
-            [umbra.space :refer [g-x g-y gx gy span ground-of planet-at radius pilot-fact place-fact]]
-            [umbra.state :refer [home age port cargo rare shards hunters courier-load runner bolts]]))
+            [umbra.space :refer [g-x g-y gx gy span ground-of distance planet-at radius pilot-fact place-fact]]
+            [umbra.state :refer [me home age port cargo rare shards hunters courier-load runner bolts along]]))
 
 ;; ---------- who does what ----------
 (defn employ "One familiar more or less for a job. It costs nothing." [job more]
@@ -32,21 +32,30 @@
   (save-home))
 
 ;; ---------- guards ----------
-(defonce ^:private loaded 0)             ; shots ready to go
+(defonce ^:private loaded #js [0 0])     ; shots ready to go, at home and in the escort
 (defonce ^:private turn 0)
 
-(defn- guard "Each guard has its own pause, so more of them shoot more often." [dt]
-  (each-back [b bolts i] (when (> (- age (.-t b)) 0.22) (.splice bolts i 1)))
-  (let [n (crew-size "guard") reach (skill "guard") near (volatile! nil) gap (volatile! reach)]
-    (set! loaded (min 2 (+ loaded (/ (* dt n) (:pause watch-law)))))
-    (when (and (pos? n) (>= loaded 1))
-      (each [h hunters] (let [d (ground-of h)] (when (< d @gap) (vreset! gap d) (vreset! near h))))
+(defn- shoot
+  "Each guard has its own pause, so more of them shoot more often. The guards
+  from first on count as one watch, gap says how far a raider is from it."
+  [watch first size reach gap dt]
+  (aset loaded watch (min 2 (+ (aget loaded watch) (/ (* dt size) (:pause watch-law)))))
+  (when (and (pos? size) (>= (aget loaded watch) 1))
+    (let [near (volatile! nil) best (volatile! reach)]
+      (each [h hunters] (let [d (gap h)] (when (< d @best) (vreset! best d) (vreset! near h))))
       (when-let [h @near]
-        (-! loaded 1)
-        (set! turn (mod (inc turn) n))
-        (.push bolts #js {:i turn :h h :t age})
+        (aset loaded watch (dec (aget loaded watch)))
+        (set! turn (inc turn))
+        (.push bolts #js {:i (+ first (mod turn size)) :h h :t age})
         (bell (+ 300 (* 9 (.-hp h))) 0.12)
         (strike h)))))
+
+(defn- guard [dt]
+  (each-back [b bolts i] (when (> (- age (.-t b)) 0.22) (.splice bolts i 1)))
+  (let [n (crew-size "guard") away (if (zero? port) (escort-size) 0)]
+    (+! along (* (- (if (zero? port) 1 0) along) (- 1 (exp (* dt -1.6)))))
+    (shoot 0 0 (- n away) (skill "guard") ground-of dt)
+    (shoot 1 (- n away) away (* 1.3 (:reach (:fight familiar-law))) #(distance % me) dt)))
 
 ;; ---------- couriers ----------
 (defn- land-spot [] (let [n (.-n home) p (planet-at n)] #js {:x (+ (* (gx n) span) (.-x p)) :y (+ (* (gy n) span) (.-y p))}))

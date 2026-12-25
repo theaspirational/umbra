@@ -7,7 +7,8 @@
             [umbra.canvas :refer [new-canvas flare arc ellipse label diamond fill! stroke! glitter]
              :refer-macros [saved at path]]
             [umbra.home :refer [head-home]]
-            [umbra.paint.crew :refer [draw-orbits]]
+            [umbra.crew :refer [jobs crew-size]]
+            [umbra.paint.crew :refer [draw-orbits colour-of]]
             [umbra.lang :refer [min abs cos sin atan2 sqrt log2 pow floor round each *! sets!]]
             [umbra.sky :refer [archive relic tint]]
             [umbra.space :refer [distance span near sx sy edge away radius lights at-home adrift wealth]]
@@ -128,12 +129,17 @@
 (defn- slot-angle "Sunflower order." [i] (- (* i 2.39996) (/ T 4)))
 (defonce ^:private ground nil)
 (defonce ^:private ground-key "")
-(defn- paint-ground "What has grown colours the ground around it." []
-  (let [key (js/JSON.stringify (.-grown home))]
+(defn- paint-ground "What has grown colours the ground around it, and so do the familiars that look after it." []
+  (let [key (js/JSON.stringify #js [(.-n home) (.-grown home) (.-crew home)])]
     (when (not= key ground-key)
       (let [img (new-canvas 256 256) b (.getContext img "2d")]
         (sets! ground-key key, ground img)
         (doto b (.beginPath) (.arc 128 128 127 0 T) (.clip))
+        (let [r (rng (+ (* (.-n home) 131) 9))]
+          (doseq [job jobs k (range 7)]  ; the places are the same for every planet of this square
+            (let [a (* T (r)) d (* 112 (sqrt (r))) size (+ 40 (* 46 (r)))]
+              (when (< (* k k) (crew-size job))
+                (flare (+ 128 (* d (cos a))) (+ 128 (* d (sin a))) size (colour-of job) 0.34 size b)))))
         (each [g (.-grown home) i]
           (when g
             (let [a (slot-angle i) size (+ 64 (* (.-l g) 9))]

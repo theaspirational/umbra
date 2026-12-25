@@ -89,7 +89,7 @@
 
 ;; ---------- the planet ----------
 (defonce home #js {:id "" :n 0 :name "" :spent 0 :shown 0 :grown #js [] :flew 0 :used 0 :arm 0
-                   :crew #js {"guard" 1} :called 0 :sent 0})
+                   :crew #js {"guard" 1 "courier" 0 "lamplighter" 0 "gardener" 0 "weaver" 0} :called 0 :sent 0})
 (defonce shards (max 0 (min 1e9 (let [n (js/parseInt (read-local "shards"))] (if (js/isNaN n) 0 n)))))
 (defonce port 0)                  ; the square of the planet while the spirit rests there
 (defonce home-save 0)             ; when to save next
@@ -101,6 +101,7 @@
 (defonce courier-load 0)          ; what a courier would take right now, 0 if none comes
 (defonce runner nil)              ; the courier on its way, in metres from the sun
 (defonce bolts #js [])            ; shots of the guards
+(defonce along 0)                 ; 0 while the escort is in its orbit, 1 when it is beside the spirit
 (defonce came-at -9)              ; when the last familiar arrived
 
 ;; ---------- others ----------
