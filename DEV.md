@@ -88,7 +88,7 @@ Sets live in `.dev/`, which Git ignores. `use` writes the set into `rules/`.
 python3 dev.py state       # where the spirit is, its load, health, raiders
 python3 dev.py last        # the last facts the game put down, by question, and the answers
 python3 dev.py tables      # all numbers in force
-python3 dev.py ask '(square (depth 0.5) (own 0))'      # facts in, facts out
+python3 dev.py ask '(team (job guard) (size 10))'           # facts in, facts out
 python3 dev.py say '(ppdefrule raider-steals)'         # any CLIPS expression, also (rules), (facts), (matches raider-comes)
 python3 dev.py eval '(keys rules/law)'                 # any ClojureScript inside the game
 python3 dev.py js 'innerWidth'                         # any JavaScript in the page
