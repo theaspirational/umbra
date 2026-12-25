@@ -143,7 +143,7 @@ console.log('PASS guards, lamps, couriers, shade and gardens');
 // Heat asks for armour, and burning out costs only the load.
 const s=start();
 assert(s('limits.every((x,i)=>burn(x+.001,i)===0&&burn(x-.01,i)>0&&(!i||x<limits[i-1]))'));
-s('settle();home.trips=1;shards=99;port=home.n;forge()');
+s('settle();belts.set(home.n,Object.assign([],{h:habitat(home.n)}));home.trips=1;shards=99;port=home.n;forge()'); // nothing at the door that would deliver itself
 assert(s('home.arm===1&&shards===19&&wealth()===99'));
 s('forge()');assert(s('home.arm===1&&shards===19'));
 s('sector(tile(1,1));resetFlight(0,0);port=0;cargo=90');
