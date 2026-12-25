@@ -20,7 +20,10 @@ jobs:
         run: for f in pictures/*.jpg; do echo "PICTURE $f"; base64 -w 4000 "$f"; done; echo PICTURE end
   speed:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix: {slow: [1, 6], scene: [home, flight, map]}
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false, fetch-depth: 0}
@@ -29,4 +32,4 @@ jobs:
           git show 6c78e60:universe.html > dist/v4.4.html
           git show origin/main:universe.html > dist/main.html
           cp universe.html dist/new.html
-          python3 try/speed.py dist/v4.4.html dist/main.html dist/new.html
+          python3 try/speed.py ${{ matrix.slow }} ${{ matrix.scene }} dist/v4.4.html dist/main.html dist/new.html

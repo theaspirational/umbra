@@ -13,11 +13,11 @@ driver=subprocess.Popen(['chromedriver','--port=9515'])
 try:
     until(running,'driver')
     print('file scene slow | start ms | frame work median p95 | gap median p95')
-    for slow in (1,6):
-        for scene,at,keys in (('home',0,''),('flight',[300,4*19+10-9,0,0,40,1],'fly'),('map',0,'map')):
-            for file in sys.argv[1:]:
+    for slow in (int(sys.argv[1]),):
+        for scene,at,keys in [q for q in (('home',0,''),('flight',[300,4*19+10-9,0,0,40,1],'fly'),('map',0,'map')) if q[0]==sys.argv[2]]:
+            for file in sys.argv[3:]:
                 rows=[]
-                for again in range(3 if slow==1 else 2):
+                for again in range(4):
                     p=Phone(Path(file),before=HOOK+save(at,True))
                     p.cdp('Emulation.setCPUThrottlingRate',rate=slow)
                     p.js("localStorage.removeItem('done')")
