@@ -350,11 +350,12 @@ class Trip:
     def wave(self, w):
         """Rocks and moths come for the planet, the familiars hold them off, and the view opens for the fight."""
         frame = """(()=>{const a=[];with(umbraDoor){for(let i=0;i<40;i++){const t=performance.now();for(let k=0;k<2;k++)flight(1/120);world();hud();a.push(performance.now()-t)}}a.sort((x,y)=>x-y);return [a[20],a[38]].map(v=>v.toFixed(1)).join(' / ')})()"""
-        w.game("(home.fends=5,home.held=0,shards=600,hunters.length=0,drops.length=0,enterHome(),homeView(true),1)")
+        # Forty familiars with every job, so that all five have a part in it.
+        w.game("(home.used=39,home.shown=home.spent=1453,home.crew={guard:9,courier:7,lamplighter:8,gardener:8,weaver:8},home.fends=5,home.held=0,shards=600,hunters.length=0,drops.length=0,enterHome(),homeView(true),1)")
         calm = w.js(frame)
         w.game("(muster(decide(['arrival',{light:90,chance:0,luck:.9,peace:1e6}],['keep',{light:600,crew:crewTotal(),waves:5}],['pilot',{load:0,sunlight:0,health:1,armour:3,trips:9}])['wave-comes'][0]),1)")
         came = w.game('wave.came')
-        assert came > 10 and w.game('invaders.length===wave.came&&veil>0&&waveLine().startsWith("Wave 6 in")')
+        assert came > 10 and w.game('invaders.length===wave.came&&veil>0&&waveLine().startsWith("Wave 6 in")'), w.game('JSON.stringify([wave,invaders.length,veil,waveLine(),crewTotal(),home.crew])')
         time.sleep(1.5)
         self.picture(w, '14-wave-comes')
         w.wait('depth>.3', 'the view that opens', 30)
