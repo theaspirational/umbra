@@ -10,7 +10,7 @@
   (:require [umbra.base :refer [T clamp rng check-sum encode-text]]
             [umbra.crew :refer [skill skill-fact]]
             [umbra.lang :refer [min max abs cos sin hypot floor round exp log log2 each]]
-            [umbra.rules :refer [rim sun-r suns ring-start size-law remembered decide exact]]
+            [umbra.rules :refer [rim sun-r suns dark-law ring-start size-law remembered decide exact]]
             [umbra.state :refer [W H me stage world-offset home shards cargo rare vital cx cy cent-x cent-y view-scale
                                  scale depth loose port portrait others]]))
 
@@ -67,8 +67,9 @@
   ([x y] (sun-near (+ (gx stage) (/ x span)) (+ (gy stage) (/ y span)))))
 (defn from-sun "How far a spot is from this sun: 0 its centre, 1 its edge." [s x y]
   (/ (hypot (- (+ (gx stage) (/ x span)) (.-x s)) (- (+ (gy stage) (/ y span)) (.-y s))) (.-reach s)))
-(defn out-of "Metres from the edge of this sun out into the dark, 0 within." [s x y]
-  (max 0 (* (- (from-sun s x y) 1) (.-reach s) span)))
+(defn out-of "Metres from the edge of this sun out into the dark. A narrow strip along
+  the edge still belongs to the sun and counts as 0: homes may stand in it." [s x y]
+  (let [out (* (- (from-sun s x y) 1) (.-reach s) span)] (if (> out (:from dark-law)) out 0)))
 (defn deep-at "0 at the edge, 1 in the sun." [x y] (clamp (- 1 (from-sun (sun-here x y) x y)) 0 1))
 (defn deep-of [n]
   (let [s (sun-of n)] (clamp (- 1 (/ (hypot (- (gx n) (.-x s)) (- (gy n) (.-y s))) (.-reach s))) 0 1)))
