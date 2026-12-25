@@ -12,7 +12,8 @@
 (defmulti closed "Tidies up after a page." identity)
 (defmethod opened :default [_])
 (defmethod closed :default [_])
-(defmethod opened "journey" [_] (show-archive))
+(defonce show-planets (fn []))           ; the planets you know, see passport.cljs
+(defmethod opened "journey" [_] (show-archive) (show-planets))
 
 (defn text! [id s] (set! (.-textContent ($ id)) s))
 (defn hide! [id hidden] (set! (.-hidden ($ id)) (boolean hidden)))

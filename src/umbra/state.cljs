@@ -97,6 +97,7 @@
 
 ;; ---------- others ----------
 (defonce pilot-id (let [n (aget (js/crypto.getRandomValues (js/Uint32Array. 1)) 0)] (if (zero? n) 1 n)))
+(defonce left-id 0)               ; the number before, if somebody else took it over
 (defonce pilots (js/Map.))
 (defonce online (not= (read-local "solo") "1"))
 (defonce serial 0)                ; counts what this pilot has sent

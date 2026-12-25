@@ -72,7 +72,7 @@
                           (if (and (>= v 128) (< m 2e6)) (recur (inc i) n m) [n (inc i)]))))]
           (cond
             (nil? n) (wait)
-            (> n 4096) (.close (.-ws b))
+            (> n 16384) (.close (.-ws b))
             (> (+ i n) end) (wait)
             :else (do (take-packet b (aget a off) a i (+ i n))
                       (recur (+ i n)))))))))
