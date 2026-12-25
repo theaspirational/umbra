@@ -16,6 +16,7 @@
 (defonce show-door (fn []))              ; who may visit, see visit.cljs
 (defonce show-promises (fn []))          ; what everybody owes, see deal.cljs
 (defonce open-planet (fn [_address]))    ; the page of one planet you know
+(defonce open-letters (fn [_address]))   ; what you two wrote to each other, see mail.cljs
 (defmethod opened "journey" [_] (show-archive) (show-planets) (show-promises) (show-door))
 
 (defn text! [id s] (set! (.-textContent ($ id)) s))
@@ -36,7 +37,7 @@
      (clear-input)
      (hide! "shade" (= page ""))
      (set! (.-inert ($ "buttons")) (or (not= page "") (resting?)))
-     (doseq [[id name] {"guide" "help" "universe" "journey" "passage" "gate" "move" "carry" "worlds" "planets" "familiars" "crew" "deal" "deal"}]
+     (doseq [[id name] {"guide" "help" "universe" "journey" "passage" "gate" "move" "carry" "worlds" "planets" "familiars" "crew" "deal" "deal" "post" "letters"}]
        (hide! id (not= page name)))
      (when (not= before page) (closed before))
      (hide! "back" false)

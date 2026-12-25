@@ -29,8 +29,8 @@ section button:disabled{opacity:.58;cursor:default}
 .steps span:last-of-type{color:#d5e3f5}
 .steps b{font-size:14px}
 #collection div,#metList div{gap:8px}
-#metList div{display:flex;align-items:center;padding:4px 0;font-size:13px;color:#a1b7cf}
-#metList span{flex:1}
+#metList div{display:flex;flex-wrap:wrap;align-items:center;padding:4px 0;font-size:13px;color:#a1b7cf}
+#metList span{flex:1;min-width:84px}
 #metList button{min-height:32px;padding:5px 10px;font-size:12px}
 #homeRow div,#ownList div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:10px 0;font-size:15px}
 #ownList div{border-top:1px solid #c7e8ff22}
@@ -58,6 +58,8 @@ details{padding:14px 0 0;border-top:1px solid #c7e8ff22;margin-top:14px}
 summary{cursor:pointer;color:#f2f6ff;font-weight:550}
 small{display:block;color:#a1b7cf;font-size:12px;line-height:1.52}
 #stats{color:#83f4ff;font:500 13px/1.5 ui-monospace,monospace}
+#guide>.row{flex-wrap:wrap}
+#guide>.row button{flex:1 1 40%}
 .toggle,.row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:5px 0}
 .row button{flex:1}
 #guide .row{margin:14px 0 4px}
@@ -103,6 +105,18 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a;border:1px solid #a7d4fa36;border-radius:11px}
 #dealPast div{display:flex;justify-content:space-between;padding:4px 0;font-size:13px;color:#a1b7cf}
 #flick,#eye{width:min(340px,82vw);aspect-ratio:1;border-radius:12px;margin:10px auto;display:block;object-fit:cover;image-rendering:pixelated}
+#mailList div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:10px 0;font-size:15px;border-top:1px solid #c7e8ff22}
+#mailList span{grid-row:2;font-size:12px;color:#a1b7cf}
+#mailList .new span{color:#89efff}
+#mailList button{grid-area:1/2/3;font-size:13px}
+#mailLines{display:grid;gap:9px;max-height:42vh;overflow:auto;overscroll-behavior:contain}
+#mailLines div{justify-self:start;max-width:86%}
+#mailLines .mine{justify-self:end;text-align:right}
+#mailLines p{display:inline-block;text-align:start;margin:0;padding:8px 12px;border:1px solid #a7d4fa36;border-radius:13px;background:#16263a;color:#f4f8ff;overflow-wrap:anywhere}
+#mailLines .mine p{background:#123b46;border-color:#89efff55}
+#mailLines small{margin:2px 4px 0}
+#mailForm{display:flex;gap:10px;align-items:end;margin-top:12px}
+#mailText{flex:1;min-width:0;resize:none;font:16px/1.4 system-ui;padding:9px 12px;color:#f5fbff;background:#060f1b;border:1px solid #51859d;border-radius:11px}
 #collection{display:grid;gap:5px;margin-top:8px;max-height:158px;overflow:auto}
 #collection div{display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:13px}
 </style>
@@ -120,12 +134,13 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <button id="crew" hidden title="Familiars · C" aria-label="Familiars of your planet"></button>
 <button id="send" hidden title="Send light home · C" aria-label="Send light home with a courier"></button>
 <button id="forge" hidden aria-label="Make armour from light"></button>
+<button id="mail" hidden title="Private messages · L" aria-label="Private messages"></button>
 <button id="chat" hidden title="Say something · Enter" aria-label="Say something to pilots nearby"></button>
 <button id="boost" title="Hold to boost · Shift" aria-label="Boost"></button>
 </main>
 <form id="talk" hidden>
 <div><input id="say" maxlength="80" autocomplete="off" enterkeyhint="send" placeholder="Say it to pilots nearby" aria-label="Message to pilots nearby"><button>Send</button><button type="button" id="hush" aria-label="Close">×</button></div>
-<small>Open servers, no encryption. Write nothing private.</small>
+<small>Open servers, no encryption. For something private, write to a planet you know.</small>
 <div id="ears"></div>
 <div><button type="button" id="showPlanet">Show my planet</button><small>Pilots who see it recognise you from then on, under any callsign, and may visit your planet. You can close the door to guests under Journey, but they will still recognise you.</small></div>
 </form>
@@ -234,6 +249,28 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <div class="row"><button id="keep">Keep mine</button><button id="take">Replace</button></div>
 </div>
 </div>
+<div id="post" hidden>
+<div id="mailAll">
+<h2>Messages</h2>
+<p id="noMail">Private messages go between planets that know each other. Get close to a pilot, open the chat and choose <b>Show my planet</b>. When the pilot does the same, you can write to each other from anywhere.</p>
+<div id="mailList"></div>
+<label class="toggle"><b>Planets I know may write to me</b><input type="checkbox" id="mailOn"></label>
+</div>
+<div id="mailOne">
+<h2 id="mailName"></h2>
+<div id="mailAsk"><p id="mailAskText"></p><div class="row"><button id="mailYes">Let them write</button><button id="mailNo">Block</button></div></div>
+<div id="mailLines" role="log" aria-label="Messages"></div>
+<form id="mailForm"><textarea id="mailText" rows="2" enterkeyhint="send" placeholder="Only this planet can read it" aria-label="Private message"></textarea><button>Send</button></form>
+<small id="mailNote" role="status"></small>
+<div class="row"><button id="mailMute"></button><button id="mailBlock"></button><button id="mailWipe"></button></div>
+<div class="row"><button id="mailBack">All messages</button></div>
+</div>
+<details><summary>Who can read this</summary>
+<p>You two and nobody else. A message is sealed before it leaves the device, and the game checks the keys of the planet it came from. It waits on your device until the other one has it. With a node, a sealed copy waits there too.</p>
+<p>The two public servers see your network addresses, that these two talk, when, and roughly how much. They see no names and no words. Others who know the planet can tell that somebody called there, not who.</p>
+<p>What was delivered stays on your devices and on theirs, up to 100 messages, and whoever holds an unlocked device can read it there. Lost a phone? Give your planets new keys under <b>Your devices</b>, and it can no longer write as you. Messages are not in the file with your planet. The code that seals them was written for this game, and no outside expert has checked it.</p>
+</details>
+</div>
 <div id="deal" hidden>
 <h2 id="dealName"></h2>
 <div id="dealWith">
@@ -274,14 +311,16 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <span>✦</span><div><b>Other suns</b><small>Zoom out until you see them and tap one. In the dark between them your light burns to keep you warm. The map shows how much the way takes. Without light you freeze.</small></div>
 <span>◌</span><div><b>What waits there</b><small><b>Dusk</b> is cold and full of raiders. <b>Pulse</b> has none, but it flares: be in the shadow of its rim when the ring around you runs out. <b>Hollow</b> has no light of its own and pulls, harder the more you carry.</small></div>
 <span>⇄</span><div><b>Promises</b><small>Got something from a planet you know? Sign it a few units under Journey. It crosses them out when you give something back.</small></div>
+<span>✉</span><div><b>Messages</b><small>You and a planet that knows yours can write to each other from anywhere, and only you two can read it. If the other one is away, the message waits.</small></div>
 <span>☾</span><div><b>Stars and moons</b><small>Your familiar wakes stars on the way, and they stay awake. Relics you find become moons of your planet.</small></div>
 </div></details>
-<div class="row"><button id="planets">Your planets</button><button id="journey">Journey</button><button id="carry">Your devices</button></div>
+<div class="row"><button id="planets">Your planets</button><button id="letters">Messages</button><button id="journey">Journey</button><button id="carry">Your devices</button></div>
 <label class="toggle"><b>Fly with others</b><input type="checkbox" id="net"></label>
 <small id="who" role="status"></small>
 <details><summary>What others see</summary>
 <p>Everyone who opens the game can see where your spirit is, how it moves, its armour, its familiar and its tail, under a name that changes at every launch. Tap a pilot to fly to them.</p>
-<p>Your planet and its name stay hidden until you choose <b>Show my planet</b> or send its card. Those who have seen it recognise you at every launch and may visit your planet. Nobody else can, and nobody is told that you have other planets. You can close the door to guests under <b>Journey</b>. Your light and health are never shown. Raiders, gatherers, asteroids and stars are your own: others do not see them, and nobody can take your light. What you and another planet promised each other, only the two of you see.</p>
+<p>Your planet and its name stay hidden until you choose <b>Show my planet</b> or send its card. Those who have seen it recognise you at every launch and may visit your planet. Nobody else can, and nobody is told that you have other planets. You can close the door to guests under <b>Journey</b>. Your light and health are never shown. Raiders, gatherers, asteroids and stars are your own: others do not see them, and nobody can take your light. What you and another planet promise or write to each other, only the two of you see.</p>
+<p>Private messages are sealed. The servers can tell that two connections talk, when, and roughly how much, but not who or what. Whoever holds your unlocked device can read what is on it.</p>
 <p>Chat is a short line above your spirit for pilots nearby. All of this passes through two free public servers, EMQX and HiveMQ, without encryption. They see your network address, as any website does. Switch off <b>Fly with others</b> and the game sends nothing, unless you link your devices. Those talk through the same servers in sealed messages that only they can open. If you chose a node, sealed copies go there too.</p>
 </details>
 <details><summary>Keyboard</summary>
@@ -289,7 +328,7 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <kbd>X</kbd> Stop　<kbd>E</kbd> Visible gate<br>
 <kbd>− / +</kbd> Zoom　<kbd>M</kbd> Universe　<kbd>0</kbd> Find me　<kbd>B</kbd> Home　<kbd>P</kbd> Your planets<br>
 <kbd>C</kbd> Familiars, or a courier on the road<br>
-<kbd>V</kbd> Sound　<kbd>Enter</kbd> Chat　<kbd>H</kbd> Help</p>
+<kbd>V</kbd> Sound　<kbd>Enter</kbd> Chat　<kbd>L</kbd> Messages　<kbd>H</kbd> Help</p>
 </details>
 <details><summary>Settings</summary>
 <label class="toggle">Chat bubbles<input type="checkbox" id="talks"></label>

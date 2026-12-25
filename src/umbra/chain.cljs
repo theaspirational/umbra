@@ -182,6 +182,7 @@
 
 (defonce estate-mark (fn [] 0))          ; one number for your other planets, see estate.cljs
 (defonce guests-mark (fn [] 0))          ; the same for the guest keys, see there
+(defonce letters-mark (fn [] 0))         ; and for private messages, see letters.cljs
 (defn keep-link [] (save-local "link" (js/JSON.stringify link)))
 (defn count-up "Never the same number twice." []
   (let [id (.-id link) n (inc (max (or (.-n link) 0) (or (aget (.-vec link) id) 0)))]
@@ -203,8 +204,8 @@
          (put! o t (.-turn link), h (.-holder link), v (.-vec link), l (.-leg link), w (.-when link), u (.-over link)
                b (if (untouched?) 1 0), s (sky-mark), z (far-mark), p (planet-now)
                k (link-keys), m (met-mark), j (guests-mark), q (book-mark), r node-choice
-               y #js {:v (.-v tally) :u (.-u tally) :w (.-w tally)}, e (estate-mark)))
-       (set! told (js/JSON.stringify #js [(.-p o) (.-t o) (.-q o)]))
+               y #js {:v (.-v tally) :u (.-u tally) :w (.-w tally)}, e (estate-mark), g (letters-mark)))
+       (set! told (js/JSON.stringify #js [(.-p o) (.-t o) (.-q o) (.-g o)]))
        (when (and (.-p o) (not (.-bye o)) (not (resting?))) (told-all o))
        (seal (.-code link) o)))))
 (defn whisper "A note without the planet." [more]
