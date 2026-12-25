@@ -4,7 +4,7 @@
   couriers fetch. Lamplighters, gardeners and weavers need nothing here, the
   rules about raiders, squares and heat ask how good they are."
   (:refer-clojure :exclude [min max])
-  (:require [umbra.belt :refer [belts]]
+  (:require [umbra.belt :refer [regrow]]
             [umbra.crew :refer [jobs crew-size idle-count escort-size skill skill-fact]]
             [umbra.familiar :refer [strike]]
             [umbra.home :refer [save-home save-shards save-soon]]
@@ -19,7 +19,7 @@
   (let [n (+ (crew-size job) more)]
     (when (and (>= n 0) (<= more (idle-count)))
       (aset (.-crew home) job n)
-      (when (= job "gardener") (.delete belts (.-n home)))
+      (when (= job "gardener") (regrow (.-n home)))
       (bell (* (if (pos? more) 392 262) (+ 1 (* 0.12 (.indexOf jobs job)))) 0.7)
       (save-home))))
 
@@ -27,7 +27,7 @@
   (dotimes [_ (idle-count)]
     (let [job (apply min-key crew-size (reverse jobs))]
       (aset (.-crew home) job (inc (crew-size job)))))
-  (.delete belts (.-n home))
+  (regrow (.-n home))
   (chord 330 #js [0 4 7 12] 1 0.07)
   (save-home))
 

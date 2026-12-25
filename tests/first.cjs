@@ -32,9 +32,9 @@ for(let a=0;a<8;a++){
  const [x,y]=g(`(p=>[sx(p.x)+105*cos(${a*Math.PI/4+.2}),sy(p.y)+105*sin(${a*Math.PI/4+.2})])(planetAt(stage))`);
  tap(g,x,y);fly(g,4);assert(g("!port&&visible===''"),'stuck at home after a tap at '+a)
 }
-// The same for a guest at the planet of somebody else.
+// The same for a guest at the planet of somebody else, on the other side: next door one flies.
 for(let a=0;a<4;a++){
- const g=start();g("home.trips=3;home.shown=shards=40;home.used=3;home.crew={guard:4};looks.set('x',lookOf('x',1,{n:tile(-6,2),at:[300,-400],name:'Friend',size:80,glow:2,crew:{guard:2},grown:[],moons:[]}));goThere(looks.get('x'))");
+ const g=start();g("home.trips=3;home.shown=shards=40;home.used=3;home.crew={guard:4};looks.set('x',lookOf('x',1,{n:tile(gx(home.n)<0?6:-6,2),at:[300,-400],name:'Friend',size:80,glow:2,crew:{guard:2},grown:[],moons:[]}));goThere(looks.get('x'))");
  fly(g,2);assert(g("guest&&guest.name==='Friend'"));
  tap(g,...g(`[sx(guest.x)+(guest.r+40)*viewScale*cos(${a*Math.PI/2+.4}),sy(guest.y)+(guest.r+40)*viewScale*sin(${a*Math.PI/2+.4})]`));fly(g,4);assert(g("!guest&&visible===''"),'stuck at a friend after a tap at '+a)
 }
@@ -77,8 +77,10 @@ fly(deaf,3);assert.notEqual((cue(deaf)||{}).id,'armour');
 // Who comes from 4.1 finds every button, and is told only what is new.
 const old=shelf();
 old.setItem('umbra/p3/rings/home',JSON.stringify({n:h('home.n'),name:'Old',shards:420,spent:340,shown:760,grown:[{k:0,l:3},{k:3,l:2}],used:8,arm:2,trips:14,met:1,flew:2,at:0}));
-const v=start(old);fly(v,3);assert.equal(early(v),'');assert.equal(cue(v).id,'job');
-fly(v,25);v('shareOut()');fly(v,2);assert.equal(cue(v).id,'suns');
+const v=start(old),bare="belts.set(home.n,Object.assign([],{h:habitat(home.n)}))";v(bare);fly(v,3); // no rock drifts to the door
+assert.equal(early(v),'');assert.equal(cue(v).id,'job');
+fly(v,25);for(let i=0;i<20&&(cue(v)||{}).id!=='suns';i++){v('shareOut()');v(bare);fly(v,1)} // the planet may grow once more
+assert.equal(cue(v).id,'suns');
 // Another planet of the same pilot does not teach flying again.
-v('makePlanet("Two")');fly(v,2);assert(v('home.trips===0&&!novice()'));
+v('makePlanet("Two")');v(bare);fly(v,2);assert(v('home.trips===0&&!novice()'));
 console.log('PASS nothing is said twice, and nothing to an old hand')

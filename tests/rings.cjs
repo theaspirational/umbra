@@ -138,6 +138,11 @@ fly(shaded,40);assert(shaded('shade===0&&vital<1')||shaded('stage===home.n'));
 // Gardeners fill the home square and no other.
 const plot=start();plot('settle();home.used=30');const near0=plot('belt(home.n).length'),far0=plot('squareRule(tile(-4,3))');
 const bed=plot('squareRule(home.n).share');plot('employ("gardener",20)');assert(Math.abs(plot('squareRule(home.n).share')-bed-plot('skill("gardener")'))<2e-4,'a gardener helps every home');assert(plot('belt(home.n).length')>near0+5);assert.deepEqual(plot('squareRule(tile(-4,3))'),far0);
+// Changing jobs does not bring back what was gathered, neither in one step nor by way of none.
+const whole=()=>plot('belt(home.n).filter(p=>p.hp>0).length'),blooms=plot('belt(home.n).length');plot('belt(home.n).forEach(p=>{p.hp=0;p.reset=age+999})');
+for(const n of [-1,1,-20,20])plot(`employ("gardener",${n})`);plot('shareOut()');assert(plot('belt(home.n).length')>=blooms);
+plot('home.crew.gardener=20;employ("gardener",0)');assert.equal(whole(),0,'gathered once');
+plot('home.used=60;employ("gardener",20)');assert(whole()>0,'only more gardeners bring more');
 console.log('PASS guards, lamps, couriers, shade and gardens');
 
 // Heat asks for armour, and burning out costs only the load.

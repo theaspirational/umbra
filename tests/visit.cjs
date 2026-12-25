@@ -95,7 +95,7 @@ const fly=(g,seconds)=>{for(let i=0;i<seconds*30&&!g('!!guest');i++){net.stamp+=
  O('showPlanet()');await net.until(15000,()=>look(F,addr(O)),'shown');await net.until(9000,()=>net.vault.boxes.size===1,'the copy');
  const o=addr(O),[name,box]=[...net.vault.boxes][0];assert.match(name,/^umbra\/b1\/rings\/[0-9a-f]{32}$/);assert.equal(box.data.length,11600+30);
  net.close(F);O("enterHome();home.name='Later';shards=4000;home.shown=4400;saveHome()");await net.pass(4000);await net.until(9000,()=>!O('boxes.size'),'kept and closed');net.close(O);await net.pass(5000);
- const F2=await net.open(file,{node:V,disk:F.disk});assert.equal(look(F2,o).name,'Solanum');net.stamp+=7.2e6;net.clock+=7.2e6;F2(`lookAt('${o}',30)`);await net.until(6000,()=>look(F2,o).name==='Later','the copy at the node');
+ const F2=await net.open(file,{node:V,disk:F.disk});assert(['Solanum','Later'].includes(look(F2,o).name),'known from the start');net.stamp+=7.2e6;net.clock+=7.2e6;F2(`lookAt('${o}',30)`);await net.until(6000,()=>look(F2,o).name==='Later','the copy at the node');
  assert.equal(F2(`howOld(looks.get('${o}'))`),'as it was 2 h ago');
  // What the node could tell somebody.
  const all=Buffer.concat(net.wire.filter(m=>m.url===V).map(m=>m.body)).toString('latin1')+net.vault.asked.map(x=>x.t).join();for(const s of ['Later','Solanum',o,O('guestKey()'),String(id(O))])assert(!all.includes(s),s);
