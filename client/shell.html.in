@@ -304,6 +304,7 @@ select{font:600 15px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <details><summary>More to find</summary>
 <div class="steps">
 <span>∴</span><div><b>Familiars</b><small>At home, choose who does what. Guards shoot, couriers carry light, lamplighters keep raiders away, gardeners fill the home square, weavers give shade.</small></div>
+<span>✧</span><div><b>Gatherers</b><small>They want the light out there, never yours. Now and then a place turns golden and holds three times as much. The arrow shows how far, thin lines show who is on the way. Race them, leave it, or tap a gatherer and fly along. Near people, computer pilots make room.</small></div>
 <span>◎</span><div><b>Gates</b><small>Tap the bright ring to jump to another gate by its number. Gates stay shut while you carry light.</small></div>
 <span>✦</span><div><b>Other suns</b><small>Zoom out until you see them and tap one. In the dark between them your light burns to keep you warm. The map shows how much the way takes. Without light you freeze.</small></div>
 <span>◌</span><div><b>What waits there</b><small><b>Dusk</b> is cold and full of raiders. <b>Pulse</b> has none, but it flares: be in the shadow of its rim when the ring around you runs out. <b>Hollow</b> has no light of its own and pulls, harder the more you carry.</small></div>
@@ -316,7 +317,8 @@ select{font:600 15px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <small id="who" role="status"></small>
 <details><summary>What others see</summary>
 <p>Everyone who opens the game can see where your spirit is, how it moves, its armour, its familiar and its tail, under a name that changes at every launch. Tap a pilot to fly to them.</p>
-<p>Your planet and its name stay hidden until you choose <b>Show my planet</b> or send its card. Those who have seen it recognise you at every launch and may visit your planet. Nobody else can, and nobody is told that you have other planets. You can close the door to guests under <b>Journey</b>. Your light and health are never shown. Raiders, asteroids and stars are your own: others do not see them, and nobody can take your light. What you and another planet promise or write to each other, only the two of you see.</p>
+<p>Your planet and its name stay hidden until you choose <b>Show my planet</b> or send its card. Those who have seen it recognise you at every launch and may visit your planet. Nobody else can, and nobody is told that you have other planets. You can close the door to guests under <b>Journey</b>. Your light and health are never shown. Raiders, gatherers, asteroids and stars are your own: others do not see them, and nobody can take your light. What you and another planet promise or write to each other, only the two of you see.</p>
+<p>Private messages are sealed. The servers can tell that two connections talk, when, and roughly how much, but not who or what. Whoever holds your unlocked device can read what is on it.</p>
 <p>Chat is a short line above your spirit for pilots nearby. All of this passes through two free public servers, EMQX and HiveMQ, without encryption. They see your network address, as any website does. Switch off <b>Fly with others</b> and the game sends nothing, unless you link your devices. Those talk through the same servers in sealed messages that only they can open. If you chose a node, sealed copies go there too.</p>
 </details>
 <details><summary>Keyboard</summary>
@@ -332,7 +334,7 @@ select{font:600 15px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <label class="toggle">Save power · 30 fps<input type="checkbox" id="eco"></label>
 <div id="stats"></div>
 </details>
-<small>The light is part of the game and has no money value. Raiders are NPCs. Everything you own stays on your devices, and what you left at home is always safe.</small>
+<small>The light is part of the game and has no money value. Raiders and gatherers are NPCs. Everything you own stays on your devices, and what you left at home is always safe.</small>
 <small>UMBRA v__VERSION__ · MPL-2.0 · <a style="color:#94e4ff" href="https://github.com/theaspirational/umbra/tree/v__VERSION__" target="_blank" rel="noopener noreferrer">Source code</a> is also available from whoever shared the game.</small>
 </div>
 <button id="back" class="go">Resume flight</button>

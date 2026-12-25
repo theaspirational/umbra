@@ -160,7 +160,7 @@
                   (recur (+ i hop))))))))))))
 
 ;; ---------- raiders ----------
-(defn guide "An arrow at the edge of the screen toward something out of sight." [p color text]
+(defn guide "An arrow at the edge of the screen toward something out of sight. Gives its place, if there is one." [p color text]
   (let [x (sx (.-x p)) y (sy (.-y p)) u (sx (.-x me)) v (sy (.-y me)) seen (near 300 700)]
     (when (and (edge x y 24) (pos? seen))
       (let [dx (- x u) dy (- y v)
@@ -176,7 +176,8 @@
              (flare 0 0 18 color 0.5)
              (path [10 -5, 16 0, 10 5] nil color 1.7))
          (arc px py 5 nil color 1.8)
-         (label text px (+ py 17) 10 color "center" 600 true))))))
+         (label text (let [w (+ 6 (* 3.1 (count text)))] (clamp px w (- W w))) (+ py 17) 10 color "center" 600 true))
+        #js {:x px :y py}))))
 
 (defn- draw-loot "What a raider took swings behind it." [h]
   (let [trail (.-trail h)]

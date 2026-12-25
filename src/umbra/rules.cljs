@@ -48,6 +48,8 @@
 (defonce pull-law {})
 (defonce watch-law {})
 (defonce errand-law {})
+(defonce habit-law {})
+(defonce people-law {})
 (defonce suns #js [])                    ; see rules/suns.clp, the first one is number 0
 (defonce dark-law {})
 (defonce ^:private answers (js/Map.))
@@ -76,6 +78,8 @@
            pull-law (by :of (:pull law))
            watch-law (first (:watch law))
            errand-law (first (:errand law))
+           habit-law (first (:habit law))
+           people-law (first (:people law))
            dark-law (first (:dark law))
            suns (to-array (map-indexed
                            (fn [i {:keys [east south reach radius] :as s}]
@@ -105,7 +109,8 @@
         book (collect (.-tables next))]
     (try
       (doseq [name [:flight :familiar :pull :ring :asteroid :theft :armour :waking :size :steps :relic :levels
-                    :job :watch :errand :sun :dark :trust :words :choice :pot :standing]]
+                    :job :watch :errand :sun :dark :trust :words :choice :pot :standing
+                    :swarm :habit :bounty :people]]
         (when-not (book name) (throw (js/Error. (str "The game needs a (" (cljs.core/name name) " ...) fact.")))))
       (doseq [f (.-tables next)] (check-numbers (aget f 0) (aget f 1) kinds))
       (catch :default e (.close next) (throw e)))

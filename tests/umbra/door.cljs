@@ -6,7 +6,7 @@
   (:require-macros [umbra.door :refer [everything]])
   (:require [umbra.main]))
 
-(def ^:private asks "These take Clojure data." #{"decide" "raider" "deliver"})
+(def ^:private asks "These take Clojure data." #{"decide" "raider" "deliver" "gatherer" "ripen"})
 (defn- to-js [v] (if (coll? v) (clj->js v) v))
 
 (defn share [o name get set]

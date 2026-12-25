@@ -13,7 +13,7 @@
             [umbra.lang :refer [min max cos sin atan2 hypot exp floor round pow random each each-back +! -! sets! put!]]
             [umbra.rules :refer [decide pull-law theft-law dark-law rings suns]]
             [umbra.sound :refer [bell chord say-line]]
-            [umbra.space :refer [distance sun-here out-of deep-at ring-of ground-of pilot-fact place-fact]]
+            [umbra.space :refer [distance sun-here out-of deep-at ring-of ground-of pilot-fact place-fact people-near]]
             [umbra.state :refer [me home age light shots port cargo rare vital flown track hunters rays ring-now edge-at
                                  warm hot-at beat woke-at shade courier-load weather novice?]]
             [umbra.voyage :refer [sun-spot wind-at]]))
@@ -45,7 +45,7 @@
 
 (defn- look-around "One question to the rules about the way home." [dt]
   (let [said (apply decide
-                    [:road {:seconds road-time :chance (roll) :raiders (.-length hunters)}] (pilot-fact) (place-fact)
+                    [:road {:seconds road-time :chance (roll) :raiders (.-length hunters) :people (people-near)}] (pilot-fact) (place-fact)
                     [:errands {:out (.-called home)}] (skill-fact "guard") (skill-fact "lamplighter") (skill-fact "courier")
                     (map-indexed (fn [i h] [:raider {:id i :gap (distance h me) :ground (ground-of h)
                                                      :age (+ (.-t h) dt) :loot (.-loot h)}])

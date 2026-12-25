@@ -38,7 +38,8 @@
 (deftemplate road "Ten times a second"
   (slot seconds (type NUMBER))   ; since the last time
   (slot chance (type NUMBER))    ; a roll from 0 to 1
-  (slot raiders (type NUMBER)))  ; already here
+  (slot raiders (type NUMBER))   ; already here
+  (slot people (type NUMBER)))   ; other pilots near you, see gatherers.clp
 (deftemplate delivered
   (slot light (type NUMBER))
   (slot health (type NUMBER)))
