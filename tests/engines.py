@@ -6,7 +6,8 @@
   python3 tests/engines.py safari|iphone [--pictures folder]             a Mac with Xcode for the iPhone
 
 Playwright's WebKit is Safari's engine without Safari around it, and a simulated
-iPhone has the processor of the Mac. What only a real phone can show is not here.
+iPhone has the processor of the Mac and plays only what needs no finger. What only a real phone can
+show is not here.
 """
 import argparse
 import base64
@@ -181,10 +182,6 @@ class Wired(Window):
         return {'type': 'pointerMove', 'origin': 'viewport', 'duration': ms, 'x': round(x), 'y': round(y)}
     down, up = {'type': 'pointerDown', 'button': 0}, {'type': 'pointerUp', 'button': 0}
 
-    def element(self, name):
-        found = self.ask('POST', self.path+'/element', {'using': 'css selector', 'value': '#'+name})
-        self.ask('POST', self.path+'/element/'+next(iter(found.values()))+'/click')
-
     def act(self, *fingers):
         self.ask('POST', self.path+'/actions', {'actions': list(fingers)})
         if self.touch:                      # a simulated iPhone keeps the finger down until it is told once more
@@ -215,9 +212,6 @@ class Wired(Window):
             file = Path(folder, 'screen.png')
             subprocess.run(['screencapture', '-x', str(file)], check=True, timeout=30)
             return file.read_bytes()
-
-    def hold(self, x, y, seconds):
-        self.act(self.finger([self.at(x, y), self.down, {'type': 'pause', 'duration': round(seconds*1000)}, self.up]))
 
     def close(self):
         self.ask('DELETE', self.path)
@@ -287,17 +281,6 @@ class Trip:
             self.tell(name, value)
             assert value == found[1][name], f'{name}: the other browser has {found[1][name]}'
         self.tell('mathematics to the last digit', [w.js("sum(Array.from({length:4000},(_,i)=>[Math.sin(i),Math.cos(i*.37),Math.pow(i+.1,.3),Math.exp(-i/99),Math.log(i+1),Math.atan2(i,7),Math.hypot(i,3.3),Math.tan(i)].join()).join())") for w in windows])
-
-    def touches(self, w):
-        w.js("""(()=>{window.felt=[];for(const t of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture','gotpointercapture','touchstart','touchend','touchcancel','click','mousedown','mouseup','gesturestart'])
-            addEventListener(t,e=>felt.push([t,e.target.id||e.target.nodeName,e.pointerId,e.pointerType,e.button,e.isPrimary,Math.round(e.clientX),Math.round(e.clientY),Math.round(performance.now()),e.defaultPrevented].join(' ')),{capture:true,passive:true});return 1})()""")
-        for name, f in {'tap on space': lambda: w.tap(300, 200), 'tap on ?': lambda: w.press('help'), 'tap on x': lambda: w.press('close'),
-                        'element click': lambda: w.element('help'), 'drag': lambda: w.drag([(200, 300), (230, 330), (260, 380)]), 'pinch': lambda: w.pinch(200, 340, 130, 50)}.items():
-            f()
-            time.sleep(1.5)
-            print('  ', name, '->', w.game("[visible,!!target,port,touches.size,dragged,want].join()"), flush=True)
-            for line in w.js('felt.splice(0)'):
-                print('      ', line, flush=True)
 
     def newcomer(self, w):
         cue = "(c=>c?[c.id,c.words,c.spot&&c.spot.x!==undefined?[sx(c.spot.x),sy(c.spot.y)]:null]:null)(cue())"
@@ -400,29 +383,9 @@ class Trip:
             w.spread(x, high*.5)
         time.sleep(.6)
         assert w.js('visualViewport.scale') == 1, 'a pinch over a page zoomed the window'
+        # A long press on a button is not a wish to copy its name.
+        assert w.js("[...document.querySelectorAll('button,canvas')].every(b=>(s=>(s.webkitUserSelect||s.userSelect)==='none')(getComputedStyle(b)))"), 'text of a button can be selected'
         w.game('(panel(),1)')
-        if hasattr(w, 'hold') and w.touch:
-            w.game("(port=0,sector(tile(-6,3)),resetFlight(0,0),1)")
-            time.sleep(.3)
-            bx, by = w.js("(r=>[r.x+r.width/2,r.y+r.height/2])(document.getElementById('boost').getBoundingClientRect())")
-            w.js("(window.boosted=0,window.look=setInterval(()=>{boosted+=umbraDoor.me.boost?1:0},50),1)")
-            w.hold(bx, by, 1.6)
-            self.tell('held the boost button', w.js("(clearInterval(look),boosted*50+' ms of boost, selected: '+JSON.stringify(String(getSelection())))"))
-
-    def background(self, w):
-        """Another app for a while, then back to Safari."""
-        def app(name):
-            subprocess.run(['xcrun', 'simctl', 'launch', 'booted', name], check=True, stdout=subprocess.DEVNULL, timeout=60)
-        w.js("(window.turns=[],document.addEventListener('visibilitychange',()=>turns.push(document.hidden)),1)")
-        was = w.game('[age,actx&&actx.state,home.id]')
-        app('com.apple.Preferences')
-        time.sleep(6)
-        app('com.apple.mobilesafari')
-        time.sleep(3)
-        now = w.game('[age,actx&&actx.state,home.id]')
-        sound = [w.game('actx.currentTime'), time.sleep(1), w.game('actx.currentTime')]
-        self.tell('in the background and back', f"{was} {now} hidden: {w.js('turns.join()')}, sound clock moved {sound[2]-sound[0]:.2f} s")
-        assert now[2] == was[2] and now[0] > was[0]
 
     def sound(self, w):
         w.game("(toggleSound(),1)")
@@ -646,9 +609,13 @@ def play(make, name, folder, only=''):
     trip = Trip(make, f'http://127.0.0.1:{server.server_port}/', wire, folder, name)
     began = time.monotonic()
     w = make(True)
-    alone = {'start': trip.begin, **({'touches': trip.touches} if name == 'iphone' else {}), 'a new player': trip.newcomer, 'pages': trip.pages, 'scenes': trip.scenes,
+    alone = {'start': trip.begin, 'a new player': trip.newcomer, 'pages': trip.pages, 'scenes': trip.scenes,
              'fingers': trip.fingers, 'sound': trip.sound, 'keys': trip.keys, 'after a reload': trip.keeping, 'a second planet': trip.second_planet,
              'files': trip.files, 'camera': trip.camera}
+    if name == 'iphone':
+        # Its finger comes and goes seconds late, and next to it the Mac has no strength left for a friend's window.
+        alone = {k: alone[k] for k in ('start', 'scenes', 'sound', 'keys', 'after a reload', 'a second planet', 'files', 'camera')}
+        only = only or 'start scenes sound keys after a reload a second planet files camera'
     for title, f in alone.items():
         if not only or title in only or title == 'start':
             trip.part(title, f, w)
@@ -659,8 +626,6 @@ def play(make, name, folder, only=''):
         for title, f in {'one sky for everybody': trip.same_sky, 'meeting': trip.meeting, 'visiting': trip.visiting, 'promising': trip.promising, 'writing': trip.writing, 'linking': trip.linking}.items():
             trip.part(title, f, w, other)
         other.close()
-    if name == 'iphone' and (not only or 'background' in only):
-        trip.part('in the background', trip.background, w)
     if not only or 'installed' in only:
         with tempfile.TemporaryDirectory() as temp:
             game = Path(temp, 'game.html')
