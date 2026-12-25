@@ -69,7 +69,7 @@ function fly({file,row:[name,K,DEEP,FULL,arm],trips,seed,rules}){
 }
 if(!isMainThread)parentPort.postMessage(fly(workerData));
 else{
- const [,,file,trips=24,only,rules]=process.argv,parts=4,cores=Math.max(1,require('node:os').availableParallelism());
+ const [,,file,trips=24,only,rules]=process.argv,parts=8,cores=Math.max(1,require('node:os').availableParallelism());
  const rows=only?only.split(',').map(Number):ROWS.map((_,i)=>i);
  const jobs=Array.from({length:parts},(_,k)=>rows.map(i=>({i,file,row:ROWS[i],trips:Math.ceil(trips/parts),rules,seed:77+i*100+k}))).flat();
  const logs=[];let next=0;

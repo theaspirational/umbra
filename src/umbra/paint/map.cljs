@@ -228,7 +228,7 @@
             py (loop [py (+ V (* dy k)) n 0]
                  (if (and (< n 6) (crowded py)) (recur (+ py (if (< py V) 46 -46)) (inc n)) py))
             color (.-col p)
-            text (str (called p) " " (if (< d 1000) (meters d) (str (.toFixed (/ d 1000) 1) " km")))]
+            text (str (called p) " " (meters d))]
         (at [px py (atan2 dy dx)]
             (flare 0 0 18 color 0.5)
             (path [13 -4, 18 0, 13 4] nil color 1.7))
