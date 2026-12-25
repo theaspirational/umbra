@@ -115,5 +115,19 @@ const fly=(g,seconds)=>{for(let i=0;i<seconds*30&&!g('!!guest');i++){net.stamp+=
  for(const g of [F3,O3])net.close(g);
  console.log('PASS new keys and a new lock at the node');
 
+ // Two planets of one person, and nobody learns that. The one that was left can still be visited.
+ {const P=await net.open(file,{node:V}),Q=await net.open(file,{node:V}),R=await net.open(file,{node:V}),go=(g,n)=>g(`travelTo([...others.values()].find(r=>r.p.name==='${n}').p.id)`);
+  const card=(g,h)=>g("readyGuests();markShown();0")||h(`openCard(${JSON.stringify(g('ownKeys().address'))},${JSON.stringify(g('guestKey()'))})`);
+  rich(P);P("home.name='One';readyGuests();markShown();saveHome()");const one=addr(P);await net.pass(500);card(P,Q);await net.until(20000,()=>look(Q,one)?.name==='One','the first planet');
+  card(Q,P);const q=addr(Q);Q("home.name='Friend';saveHome()");await net.until(20000,()=>look(P,q),'their planet');await net.pass(9000);
+  const live=P("[...wires.keys()].find(t=>t.startsWith('umbra/v1/')&&lanes.get(guestKey()).name===t)");assert(live);P('makePlanet("Two")');await net.pass(500);
+  assert(P('home.name')==='Two'&&P('looks.size')===0&&!P(`wires.has('${live}')`),'friends of the first planet are not on the map of the second');
+  await net.pass(90000);P('readyGuests();markShown()');const two=addr(P);await net.pass(500);card(P,R);await net.until(30000,()=>look(R,two)?.name==='Two','the second planet');
+  assert(!P(`[...lanes.keys()].some(k=>k===(keysOf([...others.keys()][0]).w))`),'nobody answers for the planet that waits');
+  Q(`lookAt('${one}',30)`);await net.pass(9000);assert(look(Q,one).name==='One'&&Q('looks.size')===1&&R('looks.size')===1);
+  net.close(P);const S=await net.open(file,{node:V});S(`openCard('${one}','${key(Q,one)}')`);await net.until(20000,()=>look(S,one)?.name==='One','from the node, while its owner is somewhere else');
+  const back=await net.open(file,{node:V,disk:P.disk});assert.equal(back('looks.size'),0);go(back,'One');await net.pass(500);assert.equal(look(back,q)?.name,'Friend','and there they are again');for(const g of [Q,R,S,back])net.close(g);
+  console.log('PASS two planets of one person, each with a door and friends of its own')}
+
  process.exit()
 })().catch(e=>{console.error(e);process.exit(1)});
