@@ -242,7 +242,10 @@ class Trip:
     def same_sky(self, w):
         """Every rock of the four suns, and what the rules answer. Everybody must have the same."""
         w.js("""(window.sum=text=>{let h=2166136261;for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619);return (h>>>0).toString(16)},1)""")
-        rocks = w.game("""(()=>{const fine=[],rough=[],own=home.n;let n=0;for(let i=1;i<=1444;i++){if(i===own||inDark(i))continue;for(const q of belt(i)){n++;fine.push([i,q.i,q.x,q.y,q.r,q.cap].join());rough.push([i,q.i,Math.round(q.x*1e3),Math.round(q.y*1e3),Math.round(q.r*1e3),q.cap].join())}}return [n,sum(rough.join(';')),sum(fine.join(';'))].join(' ')})()""")
+        # Around one and the same planet, so that nothing is left to chance.
+        rocks = w.game("""(()=>{const was=[home.id,home.n],fine=[],rough=[];home.id='23456789abcdefgh';home.n=tile(-6,2);belts.clear();let n=0;
+            for(let i=1;i<=1444;i++){if(!inside(i))continue;for(const q of belt(i)){n++;fine.push([i,q.i,q.x,q.y,q.r,q.cap].join());rough.push([i,q.i,Math.round(q.x*1e3),Math.round(q.y*1e3),Math.round(q.r*1e3),q.cap].join())}}
+            home.id=was[0];home.n=was[1];belts.clear();window.fine=fine;return [n,sum(rough.join(';')),sum(fine.join(';'))].join(' ')})()""")
         self.tell('rocks, to a millimetre, to the last bit', rocks)
         self.tell('places of 300 planets', w.game("sum(Array.from({length:300},(_,i)=>(p=>[p.x,p.y].join())(placeOf({id:'0123456789abcdef'.slice(4)+String(1e4+i).slice(1),n:2+i%360}))).join(';'))"))
         asked = w.game("""(()=>{const said=[];for(let i=0;i<200;i++){const a=i/200;said.push(JSON.stringify(decide(['sunshine',{awake:i}],['pilot',{armour:i%5,load:i*3,trips:i%9}],['place',{sun:2.9*a+.3}])))}return sum(said.join(';'))+' '+sum(said.slice(0,20).join())})()""")
@@ -428,7 +431,10 @@ class Trip:
         w.click('scanCode')
         time.sleep(.6)
         self.picture(w, '16-camera')
-        until(lambda: 'own code' in w.text('sideNote'), 'the code read from the video', 45)
+        try:
+            until(lambda: 'own code' in w.text('sideNote'), 'the code read from the video', 30)
+        except RuntimeError:
+            raise RuntimeError(w.js("[document.getElementById('sideNote').textContent,(v=>[v.videoWidth,v.videoHeight,v.paused,v.readyState,v.hidden,v.currentTime].join())(document.getElementById('eye'))].join(' / ')")) from None
         self.tell('moving code', f'read in {time.monotonic()-began:.1f} s')
         w.js('(clearInterval(film),1)')
         w.game('(panel(),1)')

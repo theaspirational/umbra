@@ -50,6 +50,7 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/play"
           "$RUNNER_TEMP/play/bin/python" -m pip install -q playwright==1.66.1
+          if [ ${{ matrix.engine }} = firefox ]; then sudo apt-get update -qq; sudo apt-get install -qq pulseaudio >/dev/null; pulseaudio --start --exit-idle-time=-1; pactl load-module module-null-sink; fi
           "$RUNNER_TEMP/play/bin/python" -m playwright install --with-deps chromium ${{ matrix.engine }} > "$RUNNER_TEMP/install.log" || { tail -30 "$RUNNER_TEMP/install.log"; exit 1; }
       - run: '"$RUNNER_TEMP/play/bin/python" tests/engines.py ${{ matrix.engine }} ${{ matrix.wide }} --pictures pictures'
       - uses: actions/upload-artifact@v4
@@ -58,32 +59,33 @@ jobs:
           name: pictures-${{ matrix.engine }}${{ matrix.wide }}
           path: pictures
           retention-days: 3
-  mac:
-    needs: build
-    runs-on: macos-15
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        engine: [safari, iphone]
+  sheet:
+    needs: [engines]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: game
-          path: .dev
-      - run: sw_vers; xcrun simctl list devices available | grep -i iphone | head; which safaridriver chromedriver; sudo safaridriver --enable
-      - if: matrix.engine == 'iphone'
-        run: |
-          id=$(xcrun simctl list devices available | grep -m1 'iPhone 1[5-7]' | grep -oE '[0-9A-F-]{36}')
-          echo "PHONE=$id" >> "$GITHUB_ENV"
-          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" | tail -2
-      - run: python3 tests/engines.py ${{ matrix.engine }} --pictures pictures
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: pictures-${{ matrix.engine }}
-          path: pictures
-          retention-days: 3
+          pattern: pictures-*
+          merge-multiple: true
+          path: all
+      - run: |
+          python3 -m pip install -q pillow
+          python3 - <<'E'
+          import base64,io,sys
+          from pathlib import Path
+          from PIL import Image,ImageDraw
+          names=sorted({p.name[:2] if p.name[:2].isdigit() else p.stem.rsplit('-',1)[0] for p in Path('all').glob('*.png')})
+          for kind,engines,w in (('phone',['chromium','webkit','firefox','iphone'],300),('wide',['chromium-wide','webkit-wide','firefox-wide','safari'],420)):
+              for name in names:
+                  found=[(e,p) for e in engines for p in sorted(Path('all').glob(name+'*-'+e+'.png')) if e.endswith('wide')or 'wide' not in p.stem]
+                  if not found: continue
+                  pics=[]
+                  for e,p in found:
+                      i=Image.open(p).convert('RGB');i=i.resize((w,int(i.height*w/i.width)));ImageDraw.Draw(i).text((4,i.height-12),p.stem,fill='yellow');pics.append(i)
+                  s=Image.new('RGB',(w*len(pics),max(i.height for i in pics)))
+                  for k,i in enumerate(pics): s.paste(i,(k*w,0))
+                  b=io.BytesIO();s.save(b,'JPEG',quality=62)
+                  print('PICTURE',kind+'-'+name,base64.b64encode(b.getvalue()).decode())
+          E
