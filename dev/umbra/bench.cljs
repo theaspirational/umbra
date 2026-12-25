@@ -8,11 +8,13 @@
             [umbra.belt :refer [belts]]
             [umbra.helm :refer [arrive]]
             [umbra.home :refer [enter-home save-home]]
-            [umbra.lang :refer [cos sin atan2 round hypot attempt sets! put!]]
+            [umbra.lang :refer [cos sin atan2 round hypot attempt sets! put! each]]
             [umbra.lens :refer [home-view]]
             [umbra.main :as main]
+            [umbra.pack :as pack]
             [umbra.panels :refer [panel]]
             [umbra.pieces :refer [pieces]]
+            [umbra.radio :as radio]
             [umbra.road :refer [raider]]
             [umbra.rules :as rules :refer [RULES engine enact exact decide rings limits]]
             [umbra.space :refer [tile gx gy rim span title-of sunward deep-at ring-of distance pilot-fact place-fact]]
@@ -27,6 +29,8 @@
 (defonce trouble "")
 (defonce note "")
 (defonce last-answers {})                ; question to what was asked and answered
+(defonce mishaps #js [])                 ; what went wrong in flight since a change
+(defonce friends "")                     ; in a workshop: who is here and has the last change
 
 (defn- all-pieces [files]
   (for [[file text] (js/Object.entries files) p (pieces text)] (assoc p :file file)))
@@ -59,6 +63,7 @@
         (set! trouble (str why "\nThe set before it is back in force. It was asked:\n" asked))
         (try (enact files) (catch :default _ (set! files RULES) (enact RULES)))
         (tell-line)
+        (.push mishaps (str "Rules: " trouble))
         (send #js {:trouble trouble})))
 (set! rules/watcher
       (fn [asked r]
@@ -132,6 +137,24 @@
       (let [value (js/eval text)]
         #js {:value (if (nil? value) "nil" (str value)) :out @out}))))
 
+;; ---------- does the game still fly? ----------
+(defn watch-flight "Every error from now on goes to tell." [tell]
+  (.addEventListener js/globalThis "error"
+                     (fn [e]
+                       (let [text (str "In flight: " (.-message e) "\n" (some-> e .-error .-stack))]
+                         (when (< (.-length mishaps) 9) (.push mishaps text))
+                         (tell text)))))
+
+(defn ^:async steady "Lets the game fly for a moment after a change. Throws what went wrong." []
+  (set! (.-length mishaps) 0)
+  (await (js/Promise. (fn [done]
+                        (let [frames (atom 0)
+                              look (fn look [] (if (or (pos? (.-length mishaps)) (> (swap! frames inc) 24)) (done) (js/requestAnimationFrame look)))]
+                          (js/requestAnimationFrame look)
+                          (js/setTimeout done 1500))))) ; a hidden page draws nothing
+  (when (pos? (.-length mishaps)) (throw (js/Error. (aget mishaps 0))))
+  true)
+
 ;; ---------- what an outside tool can ask for ----------
 (defn- plain [v]
   (try (js/JSON.parse (js/JSON.stringify v (fn [_ x] (cond (instance? js/Map x) (js/Object.fromEntries x)
@@ -162,6 +185,8 @@
    "place" (fn [o] (place (.-name o)))
    "js" (fn ^:async js [o] (plain (await (js/eval (.-text o)))))
    "eval" (fn [o] (run (.-text o)))
+   "steady" (fn [_] (steady))
+   "friends" (fn [o] (set! friends (.-text o)) true)
    "code" (fn ^:async code [o]
             (await (bring "cljs_deps.js"))
             (doseq [f (.-changed o)] (await (bring f)))
@@ -201,7 +226,8 @@
 ;; ---------- the line to dev.py ----------
 (defn- post [to body & [more]]
   (js/fetch to (js/Object.assign #js {:method "POST" :headers #js {:X-Umbra js/UMBRA.token} :body (js/JSON.stringify body)} more)))
-(defn send [body] (.catch (post "/answer" body) (fn [_])))
+(defonce answer (fn [body] (.catch (post "/answer" body) (fn [_])))) ; a guest of a workshop answers elsewhere
+(defn send [body] (answer body))
 (defn- ^:async ask-server [body] (await (.json (await (post "/do" body)))))
 
 (defn- tell-line "The line at the top of the game." []
@@ -209,7 +235,8 @@
     (let [bad (not= trouble "")]
       (set! (.-textContent dot)
             (str (if bad "✕ " "● ")
-                 (->> (str/split-lines (cond bad trouble (= note "") "rules and code in force" :else note)) (take 6) (str/join "\n"))))
+                 (->> (str/split-lines (cond bad trouble (= note "") "rules and code in force" :else note)) (take 6) (str/join "\n"))
+                 (when (not= friends "") (str "\n" friends))))
       (set! (.. dot -style -color) (if bad "#ff8a7a" "#8effc9")))))
 
 (defn- ^:async open-menu [menu]
@@ -235,10 +262,12 @@
       (do (stash) (js/location.reload))
       (let [r (await (perform o))]
         (tell-line)
-        (send (js/Object.assign #js {:id (.-id o)} r))))))
+        (when (not= (.-do o) "friends") (send (js/Object.assign #js {:id (.-id o)} r)))))))
 
 (defn start "Beside umbra.main/start, once." []
+  (when js/UMBRA.servers (each [b radio/brokers i] (set! (.-url b) (aget js/UMBRA.servers i))))
   (main/start)
+  (when js/UMBRA.servers (pack/start))
   (take-back)
   (let [box (js/document.createElement "div")
         tab (str "p" state/pilot-id (js/Math.floor (js/Date.now)))]
@@ -255,4 +284,4 @@
       (set! (.-onerror line) (fn [] (set! note "dev.py is not running") (tell-line)))
       (set! (.-onopen line) (fn [] (set! note "") (tell-line))))
     (.addEventListener js/globalThis "pagehide" #(post "/answer" #js {:bye tab} #js {:keepalive true}))
-    (.addEventListener js/globalThis "error" #(send #js {:trouble (str "In flight: " (.-message %) "\n" (some-> % .-error .-stack))}))))
+    (watch-flight #(send #js {:trouble %}))))

@@ -15,6 +15,8 @@
   python3 dev.py js 'innerWidth'    any JavaScript in the page
   python3 dev.py save bold | use bold | sets    named sets of rules
   python3 dev.py check              do the rule files load?
+  python3 dev.py workshop           friends fly along and get every change: --link, --new
+  python3 dev.py guests | invite https://…      who is there, and the whole link for your own page
 
 Without a running workbench, check, ask, say, js and tables run in Node.
 The files are the truth: an editor works as well as these commands. For the
@@ -45,6 +47,7 @@ from pathlib import Path
 
 import build
 import cljs
+import workshop
 
 ROOT = build.ROOT
 HOME = ROOT/'.dev'
@@ -147,17 +150,17 @@ def published():
     return json.JSONDecoder().raw_decode(js, js.index('RULES=')+len('RULES='))[0]
 
 
-def page(rules_text, live, token=''):
+def page(rules_text, live, token='', room=None):
     """The game in many small files, so that each can be replaced in flight."""
     shell = build.render(code=' ')
     world = build.metadata()['world']
     engine = base64.b64encode((ROOT/'engine/clips.wasm').read_bytes()).decode()
     head = f"""<script>
-const UMBRA={json.dumps({'token': token, 'live': live})},WORLD='{world}-dev',EDITION='{build.metadata()['version']}';
+const UMBRA={json.dumps({'token': token, 'live': live, 'servers': room and room.servers})},WORLD='{room.world if room else world+'-dev'}',EDITION='{build.metadata()['version']}';
 {build.constants(world, rules_text).replace('</', '<\\/')}
 let CLIPS=null;
 try{{CLIPS=new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob('{engine}'),s=>s.charCodeAt(0))),{{}}).exports}}catch{{}}
-try{{localStorage.setItem('umbra/p3/'+WORLD+'/solo','1')}}catch{{}} // other pilots are no part of an experiment
+{"" if room else "try{localStorage.setItem('umbra/p3/'+WORLD+'/solo','1')}catch{} // other pilots are no part of an experiment"}
 var CLOSURE_BASE_PATH=UMBRA.live+'goog/';
 </script>
 <script src="{live}goog/base.js"></script>
@@ -167,6 +170,10 @@ var CLOSURE_BASE_PATH=UMBRA.live+'goog/';
 <script>umbra.bench.start()</script>
 """
     return shell[:shell.rindex('<script>')]+head+shell[shell.rindex('</script>')+len('</script>\n'):]
+
+
+def sources():
+    return {p.relative_to(ROOT).as_posix(): p.read_text(encoding='utf-8') for p in sorted((ROOT/'src').rglob('*.clj*'))}
 
 
 # ---------- without a browser ----------
@@ -193,14 +200,15 @@ def java_runs():
 
 # ---------- the server ----------
 class Bench:
-    def __init__(self, port):
+    def __init__(self, port, room=None):
         self.token = secrets.token_urlsafe(24)
         self.pages, self.waiting, self.past = {}, {}, []
         self.good = published()     # what a freshly opened page starts with
         self.seen = files()         # what the files held when last looked at
-        self.trouble = ''
+        self.trouble = self.last = ''
         self.count = 0
         self.closing = False
+        self.forms = []             # definitions from the REPL that no file has yet
         self.lock = threading.RLock()
         self.server = http.server.ThreadingHTTPServer(('127.0.0.1', port), self.handler())
         self.server.daemon_threads = True
@@ -209,21 +217,31 @@ class Bench:
         self.live = f'/live/{self.token}/'
         self.compiled = threading.Event()   # the code worked once, so there is something to play
         self.compiler = None
+        self.sources = sources()    # the code that is in force, as text
+        self.room = room and workshop.Workshop(self, note, **room)
+        self.mouth = threading.Lock()
 
     def page(self):
-        if self.compiled.is_set():
-            return page(self.good, self.live, self.token)
+        if self.compiled.is_set() and (not self.room or self.room.world):
+            return page(self.good, self.live, self.token, self.room)
         return ('<meta http-equiv="refresh" content="1"><body style="background:#03060e;color:#cfe3ff;font:15px/1.5 ui-monospace,monospace">'
                 '<pre>'+html.escape(self.trouble or 'Compiling the game. The first time takes about 20 seconds.'))
 
     def compile(self, done):
         """The Java side: it compiles what changes and runs the REPL."""
         self.compiler = subprocess.Popen(cljs.command('-m', 'umbra.dev'), cwd=ROOT, stdin=subprocess.PIPE, text=True)
-        self.compiler.stdin.write(json.dumps({'port': self.port, 'token': self.token})+'\n')
-        self.compiler.stdin.flush()
+        self.to_java({'port': self.port, 'token': self.token, 'workshop': self.room and self.room.config})
         self.done = done
         if self.compiler.wait() and not self.closing:
             note('The compiler stopped. Start dev.py again', False)
+
+    def to_java(self, words):
+        try:
+            with self.mouth:
+                self.compiler.stdin.write(json.dumps(words)+'\n')
+                self.compiler.stdin.flush()
+        except (OSError, ValueError):
+            pass                    # it stopped, and compile() says so
 
     def tell(self, order):
         """Send one order to the open page and wait for its answer."""
@@ -253,6 +271,8 @@ class Bench:
             answer = alone({'do': 'rules', 'files': new})
         self.trouble = '' if answer['ok'] else answer['error']
         if answer['ok']:
+            if self.room and new != self.good:
+                self.room.change(', '.join(answer['value']['changed']), rules=new)
             self.good = new
         return answer
 
@@ -264,7 +284,7 @@ class Bench:
         answer = self.judge(new)
         if answer['ok']:
             with self.lock:
-                self.past.append(old)
+                self.past.append(('rules', old))
                 write(new)
                 self.seen = files()
             note(', '.join(answer['value']['changed']))
@@ -277,8 +297,14 @@ class Bench:
         if what == 'set':
             return self.change(with_number(files(), order['words']))
         if what == 'undo':
+            if sources() != self.sources:
+                return self.restore(self.sources)   # only leave the text behind that never worked
             while self.past:
-                back = self.past.pop()
+                kind, back = self.past.pop()
+                if kind == 'code':
+                    return self.restore(back)
+                if kind == 'form':
+                    return self.forget(back)
                 depth = len(self.past)
                 answer = self.change(back) if back != files() else {'ok': False}
                 del self.past[depth:]   # an undo is not a change to come back to
@@ -289,6 +315,8 @@ class Bench:
             return self.judge(files())
         if what in ('code', 'trouble', 'ready'):
             return self.from_compiler(what, order)
+        if what in ('room', 'guest', 'line', 'guests', 'invite'):
+            return self.from_room(what, order)
         if what in ('save', 'use', 'sets'):
             return named(order, self.change)
         try:
@@ -299,31 +327,129 @@ class Bench:
             answer = alone(order)
         if self.trouble:
             answer['trouble'] = self.trouble
+        if what == 'eval' and answer['ok'] and order.get('share'):
+            self.shared(order)
         return answer
+
+    def restore(self, old):
+        """The code as it was. The compiler sees the files change and does the rest."""
+        now, aside = sources(), HOME/'undone'/time.strftime('%H%M%S')
+        names = [name for name in {**old, **now} if old.get(name) != now.get(name)]
+        for name in names:
+            if name in now:         # what an undo takes away can still be looked at
+                (aside/name).parent.mkdir(parents=True, exist_ok=True)
+                (aside/name).write_text(now[name], encoding='utf-8')
+            if name in old:
+                (ROOT/name).write_text(old[name], encoding='utf-8')
+            else:
+                (ROOT/name).unlink()
+        self.sources = old
+        note('back: '+', '.join(names)+f'. The text it replaced is in {aside.relative_to(ROOT)}')
+        return {'ok': True, 'value': {'changed': names}}
+
+    def shared(self, order):
+        """A form from the REPL that the friends get too."""
+        if self.room and order['share'] == 'once':
+            self.room.change('something for everyone', once=order['text'])
+        elif order['share'] == 'kept':
+            form = (order['text'], order['file'])
+            self.past.append(('form', form))
+            self.forms.append(form)
+            if self.room:
+                name = re.search(r'\bumbra(?:\.\w+)+(?= = )', order['text'])
+                self.room.change(name[0].removeprefix('umbra.') if name else 'a definition', form=form)
+
+    def forget(self, form):
+        """A definition from the REPL is gone: its file is loaded again, then the others that came after it."""
+        if form not in self.forms:
+            return self.do({'do': 'undo'})      # the file was saved since, and took its place
+        self.forms.reverse()
+        self.forms.remove(form)
+        self.forms.reverse()
+        try:
+            answer = self.tell({'do': 'code', 'changed': [form[1]]})
+            for text, file in self.forms:
+                if file == form[1]:
+                    self.tell({'do': 'eval', 'text': text})
+        except LookupError:
+            answer = {'ok': True, 'value': {'loaded': []}}
+        if self.room:
+            self.room.drop_waiting(form)
+            self.room.change('one step back', drop=form)
+        return answer
+
+    def from_room(self, what, order):
+        if not self.room:
+            raise ValueError('No workshop is open: python3 dev.py workshop')
+        if what == 'room':
+            self.room.room(order['code'], order['print'])
+        elif what == 'guest':
+            self.room.hear(order['text'])
+        elif what == 'line':
+            self.room.line(order['server'], order['up'])
+        elif what == 'guests':
+            return {'ok': True, 'value': self.room.list() or 'Nobody else yet'}
+        elif what == 'invite':
+            return {'ok': True, 'value': self.room.invite(order['at'])}
+        return {'ok': True}
+
+    def show_friends(self, text):
+        for page in list(self.pages.values()):
+            page.put({'do': 'friends', 'text': text, 'id': 0})
+
+    def show_trouble(self, text):
+        self.trouble = text
+        for page in list(self.pages.values()):
+            page.put({'do': 'trouble', 'text': text, 'id': 0})
 
     def from_compiler(self, what, order):
         if what == 'ready':
             SESSION.write_text(json.dumps({'port': self.port, 'token': self.token, 'repl': order['repl']}))
             EDITORS.write_text(str(order['repl']))
             self.done()
+            if self.room and self.compiled.is_set():
+                threading.Thread(target=self.welcome, daemon=True).start()
             return {'ok': True}
         if what == 'trouble':
             self.trouble = order['text']
             note(self.trouble, False)
-            for page in list(self.pages.values()):
-                page.put({**order, 'id': 0})
+            self.show_trouble(self.trouble)
             return {'ok': True}
         self.trouble = ''
+        self.last = ''
         fresh = not self.compiled.is_set()
         self.compiled.set()
         if fresh or not order['changed']:
             return {'ok': True}
         try:
             answer = self.tell(order)
+            note(', '.join(order['changed']) if answer['ok'] else answer['error'], answer['ok'])
         except LookupError:
-            return {'ok': True}
-        note(', '.join(order['changed']) if answer['ok'] else answer['error'], answer['ok'])
+            answer = {'ok': True}
+        if answer['ok']:
+            now = sources()
+            if not self.room:
+                self.flown(now)
+            self.forms = [f for f in self.forms if f[1] not in order['changed']]
+            if self.room:
+                self.room.change(', '.join(re.sub(r'^umbra/|\.js$', '', f) for f in order['changed']), files=(workshop.compiled(), now))
         return answer
+
+    def flown(self, now):
+        """This code works. In a workshop that means it flew for a moment too."""
+        if now != self.sources:
+            self.past.append(('code', self.sources))
+            self.sources = now
+
+    def welcome(self):
+        try:
+            while not self.room.code:
+                time.sleep(.05)
+            self.room.begin(self.good)
+            if self.good != files():
+                self.judge(files())
+        except (OSError, ValueError, KeyError) as e:
+            note('The workshop did not open: '+str(e), False)
 
     def watch(self):
         code, last = self.code(), None
@@ -334,7 +460,7 @@ class Bench:
                 if now != self.seen and now == last:    # an editor may still be writing
                     with self.lock:
                         old, self.seen = self.seen, now
-                        self.past.append(old)
+                        self.past.append(('rules', old))
                     answer = self.judge(now)
                     note(', '.join(answer['value']['changed']) if answer['ok'] else answer['error'], answer['ok'])
                 last = now
@@ -403,8 +529,12 @@ class Bench:
                 self.end_headers()
                 line = queue.Queue()
                 line.put({'do': 'rules', 'files': files(), 'id': 0})
+                for text, _ in bench.forms:
+                    line.put({'do': 'eval', 'text': text, 'id': 0})
                 name = (re.search(r'[?&]p=(\w+)', self.path) or ['', secrets.token_hex(4)])[1]
                 bench.pages[name] = line
+                if bench.room and bench.room.open:
+                    bench.room.show()
                 note('game connected')
                 try:
                     while True:
@@ -431,8 +561,9 @@ class Bench:
                         if 'bye' in order:
                             bench.pages.pop(order['bye'], None)
                         elif 'trouble' in order:
-                            bench.trouble = order['trouble']
-                            note(order['trouble'], False)
+                            if order['trouble'] != bench.last:  # it may come with every frame
+                                note(order['trouble'], False)
+                            bench.trouble = bench.last = order['trouble']
                         elif order.get('id') == 0:
                             bench.trouble = order.get('error', '')
                             if bench.trouble:
@@ -467,9 +598,9 @@ def note(text, fine=True):
     print(time.strftime('%H:%M:%S'), '✓' if fine else '✕', text or 'nothing changed', flush=True)
 
 
-def serve(port, show):
+def serve(port, show, room=None):
     cljs.java()                     # says how to get Java if there is none
-    bench = Bench(port)
+    bench = Bench(port, room)
     HOME.mkdir(exist_ok=True)
     SESSION.write_text('')
     os.chmod(SESSION, 0o600)
@@ -482,7 +613,7 @@ def serve(port, show):
     threading.Thread(target=bench.watch, daemon=True).start()
     threading.Thread(target=bench.compile, args=(ready,), daemon=True).start()
     print('Play here:', bench.url, """
-This planet is a separate one, and other pilots do not see it.
+"""+('This planet is a separate one, for this workshop.' if room else 'This planet is a separate one, and other pilots do not see it.')+"""
 Edit src/umbra or rules/*.clp and save. In a second terminal: python3 dev.py repl
 Compiling the game. The first time takes about 20 seconds.
 """, flush=True)
@@ -493,6 +624,8 @@ Compiling the game. The first time takes about 20 seconds.
         print()
     finally:
         bench.closing = True
+        if bench.room:
+            bench.room.close()
         if bench.compiler:
             bench.compiler.stdin.close()
             bench.compiler.wait(10)
@@ -594,7 +727,9 @@ def order_of(words):
         return {'do': what, 'name': text}
     if what == 'set':
         return {'do': 'set', 'words': rest}
-    if what in ('undo', 'state', 'last', 'tables', 'sets', 'check'):
+    if what == 'invite':
+        return {'do': what, 'at': text}
+    if what in ('undo', 'guests', 'state', 'last', 'tables', 'sets', 'check'):
         return {'do': what}
     raise ValueError('Unknown command '+what+'. Try python3 dev.py --help')
 
@@ -616,6 +751,8 @@ def send(order):
         return answer
     if order['do'] in ('save', 'use', 'sets'):
         return named(order, lambda new: write(new) or {'ok': True, 'value': 'in force'})
+    if order['do'] in ('guests', 'invite'):
+        raise ValueError('No workshop is open: python3 dev.py workshop')
     if order['do'] == 'undo':
         raise ValueError('Nothing is running. Git knows older versions: git checkout rules')
     return alone({'do': 'rules'} if order['do'] == 'check' else order)
@@ -624,9 +761,12 @@ def send(order):
 def main(words):
     if words and words[0] in ('-h', '--help', 'help'):
         return print(__doc__)
-    if not words or words[0].startswith('--'):
-        port = int(words[words.index('--port')+1]) if '--port' in words else 8765
-        return serve(port, '--quiet' not in words)
+    if not words or words[0].startswith('--') or words[0] == 'workshop':
+        def given(name, otherwise=None):
+            return words[words.index(name)+1] if name in words else otherwise
+        room = {'servers': (given('--servers') or '').split(',') if '--servers' in words else None, 'fresh': '--new' in words,
+                'port': int(given('--door', 8766)), 'link': '--link' in words} if words[:1] == ['workshop'] else None
+        return serve(int(given('--port', 8765)), '--quiet' not in words, room)
     try:
         if words[0] == 'repl':
             return talk()

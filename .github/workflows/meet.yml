@@ -3,7 +3,7 @@
 name: Meet through public servers
 on:
   push:
-    paths: ['src/umbra/radio.cljs', 'src/umbra/friends.cljs', 'src/umbra/chain.cljs', 'src/umbra/devices.cljs', 'tests/meet.py', '.github/workflows/meet.yml']
+    paths: ['src/umbra/radio.cljs', 'src/umbra/friends.cljs', 'src/umbra/chain.cljs', 'src/umbra/devices.cljs', 'tests/meet.py', 'tests/workshop.py', 'workshop.py', 'dev/umbra/workshop.clj', 'dev/umbra/gate.cljs', 'dev/umbra/pack.cljs', '.github/workflows/meet.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,3 +16,14 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 tests/meet.py
+  workshop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: python3 tests/workshop.py

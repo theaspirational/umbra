@@ -89,7 +89,7 @@ Every price, chance and decision of the game stands in [seven short files](rules
 - **The same facts give the same answer on every device.** Chance, time and place come from outside, numbers have four decimals at most, and the order in which rules fire does not matter. One day two phones can check each other's result that way. They do not do it yet.
 - **The engine can be replaced.** It sits behind [one small interface](src/umbra/rules.cljs). A [second engine](src/umbra/small.cljs) without WebAssembly reads the same files. It takes over where a browser has that switched off, and the tests compare the two.
 
-Motion, drawing, sound and networking are [ClojureScript](src/umbra), because they run on every frame. So is the shape of the map. You can change them in flight too: save a file, or send one function from your editor, and the open game goes on with it. The game asks the rules ten times a second, and at once when something happens.
+Motion, drawing, sound and networking are [ClojureScript](src/umbra), because they run on every frame. So is the shape of the map. You can change them in flight too: save a file, or send one function from your editor, and the open game goes on with it. In a [workshop](DEV.md#change-it-for-your-friends-too) friends fly along and get every change of yours, in a page of its own and never in this file. The game asks the rules ten times a second, and at once when something happens.
 
 **Did the move change the game?** The [tests](tests/rules.cjs) fly v4.1.0 and this version side by side with the same dice, and they never drift apart. In play there are three small differences: heat and raiders react up to a tenth of a second later, numbers are cut to four decimals, and one asteroid of 13,042 is gone because of that.
 
@@ -195,6 +195,7 @@ A tick means that it works in v4.4 or that the tool is in this repository. Open 
 - [x] Phone and laptop play the same planet after one scan
 - [x] The rules of the game in readable files, changed while you play
 - [x] Flight, drawing and everything else changed while you play, from an editor
+- [x] A [workshop](DEV.md#change-it-for-your-friends-too) where one host changes the game and friends feel it mid-flight, with the same raiders for all
 - [ ] Measure real iPhones, Android phones and Macs: frame time, battery, sound. *Next. So far only headless Chromium*
 - [ ] Watch new players in their first minute. *Next*
 
@@ -234,6 +235,7 @@ With Python 3.10+ you can change the rules or a landmark and put the file togeth
 
 ```sh
 python3 dev.py            # change it while you play
+python3 dev.py workshop   # the same while friends fly along
 python3 build.py          # rules, landmarks and the page
 python3 cljs.py           # the code in src/, then the same
 python3 check.py
@@ -246,7 +248,7 @@ wc -c universe.html art/intro.svg
 | Read next | |
 | --- | --- |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Your first landmark, your own world in a fork |
-| [DEV.md](DEV.md) | Changing the rules in a running game, by hand or with Claude Code |
+| [DEV.md](DEV.md) | Changing a running game, by hand or with Claude Code, alone or with friends in it |
 | [HOSTING.md](HOSTING.md) | Publishing, mirrors, updates and offline play |
 | [NODE.md](NODE.md) · [PROTOCOL.md](PROTOCOL.md) · [AWAKENING.md](AWAKENING.md) | Relays, packets of 4.x and 3.4, linked devices, the planet file, the shared sky of v3.4.0 |
 
