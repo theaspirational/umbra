@@ -93,7 +93,7 @@
         book (collect (.-tables next))]
     (try
       (doseq [name [:flight :familiar :pull :ring :asteroid :theft :armour :waking :size :steps :relic :levels
-                    :job :watch :errand]]
+                    :job :watch :errand :trust :words :choice :pot :standing]]
         (when-not (book name) (throw (js/Error. (str "The game needs a (" (cljs.core/name name) " ...) fact.")))))
       (doseq [f (.-tables next)] (check-numbers (aget f 0) (aget f 1) kinds))
       (catch :default e (.close next) (throw e)))

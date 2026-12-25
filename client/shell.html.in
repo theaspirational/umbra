@@ -84,6 +84,14 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 #rank{font-weight:640;color:#86f6ff}
 #rankbar{height:3px;background:#26435c;margin:7px 0 14px}
 #rankfill{background:linear-gradient(90deg,#478cf7,#86f8ff);height:100%}
+#dealState{font-size:19px;color:#f4f8ff;margin:6px 0}
+#dealOver{border:1px solid #ffbe7166;border-radius:11px;padding:2px 13px 12px;margin:10px 0}
+#units{flex:1;min-width:0;font:600 20px system-ui;padding:9px 12px;color:#f5fbff;background:#060f1b;border:1px solid #51859d;border-radius:11px}
+#owe{flex:none}
+#deal .row{flex-wrap:wrap}
+select{font:600 15px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a;border:1px solid #a7d4fa36;border-radius:11px}
+#dealPast div{display:flex;justify-content:space-between;padding:4px 0;font-size:13px;color:#a1b7cf}
+#flick,#eye{width:min(340px,82vw);aspect-ratio:1;border-radius:12px;margin:10px auto;display:block;object-fit:cover;image-rendering:pixelated}
 #collection{display:grid;gap:5px;margin-top:8px;max-height:158px;overflow:auto}
 #collection div{display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:13px}
 </style>
@@ -146,6 +154,11 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <details><summary id="metCount">Planets you know</summary><div id="metList"></div>
 <small>Close to a pilot, open the chat and choose <b>Show my planet</b>. Or send your card, a link. Whoever has it recognises your planet in flight, and your keys prove that it is no imitation. Nobody else can tell. A card cannot be taken back.</small>
 <div class="row"><button id="myCard">Copy my card</button></div></details>
+<details><summary id="creditCount">Promises</summary>
+<p>You got something from a planet you know? Promise it a few units. When you do something for it, it crosses them out. Both of you sign, and nobody in between holds the book.</p>
+<label class="toggle">Beyond what they once gave back, all planets together may owe me<select id="pot"></select></label>
+<div class="row"><button id="sideBySide">Side by side, without internet</button></div>
+<small>A unit is only a count between people who know each other. It is not money: it cannot be bought or sold, light does not turn into units, and nobody pays you out.</small></details>
 </div>
 <div id="move" hidden>
 <h2>Your devices</h2>
@@ -169,7 +182,7 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <div class="row"><button id="spareOut"></button></div>
 <small id="spareGone">The spare key is not on this device. To give new keys, open its file under Copy in a file.</small></details>
 <details><summary>Copy in a file</summary>
-<p>One file carries it all: light, armour, familiars, stars, relics, keys, the planets you know and the place you stopped. Send it to another device and open it in Umbra there.</p>
+<p>One file carries it all: light, armour, familiars, stars, relics, keys, the planets you know, your promises and the place you stopped. Send it to another device and open it in Umbra there.</p>
 <div class="row"><button id="pack" disabled></button><button id="open">Open a file</button></div>
 <input type="file" id="file" hidden>
 <small><b>The file is a copy.</b> Your planet stays here too, and the two do not follow each other. Whoever holds the file holds the planet: its light, its name and its keys. The light has no money value.</small>
@@ -184,6 +197,28 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <div class="row"><button id="keep">Keep mine</button><button id="take">Replace</button></div>
 </div>
 </div>
+<div id="deal" hidden>
+<h2 id="dealName"></h2>
+<div id="dealWith">
+<p id="dealState" role="status"></p>
+<small id="standing"></small>
+<div id="dealOver"><p id="overText"></p><div class="row"><button id="countOver">Count it anyway</button><button id="dropOver">Cross it out</button></div></div>
+<div class="row"><input id="units" type="number" inputmode="numeric" min="1" max="100" step="1" placeholder="Units" aria-label="How many units"><button id="owe">I got something from them</button></div>
+<div class="row" id="debtRow"><button id="paid">They gave back</button><button id="letGo">Let it go</button></div>
+<small id="dealNote" role="status"></small>
+<label class="toggle">They may owe me up to<select id="trust"></select></label>
+<small>Set by you, for this planet only. More becomes possible as it gives back, a little every day. What is over it does not count.</small>
+<div class="row" id="vouchRow"><button id="vouch">Show what others say about me</button></div>
+</div>
+<p id="dealAlone" role="status"></p>
+<details open><summary>Side by side, without internet</summary>
+<div class="row"><button id="showCode"></button><button id="scanCode"></button><button id="sendNote">File</button></div>
+<canvas id="flick" role="img" aria-label="A moving code for the camera of the other device"></canvas>
+<video id="eye" playsinline muted></video>
+<small id="sideNote" role="status"></small></details>
+<details id="dealLog"><summary>What happened</summary><div id="dealPast"></div></details>
+<small>Units are a count between people who know each other, not money. A signed promise cannot be taken back, only crossed out by the one who holds it.</small>
+</div>
 <div id="guide" hidden>
 <h2>Flight guide</h2>
 <div class="steps">
@@ -193,6 +228,7 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <span>◎</span><div><b>Gates</b><small>Tap the bright ring to jump to another gate by its number. Gates stay shut while you carry light.</small></div>
 <span>⌂</span><div><b>Your planet</b><small>Light counts once you carry it home. The more you bring, the more familiars live around it.</small></div>
 <span>∴</span><div><b>Familiars</b><small>They circle your planet, each with a job. Guards shoot raiders that follow you home, couriers carry light, weavers give shade. At home, choose who does what.</small></div>
+<span>⇄</span><div><b>Promises</b><small>Got something from a planet you know? Sign it a few units under Journey. It crosses them out when you give something back.</small></div>
 <span>◉</span><div><b>The sun</b><small>It throws off the rarest light. Its heat wears down your glow: turn back to the dark and it returns. Armour, made at home from light, lets you closer.</small></div>
 <span>▲</span><div><b>Raiders</b><small>They wait on the road home and take part of your load. Boost away, let your familiar fight, or lead them home to your guards.</small></div>
 </div>
@@ -201,7 +237,7 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 <label class="toggle">Chat bubbles<input type="checkbox" id="talks"></label>
 <details><summary>What others see</summary>
 <p>Everyone who opens the game can see where your spirit is, how it moves, its armour, its familiar and its tail, under a name that changes at every launch. Tap a pilot to fly to them.</p>
-<p>Your planet and its name stay hidden until you choose <b>Show my planet</b> or send its card. Those who have seen it recognise you at every launch. Nobody else can. Your light and health are never shown. Raiders, asteroids and stars are your own: others do not see them, and nobody can take your light.</p>
+<p>Your planet and its name stay hidden until you choose <b>Show my planet</b> or send its card. Those who have seen it recognise you at every launch. Nobody else can. Your light and health are never shown. Raiders, asteroids and stars are your own: others do not see them, and nobody can take your light. What you and another planet promised each other, only the two of you see.</p>
 <p>Chat is a short line above your spirit for pilots nearby. All of this passes through two free public servers, EMQX and HiveMQ, without encryption. They see your network address, as any website does. Switch off <b>Fly with others</b> and the game sends nothing, unless you link your devices. Those talk through the same servers in sealed messages that only they can open.</p>
 </details>
 <div class="row"><button id="journey">Journey</button><button id="carry">Your devices</button></div>

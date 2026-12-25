@@ -5,6 +5,7 @@
   (:require [umbra.base :refer [$ on arr sub white save-local]]
             [umbra.canvas :refer [label paint-stones] :refer-macros [saved]]
             [umbra.chores :refer [send-courier]]
+            [umbra.deal :refer [show-deal]]
             [umbra.devices :refer [hand keep-up show-chain wake-link]]
             [umbra.flight :refer [flight]]
             [umbra.friends :as friends :refer [called callsign chat-on set-online sweep transmit]]
@@ -18,12 +19,13 @@
             [umbra.paint.world :refer [world]]
             [umbra.roster]
             [umbra.panels :as panels :refer [panel clear-input text!]]
+            [umbra.parley :refer [converse]]
             [umbra.passport :refer [vouch]]
             [umbra.radio :refer [connected? maintain]]
             [umbra.sky :refer [memory-note open-memory]]
             [umbra.sound :refer [actx hum listen toggle-sound]]
             [umbra.space :refer [adrift at-home deepest sx sy waygate wealth]]
-            [umbra.state :refer [canvas c W H home stage age clock scale view-scale want held boost-finger hover visible low
+            [umbra.state :refer [canvas c W H home stage age clock scale view-scale want held boost-finger hover visible low calm
                                  clean muted link online pilots pilot-id resting?]]
             [umbra.talk :refer [open-talk close-talk nearby]]
             [umbra.touch]
@@ -45,6 +47,7 @@
   (case visible
     "journey" (memory-note)
     "carry" (show-chain)
+    "deal" (show-deal)
     "help" (let [s (who-is-here)] (when (not= (.-textContent ($ "who")) s) (text! "who" s)))
     nil))
 (set! panels/refresh #(info))
@@ -158,7 +161,7 @@
 
 (defn draw [t]
   (js/requestAnimationFrame #(draw %))
-  (when-not (or (.-hidden js/document) (and low (< (- t last-frame) 31)))
+  (when-not (or (.-hidden js/document) (< (- t last-frame) (cond calm 600 low 31 :else 0)))
     (let [seconds (if (zero? last-frame) 0.016 (min 0.14 (/ (- t last-frame) 1000)))
           steps (ceil (* seconds 90))]
       (sets! last-frame t, clock t)
@@ -170,7 +173,7 @@
       (when (and (not (chart-ready?)) (> age 1)) (build-chart chart-row)))))
 
 (defonce ^:private beat
-  (js/setInterval (fn [] (maintain) (transmit) (sweep) (nearby) (vouch) (keep-up)) 120))
+  (js/setInterval (fn [] (maintain) (transmit) (sweep) (nearby) (vouch) (converse) (keep-up)) 120))
 
 (defn ^:export start []
   (paint-stones)
