@@ -4,6 +4,7 @@ import base64
 import functools
 import http.server
 import json
+import os
 import re
 import subprocess
 import sys
@@ -47,6 +48,32 @@ class Pilot:
         command('DELETE', self.path)
 
 
+def pictures(a, b):
+    """What the pages look like, if somebody wants to see it: PICTURES=folder python3 tests/meet.py"""
+    folder = os.environ.get('PICTURES')
+    if not folder:
+        return
+    Path(folder).mkdir(parents=True, exist_ok=True)
+
+    def take(p, name):
+        time.sleep(.7)
+        Path(folder, name+'.png').write_bytes(base64.b64decode(command('GET', p.path+'/screenshot')))
+    for p, other, size in ((a, b, 'phone'), (b, a, 'wide')):
+        address = json.dumps(other.do('ownKeys().address'))
+        take(p, size+'-flight')
+        p.do('openLetters(null);0')
+        take(p, size+'-list')
+        p.do(f'openLetters({address});0')
+        take(p, size+'-talk')
+        p.do('panel("journey");document.getElementById("metCount").parentNode.open=true;document.getElementById("metCount").scrollIntoView();0')
+        take(p, size+'-journey')
+        p.do('panel("help");0')
+        take(p, size+'-help')
+        p.do('panel();openTalk();0')
+        take(p, size+'-chat')
+        p.do('closeTalk();0')
+
+
 def main():
     driver = subprocess.Popen(['chromedriver', '--port=9515'])
     pilots = []
@@ -86,6 +113,18 @@ def main():
             print(f'PASS planet shown and proved, {t-sent:.2f} s', flush=True)
             t = wait('[...looks.values()].some(l=>l.name==="Borshch")', 'a look at the planet', 30)
             print(f'PASS planet on the map of the friend, {t-sent:.2f} s', flush=True)
+            a.do('home.name="Solanum";showPlanet();0')
+            wait(f"!!pilots.get({a.do('pilotID')})?.planet", 'the other planet', 30, b)
+            for p, x in ((a, 0), (b, 9000)):     # out of sight of each other
+                p.do(f'sector(tile(-6,2));resetFlight({x},0);port=0;moved=true;0')
+            for one, two, text in ((a, b, 'Чую тебе. Meet me at Dusk?'), (b, a, 'On my way, with armour 2')):
+                known = json.dumps(two.do('ownKeys().address')), json.dumps(one.do('ownKeys().address'))
+                sent = time.monotonic()
+                assert one.do(f'writeLetter({known[0]},{json.dumps(text)})&&(postNow({known[0]}),true)')
+                t = wait(f'lettersOf({known[1]}).m.some(l=>l[4]==={json.dumps(text)})', 'a private message', 30, two)
+                wait(f'waitingFor(lettersOf({known[0]})).length===0', 'the word that it is there', 15, one)
+                print(f'PASS private message, {t-sent:.2f} s', flush=True)
+            pictures(a, b)
             for i, name in enumerate(('EMQX', 'HiveMQ')):
                 for p in pilots:  # leave only this server to both
                     p.do(f'brokers[{1-i}].hold||=brokers[{1-i}].url;brokers[{1-i}].url="wss://127.0.0.1:1/mqtt";brokers[{1-i}].ws?.close();'

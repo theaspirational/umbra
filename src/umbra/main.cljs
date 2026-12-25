@@ -11,6 +11,8 @@
             [umbra.friends :as friends :refer [called callsign chat-on set-online sweep transmit unseen?]]
             [umbra.helm :refer [stop]]
             [umbra.home :refer [forge save-home settle]]
+            [umbra.mail :refer [show-mail]]
+            [umbra.post :refer [carry-letters]]
             [umbra.hud :as hud :refer [hud stat show-perf]]
             [umbra.lang :refer [min ceil round sets! +!]]
             [umbra.lens :refer [home-view resize set-depth]]
@@ -53,6 +55,7 @@
     "journey" (memory-note)
     "carry" (show-chain)
     "deal" (show-deal)
+    "letters" (show-mail)
     "help" (let [s (who-is-here)] (when (not= (.-textContent ($ "who")) s) (text! "who" s)))
     nil))
 (set! panels/refresh #(info))
@@ -82,6 +85,7 @@
     "home" (home-view)
     "nest" (go-home)
     "crew" (panel "crew")
+    "mail" (panels/open-letters nil)
     "send" (send-courier)
     "forge" (forge)
     "switch" (panel "planets")
@@ -89,7 +93,7 @@
     "chat" (open-talk)
     "boost" (when (zero? (.-detail e)) (tap-boost)))
   (when (not= id "chat") (.blur ($ id))))
-(doseq [id ["help" "audio" "boost" "home" "nest" "friend" "forge" "chat" "switch" "crew" "send"]]
+(doseq [id ["help" "audio" "boost" "home" "nest" "friend" "forge" "chat" "switch" "crew" "send" "mail"]]
   (let [b ($ id)]
     (set! (.-onmouseenter b) #(set! hover id))
     (set! (.-onmouseleave b) #(set! hover ""))
@@ -134,6 +138,7 @@
             "KeyP" (panel "planets")
             "KeyB" (go-home)
             "KeyV" (toggle-sound)
+            "KeyL" (panels/open-letters nil)
             "KeyC" (if (at-home) (panel "crew") (send-courier))
             ("Enter" "KeyT") (do (.preventDefault e) (open-talk))
             "KeyF" (do (set! hud/show-perf (not show-perf)) (set! (.-checked ($ "meter")) show-perf))
@@ -180,7 +185,7 @@
       (when (and (not (chart-ready?)) (> age 1)) (build-chart chart-row)))))
 
 (defonce ^:private beat
-  (js/setInterval (fn [] (maintain) (transmit) (sweep) (nearby) (vouch) (converse) (visits) (keep-up) (keep-stores) (tend-boxes)) 120))
+  (js/setInterval (fn [] (maintain) (transmit) (sweep) (nearby) (vouch) (converse) (carry-letters) (visits) (keep-up) (keep-stores) (tend-boxes)) 120))
 
 (defn ^:export start []
   (paint-stones)

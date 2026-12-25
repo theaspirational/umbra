@@ -15,6 +15,7 @@
             [umbra.keys :refer [own own-keys keys-of address-of adopt-keys unproven? renew forget-spare mark-shown]]
             [umbra.lang :refer [min max round sets! put! attempt ceil]]
             [umbra.ledger :refer [in-book rows-kept row-mark book-mark share-row book-lists adopt-rows adopt-pot adopt-book]]
+            [umbra.letters :as drawer :refer [adopt-allowed adopt-drawer adopt-letters letter-lists letter-count rows-unlike]]
             [umbra.met :refer [planets file-rows met-mark read-card read-invitation]]
             [umbra.panels :refer [panel opened closed text! hide! clear-input]]
             [umbra.passport :refer [announce-change show-met open-card]]
@@ -70,10 +71,12 @@
             (set! chain/settling 0))
           (file-rows (.-friends o))
           (adopt-book (.-id home) (.-promises o))
+          (adopt-drawer (.-id home) (.-quiet o))
           (doseq [r (.-more o)]
             (adopt-keys (.. r -p -id) (.-k r) false)
             (when-let [record (read-record r)] (keep-record record true))
-            (adopt-book (.. r -p -id) (.-b r)))
+            (adopt-book (.. r -p -id) (.-b r))
+            (adopt-drawer (.. r -p -id) (.-l r)))
           (doseq [n (.-relics o)] (remember n))
           (doseq [[n sky] (.-stars o)] (absorb n sky))
           (save-relics)
@@ -237,16 +240,44 @@
       (.push.apply letters letters (book-lists id)))))
 (defn- say-marks "Whoever has another book, or other planets, says what they have." []
   (set! said-mark (book-mark))
-  (.push letters #js {:e (chain/estate-mark) :q said-mark :i (.-id home)}))
+  (.push letters #js {:e (chain/estate-mark) :q said-mark :i (.-id home) :g (chain/letters-mark)}))
 (defn- compare-books [q] (when (and (some? q) (not= q (book-mark)) (not (on-the-way? (.-id home)))) (share-list (.-id home))))
-(defn- share-page "One row of the present book in pieces of 512 bytes." [id r]
-  (let [text (encode-text (js/JSON.stringify #js {:me (address-of (keys-of id)) :row (share-row (.-a r))})) n (ceil (/ (.-length text) 512)) mark (aget (random-bytes 1) 0)]
+(defn- send-pages "Something about a planet, in pieces of 512 bytes." [id more]
+  (let [text (encode-text (js/JSON.stringify (js/Object.assign #js {:me (address-of (keys-of id))} more))) n (ceil (/ (.-length text) 512)) mark (aget (random-bytes 1) 0)]
     (when (< n 256)
       (dotimes [i n]
         (let [b (js/Uint8Array. 516)]
           (.set b #js [3 mark i n])
           (.set b (.subarray text (* i 512) (* (inc i) 512)) 4)
           (.push pieces-out #js [id b]))))))
+(defn- share-page "One row of the present book." [id r] (send-pages id #js {:row (share-row (.-a r))}))
+
+;; Private messages go the same way. Older editions pass over the field mail.
+(defonce ^:private mail-in (js/Map.))    ; lists of letters, by planet, as they come in
+(defonce ^:private mail-said -1e5)       ; when we last said ours
+(defonce ^:private mail-owed false)
+(defn- compare-mail [g] (when (and (int? g) (not= g (chain/letters-mark))) (set! mail-owed true)))
+(defn- send-mail [id r] (send-pages id #js {:mail r}))
+(defn- say-mail "What is here, when another device has something else." []
+  (when (and mail-owed (> (- (now) mail-said) 6000) (zero? (.-length pieces-out)) (zero? (.-length letters)))
+    (sets! mail-owed false, mail-said (now))
+    (.push.apply letters letters (letter-lists))))
+(defn- hear-mail-list [[id i n rows on ot]]
+  (when (and (string? id) (mine? id) (int? i) (int? n) (<= 0 i) (< i n 20) (array? rows))
+    (adopt-allowed id on ot)
+    (let [old (.get mail-in id) all (if (and old (= (.-length old) n)) old (js/Array. n))]
+      (.set mail-in id all)
+      (aset all i rows)
+      (when (= n (.-length (.filter all some?)))
+        (.delete mail-in id)
+        (let [theirs (js/Map. (.flat all)) unlike (rows-unlike id theirs)]
+          (when-not (on-the-way? id) (doseq [r unlike] (send-mail id r)))
+          ;; They have to hear what is missing here.
+          (when (or (pos? (.-length unlike)) (> (.-size theirs) (letter-count id))) (set! mail-owed true)))))))
+(set! drawer/letters-told
+      (fn [id r]
+        (when (and link (not (.-fresh link)) (not (resting?)) (keys-of id))
+          (if r (send-mail id r) (set! mail-owed true)))))
 (defn- hear-list [id [i n rows pot pt]]
   (when (and (int? i) (int? n) (<= 0 i) (< i n 8) (array? rows))
     (in-book id #(adopt-pot pot pt))
@@ -269,7 +300,8 @@
               (.delete pieces-in mark)
               (attempt (let [o (js/JSON.parse (.replace (.decode plain (apply joined all)) (js/RegExp. "\\u0000+$") ""))
                              id (.find (own-ids) #(when-let [k (keys-of %)] (= (.-me o) (address-of k))))]
-                         (when id (in-book id (fn [] (adopt-rows #js [(.-row o)])))))))))))
+                         (when (and id (.-row o)) (in-book id (fn [] (adopt-rows #js [(.-row o)]))))
+                         (when (and id (.-mail o)) (adopt-letters id (.-mail o))))))))))
 (defn- hear-note "What comes without the planet at home." [S]
   (let [id (if (string? (.-i S)) (.-i S) (.-id home))
         ;; Before 4.8 a device had one list of friends for all planets. It must not join two of yours.
@@ -280,6 +312,8 @@
     (when (= id (.-id home)) (compare-books (.-q S)))
     (when (and (array? (.-bk S)) clear (mine? id)) (hear-list id (.-bk S)))
     (share-estate (.-e S))
+    (compare-mail (.-g S))
+    (when (array? (.-gl S)) (hear-mail-list (.-gl S)))
     (when (and (.-c S) (mine? id)) (hear-piece id (.-c S)))
     (when (and (.-need S) (mine? id) (zero? (.-length letters))) (share-proof id))))
 
@@ -358,6 +392,7 @@
             (when (= (.-id p) (.-id home))
               (when (and (some? (.-m S)) (or (not= (.-m S) (met-mark)) (and (some? (.-j S)) (not= (.-j S) (chain/guests-mark)))) (zero? (.-length letters))) (share-met))
               (compare-books (.-q S)))
+            (compare-mail (.-g S))
             ;; What guests need is not part of the older numbers.
             (share-estate (if (and (some? (.-j S)) (not= (.-j S) (chain/guests-mark))) -1 (.-e S)))
             (when (or (.-ask S) (and less (not take))) (answer S))
@@ -394,6 +429,7 @@
     (when-not (.-fresh link)
       (when (and asked (>= (- (now) answered) 400)) (answer asked))
       (send-lists)
+      (say-mail)
       ;; A device that rests may have signed something just before, or got a row from a third one.
       (when (and (not= said-mark (book-mark)) (zero? (.-length letters)) (zero? (.-length pieces-out))) (say-marks))
       (share-estate nil))
@@ -410,7 +446,7 @@
         (and (not (resting?)) (not (.-hidden js/document)) (> silent 1e4))
         (do (set! chain/last-state (now))
             (save-home)
-            (when (not= told (js/JSON.stringify #js [(planet-now) (.-turn link) (book-mark)])) (tell)))))))
+            (when (not= told (js/JSON.stringify #js [(planet-now) (.-turn link) (book-mark) (chain/letters-mark)])) (tell)))))))
 
 ;; ---------- linking ----------
 (defn settle-with "The choice is made: this device flies from the planet here, or from theirs." [S theirs]
@@ -503,7 +539,7 @@
        (close-lane old)
        (save-local "link" "")))
    (.clear queue)
-   (doseq [m [pieces-in lists-in listed to-list proofs]] (.clear m))
+   (doseq [m [pieces-in lists-in listed to-list proofs mail-in]] (.clear m))
    (sets! letters #js [], pieces-out #js [])
    (set! chain/settling 0)
    (sets! choice nil, offer nil)

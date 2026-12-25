@@ -14,6 +14,7 @@
             [umbra.keys :refer [adopt-keys keys-of link-keys own-keys]]
             [umbra.lang :refer [min max round attempt put! sets!]]
             [umbra.ledger :refer [adopt-book share-book]]
+            [umbra.letters :refer [adopt-drawer share-letters]]
             [umbra.met :refer [file-rows rows-now]]
             [umbra.sky :refer [skies archive absorb remember save-relics]]
             [umbra.state :refer [home others link gone resting?]]
@@ -36,14 +37,16 @@
          :o (if r #js {:p (.-p r) :v (.sort (js/Object.entries (.-v r))) :u (.sort (js/Object.entries (.-u r))) :w (.-w r)} nil)
          :k (when k (js/Object.assign (link-keys id) #js {:u (or (.-u k) "")}))
          :f (by-address (if r (.-f r) (rows-now)))
-         :b b}))
+         :b b
+         :l (share-letters id)}))
 (defn- take-planet [o]
   (let [id (.-i o) r (.-o o)]
     (when r (hear-estate #js {:o #js {:p (.-p r) :v (js/Object.fromEntries (.-v r)) :u (js/Object.fromEntries (.-u r)) :w (.-w r)}}))
     (when (or (= id (.-id home)) (.has others id))
       (when (.-k o) (adopt-keys id (.-k o) false) (own-keys))
       (if (= id (.-id home)) (file-rows (.-f o)) (hear-estate #js {:f (.-f o) :i id}))
-      (adopt-book id (.-b o)))))
+      (adopt-book id (.-b o))
+      (adopt-drawer id (.-l o)))))
 
 (defn shelf-of "The bytes on a shelf, or nil if there is nothing to keep." [i]
   (if (< i PLANETS)
@@ -81,7 +84,7 @@
 
 (defn- main-box [] (.get boxes code))
 (defn- text-of "All but the times that change by themselves." [o]
-  (js/JSON.stringify #js [(.-p o) (.-t o) (.-k o) (.-s o) (.-m o) (.-j o) (.-q o) (.-e o) marks]))
+  (js/JSON.stringify #js [(.-p o) (.-t o) (.-k o) (.-s o) (.-m o) (.-j o) (.-q o) (.-e o) (.-g o) marks]))
 
 (defn- hear-word "The last word of the device that flew, or news of one that flies now." [b kept]
   (if (nil? b)
@@ -92,7 +95,7 @@
           (set! marks (js/Array.from #js {:length SHELVES} (fn [_ i] (or (aget theirs i) 0))))
           (dotimes [i SHELVES] (when (and (not (zero? (aget marks i))) (not= (aget marks i) (mark i))) (.add todo i))))
         ;; Nobody waits for an answer, and the shelves have the rest.
-        (when kept (doseq [k ["ask" "full" "m" "j" "q" "e"]] (js-delete S k)))
+        (when kept (doseq [k ["ask" "full" "m" "j" "q" "e" "g"]] (js-delete S k)))
         (when (and link (not= (.-d S) (.-id link)))
           (let [flying (not (resting?))]
             (hear-state S)
@@ -182,7 +185,7 @@
 
 (set! chain/told-all
       (fn [o]
-        (let [m (str (.-q o) " " (.-e o) " " (.-j o))]
+        (let [m (str (.-q o) " " (.-e o) " " (.-j o) " " (.-g o))]
           (when (not= m counted) (sets! counted m, counted-at -1e6))) ; a promise should not wait
         (set! word o)))
 (set! devices/copy-note #(if (pos? kept-at) (str ". Last copy " (max 0 (round (/ (- (js/Date.now) kept-at) 6e4))) " min ago") ""))

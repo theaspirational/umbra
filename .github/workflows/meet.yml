@@ -3,7 +3,7 @@
 name: Meet through public servers
 on:
   push:
-    paths: ['src/umbra/radio.cljs', 'src/umbra/friends.cljs', 'src/umbra/chain.cljs', 'src/umbra/devices.cljs', 'src/umbra/passport.cljs', 'src/umbra/visit.cljs', 'tests/meet.py', 'tests/workshop.py', 'workshop.py', 'dev/umbra/workshop.clj', 'dev/umbra/gate.cljs', 'dev/umbra/pack.cljs', '.github/workflows/meet.yml']
+    paths: ['src/umbra/radio.cljs', 'src/umbra/friends.cljs', 'src/umbra/chain.cljs', 'src/umbra/devices.cljs', 'src/umbra/passport.cljs', 'src/umbra/visit.cljs', 'src/umbra/wing.cljs', 'src/umbra/letters.cljs', 'src/umbra/post.cljs', 'tests/meet.py', 'tests/workshop.py', 'workshop.py', 'dev/umbra/workshop.clj', 'dev/umbra/gate.cljs', 'dev/umbra/pack.cljs', '.github/workflows/meet.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +21,13 @@ jobs:
           path: .dev/lib
           key: ${{ hashFiles('cljs.py') }}
       - run: python3 tests/meet.py
+        env:
+          PICTURES: pictures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures
+          path: pictures
   workshop:
     runs-on: ubuntu-latest
     timeout-minutes: 8

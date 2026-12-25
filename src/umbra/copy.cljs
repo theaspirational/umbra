@@ -10,6 +10,7 @@
             [umbra.home :refer [planet-of save-home]]
             [umbra.keys :refer [own-keys keys-of]]
             [umbra.ledger :refer [share-book]]
+            [umbra.letters :refer [share-rules]]
             [umbra.met :refer [rows-now]]
             [umbra.sky :refer [archive moons base64 from-base64]]
             [umbra.state :refer [home others]]
@@ -25,10 +26,10 @@
 (defn- star-rows [stars] (.map stars (fn [[n bytes]] #js [n (base64 bytes)])))
 
 (defn pack-one "One planet as text. Editions since 4.2 open it."
-  [planet {:keys [k friends promises relics stars]}]
+  [planet {:keys [k friends promises quiet relics stars]}]
   (file-of 1 "A copy of a planet and its keys. Anyone who has this file holds the planet."
            [["world" js/WORLD] ["saved" (js/Date.now)] ["planets" #js [planet]] ["keys" k]
-            ["friends" (or friends #js [])] ["promises" (or promises nil)] ["relics" (or relics #js [])] ["stars" (star-rows (or stars #js []))]]))
+            ["friends" (or friends #js [])] ["promises" (or promises nil)] ["quiet" (or quiet nil)] ["relics" (or relics #js [])] ["stars" (star-rows (or stars #js []))]]))
 
 (defn pack "All your planets as text, the one at home first, with these [square bytes]
   pairs of stars. Without them it is a copy of the present planet that stays on this device,
@@ -36,7 +37,7 @@
   ([] (save-home) (pack-one (planet-now) {:k (.-k (own-keys)) :relics (js/Array.from archive)}))
   ([stars]
    (save-home)
-   (let [mine {:k (.-k (own-keys)) :friends (rows-now) :promises (share-book (.-id home)) :relics (js/Array.from archive) :stars stars}
+   (let [mine {:k (.-k (own-keys)) :friends (rows-now) :promises (share-book (.-id home)) :quiet (share-rules (.-id home)) :relics (js/Array.from archive) :stars stars}
          rest (js/Array.from (.values others))]
      (if (zero? (.-length rest))
        (pack-one (planet-now) mine)
@@ -46,6 +47,7 @@
                  ["keys" (.concat #js [(:k mine)] (.map rest #(or (keys-of (.. % -p -id)) 0)))]
                  ["friends" (.concat #js [(rows-now)] (.map rest #(.-f %)))]
                  ["promises" (.concat #js [(:promises mine)] (.map rest #(or (share-book (.. % -p -id)) 0)))]
+                 ["quiet" (.concat #js [(:quiet mine)] (.map rest #(share-rules (.. % -p -id))))]
                  ["counts" (.map (.concat #js [tally] rest) (fn [t] #js {:v (.-v t) :u (.-u t) :w (.-w t)}))]
                  ["relics" (:relics mine)] ["stars" (star-rows stars)]])))))
 (defn pack-home "The present planet alone, for somebody else: no stars, no relics but its moons, nothing of your other planets." []
@@ -67,6 +69,7 @@
                                :k (if many (aget (.-keys o) i) (.-keys o))
                                :f (if many (aget (.-friends o) i) (.-friends o))
                                :b (if many (some-> (.-promises o) (aget i)) (.-promises o))
+                               :l (if many (some-> (.-quiet o) (aget i)) (.-quiet o))
                                :v (some-> t .-v) :u (some-> t .-u) :w (some-> t .-w)})))
           one (aget found 0)]
       (when (not= (count (set (.map found #(.. % -p -id)))) (.-length found)) (bad))
@@ -76,6 +79,7 @@
            :keys (.-k one)
            :friends (.-f one)
            :promises (.-b one)
+           :quiet (.-l one)
            :counts (when many one)
            :more (.slice found 1)
            :relics (.slice (.-relics o))
