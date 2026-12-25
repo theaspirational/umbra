@@ -26,7 +26,7 @@
             [umbra.radio :refer [reconnect]]
             [umbra.sky :refer [moons]]
             [umbra.sound :refer [bell say-line]]
-            [umbra.space :refer [title-of]]
+            [umbra.space :refer [title-of at-home]]
             [umbra.state :refer [home others age shards cargo rare vital warm hot-at woke-at shots light visible link gone resting?
                                  runner courier-load bolts along shade]]))
 
@@ -258,7 +258,7 @@
         (set! (.-onclick button) go)
         (.append row button)))
     row))
-(defn- about [light arm] (str "✦ " (.toLocaleString light "en") (when (pos? arm) (str " · armour " arm))))
+(defn- about [light arm] (str "◆ " (.toLocaleString light "en") (when (pos? arm) (str " · armour " arm))))
 (defn show-estate "Your planets, the present one first." []
   (when (= visible "planets")
     (text! "ownNote" (cond (resting?) "Another device flies now."
@@ -273,7 +273,7 @@
   (set! (.-value ($ "planetName")) (.-name home))
   (set! (.-value ($ "newName")) "")
   (text! "renamed" "Rename")
-  (set! (.-open ($ "another")) (zero? (.-size others)))
+  (hide! "friend" (not (at-home)))
   (show-estate))
 
 (set! (.-onsubmit ($ "nameForm"))

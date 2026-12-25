@@ -99,11 +99,20 @@ def play(js, post):
     js(game+"el('home').click()")
     until(lambda: js(game+"return el('home').hidden"), 'Find me')
     print('PASS default sound, pinch and Find me', flush=True)
-    # The corner of the screen is open space beyond the planet.
-    post('actions', {'actions': [{'type': 'pointer', 'id': 'tap', 'parameters': {'pointerType': 'touch'},
-         'actions': [{'type': 'pointerMove', 'origin': 'viewport', 'duration': 0, 'x': cx+150, 'y': cy-300},
-                     {'type': 'pointerDown', 'button': 0}, {'type': 'pointerUp', 'button': 0}]}]})
-    until(lambda: js(game+"return !el('nest').hidden"), 'leaving home by a tap')
+    # The corner of the screen is open space beyond the planet. A newcomer sees
+    # the way home with the first light, or once home is far.
+    tapped = [0]
+
+    def left():
+        if js(game+"return !el('nest').hidden"):
+            return True
+        if time.monotonic() > tapped[0] + 2:
+            post('actions', {'actions': [{'type': 'pointer', 'id': 'tap', 'parameters': {'pointerType': 'touch'},
+                 'actions': [{'type': 'pointerMove', 'origin': 'viewport', 'duration': 0, 'x': cx+150, 'y': cy-300},
+                             {'type': 'pointerDown', 'button': 0}, {'type': 'pointerUp', 'button': 0}]}]})
+            tapped[0] = time.monotonic()
+        return False
+    until(left, 'leaving home by a tap', 60)
 
     def journey(check):
         return js(game+"""
@@ -114,7 +123,7 @@ def play(js, post):
         """ % check)
     until(lambda: journey("/✦ [1-9]/.test(el('memoryCount').textContent)"), 'a star woken in flight')
     js(game+"el('nest').click()")
-    until(lambda: js(game+"return el('nest').hidden"), 'the house button leading home')
+    until(lambda: js(game+"return el('nest').hidden"), 'the house button leading home', 60)
     print('PASS flight from home, a first star and the way back', flush=True)
     saved = js("return localStorage.getItem('umbra/p3/rings/home')")
     number = json.loads(saved)['n']

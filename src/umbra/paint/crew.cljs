@@ -6,12 +6,12 @@
   (:refer-clojure :exclude [min max])
   (:require [umbra.base :refer [PI T gold white clamp]]
             [umbra.canvas :refer [new-canvas flare arc ellipse label diamond stroke!] :refer-macros [saved at path]]
-            [umbra.crew :refer [jobs crew-size escort-size skill]]
-            [umbra.lang :refer [min max cos sin floor each *! sets!]]
+            [umbra.crew :refer [jobs crew-size escort-size idle-count skill]]
+            [umbra.lang :refer [min max cos sin hypot floor each *! sets!]]
             [umbra.paint.spirit :refer [guide]]
             [umbra.rules :refer [law]]
             [umbra.space :refer [span near sx sy edge away radius gx gy ground-of guarded? lights]]
-            [umbra.state :as state :refer [c dpr me home stage age scale view-scale less-motion hunters bolts runner along]]))
+            [umbra.state :as state :refer [c dpr me home stage age scale view-scale less-motion hunters bolts runner along clock]]))
 
 (def ^:private colours (let [[amber aqua pink leaf violet] lights]
                          {"guard" amber "courier" aqua "lamplighter" violet "gardener" leaf "weaver" pink "" white}))
@@ -45,22 +45,30 @@
 
 ;; A crowd is drawn from pictures: 48 moments of one beat of the wings for each job.
 (def ^:private moments 48)
-(def ^:private room 25)                  ; units from the middle of a picture to its edge
+(def ^:private room 20)                  ; units from the middle of a picture to its edge
 (defonce ^:private pictures (js/Map.))
+(defonce ^:private painted 0)            ; how many in this frame
+(defonce ^:private painted-at -1)
 (defn- picture [job i]
   (let [key (str job i)]
     (or (.get pictures key)
-        (let [img (new-canvas 120 120) screen state/c]
+        (let [size (* 4.8 room) img (new-canvas size size) screen state/c]
           (set! state/c (.getContext img "2d"))
           (sets! (.-lineJoin state/c) "round", (.-lineCap state/c) "round")
-          (try (at [60 60 0 (/ 60 room)] (draw-one job (/ (* i T) moments beat)))
+          (try (at [(/ size 2) (/ size 2) 0 2.4] (draw-one job (/ (* i T) moments beat)))
                (finally (set! state/c screen)))
           (.set pictures key img)
+          (.set pictures job img)        ; stands in for those that are not painted yet
+          (set! painted (inc painted))
           img))))
 (defn- draw-kept [job t]
   (if (> (* view-scale dpr) 3)           ; so close that a picture would be soft
     (draw-one job t)
-    (.drawImage c (picture job (mod (floor (/ (* t beat moments) T)) moments)) (- room) (- room) (* 2 room) (* 2 room))))
+    (let [i (mod (floor (/ (* t beat moments) T)) moments)]
+      ;; Only a few are painted in one frame, so that a crowd does not hold up the start.
+      (when (not= painted-at clock) (sets! painted-at clock, painted 0))
+      (.drawImage c (or (.get pictures (str job i)) (when (> painted 5) (.get pictures job)) (picture job i))
+                  (- room) (- room) (* 2 room) (* 2 room)))))
 
 ;; ---------- the orbits ----------
 (def ^:private lean 0.36)                ; the plane is turned clockwise by this
@@ -73,6 +81,10 @@
                (filter #(pos? (second %)) (conj (mapv (fn [job] [job (or (aget crew job) 0)]) jobs) ["" idle]))))
 (defn- reach-of "The long half of an orbit." [r i] (+ r 24 (* i 12)))
 
+(defn in-orbit? "Is a place, counted from the middle of the own planet, among the familiars around it?" [r x y]
+  (let [n (count (teams (.-crew home) (idle-count))) a (+ (reach-of r (dec n)) 14)
+        u (+ (* x turn-x) (* y turn-y)) v (- (* y turn-x) (* x turn-y))]
+    (< (hypot (/ u a) (/ v (+ (* a flat) 10))) 1)))
 (defn- spot "Where the k-th of n is, from the middle of the planet, and how near it is: -1 behind, 1 in front." [r i k n t visit]
   (let [a (reach-of r i)
         q (+ (/ (* k T) n) (* i 2.4) (* t (/ 13 a)))

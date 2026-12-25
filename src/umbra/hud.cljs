@@ -3,32 +3,43 @@
   "Everything that lies over the world: numbers, buttons, bubbles. The buttons
   are real ones in the page, invisible, moved under what is drawn here."
   (:refer-clojure :exclude [min max])
-  (:require [umbra.base :refer [$ PI T now clamp gold ice white sub dark]]
+  (:require [umbra.base :refer [$ PI T now clamp gold ice white sub dark meters]]
             [umbra.canvas :refer [flare arc box label text-width diamond stroke!] :refer-macros [saved at path]]
             [umbra.friends :refer [callsign hue-of chat-on mutes mine audible unseen?]]
             [umbra.crew :refer [crew-total idle-count]]
+            [umbra.cues :refer [cue too-early?]]
             [umbra.home :refer [here]]
             [umbra.lang :refer [min max sin pow floor log10 each]]
             [umbra.neighbours :refer [name-of how-old]]
             [umbra.paint.planet :refer [house]]
+            [umbra.paint.spirit :refer [guide]]
             [umbra.paint.sun :refer [tone]]
             [umbra.radio :refer [brokers connected?]]
             [umbra.rules :refer [rings armour]]
-            [umbra.space :refer [span sx sy edge ring-of deep-at sun-here out-of free adrift at-home look-world title-of wealth]]
+            [umbra.space :refer [span distance sx sy edge ring-of deep-at sun-here out-of free adrift at-home look-world title-of wealth]]
             [umbra.state :refer [c W H me home age port cx cy scale view-scale compact coarse hover visible clean muted flash notice
-                                 map-open cargo shards pilots pilot-id online courier-load runner weather guest]]
+                                 map-open cargo shards pilots pilot-id online courier-load runner weather guest novice?]]
             [umbra.talk :refer [talking?]]))
 
 (defonce ^:private name-end 0)            ; how wide the name at the top is
 (defonce show-perf false)
 (defonce stat "")                        ; frames per second, for the help page
 
+(defonce ^:private spots #js {})          ; middle and radius of the round ones, for a cue
 (defn- region "Puts a real button under a drawing." [id x y w h]
+  (aset spots id #js [(+ x (/ w 2)) (+ y (/ w 2)) (/ w 2)])
   (let [b ($ id) place (str x " " y " " w " " h)]
     (when (not= (.-place b) place)
       (set! (.-place b) place)
       (js/Object.assign (.-style b) #js {:left (str x "px") :top (str y "px") :width (str w "px") :height (str h "px")}))))
-(defn- hide "Says whether a button is hidden." [id hidden] (set! (.-hidden ($ id)) hidden))
+(defonce ^:private came #js {})           ; when each button came into sight
+(defn- hide "Says whether a button is hidden." [id hidden]
+  (cond hidden (aset came id nil) (nil? (aget came id)) (aset came id age))
+  (set! (.-hidden ($ id)) hidden))
+(defn- ease "A button does not jump into sight, it fades in." [id draw]
+  (set! (.-globalAlpha c) (clamp (* 3 (- age (or (aget came id) -9))) 0 1))
+  (draw)
+  (set! (.-globalAlpha c) 1))
 
 (defn- round-button [id x y r]
   (let [h (= hover id)]
@@ -51,7 +62,7 @@
              15 y 11 sub "left" 500 true))))
 
 (defn- planets-button "The name of the present planet opens the list of yours." [far y]
-  (let [hidden (or far (not (at-home)) clean (not= visible ""))]
+  (let [hidden (or far (not (at-home)) clean (not= visible "") (too-early? "switch"))]
     (hide "switch" hidden)
     (when-not hidden (region "switch" (if compact 6 18) (- y 24) (+ name-end 34) 44))))
 (defn- where-line [y]
@@ -76,17 +87,20 @@
           (set! (.-shadowBlur c) 5)
           (label name 0 -8 (* size fit) white "left" 600)
           (set! name-end (* fit (text-width name)))
-          (when (and (at-home) (not far) (not clean))
+          (when (and (at-home) (not far) (not clean) (not (too-early? "switch")))
             (let [x (+ name-end 9)] (path [x -10, (+ x 4.5) -5.5, (+ x 9) -10] nil (if (= hover "switch") white ice) 1.8))))
-        (label (if far (str "✦ " (wealth) " light gathered") part)
-               0 12 (cond (< W 360) 9 compact 10 :else 11) (if far sub color) "left" 500 true)
-        (house 5 32 0.5 ice)
-        (label shards 17 32 13 ice "left" 600 true)
-        (when (pos? cargo)
-          (let [x (+ 30 (text-width shards))]
-            (diamond x 32 4 "#80ffd5" true)
-            (label cargo (+ x 10) 32 13 "#80ffd5" "left" 600 true)))
-        (who-line 53))))
+        ;; Before the first light is home there is less to read here.
+        (let [new (novice?)]
+          (when-not new
+            (label (if far (str "◆ " (wealth) " light gathered") part)
+                   0 12 (cond (< W 360) 9 compact 10 :else 11) (if far sub color) "left" 500 true)
+            (house 5 32 0.5 ice)
+            (label shards 17 32 13 ice "left" 600 true))
+          (when (pos? cargo)
+            (let [x (if new 5 (+ 30 (text-width shards))) y (if new 13 32)]
+              (diamond x y 4 "#80ffd5" true)
+              (label cargo (+ x 10) y 13 "#80ffd5" "left" 600 true)))
+          (who-line (if new 34 53))))))
 
 (defn- sound-button [x y r]
   (round-button "audio" x y r)
@@ -100,10 +114,12 @@
   (let [hidden (or (not chat-on) (not online) (unseen?) (not= visible "") (talking?) (zero? (.-size pilots)) (zero? (.-length (audible))))]
     (hide "chat" hidden)
     (when-not hidden
-      (round-button "chat" x y r)
-      (at [x y]
-          (doto c (.beginPath) (.moveTo -4 4) (.lineTo -5 9) (.lineTo 1 5) (.ellipse 0 -1 9 6.5 0 1.4 (+ 1.4 (* T 0.93))) (.closePath))
-          (stroke! white 1.7)))))
+      (ease "chat"
+            (fn []
+              (round-button "chat" x y r)
+              (at [x y]
+                  (doto c (.beginPath) (.moveTo -4 4) (.lineTo -5 9) (.lineTo 1 5) (.ellipse 0 -1 9 6.5 0 1.4 (+ 1.4 (* T 0.93))) (.closePath))
+                  (stroke! white 1.7)))))))
 
 (defn- message "The line that says what just happened." []
   (when (and (pos? notice) (not map-open))
@@ -195,53 +211,55 @@
         (label "Find me" 43 0 14 white "left" 600))
     (when (> H 425) (ruler (- y 41)))))
 
-(defonce ^:private left-at 0)
-(defn- first-steps "How to fly, once, for nine seconds." []
-  (when (and (> H 450) (< (.-flew home) 2) (<= notice 0) (< cargo 9))
-    (when (zero? left-at) (set! left-at age))
-    (when (> (- age left-at) 9) (set! (.-flew home) 2))
-    (let [y (if compact (- H 125) (- H 69)) x (* W 0.5)]
-      (saved
-       (set! (.-shadowColor c) "#000")
-       (set! (.-shadowBlur c) 6)
-       (set! (.-globalAlpha c) (clamp (/ (- (+ left-at 9) age) 2) 0 1))
-       (label (if coarse "Tap to fly  ·  Drag to look around" "Click to fly  ·  Drag to look around") x y 13 "#dbe6f4" "center" 500)
-       (label (if coarse "Zoom: pinch, or double tap and slide" "Scroll to zoom") x (+ y 21) 12 sub "center" 500)))))
-
-(defn- pill [text y]
+(defn- pill "Between the buttons, or above them if there is no room." [text]
   (set! (.-font c) "600 14px sans-serif")
-  (let [w (+ (text-width text) 34)]
+  (let [w (+ (text-width text) 34) [side y] (corner) y (if (< w (- W (* 2 side) 76)) y (- y 70))]
     (box (- (/ W 2) (/ w 2)) (- y 18) w 36 18 "#060c18e2" "#71dff76e")
     (label text (/ W 2) (+ y 0.5) 14 white "center" 600)))
 
-(defn- advice "One hint at a time, for a new player." [here y]
-  (let [verb (if coarse "Tap" "Click") trips (pos? (or (.-trips home) 0))]
-    (cond
-      (and here (not trips)) (pill (str verb " space to fly and gather light") (if compact (- y 70) y))
-      (and here (pos? (idle-count))) (pill (let [n (idle-count)] (if (= n 1) "A familiar waits for a job" (str n " familiars wait for a job"))) (- y (if (or compact (>= (crew-total) 4)) 70 0)))
-      (and here (zero? (.-arm home)) (>= shards (aget armour 0))) (pill "Armour lets you nearer the sun" (if compact (- y 70) y))
-      (and (not here) (not (adrift)) (not trips) (> cargo 8)) (pill "Now take it home" (if compact (- y 64) y))
-      ;; Every third time at home, until the first light of another sun is there.
-      (and here (pos? (.-arm home)) (zero? (or (.-suns home) 0)) (zero? (js-mod (.-trips home) 3)))
-      (pill "Zoom out: there are other suns to fly to" (if compact (- y 70) y)))))
+(defn- ripple "Rings that run outward from what is meant." [x y r color]
+  (dotimes [i 2]
+    (let [f (mod (+ (* age 0.55) (* i 0.5)) 1) alpha (.-globalAlpha c)]
+      (set! (.-globalAlpha c) (* alpha (- 1 f)))
+      (arc x y (+ r (* f 20)) nil color 2)
+      (set! (.-globalAlpha c) alpha))))
+(defn- fingers "Two of them that come together, as on a map." [x y]
+  (let [f (mod (* age 0.45) 1) d (- 34 (* 24 (min 1 (* 1.6 f)))) alpha (.-globalAlpha c)]
+    (set! (.-globalAlpha c) (* alpha (min 1 (* 5 f) (* 4 (- 1 f)))))
+    (at [x y -0.6]
+        (doseq [s [-1 1]]
+          (path [(* s 40) 0, (* s (+ d 9)) 0] nil (str ice "55") 1.6)
+          (arc (* s d) 0 7 (str ice "40") ice 1.6)))
+    (set! (.-globalAlpha c) alpha)))
 
-(defn- home-buttons []
-  (let [here (at-home) no-friend (or (not here) clean (< (crew-total) 4)) [x y r] (corner)]
-    (hide "nest" here)
-    (hide "friend" no-friend)
-    (when-not (or (not= visible "") clean)
-      (cond
-        (not here)
-        (do (region "nest" (- x r 4) (- y r 5) (+ (* 2 r) 8) (+ (* 2 r) 10))
-            (arc x y (+ r 2) (if (= hover "nest") "#1b3444ec" "#070d19db") "#afddfc34")
-            (arc x y (- r 2) nil ice 2.3)
-            (house x (+ y 1) 1 ice))
-        (not no-friend)
-        (let [w 132 x (- (/ W 2) (/ w 2))]
-          (region "friend" x (- y 21) w 42)
-          (box x (- y 21) w 42 21 (if (= hover "friend") "#143038ee" "#05171de8") (str ice "88"))
-          (label "Show a friend" (/ W 2) (+ y 0.5) 14 white "center" 600)))
-      (when (<= notice 0) (advice here y)))))
+(defn- point-out "Draws the cue of the moment, see cues.cljs." []
+  (when-let [{:keys [id text spot ring words]} (cue)]
+    (saved
+     (set! (.-globalAlpha c) ring)
+     (cond
+       (string? spot) (let [[x y r] (or (aget spots spot) #js [-99 -99 0])] (ripple x y r (if (= spot "forge") gold ice)))
+       (= spot :pinch) (when coarse (fingers (/ W 2) (- (second (corner)) 136)))
+       :else
+       (let [x (sx (.-x spot)) v (sy (.-y spot))]
+         (cond
+           (= id "fly") (do (arc x v 5 ice) (ripple x v 7 ice))
+           (edge x v 24) (guide spot "#80ffd5" (str "◆ " (meters (distance spot me))))
+           :else (ripple x v (* view-scale (+ 12 (or (.-r spot) 6))) "#80ffd5")))))
+    (when (and (pos? words) (or (<= notice 0) (= id "boost")))
+      (saved
+       (set! (.-globalAlpha c) words)
+       (pill text)))))
+
+(defn- nest-button "The way home, while you are not there." []
+  (let [here (at-home) hidden (or here clean (not= visible "") (too-early? "nest")) [x y r] (corner)]
+    (hide "nest" (or here (too-early? "nest")))
+    (when-not hidden
+      (region "nest" (- x r 4) (- y r 5) (+ (* 2 r) 8) (+ (* 2 r) 10))
+      (ease "nest"
+            (fn []
+              (arc x y (+ r 2) (if (= hover "nest") "#1b3444ec" "#070d19db") "#afddfc34")
+              (arc x y (- r 2) nil ice 2.3)
+              (house x (+ y 1) 1 ice))))))
 
 (defn- three "Three familiars in orbit." [x y color]
   (at [x y -0.4]
@@ -251,15 +269,17 @@
       (doseq [q [0.5 2.9 4.8]] (arc (* 13 (js/Math.cos q)) (* 5 (sin q)) 2.6 color))))
 
 (defn- crew-button "Sits where the way home is while you are there." []
-  (let [hidden (or (not (at-home)) clean) idle (idle-count)]
+  (let [hidden (or (not (at-home)) clean (too-early? "crew")) idle (idle-count)]
     (hide "crew" hidden)
     (when-not hidden
       (let [[x y r] (corner)]
         (region "crew" (- x r 4) (- y r 5) (+ (* 2 r) 8) (+ (* 2 r) 30))
-        (when (pos? idle) (flare x y (* r (+ 1.75 (* 0.15 (sin (* age 3))))) "#80ffd5" 0.7))
-        (arc x y (+ r 2) (if (= hover "crew") "#1b3444ec" "#070d19db") (if (pos? idle) "#80ffd5" (str ice "44")))
-        (three x y (if (pos? idle) "#80ffd5" white))
-        (label (if (pos? idle) (str "+" idle) (crew-total)) x (+ y r 13) 12 (if (pos? idle) "#80ffd5" sub) "center" 600 true)))))
+        (ease "crew"
+              (fn []
+              (when (pos? idle) (flare x y (* r (+ 1.75 (* 0.15 (sin (* age 3))))) "#80ffd5" 0.7))
+              (arc x y (+ r 2) (if (= hover "crew") "#1b3444ec" "#070d19db") (if (pos? idle) "#80ffd5" (str ice "44")))
+              (three x y (if (pos? idle) "#80ffd5" white))
+              (label (if (pos? idle) (str "+" idle) (crew-total)) x (+ y r 13) 12 (if (pos? idle) "#80ffd5" sub) "center" 600 true)))))))
 
 (defn- send-button "On the road, once a courier would come." []
   (let [load courier-load hidden (or (at-home) (adrift) clean (some? runner) (<= load 0))]
@@ -267,29 +287,33 @@
     (when-not hidden
       (let [[x y r] (corner) y (- y (* 2 r) 30) aqua "#77ffe1"]
         (region "send" (- x r) (- y r) (* 2 r) (+ (* 2 r) 22))
-        (arc x y (- r 3) (if (= hover "send") "#1b3444ec" "#070d19db") (str aqua "88") 1.4)
-        (at [x (- y 1)]
-            (path [-9 5, 0 -7, 9 5] nil aqua 2.2)
-            (diamond 0 6 3.4 "#80ffd5" true))
-        (label (str load " home") x (+ y r 8) 11 aqua "center" 600 true)))))
+        (ease "send"
+              (fn []
+              (arc x y (- r 3) (if (= hover "send") "#1b3444ec" "#070d19db") (str aqua "88") 1.4)
+              (at [x (- y 1)]
+                  (path [-9 5, 0 -7, 9 5] nil aqua 2.2)
+                  (diamond 0 6 3.4 "#80ffd5" true))
+              (label (str load " home") x (+ y r 8) 11 aqua "center" 600 true)))))))
 
 (defn- shield [x y color fill]
   (at [x y] (path [0 -11, 9 -7, 8 3, 0 11, -8 3, -9 -7, 0 -11] fill color 2)))
 
 (defn- forge-button "Sits where the boost button is while you are at home." []
-  (let [hidden (or (not (at-home)) clean (zero? (or (.-trips home) 0)))]
+  (let [hidden (or (not (at-home)) clean (too-early? "forge"))]
     (hide "forge" hidden)
     (when-not hidden
       (let [[side y r] (corner) x (- W side) level (.-arm home)
             price (aget armour level) enough (and price (<= price shards)) top (/ PI -2)]
         (region "forge" (- x r 4) (- y r 5) (+ (* 2 r) 8) (+ (* 2 r) 30))
-        (when enough (flare x y (* r (+ 1.75 (* 0.15 (sin (* age 3))))) gold 0.7))
-        (arc x y (+ r 2) (if (= hover "forge") "#3a2a16ec" "#0f0d10e6") (if enough gold (str gold "44")))
-        (when price (arc x y (- r 2) nil gold 2.4 top (+ top (* (min 1 (max 0.004 (/ shards price))) T))))
-        (shield x y (if (or enough (not price)) gold (str gold "90")) (when-not price (str gold "33")))
-        (when price (label "+" x (+ y 0.5) 14 (if enough white sub) "center" 700))
-        (dotimes [i 4] (diamond (+ (- x 15) (* i 10)) (+ y r 12) 3.2 (if (< i level) gold (str gold "55")) (< i level)))
-        (when price (label price x (- y r 11) 12 (if enough white sub) "center" 600 true))))))
+        (ease "forge"
+              (fn []
+              (when enough (flare x y (* r (+ 1.75 (* 0.15 (sin (* age 3))))) gold 0.7))
+              (arc x y (+ r 2) (if (= hover "forge") "#3a2a16ec" "#0f0d10e6") (if enough gold (str gold "44")))
+              (when price (arc x y (- r 2) nil gold 2.4 top (+ top (* (min 1 (max 0.004 (/ shards price))) T))))
+              (shield x y (if (or enough (not price)) gold (str gold "90")) (when-not price (str gold "33")))
+              (when price (label "+" x (+ y 0.5) 14 (if enough white sub) "center" 700))
+              (dotimes [i 4] (diamond (+ (- x 15) (* i 10)) (+ y r 12) 3.2 (if (< i level) gold (str gold "55")) (< i level)))
+              (when price (label price x (- y r 11) 12 (if enough white sub) "center" 600 true))))))))
 
 (defn- flight-stats []
   (when show-perf
@@ -302,12 +326,13 @@
   (status)
   (let [off (adrift) docked (pos? port)]
     (hide "home" (not off))
-    (hide "boost" (or off docked))
+    (hide "boost" (or off docked (too-early? "boost")))
     (cond
       off (find-me)
-      (not docked) (do (boost-button) (first-steps))))
-  (home-buttons)
+      (not (or docked (too-early? "boost"))) (ease "boost" boost-button)))
+  (nest-button)
   (forge-button)
   (crew-button)
   (send-button)
+  (point-out)
   (flight-stats))
