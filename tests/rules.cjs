@@ -5,13 +5,14 @@
 const load=require('./compat.cjs'),assert=require('node:assert/strict'),zlib=require('node:zlib'),fs=require('node:fs');
 const [,,file,before,minutes=4,seeds=3,first=1]=process.argv;
 const mulberry=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-function open(path,seed,extras={},patch=s=>s){
+function open(path,seed,extras={},patch=s=>s,planet=null){
  const maths=Object.create(Math);for(const k of Object.getOwnPropertyNames(Math))maths[k]=Math[k];let dice=mulberry(seed);maths.random=()=>dice();
  let html=fs.readFileSync(path,'utf8'),m=html.match(/const packed='([^']+)'/)[1];
  html=html.replace(m,()=>zlib.deflateSync(patch(zlib.inflateSync(Buffer.from(m,'base64')).toString())).toString('base64'));
- const g=load(path,html,'https://pilot.example/',{Math:maths,performance:{now:()=>1e4},crypto:{getRandomValues:a=>a.fill(seed*7919+1)},...extras});
- dice=mulberry(seed); // loading the code may have rolled them already
- g('W=800;H=600;centX=400;centY=339;scale=viewScale=1;online=false;settle()');return g
+ const g=load(path,html,'https://pilot.example/',{Math:maths,performance:{now:()=>1e4},crypto:{getRandomValues:a=>a.fill(seed*7919+1)},...planet&&{localStorage:{getItem:k=>k.endsWith('/home')?planet:null,setItem(){}}},...extras});
+ g('W=800;H=600;centX=400;centY=339;scale=viewScale=1;online=false;settle()');
+ dice=mulberry(seed); // loading the code and choosing a planet rolled them too
+ return g
 }
 // The old game rolls its dice in the middle of a condition. Both get the same roll for the same moment.
 const dice="()=>{let x=sin(age*12.9898)*43758.5453;return x-floor(x)}";
@@ -19,7 +20,8 @@ const old=(seed,extras)=>open(before,seed,extras,s=>{
  for(const [a,b] of [['random()<dt*peril','ROLL()<dt*peril'],['random()<dt*rayRate','ROLL()<dt*rayRate']]){assert.equal(s.split(a).length,2,a);s=s.replace(a,b)}
  return s.replace('(()=>{','(()=>{\nconst ROLL='+dice+';')
 });
-const same=(seed,extras)=>{const g=open(file,seed,extras);g('home.crew={};pace=0;exact=v=>v;roll='+dice);return g};
+// The new game knows more squares to live in, so both get the planet that the old one chose.
+const same=(seed,extras,planet)=>{const g=open(file,seed,extras,s=>s,planet);g('home.crew={};pace=0;exact=v=>v;roll='+dice);return g};
 // A pilot of few habits: out, gather, home, spend. It looks only at what both games have.
 const pilot=bold=>`globalThis.fly=(function(){
  let plan='out',goal,until=0,think=0,draw=0,turn=()=>{draw=(draw*16807+11)%2147483647;return draw/2147483647};
@@ -45,7 +47,7 @@ module.exports={open,old,same,pilot,look,apart};
 if(require.main===module){
 let sum=[],total=0;
 for(let seed=+first;seed<+first+ +seeds;seed++){
- const a=old(seed),b=same(seed);a(pilot(seed%2));b(pilot(seed%2));
+ const a=old(seed),b=same(seed,{},a('JSON.stringify(home)'));a(pilot(seed%2));b(pilot(seed%2));
  for(let i=0;i<minutes*60*5;i++){
   a('for(let i=0;i<18;i++)fly.step(1/90)');b('for(let i=0;i<18;i++)fly.step(1/90)');
   const d=apart(JSON.parse(a(look)),JSON.parse(b(look)));

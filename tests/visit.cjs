@@ -7,7 +7,7 @@ const near=(g,x,y=0)=>g(`sector(tile(-6,2));resetFlight(${x},${y});port=0;moved=
 const look=(g,a)=>JSON.parse(g(`JSON.stringify(looks.get('${a}')||null)`));
 const key=(g,a)=>g(`planets.get('${a}')?.w||''`);
 const topics=(since,part)=>net.wire.slice(since).filter(m=>m.t.startsWith(part));
-const rich=g=>g(`home.name='Solanum';home.spent=340;shards=520;home.shown=860;home.used=9;home.crew={guard:3,courier:2,lamplighter:1,gardener:2,weaver:1};home.grown=[{k:34,l:3},null,{k:0,l:1}];remember(5);remember(40);remember(77);saveHome()`);
+const rich=g=>g(`home.name='Solanum';home.spent=340;shards=520;home.shown=860;home.used=9;home.crew={guard:3,courier:2,lamplighter:1,gardener:2,weaver:1};home.grown=[{k:34,l:3},null,{k:0,l:1}];remember(5);remember(40);remember(77);home.moons=[5,40,77];saveHome()`);
 const quiet=g=>g("say=()=>false;0");
 const fly=(g,seconds)=>{for(let i=0;i<seconds*30&&!g('!!guest');i++){net.stamp+=33;g('flight(1/30)')}};
 

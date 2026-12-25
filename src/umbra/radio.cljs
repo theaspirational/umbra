@@ -129,6 +129,10 @@
           (and (.-open b) (zero? due) (> (- t (.-ping b)) 7000))
           (do (put! b due t, ping t) (emit b (js/Uint8Array. #js [192 0]))))))))
 
+(defn reconnect "Hangs up and comes back as a new guest after so many milliseconds." [pause]
+  (each [b (lines)]
+    (hang-up b)
+    (put! b fail 0, retry (+ (now) pause))))
 (defn redial [] (each [b (lines)] (put! b fail 0, retry 0, ping 0)) (maintain))
 
 (defn tune "Listen to one more topic, or without a listener stop." 

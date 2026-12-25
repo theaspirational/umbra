@@ -8,7 +8,7 @@
   planets of one person have nothing in common. Whoever holds the keys holds the
   planet. The formats are in PROTOCOL.md."
   (:refer-clojure :exclude [min max])
-  (:require [umbra.base :refer [joined marks random-bytes read-json save-local]]
+  (:require [umbra.base :refer [joined marks random-bytes random-number read-json save-local]]
             [umbra.lang :refer [min max attempt floor]]
             [umbra.lattice :refer [sha3 key-pair sign valid?]]
             [umbra.sky :refer [base64 from-base64]]
@@ -137,10 +137,12 @@
         (set! own #js {:id id :k k :address (spell (sha3 (from-base64 (.-g k))))})
         (when-not (identical? k old) (keep-keys id k))))
     own))
-(defn- set-keys [k]
-  (let [id (.-id (own-keys))]
-    (keep-keys id k)
-    (set! own #js {:id id :k k :address (spell (sha3 (from-base64 (.-g k))))})))
+(defn- set-keys [id k]
+  (keep-keys id k)
+  (when (and own (= (.-id own) id)) (set! own #js {:id id :k k :address (.-address own)})))
+(defn keys-of "The keys of one of your planets, or nil if it never had any." [id]
+  (if (= id (.-id home)) (.-k (own-keys)) (let [k (aget (kept) id)] (when (and k (string? (.-g k))) k))))
+(defn address-of [k] (spell (sha3 (from-base64 (.-g k)))))
 
 (defn adopt-keys
   "Keys that came with a planet. True if they changed what was here. The person
@@ -156,30 +158,39 @@
           (when (and own (= (.-id own) id)) (set! own nil))
           true)))))
 
-(defn link-keys "What linked devices tell each other. The proof of a change is long and goes on its own." []
-  (let [k (.-k (own-keys))] #js {:g (.-g k) :d (.-d k) :s (.-s k) :v (.-v k) :t (.-t k) :o (.-o k) :w (or (.-w k) "") :l (if (= (.-l k) 0) 0 1) :p (or (.-p k) 0)}))
-(defn unproven? "The proof of the last change is still on another device." []
-  (let [k (.-k (own-keys))] (and (pos? (.-v k)) (= (.-u k) ""))))
+(defn link-keys "What linked devices tell each other. The proof of a change is long and goes on its own."
+  ([] (link-keys (.-id home)))
+  ([id] (when-let [k (keys-of id)] #js {:g (.-g k) :d (.-d k) :s (.-s k) :v (.-v k) :t (.-t k) :o (.-o k)
+                                        :w (or (.-w k) "") :l (if (= (.-l k) 0) 0 1) :p (or (.-p k) 0)})))
+(defn unproven? "The proof of the last change is still on another device."
+  ([] (unproven? (.-id home)))
+  ([id] (let [k (keys-of id)] (and (some? k) (pos? (.-v k)) (= (.-u k) "")))))
 
 (defn mark-shown "Somebody is about to learn the address." []
-  (let [k (.-k (own-keys))] (when (zero? (.-t k)) (set-keys (js/Object.assign #js {} k #js {:t (js/Date.now)})) true)))
-(defn forget-spare [] (set-keys (js/Object.assign #js {} (.-k (own-keys)) #js {:s "" :o (js/Date.now)})))
+  (let [k (.-k (own-keys))] (when (zero? (.-t k)) (set-keys (.-id home) (js/Object.assign #js {} k #js {:t (js/Date.now)})) true)))
+(defn forget-spare [] (set-keys (.-id home) (js/Object.assign #js {} (.-k (own-keys)) #js {:s "" :o (js/Date.now)})))
 
 ;; ---------- who may visit ----------
 (defn guest-key "The key for guests, or \"\" if there is none yet." [] (or (.-w (.-k (own-keys))) ""))
 (defn welcoming? "May those who have the guest key look at the planet?" [] (not= (.-l (.-k (own-keys))) 0))
 (defn admit "Opens the door to guests or closes it. A new lock leaves everyone outside who has the old key." [open lock]
   (let [k (.-k (own-keys))]
-    (set-keys (js/Object.assign #js {} k #js {:l (if open 1 0) :p (max (inc (or (.-p k) 0)) (js/Date.now))
+    (set-keys (.-id home) (js/Object.assign #js {} k #js {:l (if open 1 0) :p (max (inc (or (.-p k) 0)) (js/Date.now))
                                               :w (or lock (guest-key))}))))
 
-(defn renew "A new day key, signed by the spare one. False if this is not the spare key." [spare]
-  (let [k (.-k (own-keys)) g (from-base64 (.-g k)) pair (key-pair (from-base64 spare)) day (random-bytes 32)
-        ver (max (inc (.-v k)) (floor (/ (js/Date.now) 1000)))
+(defn renew
+  "A new day key, signed by the spare one. False if this is not the spare key. The
+  version is the time in seconds. Friends of two planets must not see the same
+  time on both, so a planet that waits gets an earlier one."
+  [id spare]
+  (let [k (keys-of id) g (from-base64 (.-g k)) pair (key-pair (from-base64 spare)) day (random-bytes 32)
+        last (.-v k) time (floor (/ (js/Date.now) 1000))
+        time (if (= id (.-id home)) time (- time (floor (* (min 5e6 (max 0 (- time last))) (/ (random-number) 4294967296)))))
+        ver (max (inc last) time)
         sheet (key-list (sha3 g) ver (.-spare (read-list g)) (hash-of day))]
     (if-not (same? (key-hash (.-pk pair)) (.-spare (read-list g)))
       false
-      (do (set-keys (js/Object.assign #js {} k #js {:d (base64 day) :v ver :u (base64 (joined sheet (.-pk pair) (sign pair sheet)))}))
+      (do (set-keys id (js/Object.assign #js {} k #js {:d (base64 day) :v ver :u (base64 (joined sheet (.-pk pair) (sign pair sheet)))}))
           true))))
 
 (defonce ^:private day nil)

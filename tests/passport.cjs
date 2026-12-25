@@ -96,8 +96,8 @@ const door=(g,a)=>g(`lanes.get('${a}')?.name`);
 
  // Two planets of one person: another planet flies under another number.
  const first=id(quiet),spare=await net.open(file);quiet('f=>propose(unpack(f))')(spare('home.name="Second";shards=5;saveHome();pack([...skies])'));quiet('offer&&moveIn()');near(quiet,0);
- assert(quiet('home.name')==='Second'&&id(quiet)!==first&&quiet('leftId')===0&&addr(quiet)===addr(spare));await net.pass(15000);
- assert(!peer(B,first)&&peer(B,id(quiet))&&!peer(B,id(quiet)).card,'nothing joins the two');net.close(spare);
+ assert(quiet('home.name')==='Second'&&id(quiet)!==first&&quiet('leftId')===0&&addr(quiet)===addr(spare));net.close(spare);await net.pass(15000);
+ assert(!peer(B,first)&&!peer(B,id(quiet)),'one leaves, and nobody comes yet');await net.pass(55000);assert(peer(B,id(quiet))&&!peer(B,id(quiet)).card,'nothing joins the two');
  console.log('PASS two planets of one person stay apart');
 
  // 4.1 in the same sky: it sees pilots as before and passes over the rest.

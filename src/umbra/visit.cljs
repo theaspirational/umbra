@@ -19,7 +19,7 @@
             [umbra.lang :refer [min max put! sets! attempt floor round]]
             [umbra.lattice :refer [sha3 sign valid?]]
             [umbra.met :refer [planets keep-guest-key file-planet card-of]]
-            [umbra.neighbours :refer [looks look-of my-look keep-look drop-look go-there name-of how-old]]
+            [umbra.neighbours :refer [looks look-of my-look keep-look sort-looks go-there name-of how-old]]
             [umbra.panels :as panels :refer [panel text! hide!]]
             [umbra.passport :as passport :refer [afford? flying? papers place shown-at shown-to show-met]]
             [umbra.sound :refer [bell say-line]]
@@ -282,9 +282,16 @@
   (host)
   (wish-on)
   (look-around)
-  (doseq [a (arr (.keys looks)) :let [r (.get planets a)]] (when-not (and r (zero? (.-x r))) (drop-look a))))
+  (sort-looks))
 (defn away-soon "The page is closing or hidden." [] (when (not= lane "") (set! looked-at 0) (when (not= node "") (keep-box lane)) (hurry (box-code lane))))
 
+(defn- leave-door "Another planet of yours is home now. It has a door and friends of its own." []
+  (when (not= lane "") (close-lane lane) (close-box (box-code lane)))
+  (.forEach sought (fn [s _] (close-lane (.-w s)) (close-box (box-code (.-w s)))))
+  (doseq [m [sought wishes given checked-at]] (.clear m))
+  (.clear shown-to)
+  (sets! lane "", asked false, company -1e6, left "", looked-at 0, drawn nil, newest 0, sure false, passport/shown-at -1e6))
+(set! passport/shut-door #(leave-door))
 (sets! passport/door-more #(door-more %1 %2), passport/hear-card #(wish %1 %2), passport/row-buttons #(row-buttons %)
        passport/hear-invitation #(learn %1 %2), passport/before-showing #(do (.clear given) (ready-guests)), panels/show-door #(do (set! sure false) (show-door)))
 (set! (.-onchange ($ "welcome")) #(do (ready-guests) (decide-guests (.-checked ($ "welcome")) nil)))

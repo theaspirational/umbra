@@ -9,72 +9,64 @@
   (:refer-clojure :exclude [min max])
   (:require [umbra.base :refer [now arr check-sum encode-text joined plain]]
             [umbra.chain :as chain :refer [lanes as-note planet-now claim keep-link]]
-            [umbra.devices :as devices :refer [hear-state hear-piece take-news]]
-            [umbra.keys :refer [own-keys unproven?]]
+            [umbra.devices :as devices :refer [hear-state take-news]]
+            [umbra.estate :refer [hear-estate]]
+            [umbra.keys :refer [adopt-keys keys-of link-keys own-keys]]
             [umbra.lang :refer [min max round attempt put! sets!]]
-            [umbra.ledger :refer [adopt-pot adopt-rows book-mark open-book rows-kept share-row]]
-            [umbra.met :refer [planets file-rows]]
+            [umbra.ledger :refer [adopt-book share-book]]
+            [umbra.met :refer [file-rows rows-now]]
             [umbra.sky :refer [skies archive absorb remember save-relics]]
-            [umbra.state :refer [link gone resting?]]
+            [umbra.state :refer [home others link gone resting?]]
             [umbra.vault :refer [node node-open? open-box close-box put-in-box hurry boxes LARGE SMALL]]))
 
 ;; ---------- shelves ----------
-;; 0 to 15 hold squares with their stars and relics, 16 to 19 the planets you know,
-;; 20 the proof of a change of keys, 21 to 28 the promises. Those are long, so such
-;; a shelf goes on in more boxes. All have one size.
-(def SHELVES 29)
-(def ^:private BOOK 21)
+;; 0 to 15 hold squares with their stars and relics. 16 to 23 hold your planets, each
+;; with its keys, the planets it knows and its promises. That may be long, so such a
+;; shelf goes on in more boxes. All have one size.
+(def SHELVES 24)
+(def ^:private PLANETS 16)
 (def ^:private SQUARE 515)
 
 (defn- squares-of [i] (.sort (.filter (arr (js/Set. (.concat (arr (.keys skies)) (arr archive)))) #(= (bit-and % 15) i)) -))
-(defn- rows-of "The latest that fit." [i]
-  (let [mine (.sort (.filter (arr (.values planets)) #(= (bit-and (.charCodeAt (.-a %) 0) 3) i)) #(or (- (.-t %2) (.-t %1)) (if (< (.-a %1) (.-a %2)) -1 1)))]
-    (loop [n (.-length mine)]
-      (let [b (encode-text (js/JSON.stringify (.slice mine 0 n)))]
-        (if (> (.-length b) (- LARGE 8)) (recur (dec n)) b)))))
+(defn- by-address [rows] (.sort (.slice rows) #(if (< (.-a %1) (.-a %2)) -1 1)))
+(defn- planet-file "All of one planet but the light of the one at home, which is in the word. The same text wherever the same is known." [id]
+  (let [r (.get others id) k (keys-of id) b (share-book id)]
+    (when b (set! (.-rows b) (by-address (.-rows b))))
+    #js {:i id
+         :o (if r #js {:p (.-p r) :v (.sort (js/Object.entries (.-v r))) :u (.sort (js/Object.entries (.-u r))) :w (.-w r)} nil)
+         :k (when k (js/Object.assign (link-keys id) #js {:u (or (.-u k) "")}))
+         :f (by-address (if r (.-f r) (rows-now)))
+         :b b}))
+(defn- take-planet [o]
+  (let [id (.-i o) r (.-o o)]
+    (when r (hear-estate #js {:o #js {:p (.-p r) :v (js/Object.fromEntries (.-v r)) :u (js/Object.fromEntries (.-u r)) :w (.-w r)}}))
+    (when (or (= id (.-id home)) (.has others id))
+      (when (.-k o) (adopt-keys id (.-k o) false) (own-keys))
+      (if (= id (.-id home)) (file-rows (.-f o)) (hear-estate #js {:f (.-f o) :i id}))
+      (adopt-book id (.-b o)))))
 
-(defonce ^:private booked nil)           ; the promises shelf by shelf, as long as the book stays the same
-(defn- book-shelves []
-  (when (or (nil? booked) (not= (aget booked 0) (book-mark)) (not (identical? (aget booked 1) (open-book))))
-    (let [b (open-book) rows (.sort (rows-kept) #(if (< (.-a %1) (.-a %2)) -1 1))]
-      (set! booked
-            #js [(book-mark) b
-                 (js/Array.from #js {:length (- SHELVES BOOK)}
-                                (fn [_ k]
-                                  (let [mine (.map (.filter rows #(= (bit-and (.charCodeAt (.-a %) 0) 7) k)) #(share-row (.-a %))) pt (if (zero? k) (.-pt b) 0)]
-                                    (when (or (pos? (.-length mine)) (pos? pt))
-                                      (encode-text (js/JSON.stringify #js {:me (.-address (own-keys)) :rows mine :pot (.-pot b) :pt pt}))))))])))
-  (aget booked 2))
-(defn- take-promises [b]
-  (let [o (js/JSON.parse (.decode plain b))]
-    (when (= (.-me o) (.-address (own-keys)))
-      (adopt-rows (.-rows o))
-      (adopt-pot (.-pot o) (.-pt o)))))
-
-(defn shelf-of "The bytes on a shelf, or nil if there is nothing to keep. The first says which kind it is." [i]
-  (cond
-    (>= i BOOK) (aget (book-shelves) (- i BOOK))
-    (< i 16) (let [ns (.slice (squares-of i) 0 22)]
-               (when (pos? (.-length ns))
-                 (.apply joined nil
-                         (.concat #js [#js [2 (.-length ns)]]
-                                  (.flatMap ns (fn [n] #js [#js [(bit-shift-right n 8) (bit-and n 255) (if (.has archive n) 1 0)]
-                                                            (or (.get skies n) (js/Uint8Array. 512))]))))))
-    (< i 20) (let [b (rows-of (- i 16))] (when (> (.-length b) 2) (joined #js [3 (bit-shift-right (.-length b) 8) (bit-and (.-length b) 255)] b)))
-    :else (let [u (or (.-u (.-k (own-keys))) "") n (count u)] (when (pos? n) (joined #js [4 (bit-shift-right n 8) (bit-and n 255)] (encode-text u))))))
+(defn shelf-of "The bytes on a shelf, or nil if there is nothing to keep." [i]
+  (if (< i PLANETS)
+    (let [ns (.slice (squares-of i) 0 22)]
+      (when (pos? (.-length ns))
+        (.apply joined nil
+                (.concat #js [#js [2 (.-length ns)]]
+                         (.flatMap ns (fn [n] #js [#js [(bit-shift-right n 8) (bit-and n 255) (if (.has archive n) 1 0)]
+                                                   (or (.get skies n) (js/Uint8Array. 512))]))))))
+    (let [ids (.filter (.sort (.concat #js [(.-id home)] (arr (.keys others)))) #(= (bit-and (check-sum (encode-text %)) 7) (- i PLANETS)))]
+      (when (pos? (.-length ids)) (encode-text (js/JSON.stringify (.map ids planet-file)))))))
 
 (defn- mark [i] (if-let [b (shelf-of i)] (check-sum b) 0))
 (defn- take-shelf "Adds what another device left. Nothing here gets lost by it." [b]
-  (let [n (+ (* 256 (aget b 1)) (aget b 2)) text #(.decode plain (.slice b 3 (+ 3 n)))]
-    (case (aget b 0)
-      2 (do (dotimes [k (min 22 (aget b 1))]
-              (let [at (+ 2 (* k SQUARE)) n (+ (* 256 (aget b at)) (aget b (inc at)))]
-                (absorb n (.slice b (+ at 3) (+ at SQUARE)))
-                (when (= (aget b (+ at 2)) 1) (remember n))))
-            (save-relics))
-      3 (when (file-rows (js/JSON.parse (text))) (take-news))
-      4 (when (unproven?) (hear-piece #js [0 1 (text)]))
-      nil)))
+  (when (= (aget b 0) 2)
+    (dotimes [k (min 22 (aget b 1))]
+      (let [at (+ 2 (* k SQUARE)) n (+ (* 256 (aget b at)) (aget b (inc at)))]
+        (absorb n (.slice b (+ at 3) (+ at SQUARE)))
+        (when (= (aget b (+ at 2)) 1) (remember n))))
+    (save-relics)))
+(defn- take-planets [b]
+  (doseq [o (js/JSON.parse (.decode plain b))] (attempt (take-planet o)))
+  (take-news))
 
 ;; ---------- the boxes ----------
 (defonce ^:private code "")              ; the link whose boxes are open
@@ -84,14 +76,14 @@
 (defonce ^:private todo (js/Set.))       ; shelves to compare
 (defonce ^:private busy nil)             ; the one that is open
 (defonce ^:private counted-at 0)
-(defonce ^:private promised 0)           ; the mark of the book in our last word
+(defonce ^:private counted "")           ; the marks of planets and promises in our last word
 (defonce ^:private left-at -1e6)
 (defonce ^:private weight "")            ; progress, turn and shelves when it was left: such news goes at once
 (defonce kept-at 0)                      ; when the node confirmed our last copy
 
 (defn- main-box [] (.get boxes code))
 (defn- text-of "All but the times that change by themselves." [o]
-  (js/JSON.stringify #js [(.-p o) (.-t o) (.-k o) (.-s o) (.-m o) (.-j o) (.-q o) marks]))
+  (js/JSON.stringify #js [(.-p o) (.-t o) (.-k o) (.-s o) (.-m o) (.-j o) (.-q o) (.-e o) marks]))
 
 (defn- hear-word "The last word of the device that flew, or news of one that flies now." [b kept]
   (if (nil? b)
@@ -101,8 +93,8 @@
         (when (array? theirs)
           (set! marks (js/Array.from #js {:length SHELVES} (fn [_ i] (or (aget theirs i) 0))))
           (dotimes [i SHELVES] (when (and (not (zero? (aget marks i))) (not= (aget marks i) (mark i))) (.add todo i))))
-        (js-delete S "ask")
-        (js-delete S "full")
+        ;; Nobody waits for an answer, and the shelves have the rest.
+        (when kept (doseq [k ["ask" "full" "m" "j" "q" "e"]] (js-delete S k)))
         (when (and link (not= (.-d S) (.-id link)))
           (let [flying (not (resting?))]
             (hear-state S)
@@ -133,7 +125,7 @@
                nil)
       (set! busy nil))))
 
-;; Shelves of promises: 5, page, pages, bytes here (2), mark of the whole (4), text.
+;; Shelves of planets: 5, page, pages, bytes here (2), mark of the whole (4), text.
 (def ^:private LEAF (- LARGE 9))
 (defn- four-of [n] #js [(unsigned-bit-shift-right n 24) (bit-and (bit-shift-right n 16) 255) (bit-and (bit-shift-right n 8) 255) (bit-and n 255)])
 (defn- leaves-of [b]
@@ -143,7 +135,7 @@
                      (let [part (.slice b (* p LEAF) (* (inc p) LEAF)) out (js/Uint8Array. LARGE)]
                        (.set out (joined #js [5 p n (bit-shift-right (.-length part) 8) (bit-and (.-length part) 255)] m part))
                        out)))))
-(defn- open-promises "Reads all pages, joins them with ours, and writes them again if there is more here." [i]
+(defn- open-planets "Reads all pages, joins them with ours, and writes them again if there is more here." [i]
   (let [name (fn [p] (str code "/" i (if (zero? p) "" (str "/" p))))
         close (fn [p] (close-box (name p)))
         stop (fn [p] (close p) (set! busy nil))
@@ -156,7 +148,7 @@
                                   lost #(stop p))
                             (put-in-box (name p) (aget leaves p))))))
         compare-all (fn [theirs]
-                      (when theirs (attempt (take-promises theirs)))
+                      (when theirs (attempt (take-planets theirs)))
                       (let [mine (shelf-of i) m (if mine (check-sum mine) 0)]
                         (cond
                           (and theirs mine (= m (check-sum theirs))) (do (aset marks i m) (set! busy nil))
@@ -205,7 +197,7 @@
                    (or (> (- (now) left-at) 30000) (not= weight (weigh))))
           (leave-word)))
       (when (and (nil? busy) (pos? (.-size todo)))
-        (let [i (.. todo values next -value)] (.delete todo i) (if (< i BOOK) (open-shelf i) (open-promises i)))))))
+        (let [i (.. todo values next -value)] (.delete todo i) (if (< i PLANETS) (open-shelf i) (open-planets i)))))))
 
 (defn leave-soon "The page may close in a moment." []
   (when-let [box (when (and (not= code "") word (not (resting?))) (main-box))]
@@ -213,6 +205,7 @@
 
 (set! chain/told-all
       (fn [o]
-        (when (not= (.-q o) promised) (sets! promised (.-q o), counted-at -1e6)) ; a promise should not wait
+        (let [m (str (.-q o) " " (.-e o) " " (.-j o))]
+          (when (not= m counted) (sets! counted m, counted-at -1e6))) ; a promise should not wait
         (set! word o)))
 (set! devices/copy-note #(if (pos? kept-at) (str ". Last copy " (max 0 (round (/ (- (js/Date.now) kept-at) 6e4))) " min ago") ""))

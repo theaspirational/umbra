@@ -12,7 +12,7 @@
   (:require [umbra.base :refer [$ now arr encode-text joined random-bytes plain tidy]]
             [umbra.chain :refer [open-door close-lane lanes seal tell whisper]]
             [umbra.friends :as friends :refer [apart header mutes EAR]]
-            [umbra.keys :refer [own-keys spell unspell four four-at head starts? same? who key-hash day-key mark-shown unproven? welcoming? KEY SIGNATURE]]
+            [umbra.keys :refer [own-keys keys-of address-of spell unspell four four-at head starts? same? who key-hash day-key mark-shown unproven? welcoming? KEY SIGNATURE]]
             [umbra.lang :refer [min max put! sets!]]
             [umbra.lattice :refer [sha3 sign valid?]]
             [umbra.ledger :refer [owes row-of]]
@@ -21,7 +21,7 @@
             [umbra.radio :refer [connected? broadcast]]
             [umbra.sky :refer [from-base64]]
             [umbra.sound :refer [bell say-line]]
-            [umbra.state :refer [home pilots pilot-id left-id online gone visible resting?]]))
+            [umbra.state :refer [home others pilots pilot-id left-id online gone visible resting?]]))
 
 (def place "The first bytes of the hash of this world's name." (.slice (sha3 (encode-text (str "umbra/world/" js/WORLD))) 0 8))
 (def ^:private word-name (encode-text "umbra/word/"))
@@ -47,7 +47,14 @@
 (defonce hear-call (fn [_ _]))            ; what else is said there, see parley.cljs
 
 (defn shown? "Has anybody seen this planet?" [] (pos? (.-t (.-k (own-keys)))))
-(defn flying? "May this device speak for the planet?" [] (and online (connected?) (not gone) (not (resting?)) (some? js/crypto.subtle)))
+(defn flying? "May this device speak for the planet?" [] (and online (connected?) (not gone) (not (resting?)) (not (friends/unseen?)) (some? js/crypto.subtle)))
+(defonce hang-up (fn []))                ; ends all private talks, see parley.cljs
+(defonce shut-door (fn []))              ; forgets who asked for a visit, see visit.cljs
+(defn start-over "Another planet is home. It owes nobody an answer." []
+  (hang-up)
+  (shut-door)
+  (.splice knocks 0)
+  (sets! cards 0, word-at -1e5))
 (defn- word "What a pilot from this planet says." [address id]
   (.slice (sha3 word-name (unspell address) (four id)) 0 16))
 
@@ -115,7 +122,7 @@
         first-time (and (not mine) (or (nil? row) (= (.-x row) 1) (= (.-n row) "")))
         was row
         row (if mine #js {:a address :n (.-name home) :v ver} (file-planet address name ver))]
-    (when-not (or mine (identical? row was)) (whisper #js {:f #js [row]}))
+    (when-not (or mine (identical? row was)) (whisper #js {:f #js [row] :i (.-id home)}))
     (put! p planet row, title (if mine (.-n row) (title-for row)), proof (now), ask (+ (now) ASK), tries 0, first (or (.-first p) first-time), twin mine)
     (when-not (.-told p)
       (set! (.-told p) true)
@@ -260,14 +267,15 @@
 
 (defonce hear-invitation (fn [_ _]))     ; the guest key of a planet you know
 (defn open-card "A card came as a link, and perhaps the guest key with it." [address w]
-  (let [old (.get planets address) known (and old (zero? (.-x old)))]
+  (let [old (.get planets address) known (and old (zero? (.-x old)))
+        ours (some #(= address (some-> (keys-of %) address-of)) (cons (.-id home) (.keys others)))]
     (cond
-      (= address (.-address (own-keys))) (say-line "This is the card of your own planet" 3)
+      ours (say-line "This is the card of your own planet" 3)
       known (say-line (str "You know " (title-for old) " already") 3)
       :else (do (whisper #js {:f #js [(file-planet address "" 0)]})
                 (bell 659 0.8)
                 (say-line "Card kept · you will recognise this planet when you meet" 5)))
-    (when (and (not= w "") (not= address (.-address (own-keys)))) (hear-invitation address w))))
+    (when (and (not= w "") (not ours)) (hear-invitation address w))))
 
 (set! panels/show-planets #(show-met))
 (set! (.-onclick ($ "showPlanet")) #(show-planet))

@@ -3,7 +3,7 @@
   "Your planet is home and wallet. Everything gathered in flight is its light:
   the balance to spend, while the planet keeps the glow of all it ever got."
   (:refer-clojure :exclude [min max abs])
-  (:require [umbra.base :refer [clamp rng tidy read-local save-local some-text?]]
+  (:require [umbra.base :refer [clamp rng tidy read-local save-local some-text? random-number]]
             [umbra.chain :refer [token note]]
             [umbra.crew :refer [crew-of trades skill]]
             [umbra.helm :refer [sector arrive steer-to]]
@@ -14,7 +14,7 @@
             [umbra.space :refer [distance span cols rows rim inside zone gx gy g-x g-y title-of wealth planet-at radius mooring
                                  away guarded? ripe pilot-fact fit-home hub-lift middle]]
             [umbra.state :refer [H me home stage age shards cargo rare vital warm hot-at woke-at track hunters rays shots light
-                                 port homing target moved home-save saved-at gone cx cy cent-y view-scale map-mix pilot-id pilots
+                                 port homing target moved home-save saved-at gone cx cy cent-y view-scale map-mix pilots others
                                  shade came-at along]]))
 
 ;; ---------- what is saved ----------
@@ -50,6 +50,8 @@
          :trips (tame (.-trips v))
          :arm (tame (.-arm v) (dec (.-length limits)))
          :met (tame (.-met v) 1)
+         ;; Relics found from this planet circle it as moons. Before 4.8 nobody wrote down which.
+         :moons (when (array? (.-moons v)) (.slice (.filter (.-moons v) square?) -8))
          ;; Where the last flight stopped: load, square, place, sunlight, health, shade.
          :at (if (and at (square? (aget at 1)))
                (let [health (aget at 5) health (if (nil? health) 1 (js/Number health))]
@@ -97,14 +99,24 @@
         (sets! moved true, port 0, along 1)
         (home-view true)))))
 
-(defn- choose-home "A square of one's own on the quiet rim, chosen once." []
-  (let [r (rng pilot-id)
-        far #(hypot (gx %) (gy %))
-        n (loop [] (let [n (+ 1 (floor (* (r) cols rows)))]
-                     (if (or (pos? (zone n)) (< (far n) 6.6) (> (far n) 8.2)) (recur) n)))]
-    (set! port n)
-    (put! home n n, id (token 12), name (title-of n))
-    (save-home)))
+(def home-squares "The quiet rim, less its very edge and the squares that hold a landmark."
+  (vec (filter #(and (<= 6 (hypot (gx %) (gy %)) 8.4) (not (aget js/ATLAS %))) (range 1 (inc (* cols rows))))))
+(defn new-planet
+  "A planet with nothing on it. It may stand in any of these squares, but not next
+  to another of yours by intention: that you can go from one to the other at
+  once makes distance no trouble, and strangers find nothing that joins them."
+  [name]
+  (let [roll (rng (random-number))
+        taken (set (map #(.. % -p -n) (.values others)))
+        n (loop [] (let [n (home-squares (floor (* (roll) (count home-squares))))]
+                     (if (or (= n (.-n home)) (taken n)) (recur) n)))]
+    (planet-of #js {:id (token 16) :n n :name name :moons #js []})))
+(defn- choose-home "A planet of one's own, from the first second." []
+  (js/Object.assign home (new-planet ""))
+  (js-delete home "shards")
+  (set! port (.-n home))
+  (save-home))
+(defonce settled (fn []))                ; called when the planet at home is known, see estate.cljs
 
 (defn settle "Opens the planet kept on this device, or finds a new one." []
   (try
@@ -120,6 +132,7 @@
             (js/Object.assign home v)))))
     (catch :default _ nil))
   (when (zero? (.-n home)) (choose-home))
+  (settled)
   (wake))
 
 ;; ---------- the load arrives, or burns ----------

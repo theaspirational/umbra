@@ -61,6 +61,18 @@ const wait=ms=>{net.stamp+=ms;net.clock+=ms};
   const M=await net.open(file,{disk:disks.phone,kind:'phone'});await net.until(40000,()=>String(book(M))===String(was),'the book of promises');await net.pass(5000);M('takeTurn()');M(`promiseUnits('${all[0]}',1)`);await net.pass(60000);await net.until(60000,()=>settled(M),'kept');net.close(M);wait(1e6);
   N3=await net.open(file,{disk:N3.disk,kind:'tablet'});N3(`promiseUnits('${all[1]}',1)`);await net.until(60000,()=>book(N3)[2].filter(r=>r[1]===0).length===2,'both promises');console.log('PASS promises, '+[...boxes.keys()].length+' boxes')
   N3('takeTurn()');await net.pass(3000);var N4=N3}
+ // Your other planets go along too, each with its light, keys, friends, guests and promises.
+ {const all=g=>g(`(()=>{const f=i=>{const r=others.get(i),k=keysOf(i),b=shareBook(i);return [i,r?r.p.name:home.name,r?r.p.shards:shards,k.g,k.v,k.w||'',k.l,k.u.length,(r?r.f:rowsNow()).map(x=>x.a[0]+x.n+x.w).sort().join(),b.rows.map(x=>x.a[0]+x.m.length).sort().join()].join('|')};return [home.id,...others.keys()].map(f).sort().join('\\n')})()`);
+  const known=(g,c,n)=>g(`filePlanet('${c.repeat(51)}0','${n}',0);keepGuestKey('${c.repeat(51)}0','${c.repeat(26)}')`);
+  N4('makePlanet("Second")');await net.pass(500);earn(N4,60);known(N4,'2','Two');N4(`readyGuests();markShown();promiseUnits('${'2'.repeat(51)}0',3)`);await net.pass(500);
+  N4('makePlanet("Third")');await net.pass(500);earn(N4,7);known(N4,'3','Three');assert.equal(N4('home.name+others.size'),'Third2');await net.pass(60000);await net.until(90000,()=>settled(N4),'kept');
+  const was=all(N4);assert(was.includes('|Second|60|')&&was.includes('2Two22222222222222222222222222')&&was.includes('|21')&&!was.includes('undefined'));net.close(N4);wait(1e6);
+  let M=await net.open(file,{disk:disks.phone,kind:'phone'});await net.until(60000,()=>all(M)===was,'all planets');assert(M('home.name')==='Third'&&M('!resting()')&&M('shelf().length')===1);
+  assert(M(`!planets.has('${'2'.repeat(51)}0')&&planets.size===1`),'friends of one planet stay with it');
+  // From there to another planet, whose door is closed now. The first device follows.
+  M(`travelTo([...others.values()].find(r=>r.p.name==='Second').p.id)`);await net.pass(3000);earn(M,5);M("$('welcome').checked=false;$('welcome').onchange()");await net.pass(60000);await net.until(60000,()=>settled(M),'kept');const now=all(M);assert(now.includes('|Second|65|')&&now!==was);net.close(M);wait(1e6);
+  N4=await net.open(file,{disk:N4.disk,kind:'tablet'});await net.until(60000,()=>all(N4)===now,'back again');assert(N4('home.name')==='Second'&&N4('!welcoming()'));
+  assert.deepEqual([...new Set([...boxes.values()].map(b=>b.data.length))].filter(Boolean).sort(),[11630,2430]);console.log('PASS several planets, '+boxes.size+' boxes')}
  // Turned off, nothing goes there any more.
  N4(`$('nodeUrl').value='';$('nodeForm').onsubmit({preventDefault(){}})`);await net.pass(1000);const n=net.wire.length,asked=net.vault.asked.length;earn(N4,5);await net.pass(60000);assert(!net.wire.slice(n).some(m=>m.url===V)&&net.vault.asked.length===asked&&N4('boxes.size')===0);
  console.log('PASS switched off');process.exit()

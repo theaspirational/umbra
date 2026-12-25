@@ -13,15 +13,15 @@
             [umbra.lang :refer [min max sin cos hypot exp pow round attempt sets! put! +!]]
             [umbra.lens :refer [home-view]]
             [umbra.met :refer [planets title-for]]
-            [umbra.sky :refer [archive relic]]
+            [umbra.sky :refer [moons relic]]
             [umbra.sound :refer [bell say-line]]
-            [umbra.space :refer [distance span cols rows inside gx gy planet-at waygate radius shut-by rim fit-home middle hub-lift]]
-            [umbra.state :refer [H me home stage shards cargo port guest homing target moved pilots shots light
+            [umbra.space :refer [distance span cols rows inside gx gy planet-at place-of waygate radius shut-by rim fit-home middle hub-lift]]
+            [umbra.state :refer [H me home others stage shards cargo port guest homing target moved pilots shots light
                                  cx cy cent-y view-scale map-mix gone]]))
 
 (defn glow-of "Five steps from dark to bright. More would tell how much light is there." [light] (round (* 4 (min 1 (/ light 900)))))
-(defn moons-of "The grades of the last eight relics." []
-  (.map (.slice (arr archive) -8) #(.-grade (relic %))))
+(defn moons-of "The grades of the relics that circle the own planet." []
+  (.map (moons) #(.-grade (relic %))))
 
 (defn my-look "The own planet as a text for others. The same planet gives the same text." []
   (let [p (planet-at (.-n home)) crew #js {}]
@@ -54,13 +54,14 @@
 ;; ---------- the planets of others ----------
 (def ^:private MOST 60)
 (defonce looks (js/Map.))                ; address to a look, as it was seen last
+(defonce ^:private asleep (js/Map.))     ; looks of planets that only another planet of yours knows
 
 (defn- settle-seats
-  "Two planets may have the same square, and even the same spot in it. The own
-  one stays, then the lowest address, and the rest move on around the middle."
+  "Two planets may have the same square, and even the same spot in it. Your own
+  stay, then the lowest address, and the rest move on around the middle."
   []
   (let [list (.sort (arr (.values looks)) #(if (< (.-a %1) (.-a %2)) -1 1))
-        taken #js [(put! (planet-at (.-n home)) n (.-n home))]]
+        taken (.map (.concat #js [home] (.map (arr (.values others)) #(.-p %))) (fn [p] (let [q (place-of p)] #js {:n (.-n p) :x (.-x q) :y (.-y q)})))]
     (doseq [l list]
       (let [o (.-at (.-o l)) x (whole (aget o 0) -2000 2000) y (whole (aget o 1) -2000 2000)
             gate (waygate (.-n l))
@@ -75,7 +76,7 @@
 
 (defn- save-looks []
   (when-not gone
-    (save-local "looks" (js/JSON.stringify (.map (arr (.values looks)) (fn [l] #js {:a (.-a l) :t (.-t l) :o (.-o l)}))))))
+    (save-local "looks" (js/JSON.stringify (.map (.concat (arr (.values looks)) (arr (.values asleep))) (fn [l] #js {:a (.-a l) :t (.-t l) :o (.-o l)}))))))
 (defn- known? [address] (let [r (.get planets address)] (and r (zero? (.-x r)))))
 
 (defn keep-look "A planet as it is now, or was when its owner left." [l]
@@ -85,16 +86,25 @@
   (settle-seats)
   (when (and guest (= (.-a guest) (.-a l))) (set! guest l))
   (save-looks))
-(defn drop-look [address]
-  (when (.delete looks address)
-    (when (and guest (= (.-a guest) address)) (set! guest nil))
-    (save-looks)))
+(defn sort-looks "Each of your planets sees only those that it knows. What was forgotten goes." []
+  (let [moved (volatile! false)]
+    (doseq [[from to stay?] [[looks asleep true] [asleep looks false]]
+            l (arr (.values from))
+            :let [a (.-a l)]
+            :when (not= stay? (boolean (known? a)))]
+      (vreset! moved true)
+      (.delete from a)
+      (when-not (and stay? (.has planets a)) (.set to a l))
+      (when (and guest (= (.-a guest) a)) (set! guest nil)))
+    (when (> (.-size asleep) 200) (.delete asleep (.. asleep keys next -value)))
+    (when @moved (settle-seats) (save-looks))))
 
-(defonce ^:private settled 0)
+(defonce ^:private settled "")
+(defn- own-seats [] (str (.-id home) (.-n home) " " (.-size others)))
 (defn wake-looks "The planets seen before are on the map from the start." []
   (doseq [r (attempt (vec (read-json "looks")))]
-    (attempt (when (known? (.-a r)) (when-let [l (look-of (.-a r) (.-t r) (.-o r))] (.set looks (.-a l) l)))))
-  (set! settled (.-n home))
+    (attempt (when-let [l (look-of (.-a r) (.-t r) (.-o r))] (.set (if (known? (.-a r)) looks asleep) (.-a l) l))))
+  (set! settled (own-seats))
   (settle-seats))
 
 (defn name-of [l] (title-for (or (.get planets (.-a l)) #js {:a (.-a l) :n (.-name l)})))
@@ -138,8 +148,8 @@
         (dotimes [i 4] (bell (* 294 (pow 2 (/ i 3))) 1.2 (* i 0.1))))))
 
 (defn call-on "At rest beside the planet of somebody else, the spirit is their guest." [dt]
-  (when (not= settled (.-n home))        ; another planet moved in here
-    (set! settled (.-n home))
+  (when (not= settled (own-seats))       ; another planet of yours moved in here
+    (set! settled (own-seats))
     (settle-seats))
   (let [was guest
         near (when (and (nil? target) (zero? port) (< (hypot (.-vx me) (.-vy me)) 60))
