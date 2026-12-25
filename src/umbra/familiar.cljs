@@ -93,6 +93,21 @@
       (put! wisp star nil, next (+ age (:pause (:wake familiar-law)))))))
 
 ;; ---------- work ----------
+(defn strike "One hit on a raider, from the companion or from a guard at home." [q]
+  (if-let [won (first (:beaten (decide [:struck {:strength (.-hp q) :loot (.-loot q)}] (place-fact))))]
+    (let [gain (round (:light won)) k (min (round (:pieces won)) gain)]
+      (.splice hunters (.indexOf hunters q) 1)
+      (dotimes [i k]
+        (.push drops #js {:n stage :x (.-x q) :y (.-y q) :vx (* 150 (cos (* i 2.4))) :vy (* 150 (sin (* i 2.4))) :start age
+                          :v (+ (floor (/ gain k)) (if (< i (js-mod gain k)) 1 0))}))
+      (dotimes [i 13]
+        (.push sparks #js {:n stage :x (.-x q) :y (.-y q) :vx (* 220 (cos (* i 2.4))) :vy (* 220 (sin (* i 2.4))) :start age :f i}))
+      (.push shots #js {:x (.-x q) :y (.-y q) :r 150 :max 0.8 :life 0.8 :col (.-col q)})
+      (say-line (if (pos? (.-loot q)) "You took your light back" "Raider driven off") 2)
+      (bell 330 0.8)
+      (bell 494 1 0.1))
+    (set! (.-hp q) (dec (.-hp q)))))
+
 (defn fight-back "The familiar turns on a raider before it goes on mining." []
   (let [{:keys [reach pause]} (:fight familiar-law)
         q (let [near (volatile! nil) gap (volatile! reach)]
@@ -102,19 +117,7 @@
       (sets! next-fire (+ age pause)
              beam #js {:n stage :x (.-x wisp) :y (.-y wisp) :p q :t age})
       (bell (+ 220 (* (.-hp q) 14)) 0.18)
-      (if-let [won (first (:beaten (decide [:struck {:strength (.-hp q) :loot (.-loot q)}] (place-fact))))]
-        (let [gain (round (:light won)) k (min (round (:pieces won)) gain)]
-          (.splice hunters (.indexOf hunters q) 1)
-          (dotimes [i k]
-            (.push drops #js {:n stage :x (.-x q) :y (.-y q) :vx (* 150 (cos (* i 2.4))) :vy (* 150 (sin (* i 2.4))) :start age
-                              :v (+ (floor (/ gain k)) (if (< i (js-mod gain k)) 1 0))}))
-          (dotimes [i 13]
-            (.push sparks #js {:n stage :x (.-x q) :y (.-y q) :vx (* 220 (cos (* i 2.4))) :vy (* 220 (sin (* i 2.4))) :start age :f i}))
-          (.push shots #js {:x (.-x q) :y (.-y q) :r 150 :max 0.8 :life 0.8 :col (.-col q)})
-          (say-line (if (pos? (.-loot q)) "You took your light back" "Raider driven off") 2)
-          (bell 330 0.8)
-          (bell 494 1 0.1))
-        (set! (.-hp q) (dec (.-hp q))))
+      (strike q)
       true)))
 
 (defn- nearest-prey [list reach]

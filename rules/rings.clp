@@ -47,15 +47,18 @@
 
 (defrule square-filled
   (square (depth ?depth) (own ?own))
+  (skill (job gardener) (power ?care))
   (crowd (edge ?edge) (deeper ?deeper) (home ?home))
   =>
-  (assert (filled (share (max (+ ?edge (* ?deeper ?depth)) (* ?own ?home))))))
+  (assert (filled (share (+ (max (+ ?edge (* ?deeper ?depth)) (* ?own ?home)) (* ?own ?care))))))
 
 (defrule square-regrows
-  (square (depth ?depth))
+  (square (depth ?depth) (own ?own))
+  (skill (job gardener) (power ?care))
+  (garden (sooner ?sooner))
   (regrowth (edge ?edge) (sun ?sun))
   =>
-  (assert (regrows (seconds (- ?edge (* (- ?edge ?sun) ?depth))))))
+  (assert (regrows (seconds (* (- ?edge (* (- ?edge ?sun) ?depth)) (max 0.1 (- 1 (* ?own ?sooner ?care))))))))
 
 ; ---------- the familiar has finished one ----------
 (deftemplate finished

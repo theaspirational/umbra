@@ -88,12 +88,21 @@
 (defonce next-fire 0)
 
 ;; ---------- the planet ----------
-(defonce home #js {:id "" :n 0 :name "" :spent 0 :shown 0 :grown #js [] :flew 0 :used 0 :arm 0})
+(defonce home #js {:id "" :n 0 :name "" :spent 0 :shown 0 :grown #js [] :flew 0 :used 0 :arm 0
+                   :crew #js {"guard" 1 "courier" 0 "lamplighter" 0 "gardener" 0 "weaver" 0} :called 0 :sent 0})
 (defonce shards (max 0 (min 1e9 (let [n (js/parseInt (read-local "shards"))] (if (js/isNaN n) 0 n)))))
 (defonce port 0)                  ; the square of the planet while the spirit rests there
 (defonce home-save 0)             ; when to save next
 (defonce saved-at 0)
 (defonce clean false)             ; a picture without buttons
+
+;; ---------- the familiars around it ----------
+(defonce shade 0)                 ; seconds of the weavers' shade left on this trip
+(defonce courier-load 0)          ; what a courier would take right now, 0 if none comes
+(defonce runner nil)              ; the courier on its way, in metres from the sun
+(defonce bolts #js [])            ; shots of the guards
+(defonce along 0)                 ; 0 while the escort is in its orbit, 1 when it is beside the spirit
+(defonce came-at -9)              ; when the last familiar arrived
 
 ;; ---------- others ----------
 (defonce pilot-id (let [n (aget (js/crypto.getRandomValues (js/Uint32Array. 1)) 0)] (if (zero? n) 1 n)))

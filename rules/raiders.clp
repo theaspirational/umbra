@@ -19,7 +19,7 @@
   (slot alone (type NUMBER))     ; one only, up to this depth
   (slot per (type NUMBER))       ; one more for each such load
   (slot most (type NUMBER))
-  (slot safe (type NUMBER)))     ; none this close to home, in squares
+  (slot safe (type NUMBER)))     ; none comes this close to home, in squares
 
 (deftemplate strength "Hits it takes to beat one"
   (slot base (type NUMBER))
@@ -77,13 +77,14 @@
        (** (max 0 (min 1 (/ (- 1 ?at) ?over))) ?curve)
        (max 0 (min 1 (/ (- ?at ?sun) ?fade)))))))))
 
-(defrule raider-comes "Never on the first trip, never near home"
+(defrule raider-comes "Never on the first trip, never near home or in the light of the lamps"
   (road (seconds ?seconds) (chance ?roll) (raiders ?here))
   (pilot (load ?load) (trips ?trips&:(> ?trips 0)))
   (place (sun ?at) (home ?home))
   (danger (rate ?rate))
   (lure (least ?least&:(> ?load ?least)) (start ?start) (per ?per) (most ?most))
-  (gang (alone ?alone) (per ?each) (most ?all) (safe ?safe&:(>= ?home ?safe)))
+  (skill (job lamplighter) (power ?lamps))
+  (gang (alone ?alone) (per ?each) (most ?all) (safe ?safe&:(>= ?home (+ ?safe ?lamps))))
   (strength (base ?s) (deeper ?sd) (per ?sp) (most ?sm))
   (speed (base ?v) (deeper ?vd) (per ?vp) (most ?vm))
   (test (< ?here (if (< (- 1 ?at) ?alone) then 1 else (min ?all (+ 1 (integer (/ ?load ?each)))))))
@@ -97,6 +98,7 @@
 (deftemplate raider "One that is here already"
   (slot id (type NUMBER))
   (slot gap (type NUMBER))       ; to the spirit
+  (slot ground (type NUMBER))    ; to the ground of the own planet
   (slot age (type NUMBER))       ; seconds since it came
   (slot loot (type NUMBER)))     ; light it has taken
 (deftemplate raider-leaves
@@ -109,14 +111,17 @@
   =>
   (assert (raider-leaves (id ?id) (why loot))))
 
-(defrule raider-gives-up
-  (raider (id ?id) (gap ?gap) (age ?age) (loot 0))
+(defrule raider-gives-up "With guards at home it dares to follow to the door, and there they wait for it"
+  (raider (id ?id) (gap ?gap) (ground ?ground) (age ?age) (loot 0))
+  (skill (job guard) (power ?reach))
   (pilot (load ?load))
   (place (sun ?at) (home ?home))
   (gang (safe ?safe))
   (patience (gap ?far) (seconds ?long) (depth ?hot))
   (test (<= (- 1 ?at) ?hot))
-  (test (or (> ?gap ?far) (> ?age ?long) (<= ?load 0) (< ?home ?safe)))
+  (test (or (> ?gap ?far) (> ?age ?long)
+            (and (<= ?load 0) (>= ?ground ?reach))
+            (and (< ?home ?safe) (<= ?reach 0))))
   =>
   (assert (raider-leaves (id ?id) (why tired))))
 
@@ -145,7 +150,7 @@
     (sunlight (integer (+ 0.5 (/ (* ?gold (max ?least (integer (+ 0.5 (* ?load ?share))))) ?load))))
     (strength (max ?strength ?stands)))))
 
-; ---------- the familiar strikes one ----------
+; ---------- a familiar strikes one ----------
 (deftemplate struck
   (slot strength (type NUMBER))  ; hits it could stand before this one
   (slot loot (type NUMBER)))

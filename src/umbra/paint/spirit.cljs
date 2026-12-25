@@ -5,6 +5,7 @@
   (:require [umbra.base :refer [T ice gold white clamp digits16 meters]]
             [umbra.belt :refer [belt]]
             [umbra.canvas :refer [flare arc ellipse label diamond fill! stroke! glitter] :refer-macros [saved at path]]
+            [umbra.crew :refer [skill]]
             [umbra.familiar :as familiar :refer [cells-around prepare-field spark spark-time]]
             [umbra.flight :refer [record]]
             [umbra.lang :refer [min max cos sin sqrt atan2 ceil each *!]]
@@ -12,7 +13,7 @@
             [umbra.sky :refer [skies lit? lit-count]]
             [umbra.space :refer [distance near sx sy edge zone lights at-home adrift]]
             [umbra.state :refer [c W H me wisp home stage age moved visible low compact less-motion scale view-scale map-mix cx cy
-                                 vital hunters flown track cargo rare]]))
+                                 vital shade hunters flown track cargo rare]]))
 
 ;; ---------- armour and health ----------
 (defn- plates "Worn armour: one more pair of golden plates per level." [n]
@@ -21,6 +22,12 @@
       (let [a (* s (+ 0.62 (* i 0.62))) r (+ 25 (* (js-mod i 2) 3))]
         (arc 0 0 r nil "#3b2410" 5 (- a 0.24) (+ a 0.24))
         (arc 0 0 r nil gold 2.6 (- a 0.24) (+ a 0.24))))))
+
+(defn- shade-ring "The shade of the weavers, once it wears." [x y size]
+  (let [all (skill "weaver") top (/ T -4)]
+    (when (and (pos? shade) (< shade (- all 0.2)))
+      (arc x y (* 43 size) nil "#ff9bc12c" 3)
+      (arc x y (* 43 size) nil "#ff9bc1" 3 top (+ top (* (min 1 (/ shade all)) T))))))
 
 (defn- vitals "A ring of health, once it is not full." [x y size]
   (when (<= vital 0.995)
@@ -90,7 +97,7 @@
              (arc 0 0 (+ 9 (sin (* age 3))) (str color "88") color 1)
              (arc 2 0 5.4 white)
              (plates (if self (.-arm home) (or (.-arm p) 0)))))
-        (when self (vitals x y size))
+        (when self (vitals x y size) (shade-ring x y size))
         (if name
           (when (pos? wake) (label (str name " · NPC") x (+ y (* 34 size)) 11 color "center" 600))
           (let [close (near 380 900) w (if self wisp (.-wisp p))]

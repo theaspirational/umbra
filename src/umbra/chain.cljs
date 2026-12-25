@@ -118,7 +118,7 @@
   ([] (progress home shards))
   ([p light]
    (check-sum (encode-text (js/JSON.stringify
-                            #js [(.-id p) (.-name p) light (.-spent p) (.-used p) (.-arm p) (or (.-trips p) 0) (.-grown p)])))))
+                            #js [(.-id p) (.-name p) (+ light (or (.-sent p) 0)) (.-spent p) (.-used p) (.-arm p) (or (.-trips p) 0) (.-grown p) (.-crew p)])))))
 (defn sky-mark "One number for all stars and relics." []
   (let [h (reduce (fn [h [n sky]] (bit-xor h (imul (bit-xor (check-sum sky) n) 2654435761))) 0 (arr skies))
         h (reduce (fn [h n] (bit-xor h (imul (+ n 7) 1640531527))) h (arr archive))]
