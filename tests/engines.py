@@ -542,6 +542,20 @@ class Trip:
         for w in (a, b):
             w.game('(panel(),1)')
 
+    def writing(self, a, b):
+        """Private messages, from one side of the first sun to the other."""
+        for w, x in ((a, -5), (b, 5)):
+            w.game(f'(guest=null,port=0,sector(tile({x},2)),resetFlight(0,0),moved=true,1)')
+        for one, two, text in ((a, b, 'Чую тебе. Dusk?'), (b, a, 'On my way 🌒')):
+            to, me = one.game("[...planets.keys()][0]"), one.game('ownKeys().address')
+            assert one.game(f"writeLetter('{to}','{text}')&&(postNow('{to}'),true)")
+            two.wait(f"lettersOf('{me}').m.some(l=>l[4]==='{text}')", 'a private message', 60)
+        a.game("(openLetters([...planets.keys()][0]),1)")
+        time.sleep(.5)
+        self.picture(a, '19-messages')
+        for w in (a, b):
+            w.game('(panel(),1)')
+
     def linking(self, a, b):
         a.game("(panel('carry'),startPair(),1)")
         a.wait('!!pair&&lanes.has(pair.code)', 'a code')
@@ -621,7 +635,7 @@ def play(make, name, folder, only=''):
         other = make(False)
         trip.part('the other window', lambda v: v.open(trip.url), other)
         w.start(trip.url+'game')
-        for title, f in {'one sky for everybody': trip.same_sky, 'meeting': trip.meeting, 'visiting': trip.visiting, 'promising': trip.promising, 'linking': trip.linking}.items():
+        for title, f in {'one sky for everybody': trip.same_sky, 'meeting': trip.meeting, 'visiting': trip.visiting, 'promising': trip.promising, 'writing': trip.writing, 'linking': trip.linking}.items():
             trip.part(title, f, w, other)
         other.close()
     if name == 'iphone' and (not only or 'background' in only):
