@@ -110,6 +110,7 @@ If a rule is wrong, the last good set stays in force. The file, the line and the
 | `heat` | just outside the heat line, no armour, 90 light |
 | `sun` | the same with full armour and 200 light |
 | `rich` | at home with 3,000 light and no armour |
+| `swarm` | at home with 41 familiars, eight in each job |
 | `home`, `rim` | the beginning, and the edge of the galaxy |
 | `again` | the last one once more |
 
@@ -129,7 +130,7 @@ Sets live in `.dev/`, which Git ignores. `use` writes the set into `rules/`.
 python3 dev.py state       # where the spirit is, its load, health, raiders
 python3 dev.py last        # the last facts the game put down, by question, and the answers
 python3 dev.py tables      # all numbers in force
-python3 dev.py ask '(square (depth 0.5) (own 0))'      # facts in, facts out
+python3 dev.py ask '(team (job guard) (size 10))'           # facts in, facts out
 python3 dev.py say '(ppdefrule raider-steals)'         # any CLIPS expression, also (rules), (facts), (matches raider-comes)
 python3 dev.py eval '(keys rules/law)'                 # any ClojureScript inside the game
 python3 dev.py js 'innerWidth'                         # any JavaScript in the page

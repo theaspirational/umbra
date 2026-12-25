@@ -1,6 +1,6 @@
 ; SPDX-License-Identifier: MPL-2.0
 ; The sun gives the rarest light there is, and its heat wears a spirit down.
-; Armour is the only thing you buy. It moves the line.
+; Armour is the only thing you buy. It moves the line. Weavers give you seconds past it.
 
 (deftemplate armour
   (slot level (type NUMBER))
@@ -49,9 +49,12 @@
   (slot seconds (type NUMBER))   ; since the last time
   (slot chance (type NUMBER))    ; a roll from 0 to 1
   (slot awake (type NUMBER))     ; seconds since the game was opened
-  (slot docked (type NUMBER)))   ; 1 at home
+  (slot docked (type NUMBER))    ; 1 at home
+  (slot shade (type NUMBER)))    ; seconds of shade left from the weavers
 (deftemplate burns
   (slot rate (type NUMBER)))
+(deftemplate shaded "Instead of burning"
+  (slot rate (type NUMBER)))     ; seconds of shade that go in a second
 (deftemplate heals
   (slot rate (type NUMBER)))
 (deftemplate weak
@@ -59,8 +62,19 @@
 (deftemplate relief
   (slot distance (type NUMBER)))
 
+(defrule shade-holds "What the weavers made takes the heat first"
+  (sunshine (awake ?awake) (shade ?shade&:(> ?shade 0)))
+  (pilot (armour ?level))
+  (place (sun ?at))
+  (waking (calm ?calm&:(>= ?awake ?calm)))
+  (armour (level ?level) (holds ?holds&:(< ?at ?holds)))
+  (heat (step ?step))
+  (cloth (deeper ?deeper))
+  =>
+  (assert (shaded (rate (+ 1 (/ (* ?deeper (- ?holds ?at)) ?step))))))
+
 (defrule heat-burns
-  (sunshine (awake ?awake))
+  (sunshine (awake ?awake) (shade ?shade&:(<= ?shade 0)))
   (pilot (armour ?level))
   (place (sun ?at))
   (waking (calm ?calm&:(>= ?awake ?calm)))

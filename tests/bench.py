@@ -61,7 +61,7 @@ def main():
 
         # Without a workbench: Node takes the place of the page.
         assert 'raiders' in cli('set', 'raiders', 'theft', 'share', '0.5') and '(share 0.5)' in raiders.read_text()
-        assert '"share": 0.605' in cli('ask', '(square (depth 0.5) (own 0))')
+        assert '"share": 0.605' in cli('ask', '(square (depth 0.5) (own 0))\n(skill (job gardener))')
         now = raiders.read_text()
         assert 'rules/raiders.clp' in cli('rule', '(defrule raider-steals (touch (strong 1)) => (assert (say (text 1))))', fine=False)
         assert raiders.read_text() == now, 'a wrong rule is not written'

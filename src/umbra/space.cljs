@@ -5,6 +5,7 @@
   rich and risky toward its sun. The view of all that is at the end."
   (:refer-clojure :exclude [min max abs])
   (:require [umbra.base :refer [T clamp rng]]
+            [umbra.crew :refer [skill skill-fact]]
             [umbra.lang :refer [min max abs cos sin hypot floor round exp log log2]]
             [umbra.rules :refer [ring-start size-law remembered decide exact]]
             [umbra.state :refer [W H me stage world-offset home shards cargo rare vital cx cy cent-x cent-y view-scale
@@ -88,7 +89,6 @@
 (defn radius []
   (let [{:keys [most start more light]} size-law]
     (min most (+ start (* more (log2 (+ 1 (/ (.-shown home) light))))))))
-(defn slots [] (min (:places size-law) (floor (/ (radius) (:place size-law)))))
 (defn mooring "Where the spirit rests at home." []
   (let [p (planet-at (.-n home)) r (+ (radius) 74)]
     #js {:x (+ (.-x p) (* r 0.74)) :y (- (.-y p) (* r 0.67))}))
@@ -99,7 +99,8 @@
 (defn homeward "Metres to the home square." []
   (hypot (+ (* (- (gx stage) (gx (.-n home))) span) (.-x me))
          (+ (* (- (gy stage) (gy (.-n home))) span) (.-y me))))
-(defn slot-angle "Sunflower order: new room never moves what has grown." [i] (- (* i 2.39996) (/ T 4)))
+(defn ground-of "Metres from here to the ground of the own planet." [p] (- (distance p (away)) (radius)))
+(defn guarded? "Do the guards reach this spot?" [p] (< (ground-of p) (skill "guard")))
 
 ;; ---------- what the rules are asked about it ----------
 ;; Facts are gathered here and nowhere else, so another device can ask the same.
@@ -107,7 +108,7 @@
 (defn pilot-fact []
   [:pilot {:load cargo :sunlight rare :health vital :armour (.-arm home) :trips (or (.-trips home) 0)}])
 (defn place-fact []
-  [:place {:sun (sunward) :home (/ (homeward) span) :surface (- (distance me (away)) (radius))}])
+  [:place {:sun (sunward) :home (/ (homeward) span) :surface (ground-of me)}])
 (defn planet-fact [] [:planet {:light (floor (.-shown home)) :used (.-used home)}])
 
 (defn burn "Health lost in a second at this distance from the sun."
@@ -118,10 +119,10 @@
              :burns first (:rate 0))))
 (defn square-rule "How full a square is and how fast it fills again." [n]
   (let [own (if (= n (.-n home)) 1 0) depth (exact (deep-of n))] ; equally far squares are alike
-    (remembered (str "square " depth " " own)
-                #(let [r (decide [:square {:depth depth :own own}])]
+    (remembered (str "square " depth " " own " " (if (= own 1) (skill "gardener") 0))
+                #(let [r (decide [:square {:depth depth :own own}] (skill-fact "gardener"))]
                    {:share (-> r :filled first (:share 0)) :back (-> r :regrows first (:seconds 1e9))}))))
-(defn ripe "Steps of growth earned and not yet taken." []
+(defn ripe "Familiars earned that are still on their way." []
   (remembered (str "ripe " (floor (.-shown home)) " " (.-used home))
               #(-> (decide (planet-fact)) :ripe first (:steps 0))))
 (defn shut-by "Whether a gate stays shut, for this reason." [why sun]
@@ -148,7 +149,7 @@
 (defn lens-scale [] (* scale (exp (- depth))))
 (defn mix-at [z] (clamp (* (- 1 (/ z scale)) 1.45) 0 1))
 (defn middle [z] (let [m (mix-at z)] (* H (+ (* (if portrait 0.56 0.565) (- 1 m)) (* 0.5 m)))))
-(defn fit-home [] (/ (min W (- H (if (< H 460) 120 230))) 2 (+ (radius) 80)))
+(defn fit-home [] (/ (min W (- H (if (< H 460) 120 230))) 2 (+ (radius) 96)))
 (defn hub-lift [] (if (< H 460) 14 34))
 
 (defn each-world

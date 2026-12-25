@@ -5,15 +5,17 @@
 
   Ten times a second the rules look at the road: does the load come off, does a
   raider come, does the sun burn? Between two looks only the motion goes on."
+  (:refer-clojure :exclude [max])
   (:require [umbra.base :refer [PI clamp]]
             [umbra.belt :refer [load-up]]
+            [umbra.crew :refer [skill-fact]]
             [umbra.home :refer [deliver burn-out save-soon]]
-            [umbra.lang :refer [cos sin atan2 hypot exp round pow random each each-back +! -! sets! put!]]
+            [umbra.lang :refer [max cos sin atan2 hypot exp round pow random each each-back +! -! sets! put!]]
             [umbra.rules :refer [decide pull-law theft-law rings]]
             [umbra.sound :refer [bell say-line]]
-            [umbra.space :refer [distance span rim sun-r g-x g-y deep-at ring-of pilot-fact place-fact]]
+            [umbra.space :refer [distance span rim sun-r g-x g-y deep-at ring-of ground-of pilot-fact place-fact]]
             [umbra.state :refer [me home age light shots port cargo rare vital flown track hunters rays ring-now edge-at
-                                 warm hot-at beat woke-at]]))
+                                 warm hot-at beat woke-at shade courier-load]]))
 
 (def pace 0.1)
 (def roll (fn [] (random)))
@@ -43,8 +45,12 @@
 (defn- look-around "One question to the rules about the way home." [dt]
   (let [said (apply decide
                     [:road {:seconds road-time :chance (roll) :raiders (.-length hunters)}] (pilot-fact) (place-fact)
-                    (map-indexed (fn [i h] [:raider {:id i :gap (distance h me) :age (+ (.-t h) dt) :loot (.-loot h)}]) hunters))]
+                    [:errands {:out (.-called home)}] (skill-fact "guard") (skill-fact "lamplighter") (skill-fact "courier")
+                    (map-indexed (fn [i h] [:raider {:id i :gap (distance h me) :ground (ground-of h)
+                                                     :age (+ (.-t h) dt) :loot (.-loot h)}])
+                                 hunters))]
     (set! road-time 0)
+    (set! courier-load (round (:light (first (:courier-takes said)) 0)))
     (if-let [[load] (:delivered said)]
       (deliver load)
       (do
@@ -67,7 +73,9 @@
     (bell 110 1.2 0.12)))
 
 (defn- chase "One step of a raider: after the spirit, or away with the loot." [h dt]
-  (let [u (- (.-x me) (.-x h)) v (- (.-y me) (.-y h))
+  (let [circle (if (or (pos? cargo) (pos? (.-loot h))) 0 130)   ; nothing to take: it prowls around, and the guards see to it
+        u (+ (- (.-x me) (.-x h)) (* circle (cos (* 1.7 (.-t h)))))
+        v (+ (- (.-y me) (.-y h)) (* circle (sin (* 1.7 (.-t h)))))
         l (hypot u v) l (if (zero? l) 1 l)
         laden (pos? (.-loot h))
         e (- 1 (exp (* (- dt) (if laden 5 2.6))))
@@ -143,17 +151,18 @@
 
 (defn sunshine
   "The sun throws off the rarest light there is, and its heat wears a spirit
-  down. Armour, made at home, moves the line."
+  down. Armour, made at home, moves the line, and shade from the weavers holds
+  for some seconds past it."
   [dt]
   (let [X (g-x) Y (g-y)
         r (hypot X Y) r (if (zero? r) 1 r)
         low (+ sun-r 70)
         fresh (>= (+! sun-time dt) pace)]
     (when fresh
-      (set! sun-says (decide [:sunshine {:seconds sun-time :chance (roll) :awake (- age woke-at) :docked (if (pos? port) 1 0)}]
+      (set! sun-says (decide [:sunshine {:seconds sun-time :chance (roll) :awake (- age woke-at) :docked (if (pos? port) 1 0) :shade shade}]
                              (pilot-fact) (place-fact)))
       (set! sun-time 0))
-    (let [{[burns] :burns [heals] :heals weak :weak relief :relief [falls] :sunlight-falls} sun-says
+    (let [{[burns] :burns [heals] :heals [shaded] :shaded weak :weak relief :relief [falls] :sunlight-falls} sun-says
           q (:rate burns 0)]
       (when (< r low)
         (+! (.-x me) (* (/ X r) (- low r)))
@@ -161,9 +170,16 @@
       (+! warm (* (- (clamp (* q 9) 0 1) warm) (- 1 (exp (* (- dt) 3)))))
       (set! vital (clamp (+ vital (* (- (:rate heals 0) q) dt)) 0 1))
       (cond
-        (pos? q)
+        shaded
         (do
           (when (zero? hot-at)
+            (set! hot-at 0.5)
+            (say-line (str "Your shade holds for " (round (/ shade (:rate shaded))) " seconds here") 2.6)
+            (bell 523 0.9) (bell 659 1.1 0.1))
+          (set! shade (max 0 (- shade (* dt (:rate shaded))))))
+        (pos? q)
+        (do
+          (when (< hot-at 1)
             (set! hot-at 1)
             (say-line "Too hot · your glow is fading" 3)
             (bell 784 0.5) (bell 740 0.8 0.12))

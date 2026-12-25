@@ -68,7 +68,10 @@ def play(js, post):
         const el=id=>d.getElementById(id),w=d.defaultView;
     """
     assert js(game+"""
-        if(['crew','galaxy','course','ping'].some(el)||!el('nest').hidden)return false;
+        if(['galaxy','course','ping'].some(el)||!el('nest').hidden)return false;
+        el('crew').click();
+        if(el('familiars').hidden||el('teams').children.length!==5||!el('crewCount').textContent.startsWith('1 '))return false;
+        el('close').click();
         if(el('audio').getAttribute('aria-pressed')!=='true')return false;
         el('audio').click();
         if(el('audio').getAttribute('aria-pressed')!=='false')return false;
