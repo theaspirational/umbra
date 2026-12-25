@@ -16,7 +16,8 @@
             [clojure.main :as main]
             [clojure.string :as str]
             [umbra.build :as build]
-            [umbra.nrepl :as nrepl])
+            [umbra.nrepl :as nrepl]
+            [umbra.workshop :as workshop])
   (:import (java.io BufferedReader File StringReader)
            (java.net URI)
            (java.net.http HttpClient HttpRequest HttpRequest$BodyPublishers HttpResponse$BodyHandlers)))
@@ -104,11 +105,17 @@
       (recur now))))
 
 ;; ---------- ClojureScript for the REPL ----------
+;; In a workshop a definition reaches the friends too, and so does what stands
+;; in (everyone …). Anything else you try stays in your own game.
+(def ^:private ^:dynamic *share* nil)    ; "kept", "once" or nothing
+(defn- definition? [form] (and (seq? form) (symbol? (first form)) (str/starts-with? (name (first form)) "def")))
+
 (defrecord Page []
   repl/IJavaScriptEnv
   (-setup [_ _])
   (-evaluate [_ _ _ js]
-    (let [{:keys [ok value error stack]} (order {:do "eval" :text js})]
+    (let [{:keys [ok value error stack]} (order (cond-> {:do "eval" :text js}
+                                                          *share* (assoc :share *share* :file (js-file ana/*cljs-ns*))))]
       (if ok
         (do (print (:out value)) (flush) {:status :success :value (:value value)})
         {:status :exception :value (or error "?") :stacktrace stack})))
@@ -154,7 +161,10 @@
                   :let [env (assoc (ana/empty-env) :ns (ana/get-namespace ana/*cljs-ns*))]]
             (if-let [special (and (seq? form) (specials (first form)))]
               (do (special page env form repl-options) (say "nil"))
-              (say (repl/evaluate-form page env (or file "<repl>") form (wrap form) repl-options)))))
+              (let [everyone (and (seq? form) (= 'everyone (first form)))
+                    form (if everyone (cons 'do (rest form)) form)]
+                (binding [*share* (cond everyone "once" (definition? form) "kept")]
+                  (say (repl/evaluate-form page env (or file "<repl>") form (wrap form) repl-options)))))))
         ana/*cljs-ns*))))
 
 (defn cljs "What an editor sends to turn its Clojure session into one for the game." []
@@ -171,7 +181,7 @@
          (filter #(str/starts-with? % start)) distinct sort (take 200))))
 
 (defn -main []
-  (let [{:keys [port token]} (json/read-str (read-line) :key-fn keyword)]
+  (let [{:keys [port token] room :workshop} (json/read-str (read-line) :key-fn keyword)]
     (alter-var-root #'server (constantly {:port port :token token}))
     ;; One file is always compiled anew. It warms Java up, and the first save feels like the tenth.
     (cljs/mark-cljs-ns-for-recompile! 'umbra.main out)
@@ -179,5 +189,8 @@
           editor (nrepl/serve {:evaluate evaluate :meaning meaning :names known-names :explain explain})]
       (order {:do "ready" :repl editor :error (when-not ok error)})
       (doto (Thread. ^Runnable watch) (.setDaemon true) .start)
-      (while (read-line))                ; dev.py is gone when its end of the line closes
+      (when room (workshop/start room order))
+      ;; What dev.py has for the friends. It is gone when its end of the line closes.
+      (loop [] (when-let [line (read-line)] (workshop/say (json/read-str line :key-fn keyword)) (recur)))
+      (Thread/sleep (if room 300 0))     ; the goodbye still goes out
       (System/exit 0))))

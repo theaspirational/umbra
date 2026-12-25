@@ -11,7 +11,7 @@ It opens the game on your own computer, and the open game takes every change at 
 
 It needs Python 3.10+ and Java 11 or newer. On a Mac: `brew install openjdk`. The first start fetches the ClojureScript compiler, 29 MB, from Maven Central and checks it by hash. Nothing of the workbench gets into the published game.
 
-This planet is a separate one. Your real planet is not touched, and other pilots do not see the experiment.
+This planet is a separate one. Your real planet is not touched, and other pilots do not see the experiment, unless you [invite them](#change-it-for-your-friends-too).
 
 ## Change the code in flight
 
@@ -38,6 +38,48 @@ Things to try in `python3 dev.py repl`:
 ```
 
 A form that you evaluate changes the open game, not the file. A reload of the page brings back what the files say.
+
+## Change it for your friends too
+
+```sh
+python3 dev.py workshop
+```
+
+You are the host of a workshop. Friends join with an invitation, and what works in your open game reaches theirs while they fly: rules, flight, drawing, everything in `src/umbra`.
+
+**Your friends run your code in their browser.** So the page tells them that before they join, and it keeps the game in a sealed frame: no access to their real planet, to files, to other sites or to the page around it. It takes changes from your key only. The key is made on the first start, lies in `.dev/workshop.json` and never leaves your computer. The published game has none of this, and `check.py` fails if that ever changes.
+
+### Invite somebody
+
+| | What you do | Good for |
+| --- | --- | --- |
+| **A file** | Send `.dev/workshop/umbra-workshop.html`. The invitation is inside | Computers and Android phones. For an iPhone take the link |
+| **A link** | `brew install cloudflared` once, then `python3 dev.py workshop --link`. The link appears in the terminal | Every phone. No account and no server of your own, but the link is a new one after each start |
+| **Your own page** | Put `.dev/workshop/index.html` on any static hosting, then `python3 dev.py invite https://your.address/` prints the whole link | A link that stays. The page need not be published again when the game changes |
+
+The link opens a [quick tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) of Cloudflare to one page on your computer, and nothing else of it can be reached. Only the page comes through there. The game talks through the same two public message servers as always. For your own page take an address of its own, not the one where people play Umbra. All pages of one GitHub account under `github.io` share a single address in the eyes of a browser.
+
+Whoever has the invitation can join and see your changes, so send it to people and not to a public place. `python3 dev.py workshop --new` makes a new key and a new room, and all older invitations end.
+
+### What reaches everyone
+
+| You | Your friends |
+| --- | --- |
+| save a file, change a rule | get it after it has flown in your game for a moment |
+| send a `defn` or a `def` from the editor or the REPL | get that too |
+| try anything else in the REPL, such as `(set! cargo 300)` | get nothing |
+| write `(everyone (set! cargo 300))` or `(everyone (place "raid"))` | get it once, all who are there now |
+| `python3 dev.py undo` | go one step back with you, for rules, files and single forms |
+| change `client/`, `engine/`, `locations/` or a library | need a new page: start again and send it again |
+
+- **A mistake stays with you.** What does not compile, does not load or throws in its first moments is not sent. If something fails only at a friend's, their game returns to the version before, and you read the reason.
+- **Who comes late** gets everything that is in force. So does a friend whose connection was gone.
+- **Undo writes files.** What it replaces is kept in `.dev/undone/`.
+- **Who is there** stands at the top of your game and in `python3 dev.py guests`: who has the last change, who kept the one before and why.
+- **Raiders are shared here.** A raider goes after the pilot whose light drew it, the others see it, and their familiars help to beat it. The helper gets the prize, the stolen light goes back. In the published game raiders are your own.
+- **Test planets.** A friend's planet is gone when they leave. Yours stays in your browser under the name of the room.
+
+**Limits.** One host at a time. Some company networks block the message servers. A friend's endless loop is stopped only by closing the page. What you send can be read by everyone who has the invitation. `--servers wss://one,wss://two` uses other message servers, and `python3 tests/workshop.py --local` shows the whole thing with four Chrome windows on one computer.
 
 ## Two ways to change a rule
 
@@ -104,6 +146,7 @@ With no workbench running, `rule`, `set`, `check`, `ask`, `say`, `tables` and `j
 | `rules/*.clp` | takes the new set at once |
 | `src/umbra/**`, `dev/umbra/bench.cljs` | takes the new functions within about a second |
 | `client/shell.html.in`, `engine/clips.wasm`, `locations/*.json` | reloads and goes on from the same place with the same load and raiders |
+| `dev/umbra/gate.cljs`, `dev/gate.html.in` | nothing: they are the page around a friend's game. Start the workshop again |
 | `*.py`, `dev/umbra/*.clj` | nothing: start `dev.py` again |
 
 When you like the result: `python3 build.py` puts new rules into `universe.html`, and `python3 cljs.py` compiles new code into it first.
@@ -114,8 +157,9 @@ When you like the result: `python3 build.py` puts new rules into `universe.html`
 2. Read the rule file before you change it. The comment beside each slot says what the number means.
 3. Change one thing at a time with `set`, `rule` or `eval`, then `place again`, and ask how it feels. Write code that worked into its file.
 4. A new rule answers with one `assert` and changes nothing else. It must not depend on which rule fires first, so never write `(not (...))` about a fact that another rule asserts.
-5. `state` and `last` show what happened. `undo` takes one step back.
-6. Before a commit: `python3 dev.py check`, `python3 cljs.py`, `python3 check.py`.
+5. In a workshop every definition and every saved file reaches other people's browsers at once. Ask the player before you open one, and send nobody the invitation yourself.
+6. `state` and `last` show what happened. `undo` takes one step back.
+7. Before a commit: `python3 dev.py check`, `python3 cljs.py`, `python3 check.py`.
 
 ## Protocol for other tools
 
@@ -130,6 +174,7 @@ While the workbench runs, `.dev/session.json` holds `{"port":8765,"token":"…"}
 | `{"do":"js","text":"umbra.state.cargo"}` | the value as JSON |
 | `{"do":"state"}`, `last`, `tables`, `undo`, `check`, `sets` | |
 | `{"do":"place","name":"raid"}`, `save`, `use` | |
+| `{"do":"guests"}`, `{"do":"invite","at":"https://…"}` in a workshop | who is there, the whole link |
 
 `js` runs in the page. The names of the game are there by namespace: `umbra.state.cargo`, `umbra.flight.flight`. For ClojureScript, talk nREPL to the port in `.nrepl-port`.
 
