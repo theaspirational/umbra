@@ -6,6 +6,7 @@
   (:refer-clojure :exclude [max abs])
   (:require [umbra.base :refer [now clamp]]
             [umbra.crew :refer [crew-total]]
+            [umbra.cues :refer [led]]
             [umbra.helm :refer [fly-to steer-to]]
             [umbra.lang :refer [max abs sin cos atan2 hypot log sets! put!]]
             [umbra.lens :refer [home-view set-depth]]
@@ -49,7 +50,7 @@
   [x y]
   (let [t (now)
         act (or (touched x y)
-                (when (pos? port) (let [p (outward (spot x y))] #(fly-to p))))]
+                (when (pos? port) (let [p (or (led x y) (outward (spot x y)))] #(fly-to p))))]
     (set! tapped #js {:x x :y y :t t :act act :target target :homing homing :gate pending-gate})
     (when-not act (fly-to (spot x y)))))
 

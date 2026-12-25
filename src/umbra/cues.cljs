@@ -9,7 +9,7 @@
   (:require [umbra.base :refer [$ read-local save-local]]
             [umbra.belt :refer [belt]]
             [umbra.crew :refer [crew-total idle-count]]
-            [umbra.lang :refer [min max abs cos sin atan2 each sets!]]
+            [umbra.lang :refer [min max abs cos sin atan2 hypot each sets!]]
             [umbra.rules :refer [law armour pull-law]]
             [umbra.space :refer [distance span zone planet-at radius wealth ripe at-home adrift sx sy]]
             [umbra.state :refer [me home stage age target W H view-scale coarse cargo shards hunters drops courier-load runner
@@ -48,12 +48,12 @@
       (when (> (distance q me) (:reach (:light pull-law))) q) ; nearer than that it comes by itself
       (rock me))))
 (defn- way-out "A place on the screen beside the planet, toward the nearest rock." []
-  (let [p (planet-at stage) q (or (rock p) me) z view-scale
+  (let [p (planet-at stage) goal (rock p) q (or goal me) z view-scale
         a (atan2 (- (.-y q) (.-y p)) (- (.-x q) (.-x p)))
         u (abs (cos a)) v (sin a) y (sy (.-y p))
         far (min (/ (- (/ W 2) 50) (max u 0.01)) (/ (if (neg? v) (- y 150) (- H 215 y)) (max (abs v) 0.01)) (* 300 z))
         far (/ (max far (* (+ (radius) 34) z)) z)]
-    #js {:x (+ (.-x p) (* far (cos a))) :y (+ (.-y p) (* far v))}))
+    #js {:x (+ (.-x p) (* far (cos a))) :y (+ (.-y p) (* far v)) :goal goal}))
 
 (defn- arriving? "On the last stretch home, with the light delivered already." []
   (and target (= stage (.-n home)) (< (distance target (planet-at stage)) (+ (radius) 110))))
@@ -77,6 +77,10 @@
     (and (false? (.-hidden ($ "chat"))) (not (knows? "chat"))) ["chat" "Somebody is near · say hello" "chat"]))
 
 ;; ---------- the one in force ----------
+(defonce ^:private lead nil)             ; the place beside the planet, while it is pointed at
+(defn led "A tap there goes all the way to the light it stands for." [x y]
+  (when (and lead (.-goal lead) (at-home) (< (hypot (- x (sx (.-x lead))) (- y (sy (.-y lead)))) 44))
+    (.-goal lead)))
 (defonce ^:private present "")
 (defonce ^:private since 0)
 (defonce ^:private shown #js {})         ; how often each was seen for a while
@@ -100,6 +104,7 @@
         (aset shown present (inc (or (aget shown present) 0)))
         (when (and (not (patient present)) (>= (aget shown present) 3)) (learn! present)))
       (sets! present id, since age))
+    (set! lead (when (= id "fly") spot))
     (when (not= id "")
       (let [t (- age since (case id "fly" 0.6 "gather" 1.5 "boost" 0 0.8))
             u (if (patient id) (mod t 24) t)

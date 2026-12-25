@@ -9,7 +9,7 @@
             [umbra.familiar :refer [strike]]
             [umbra.home :refer [save-home save-shards save-soon]]
             [umbra.lang :refer [min max hypot exp floor round each each-back +! -! sets! put!]]
-            [umbra.rules :refer [decide watch-law errand-law familiar-law]]
+            [umbra.rules :refer [decide watch-law errand-law familiar-law suns]]
             [umbra.sound :refer [bell chord say-line]]
             [umbra.space :refer [g-x g-y gx gy span ground-of distance planet-at radius pilot-fact place-fact]]
             [umbra.state :refer [me home age port cargo rare shards hunters courier-load runner bolts along]]))
@@ -77,10 +77,16 @@
     (-! cargo n)
     (-! rare gold)
     (set! (.-sent home) n)
-    (save-home)
-    (if (pos? n)
-      (do (say-line (str n " light is on its way home") 2.4) (chord 440 #js [0 4 7] 0.8 0.07))
-      (say-line "The courier flies back with nothing" 2))))
+    ;; Light of another sun counts as brought home, also when all of it goes with the courier.
+    (let [from (or (.-from home) 0) before (or (.-suns home) 0)
+          new (when (pos? n) (first (filter #(pos? (bit-and (bit-and from (bit-not before)) (bit-shift-left 1 (.-k %)))) suns)))]
+      (when (pos? n) (put! home suns (bit-or before from), from (if (pos? cargo) from 0)))
+      (save-home)
+      (if (pos? n)
+        (do (say-line (if new
+                        (str "First light from " (.-name new) " is on its way home")
+                        (str n " light is on its way home")) 2.4) (chord 440 #js [0 4 7] 0.8 0.07))
+        (say-line "The courier flies back with nothing" 2)))))
 
 (defn- hand-in "The light is home, whatever happens on the road." [r]
   (set! runner nil)

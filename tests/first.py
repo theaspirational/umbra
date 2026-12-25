@@ -64,7 +64,7 @@ class Phone:
     def picture(self, folder, name):
         if folder:
             Path(folder).mkdir(parents=True, exist_ok=True)
-            (Path(folder)/(name+'.png')).write_bytes(base64.b64decode(command('GET', self.path+'/screenshot')))
+            (Path(folder)/(name+'.jpg')).write_bytes(base64.b64decode(self.cdp('Page.captureScreenshot', format='jpeg', quality=60)['data']))
 
     def close(self):
         command('DELETE', self.path)
@@ -77,17 +77,18 @@ def newcomer(folder):
     p.picture(folder, '1-first')
     assert p.buttons() == ['audio', 'help'], p.buttons()
     p.tap(*p.cue()[2])
-    until(lambda: p.game('cargo'), 'the first light')
-    light = time.monotonic()-began
-    p.picture(folder, '2-light')
+    time.sleep(1)
+    p.picture(folder, '2-out')
 
     def enough():
         c = p.cue()
         if c and c[2] and not p.game('!!target'):
             x, y = c[2]
             p.tap(min(max(x, 40), 350), min(max(y, 130), 700))
-        return c and c[0] == 'home'
-    until(enough, 'enough light', 60)
+        return c
+    until(lambda: enough() and p.game('cargo'), 'the first light', 40)
+    light = time.monotonic()-began
+    until(lambda: (enough() or [0])[0] == 'home', 'enough light', 60)
     until(lambda: p.cue()[1] > 0.9, 'the words')
     p.picture(folder, '3-home')
     p.press('nest')
