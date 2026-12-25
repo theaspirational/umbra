@@ -21,7 +21,8 @@ const old=(seed,extras)=>open(before,seed,extras,s=>{
  return s.replace('(()=>{','(()=>{\nconst ROLL='+dice+';')
 });
 // The new game knows more squares to live in, so both get the planet that the old one chose.
-const same=(seed,extras,planet)=>{const g=open(file,seed,extras,s=>s,planet);g('novice=()=>false;home.crew={};compete=()=>{};arrived=()=>{};pace=0;exact=v=>v;roll='+dice);return g};
+// In 4.1 the planet grew only while the spirit rested there. Now it grows with the tail that comes down, a second sooner.
+const same=(seed,extras,planet)=>{const g=open(file,seed,extras,s=>s,planet);g('novice=()=>false;home.crew={};compete=()=>{};arrived=()=>{};pourHome=()=>{};pace=0;exact=v=>v;roll='+dice);return g};
 // A pilot of few habits: out, gather, home, spend. It looks only at what both games have.
 const pilot=bold=>`globalThis.fly=(function(){
  let plan='out',goal,until=0,think=0,draw=0,turn=()=>{draw=(draw*16807+11)%2147483647;return draw/2147483647};

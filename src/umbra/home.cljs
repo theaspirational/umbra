@@ -9,13 +9,14 @@
             [umbra.helm :refer [sector arrive steer-to]]
             [umbra.lang :refer [min max hypot exp floor round pow sets! put! +! -!]]
             [umbra.lens :refer [home-view]]
+            [umbra.pour :refer [pour-home in-air pouring? run-pours]]
             [umbra.rules :refer [law limits suns decide]]
             [umbra.sound :refer [bell chord say-line]]
             [umbra.space :refer [distance span cols rows per-sun inside in-dark? square-at zone gx gy title-of wealth planet-at radius mooring
                                  away guarded? ripe pilot-fact fit-home hub-lift middle]]
             [umbra.state :refer [H me home stage age shards cargo rare vital warm hot-at woke-at track hunters rays shots light
                                  port homing target moved home-save saved-at gone cx cy cent-y view-scale map-mix pilots others
-                                 shade came-at along voyage]]
+                                 shade came-at along voyage snug]]
             [umbra.voyage :refer [way-to landing resume think-twice]]))
 
 ;; ---------- what is saved ----------
@@ -91,7 +92,7 @@
   (let [m (mooring) p (planet-at stage)]
     (arrive stage (.-x m) (.-y m))
     (set! (.-a me) -0.9)
-    (set! port (.-n home))
+    (sets! port (.-n home), snug true)
     (home-view)
     (sets! view-scale (fit-home), map-mix 0)
     (set! cent-y (middle view-scale))
@@ -154,6 +155,7 @@
          of (fn [bits] #(pos? (bit-and bits (bit-shift-left 1 (.-k %)))))
          far (filter (of from) suns)
          new (remove (of before) far)]
+     (pour-home n)                       ; only the look of it takes time
      (sets! cargo 0, rare 0, track #js [], vital (clamp health 0 1)
             hunters (.filter hunters guarded?)) ; the guards are not done with these
      (+! shards n)
@@ -225,27 +227,36 @@
 
 (defonce ^:private tick 0)
 (defonce ^:private notes 0)
+(defn- swell
+  "The planet grows into what was gathered: with each light of the tail that
+  comes down, wherever the spirit is by then, and with the rest while it is here."
+  [dt]
+  (let [pouring (pouring?) gap (- (wealth) (in-air) (.-shown home))]
+    (when (and (pos? gap) (or pouring (pos? port)))
+      (set! (.-shown home) (+ (.-shown home) (if (< gap 0.3) gap (* gap (- 1 (exp (* (- dt) (if pouring 4 0.9))))))))
+      (save-soon 1.5)
+      (when (and (not pouring) (> age tick) (> gap 1)) ; a tail has notes of its own
+        (set! tick (+ age 0.09))
+        (set! notes (inc notes))
+        (when (zero? (js-mod notes 3)) (bell (* 392 (pow 2 (/ (* (js-mod (/ notes 3) 5) 2) 12))) 0.5))))))
+
 (defn tend "What happens near the own planet, and saving." [dt]
   (course)
   (let [p (planet-at stage) was port r (radius)]
     (set! port (if (and (= stage (.-n home)) (nil? target) (< (distance me p) (+ r 108)) (< (hypot (.-vx me) (.-vy me)) 60)) stage 0))
+    (when (and (pos? port) (zero? was)) (set! snug false)) ; whoever flies in keeps the view they came with
+    (run-pours)
     (when (and (zero? port) (zero? (.-flew home)) (> (distance me p) (+ r 240)))
       (set! (.-flew home) 1)
       (set! home-save (+ age 1)))
     (when (pos? port)
-      (when (and (zero? was) (> (wealth) (+ (.-shown home) 5))) (bell 392 1.6))
+      (when (and (zero? was) (not (pouring?)) (> (wealth) (+ (.-shown home) 5))) (bell 392 1.6))
       (when (< (distance me p) (+ r 64))
         (let [m (mooring) k (- 1 (exp (* (- dt) 0.9)))]
           (+! (.-x me) (* (- (.-x m) (.-x me)) k))
-          (+! (.-y me) (* (- (.-y m) (.-y me)) k))))
-      (let [gap (- (wealth) (.-shown home))]
-        (when (pos? gap)                 ; what was gathered out there streams in and the planet swells
-          (set! (.-shown home) (if (< gap 0.3) (wealth) (+ (.-shown home) (* gap (- 1 (exp (* (- dt) 0.9)))))))
-          (save-soon 1.5)
-          (when (and (> age tick) (> gap 1))
-            (set! tick (+ age 0.09))
-            (set! notes (inc notes))
-            (when (zero? (js-mod notes 3)) (bell (* 392 (pow 2 (/ (* (js-mod (/ notes 3) 5) 2) 12))) 0.5)))))
+          (+! (.-y me) (* (- (.-y m) (.-y me)) k)))))
+    (swell dt)
+    (when (pos? port)
       ;; Growing costs nothing: every load brought home ripens the planet, and familiars come to live there.
       (when (and (pos? (ripe)) (> age (+ came-at 0.5)))
         (set! came-at age)

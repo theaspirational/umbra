@@ -16,7 +16,7 @@
             [umbra.post :refer [carry-letters]]
             [umbra.hud :as hud :refer [hud stat show-perf]]
             [umbra.lang :refer [min ceil round attempt sets! +!]]
-            [umbra.lens :refer [home-view resize set-depth]]
+            [umbra.lens :refer [home-view find-spirit resize set-depth]]
             [umbra.paint.map :refer [build-chart chart-ready? chart-row]]
             [umbra.paint.spirit :refer [dawn]]
             [umbra.paint.world :refer [world]]
@@ -84,7 +84,7 @@
   (case id
     "help" (panel "help")
     "audio" (toggle-sound)
-    "home" (home-view)
+    "home" (find-spirit)
     "nest" (go-home)
     "crew" (panel "crew")
     "mail" (panels/open-letters nil)
@@ -133,7 +133,7 @@
             "KeyE" (let [p (waygate stage)] (when (hit-gate (sx (.-x p)) (sy (.-y p))) (open-gate)))
             ("Equal" "NumpadAdd") (set-depth (- want 0.86))
             ("Minus" "NumpadSubtract") (set-depth (+ want 0.86))
-            "Digit0" (home-view)
+            "Digit0" (find-spirit)
             "KeyM" (toggle-map)
             "KeyH" (panel "help")
             "KeyG" (panel "journey")

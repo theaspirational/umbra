@@ -11,10 +11,11 @@
             [umbra.paint.crew :refer [draw-orbits colour-of]]
             [umbra.lang :refer [min max abs cos sin atan2 sqrt log2 pow floor round each *! sets!]]
             [umbra.neighbours :refer [looks moons-of from-here fly-there name-of]]
+            [umbra.pour :refer [in-air pouring?]]
             [umbra.rules :refer [suns]]
             [umbra.sky :refer [tint]]
             [umbra.space :refer [distance span near sx sy edge away radius lights at-home adrift wealth]]
-            [umbra.state :refer [c W H me home stage age shards less-motion compact view-scale clean taps guest along]]))
+            [umbra.state :refer [c W H me home stage age shards less-motion compact view-scale clean taps guest along novice?]]))
 
 ;; ---------- what grew ----------
 ;; 0,0 is the ground and up is negative. t is the time, sway the wind.
@@ -213,13 +214,36 @@
   (when (>= (* view-scale span) 260)
     (label name (sx (.-x q)) (+ (sy (.-y q)) (* (+ r 62) view-scale) 10) 12 color "center" 600)))
 
+(defn written
+  "How well the number on the own planet can be read: 1 while the planet is in
+  sight and big enough, 0 when it is not. Then the number stands at the top of
+  the screen instead, and in between it passes from one place to the other."
+  []
+  (if (or clean (< (* view-scale span) 150))
+    0
+    (let [q (away) x (sx (.-x q)) y (sy (.-y q)) r (* (radius) view-scale)]
+      (* (clamp (/ (- r 11) 6) 0 1)
+         (clamp (/ (min (- x 14) (- W 14 x) (- y 84) (- H 100 y)) 40) 0 1)))))
+(defn draw-light "The light the planet keeps, on the planet. It grows with every light that comes down." []
+  (let [q (away) r (radius) seen (if (novice?) 0 (written))]
+    (when (pos? seen)
+      (let [text (str (max 0 (round (- shards (in-air))))) n (count text) wide (* 1.5 r view-scale)
+            size (clamp (/ wide (+ (* 0.62 n) 1)) 12 30) x (sx (.-x q)) y (- (sy (.-y q)) (* 0.1 r view-scale))
+            half (* 0.31 size n)]
+        (saved
+         (*! (.-globalAlpha c) seen)
+         (set! (.-shadowColor c) "#00131c")
+         (set! (.-shadowBlur c) (* 0.5 size))
+         (diamond (- x half (* 0.1 size)) y (* 0.28 size) "#80ffd5" true)
+         (label text (+ x (* 0.32 size)) (+ y 0.5) size "#f2fffb" "center" 700 true))))))
+
 (defn draw-home []
   (let [q (away) r (radius) here (at-home)]
     (when (in-view (.-n home) q r
                    (fn []
-                     (draw-planet {:n (.-n home) :r r :life (min 1 (/ shards 900)) :grown (.-grown home) :crew (.-crew home)
+                     (draw-planet {:n (.-n home) :r r :life (min 1 (/ (max 0 (- shards (in-air))) 900)) :grown (.-grown home) :crew (.-crew home)
                                    :idle (idle-count) :gone (if (> along 0.02) (escort-size) 0) :moons (moons-of) :firsts (or (.-suns home) 0)})
-                     (when (and here (not clean)) (draw-stream r))))
+                     (when (and here (not clean) (not (pouring?))) (draw-stream r))))
       (when-not here (name-under (.-name home) q r ice)))))
 
 (defn draw-neighbours "The planets of others, as they were seen last." []
