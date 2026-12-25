@@ -23,7 +23,7 @@
             [umbra.sky :refer [skies archive absorb remember save-relics sky-file? merge-snapshot]]
             [umbra.sound :refer [bell chord say-line]]
             [umbra.space :refer [wealth]]
-            [umbra.state :refer [home others shards cargo light target homing visible coarse link gone queue resting?]]
+            [umbra.state :refer [home others shards cargo light target homing visible coarse forgetful link gone queue resting?]]
             [umbra.talk :refer [close-talk]]
             [umbra.vault :refer [node choose-node read-node node-open?]]
             [umbra.visit :refer [my-card]]))
@@ -585,6 +585,7 @@
           state (fn [id at] (cond (= id (.-holder link)) "flying" at (ago at) :else "resting"))]
       (hide! "chain" (or (not link) fresh pair))
       (hide! "unlinked" link)
+      (hide! "forgetful" (or (not forgetful) link))
       (hide! "leave" (not (or link pair)))
       (text! "leave" (if pair "Cancel" "Leave"))
       (.apply (.-replaceChildren ($ "members")) ($ "members")

@@ -13,7 +13,7 @@
             [umbra.rules :refer [law armour pull-law]]
             [umbra.space :refer [distance span zone planet-at radius wealth ripe at-home adrift sx sy]]
             [umbra.state :refer [me home stage age target W H view-scale coarse cargo shards hunters drops courier-load runner
-                                 others guest visible clean novice?]]))
+                                 others guest visible clean novice? link forgetful]]))
 
 ;; ---------- what this player knows ----------
 (defonce learned (js/Set. (.split (or (read-local "learned") "") " ")))
@@ -69,7 +69,8 @@
         (green?) ["fly" (if (zero? n) (if coarse "Tap space to fly" "Click space to fly") "More light, and your planet grows") (way-out)]
         (and (zero? (.-arm home)) (>= shards (aget armour 0)) (not (knows? "armour"))) ["armour" "Armour lets you nearer the sun" "forge"]
         (and (> n 1) (not (knows? "map"))) ["map" (if coarse "Pinch to zoom out" "Scroll to zoom out") :pinch]
-        (and (pos? (.-arm home)) (zero? (or (.-suns home) 0)) (not (knows? "suns"))) ["suns" "Zoom out: there are other suns to fly to" :pinch]))
+        (and (pos? (.-arm home)) (zero? (or (.-suns home) 0)) (not (knows? "suns"))) ["suns" "Zoom out: there are other suns to fly to" :pinch]
+        (and forgetful (> n 3) (nil? link) (not (knows? "safari"))) ["safari" "Safari may forget your planet · see ?" "help"]))
     (and (pos? cargo) (not (knows? "boost")) (.some hunters #(and (zero? (.-loot %)) (< (distance % me) 1100)))) ["boost" "Hold to get away" "boost"]
     (and (green?) (>= (+ (wealth) cargo) (:first (first (:steps law))))) ["home" "Now take it home" "nest"]
     (and (green?) (not (arriving?))) (when-let [q (something)] ["gather" (when (zero? cargo) (if (zero? (zone stage)) "Rocks hold light" "Creatures hold light")) q])
@@ -91,6 +92,7 @@
     (when (< size 60) (learn! "map"))
     (when (and (< size 14) (pos? (.-arm home))) (learn! "suns"))
     (when (and (.-boost me) (pos? (alength hunters))) (learn! "boost"))
+    (when (= visible "carry") (learn! "safari"))
     (when runner (learn! "courier"))))
 
 (defn cue

@@ -4,7 +4,7 @@
   double tap that slides zoom. Taps that open something wait a moment,
   because a second touch in the same place would make them a zoom."
   (:refer-clojure :exclude [max abs])
-  (:require [umbra.base :refer [now clamp]]
+  (:require [umbra.base :refer [now clamp on]]
             [umbra.crew :refer [crew-total]]
             [umbra.cues :refer [led]]
             [umbra.helm :refer [fly-to steer-to]]
@@ -111,3 +111,14 @@
           (.preventDefault e)
           (let [step (cond (not (zero? (or (.-deltaMode e) 0))) 0.14 (.-ctrlKey e) 0.024 :else 0.005)]
             (set-depth (+ want (clamp (* (.-deltaY e) step) -1.25 1.25)) (.-clientX e) (.-clientY e))))))
+
+;; Two fingers on the trackpad of a Mac. Other browsers send a wheel with Ctrl, Safari
+;; has events of its own and would zoom the page, which nothing in the game can undo.
+(defonce ^:private stretch 1)
+(defn- trackpad [e]
+  (.preventDefault e)
+  (when (and (= visible "") (not (resting?)) (zero? (.-size touches)))
+    (when (= (.-type e) "gesturechange")
+      (set-depth (+ want (* 2.18 (log (/ stretch (.-scale e))))) (.-clientX e) (.-clientY e)))
+    (set! stretch (.-scale e))))
+(doseq [event ["gesturestart" "gesturechange"]] (on js/document event :trackpad #(trackpad %)))

@@ -21,6 +21,8 @@
 (defonce muted false)
 (def less-motion (.-matches (js/matchMedia "(prefers-reduced-motion: reduce)")))
 (def coarse (.-matches (js/matchMedia "(pointer: coarse)")))
+(def forgetful "Safari, but not an app on the Home Screen: it erases a website after a week without a visit."
+  (boolean (and js/window.GestureEvent (not js/navigator.standalone) (not (.-matches (js/matchMedia "(display-mode: standalone)"))))))
 
 ;; ---------- the flight ----------
 (def world-offset js/OFFSET)

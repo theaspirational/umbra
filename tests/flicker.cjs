@@ -25,6 +25,8 @@ if(require.main===module){
  const clear={size:420},views=[['straight',clear,{}],['turned',{size:400,turn:.5},{noise:20}],['upside down',{size:400,turn:3.1},{noise:20}],['leaning',{size:430,turn:.1,lean:.2},{noise:20}],['leaning the other way',{size:430,turn:-.3,lean:-.2},{noise:20}],
   ['small',{size:250},{noise:12}],['out of focus',{size:430,turn:.2},{blur:3,noise:16}],['pale, in the sun',{size:430,lean:.15},{light:[110,190],shine:50,noise:16}],['dark',{size:430},{light:[8,70],noise:10}]];
  for(const [name,at,how] of views){let good=0;for(let i=0;i<4;i++){const b=crypto.randomBytes(230),px=look(draw(b),600,600,quad(600,600,at.size*span(.96,1.04),{turn:(at.turn||0)+span(-.05,.05),lean:at.lean}),how);if(text(g('readPicture')(px,600,600),b))good++}assert(good>=3,name+' '+good)}
+ // A card fills less than a fifth of a picture. The rest is empty, and its chequered pattern must not pass for corners.
+ for(const [turn,lean] of [[0,0],[1.57,0],[3.14,0],[0,.1]]){const m=here(crypto.randomBytes(41));let good=0;for(let i=0;i<4;i++){const b=g('picture')(m,i),px=look(draw(b),600,600,quad(600,600,430*span(.96,1.04),{turn:turn+span(-.02,.02),lean}),{noise:14});if(text(g('readPicture')(px,600,600)||[],b))good++}assert(good>=3,'a card held straight '+turn+' '+good)}
  for(let i=0;i<3;i++){const px=new Uint8ClampedArray(600*600*4);for(let j=0;j<px.length;j++)px[j]=i?rnd()*255:128;assert(!g('readPicture')(px,600,600))}
  console.log('PASS a code read askew, upside down, small, blurred, pale and dark');
 

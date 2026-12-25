@@ -33,7 +33,7 @@
 ;; ---------- the three corners ----------
 (defn- like-corner? "Are five runs as long as 1 1 3 1 1?" [a b c d e]
   (let [all (+ a b c d e) one (/ all 7) off (* one 0.7)]
-    (and (>= all 7) (< (abs (- a one)) off) (< (abs (- b one)) off) (< (abs (- c (* 3 one))) (* 2.1 one)) (< (abs (- d one)) off) (< (abs (- e one)) off))))
+    (and (>= all 7) (< (abs (- a one)) off) (< (abs (- b one)) off) (< (abs (- c (* 3 one))) (* 1.4 one)) (< (abs (- d one)) off) (< (abs (- e one)) off))))
 (defn- run "How far the same shade goes from here, and where it ends." [dark w h x y dx dy]
   (let [v (aget dark (+ (floor x) (* w (floor y))))]
     (loop [n 0 x x y y]

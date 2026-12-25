@@ -12,7 +12,7 @@
             [umbra.helm :refer [stop]]
             [umbra.home :refer [forge save-home settle]]
             [umbra.hud :as hud :refer [hud stat show-perf]]
-            [umbra.lang :refer [min ceil round sets! +!]]
+            [umbra.lang :refer [min ceil round attempt sets! +!]]
             [umbra.lens :refer [home-view resize set-depth]]
             [umbra.paint.map :refer [build-chart chart-ready? chart-row]]
             [umbra.paint.spirit :refer [dawn]]
@@ -183,6 +183,10 @@
 (defonce ^:private beat
   (js/setInterval (fn [] (maintain) (transmit) (sweep) (nearby) (vouch) (converse) (visits) (keep-up) (keep-stores) (tend-boxes)) 120))
 
+(defn- stay "Asks the browser to keep the planet when space is short. Firefox would put that question to the player, so it is not asked." []
+  (when (and (pos? (or (.-trips home) 0)) (not (.includes js/navigator.userAgent "Firefox")))
+    (attempt (some-> js/navigator.storage .persist (.catch (fn []))))))
+
 (defn ^:export start []
   (paint-stones)
   (resize)
@@ -198,5 +202,6 @@
   (wake-node)
   (wake-link)
   (maintain)
+  (stay)
   (js/setInterval #(info) 500)
   (js/requestAnimationFrame #(draw %)))

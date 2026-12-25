@@ -32,6 +32,7 @@ from build_site import build  # noqa: E402
 
 GAME = ROOT/'.dev/tests.html'
 SOLO = 'umbra/p3/rings/solo'
+SAFARI = 9517                            # the port of its driver
 # Before the game: when it began, and every error that nobody caught.
 FIRST = """<script>window.oops=[];window.began=performance.now();
 addEventListener('error',e=>oops.push(String(e.message)+' '+((e.error||{}).stack||'')));
@@ -124,6 +125,10 @@ class Lively(Window):
             self.page.mouse.move(*p, steps=6)
         self.page.mouse.up()
 
+    def spread(self, x, y):
+        with contextlib.suppress(Exception):            # Chromium alone can be asked for a real pinch
+            self.context.new_cdp_session(self.page).send('Input.synthesizePinchGesture', {'x': x, 'y': y, 'scaleFactor': 2, 'gestureSourceType': 'touch'})
+
     def key(self, name):
         self.page.keyboard.press(name)
 
@@ -188,7 +193,17 @@ class Wired(Window):
         self.act({'type': 'key', 'id': 'keys', 'actions': [{'type': 'keyDown', 'value': name}, {'type': 'keyUp', 'value': name}]})
 
     def shot(self):
-        return base64.b64decode(self.ask('GET', self.path+'/screenshot'))
+        # Safari leaves every canvas out of its own pictures, so the whole screen is taken.
+        if self.port != SAFARI:
+            return base64.b64decode(self.ask('GET', self.path+'/screenshot'))
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder, 'screen.png')
+            subprocess.run(['xcrun', 'simctl', 'io', 'booted', 'screenshot', str(file)] if self.touch else ['screencapture', '-x', str(file)],
+                           check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+            return file.read_bytes()
+
+    def hold(self, x, y, seconds):
+        self.act(self.finger([self.at(x, y), self.down, {'type': 'pause', 'duration': round(seconds*1000)}, self.up]))
 
     def close(self):
         self.ask('DELETE', self.path)
@@ -326,7 +341,7 @@ class Trip:
         w.game('(homeView(true),1)')
         w.tap(x+90, y-40)
         w.wait('!!target', 'a tap that flies', 5)
-        if hasattr(w, 'pinch'):
+        if w.touch and hasattr(w, 'pinch'):
             w.pinch(x, y, 130, 35)
             w.wait('want>.5', 'a pinch', 5)
         w.game('(homeView(true),target=null,1)')
@@ -345,6 +360,39 @@ class Trip:
         w.js("(()=>{const v=document.getElementById('view');for(const [type,scale] of [['gesturestart',1],['gesturechange',.7],['gesturechange',.4],['gestureend',.4]]){const e=new Event(type,{bubbles:true,cancelable:true});Object.assign(e,{scale,clientX:200,clientY:300});v.dispatchEvent(e);window.gestureStopped=e.defaultPrevented}return 1})()")
         self.tell('trackpad pinch', w.game("'depth '+want.toFixed(2)+', page zoom stopped: '+gestureStopped"))
         w.game('(homeView(true),1)')
+        # A pinch over a page may not zoom the browser's window: over the game nothing would bring it back.
+        w.game("(panel('help'),1)")
+        for style in ('auto', ''):
+            w.js(f"(document.body.style.touchAction='{style}',1)")
+            if w.touch and hasattr(w, 'pinch'):
+                w.pinch(x, high*.5, 40, 150)
+            elif w.touch and hasattr(w, 'spread'):
+                w.spread(x, high*.5)
+            time.sleep(.6)
+            self.tell('zoom of the window after a pinch over a page, touch-action '+(style or 'as published'), w.js('visualViewport.scale'))
+        w.game('(panel(),1)')
+        if hasattr(w, 'hold') and w.touch:
+            w.game("(port=0,sector(tile(-6,3)),resetFlight(0,0),1)")
+            time.sleep(.3)
+            bx, by = w.js("(r=>[r.x+r.width/2,r.y+r.height/2])(document.getElementById('boost').getBoundingClientRect())")
+            w.js("(window.boosted=0,window.look=setInterval(()=>{boosted+=umbraDoor.me.boost?1:0},50),1)")
+            w.hold(bx, by, 1.6)
+            self.tell('held the boost button', w.js("(clearInterval(look),boosted*50+' ms of boost, selected: '+JSON.stringify(String(getSelection())))"))
+
+    def background(self, w):
+        """Another app for a while, then back to Safari."""
+        def app(name):
+            subprocess.run(['xcrun', 'simctl', 'launch', 'booted', name], check=True, stdout=subprocess.DEVNULL, timeout=60)
+        w.js("(window.turns=[],document.addEventListener('visibilitychange',()=>turns.push(document.hidden)),1)")
+        was = w.game('[age,actx&&actx.state,home.id]')
+        app('com.apple.Preferences')
+        time.sleep(6)
+        app('com.apple.mobilesafari')
+        time.sleep(3)
+        now = w.game('[age,actx&&actx.state,home.id]')
+        sound = [w.game('actx.currentTime'), time.sleep(1), w.game('actx.currentTime')]
+        self.tell('in the background and back', f"{was} {now} hidden: {w.js('turns.join()')}, sound clock moved {sound[2]-sound[0]:.2f} s")
+        assert now[2] == was[2] and now[0] > was[0]
 
     def sound(self, w):
         w.game("(toggleSound(),1)")
@@ -353,7 +401,7 @@ class Trip:
         if w.game('muted'):
             w.press('audio')
         w.tap(w.js('innerWidth')/2, w.js('innerHeight')*.35)
-        time.sleep(1)
+        w.wait("actx&&actx.state==='running'", 'sound after a tap', 6)
         first = w.game('actx?[actx.state,actx.currentTime,muted]:null')
         time.sleep(1)
         then = w.game('actx?[actx.state,actx.currentTime,muted]:null')
@@ -418,12 +466,19 @@ class Trip:
         """The moving code goes from one canvas through a video back into the camera's reader."""
         made = w.js("(()=>{try{const c=document.createElement('canvas');c.getContext('2d');return !!(c.captureStream&&c.captureStream(20))}catch(e){return String(e)}})()")
         self.tell('camera interface', w.js("!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)"))
+        if isinstance(w, Wired) and w.port == SAFARI:       # it has a camera of its own for tests
+            w.game('(openDeal(null),1)')
+            w.click('scanCode')
+            time.sleep(3)
+            self.tell('Safari\'s test camera', w.js("(v=>[v.videoWidth,v.videoHeight,v.paused,v.readyState].join())(document.getElementById('eye'))+' '+document.getElementById('sideNote').textContent"))
+            self.picture(w, '16-own-camera')
+            w.game('(panel(),1)')
         if made is not True:
             self.tell('camera', 'no canvas stream in this engine: '+str(made))
             return
         w.game("""(()=>{const note=cardNote(),c=document.createElement('canvas'),g=c.getContext('2d'),m=document.createElement('canvas');c.width=1280;c.height=720;let n=0;
             const beat=()=>{drawBig(picture(note,n++),m);g.fillStyle='#777';g.fillRect(0,0,1280,720);g.imageSmoothingEnabled=false;g.save();g.translate(640,360);g.rotate(.06);g.drawImage(m,-260,-260,520,520);g.restore()};
-            beat();window.film=setInterval(beat,150);document.body.append(c);c.style.cssText='position:fixed;left:-3000px';
+            beat();window.film=setInterval(beat,150);document.body.append(c);c.style.cssText='position:fixed;left:0;top:0;width:320px;opacity:.02;pointer-events:none';
             const media=navigator.mediaDevices||{};Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:media});
             Object.defineProperty(media,'getUserMedia',{configurable:true,value:()=>Promise.resolve(c.captureStream(20))});return 1})()""")
         w.game('(openDeal(null),1)')
@@ -560,6 +615,8 @@ def play(make, name, folder, only=''):
         for title, f in {'meeting': trip.meeting, 'visiting': trip.visiting, 'promising': trip.promising, 'linking': trip.linking}.items():
             trip.part(title, f, w, other)
         other.close()
+    if name == 'iphone' and (not only or 'background' in only):
+        trip.part('in the background', trip.background, w)
     if not only or 'installed' in only:
         with tempfile.TemporaryDirectory() as temp:
             game = Path(temp, 'game.html')
@@ -588,7 +645,7 @@ def driver(name, port, *more):
                     return json.load(answer)['value']['ready']
             except OSError:
                 return False
-        until(ready, name, 30)
+        until(ready, name, 120)
         yield
     finally:
         process.terminate()
@@ -607,13 +664,13 @@ def main():
         folder.mkdir(parents=True, exist_ok=True)
     phone, laptop = (390, 844), (1280, 800)
     if name in ('safari', 'iphone'):
-        with driver('safaridriver', 9517, '-p', '9517'), driver('chromedriver', 9515, '--port=9515', '--silent'):
+        with driver('safaridriver', SAFARI, '-p', str(SAFARI)), driver('chromedriver', 9515, '--port=9515', '--silent'):
             wishes = {'browserName': 'Safari', 'platformName': 'iOS', 'safari:useSimulator': True, 'safari:deviceType': 'iPhone'} if name == 'iphone' else {'browserName': 'Safari'}
 
             def make(first):
                 # Safari gives one window at a time, so the friend has Chrome.
                 if first:
-                    return Wired(9517, wishes, name == 'iphone', None if name == 'iphone' else laptop)
+                    return Wired(SAFARI, wishes, name == 'iphone', None if name == 'iphone' else laptop)
                 return Wired(9515, {'browserName': 'chrome', 'goog:chromeOptions': {'args': ['--headless=new', '--window-size=1280,800']}}, False)
             trip = play(make, name, folder, options.only)
     else:
