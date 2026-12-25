@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**A whole solar system in one HTML file of 384,858 bytes.** The picture above takes 71,821. Every dot in it is an asteroid or a creature you can find in the game.
+**A whole solar system in one HTML file of 384,870 bytes.** The picture above takes 71,821. Every dot in it is an asteroid or a creature you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -94,7 +94,7 @@ How much does a job bring? The same bot, with ten more familiars in one job:
 | Guards | Beside the sun, full armour | 334 light in 3.4 min | 381 in 3.3 |
 | Couriers | Middle Ring, no armour | 79 light in 1.9 min | 111 in 2.8 |
 | Lamplighters | Rim | a raider on 33% of trips | 19% |
-| Gardeners | Around home | 51 light a minute | 74 |
+| Gardeners | Around home | 51 light a minute | 78 |
 | Weavers | Past the heat line, armour 2 | 118 light in 2.4 min | 169 in 2.6 |
 
 ### Why are the rules not code?
@@ -135,12 +135,12 @@ The limit is **655,360 bytes for the complete HTML file on disk**. Everything th
 
 | Step | Bytes |
 | --- | ---: |
-| The compiled game with the rules | 415,441 |
-| The same after DEFLATE, as Base64 text | 165,332 |
+| The compiled game with the rules | 415,412 |
+| The same after DEFLATE, as Base64 text | 165,344 |
 | CLIPS as WebAssembly | 415,851 |
 | The same after DEFLATE, as Base64 text | 201,932 |
-| With the page, styles and help | **384,858** |
-| Left | **270,502** |
+| With the page, styles and help | **384,870** |
+| Left | **270,490** |
 
 **Why ClojureScript costs bytes, and why we pay.** Until 4.3 the game was JavaScript. Finding out how a flight should feel takes hundreds of small changes, and each one meant a reload. In ClojureScript a function is replaced while the raider is still behind you. The price is 70 KB for the language, a few hundredths of a second at the start, and a compiler. A frame takes as long as before. To be sure the game was the same, we played both editions in a real browser with one clock and the same dice, through 44 steps of taps, gestures and keys, and compared the page and every pixel.
 
@@ -239,7 +239,7 @@ A tick means that it works in v4.6 or that the tool is in this repository. Open 
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 270,502 bytes free
+- [x] One HTML file under 640 KiB, 270,490 bytes free
 - [x] A build that needs only Python, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
@@ -293,7 +293,7 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**270,502 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
+**270,490 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |

@@ -8,7 +8,8 @@
             [umbra.paint.crew :refer [colour-of]]
             [umbra.panels :refer [opened text! hide!]]
             [umbra.rules :refer [law]]
-            [umbra.space :refer [span at-home]]))
+            [umbra.space :refer [span at-home square-rule]]
+            [umbra.state :refer [home]]))
 
 (defn- km [m] (str (.toFixed (/ m 1000) 1) " km"))
 (defn- does "What the team does now, or would do with the first one." [job]
@@ -18,7 +19,7 @@
                    (let [e (escort-size)] (if (pos? e) (str e (if (= e 1) " flies" " fly") " along with you.") "Every fifth flies along with you.")))
       "courier" (str "One tap on the road, and they take up to " (round (- p 0.5)) " light home. Once a trip, not near the sun.")
       "lamplighter" (str "No new raider shows up within " (km (* span (+ p (:safe (first (:gang law)))))) " of home.")
-      "gardener" (str "The home square has " (round (/ (* 100 p) (:home (first (:crowd law))))) "% more to gather.")
+      "gardener" (str "The home square has " (round (/ (* 100 p) (- (:share (square-rule (.-n home))) (skill job)))) "% more to gather.")
       "weaver" (str "Shade for each trip: " (round p) " s past the heat line. Less, the deeper you go."))))
 
 (defonce ^:private rows {})
