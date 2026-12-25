@@ -1,0 +1,66 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0 -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src __SERVERS__; frame-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<meta name="theme-color" content="#000000">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>UMBRA workshop</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color-scheme:dark;color:#f4f7ff;background:#01040b}
+body{margin:0;min-height:100vh;display:grid;place-items:center;overscroll-behavior:none}
+[hidden]{display:none!important}
+#ask{width:min(460px,100%);padding:26px}
+header{font:bold 11px ui-monospace,monospace;letter-spacing:2px;color:#ffbe71;margin:0 0 14px}
+h1{font-size:25px;letter-spacing:-.03em;margin:0 0 14px}
+p,li{font-size:15px;line-height:1.5;color:#c5d3e5}
+ul{padding-left:20px;margin:14px 0}
+li{margin:8px 0}
+b{color:#fff}
+#warn{border:1px solid #ffb45c;border-radius:14px;padding:12px 15px;color:#ffe2bd;background:#2a1804}
+label{display:block;font-size:14px;color:#a4b4cb;margin:16px 0 6px}
+input{width:100%;font:16px system-ui;padding:11px 13px;color:#f5fbff;background:#060f1b;border:1px solid #51859d;border-radius:12px}
+#join{width:100%;margin-top:14px;padding:14px;font:600 16px system-ui;color:#051c26;background:#89efff;border:0;border-radius:12px;cursor:pointer}
+#join:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid #93edff;outline-offset:2px}
+small{display:block;font-size:12px;line-height:1.5;color:#8ea3bb;margin-top:14px;overflow-wrap:anywhere}
+#status{min-height:22px;font-size:14px;color:#ffc183;margin:12px 0 0}
+#flight{position:fixed;inset:0;display:flex;flex-direction:column;background:#000}
+#stage{flex:1;position:relative;min-height:0}
+#stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+#bar{display:flex;align-items:center;gap:10px;padding:4px 10px max(4px,env(safe-area-inset-bottom));font-size:12px;background:#0b1522;color:#a4b4cb;border-top:1px solid #ffb45c55}
+#bar b{color:#ffbe71;font:bold 10px ui-monospace,monospace;letter-spacing:1px}
+#news{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#leave{font:600 12px system-ui;color:#e7f3ff;background:#16263a;border:1px solid #a7d4fa36;border-radius:8px;padding:6px 12px;cursor:pointer}
+</style>
+</head>
+<body>
+<form id="ask">
+<header>UMBRA &nbsp;/&nbsp; WORKSHOP</header>
+<h1>Fly while the game is being made</h1>
+<p id="warn"><b>The host can run any code in this page</b> while you are in. That is how they change the rules, the flight and the drawing while you play. Join only if you know who invited you and trust them.</p>
+<ul>
+<li>The game runs in a sealed frame. It cannot reach your real planet, your files, other sites or your sign-ins.</li>
+<li>Whatever the game may ask, type no password or anything private into it.</li>
+<li>You get a test planet. It is gone when you leave.</li>
+</ul>
+<label for="name">Your name, for the host to see</label>
+<input id="name" maxlength="20" autocomplete="off" placeholder="Optional">
+<button id="join" disabled>I trust the host, let me in</button>
+<p id="status" role="status"></p>
+<small>Everything passes through two free public message servers. They see your network address, as any website does.<br>Key of the host: <span id="print">none</span></small>
+</form>
+<div id="flight" hidden>
+<div id="stage"></div>
+<div id="bar"><b>WORKSHOP</b><span id="news" role="status"></span><button id="leave">Leave</button></div>
+</div>
+<script>
+const WORLD='gate',GATE=__GATE__;
+__CODE__
+</script>
+</body>
+</html>
