@@ -11,7 +11,7 @@
             [umbra.sound :refer [bell say-line]]
             [umbra.space :refer [distance zone in-dark? square-rule place-fact]]
             [umbra.state :refer [me wisp stage age moved visible less-motion cargo hunters drops sparks shots
-                                 beam next-fire]]))
+                                 beam next-fire port novice?]]))
 
 ;; ---------- the stars of a square ----------
 ;; One star in each cell of a 64 by 64 grid. The number of a cell never changes.
@@ -159,7 +159,8 @@
     @picked))
 
 (defn mining [dt]
-  (when (or moved less-motion (>= age 2.1))
+  ;; The very first light is one that the player flew to.
+  (when (and (or moved less-motion (>= age 2.1)) (not (and (pos? port) (novice?))))
     (let [list (belt stage) kind (zone stage)]
       (when (and (>= age next-fire) (not (fight-back)))
         (let [{:keys [reach pause]} (if (zero? kind) (:mine familiar-law) (:tend familiar-law))

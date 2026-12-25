@@ -70,7 +70,7 @@ def check():
             paths.append(str(f))
         jobs = [['rules', paths[0], LAST, '8', '3'], ['compat', *FROZEN], ['memory', *paths], ['move', *paths],
                 *(['rings', p, FROZEN[2]] for p in paths), ['friends', paths[0], LAST], ['suns', paths[0]], ['sync', *paths[:1]], ['keys', *paths[:1]], ['estate', *paths[:1]], ['passport', paths[0], LAST],
-                *([name, paths[0]] for name in ('visit', 'stores', 'promises', 'parley', 'flicker', 'kem')), ['engine', paths[0], LAST]]
+                *([name, paths[0]] for name in ('first', 'visit', 'stores', 'promises', 'parley', 'flicker', 'kem')), ['engine', paths[0], LAST]]
         jobs = [['node', f'tests/{name}.cjs', *files] for name, *files in jobs]+[[sys.executable, 'tests/bench.py']]
 
         def run(job):

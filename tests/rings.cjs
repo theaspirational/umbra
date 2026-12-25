@@ -201,7 +201,7 @@ f('homeView();brakeFlight()');fly(f,3);
 // At home a tap waits, so a zoom slide opens nothing.
 const e=start();e('settle();home.trips=1;shards=home.shown=99');fly(e,3);
 e('function press(x,y,...path){let t=(fn,x,y)=>fn({type:"pointerup",pointerId:1,clientX:x,clientY:y,button:0});t(startTouch,x,y);for(let p of path)t(moveTouch,...p);t(endTouch,...(path.at(-1)||[x,y]))}');
-const ring=e('(()=>{let p=planetAt(stage),r=radius()+30;return [sx(p.x-r),sy(p.y)]})()');
+const ring=e('(()=>{let p=planetAt(stage),r=radius()+30;return [sx(p.x-r*cos(.36)),sy(p.y-r*sin(.36))]})()'); // where familiars pass
 const tapRing=(...more)=>e(`press(${ring[0]},${ring[1]}${more.map(p=>`,[${p}]`).join("")})`);
 e('showCrew=()=>{globalThis.shown=1}');
 tapRing();stamp+=150;tapRing([ring[0],ring[1]+20],[ring[0],ring[1]+90]);stamp+=900;fly(e,.1);

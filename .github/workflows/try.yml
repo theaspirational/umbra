@@ -1,0 +1,33 @@
+# Only on the branch claude/project-thread-ds17lh, not for main.
+name: Try the first minutes
+on:
+  push:
+    branches: [claude/project-thread-ds17lh]
+permissions:
+  contents: read
+jobs:
+  first:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/cache@v4
+        with: {path: .dev/lib, key: "${{ hashFiles('cljs.py') }}"}
+      - run: python3 cljs.py tests
+      - run: python3 tests/first.py pictures
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: pictures, path: pictures}
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false, fetch-depth: 0}
+      - run: |
+          mkdir -p dist
+          git show 6c78e60:universe.html > dist/v4.4.html
+          git show origin/main:universe.html > dist/main.html
+          cp universe.html dist/new.html
+          python3 try/speed.py dist/v4.4.html dist/main.html dist/new.html

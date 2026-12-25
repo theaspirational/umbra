@@ -10,9 +10,9 @@
             [umbra.belt :refer [belt]]
             [umbra.crew :refer [crew-total idle-count]]
             [umbra.lang :refer [min max abs cos sin atan2 each sets!]]
-            [umbra.rules :refer [armour pull-law]]
-            [umbra.space :refer [distance span zone planet-at radius at-home adrift sx sy]]
-            [umbra.state :refer [me home stage age W H view-scale coarse cargo shards hunters drops courier-load runner
+            [umbra.rules :refer [law armour pull-law]]
+            [umbra.space :refer [distance span zone planet-at radius wealth ripe at-home adrift sx sy]]
+            [umbra.state :refer [me home stage age target W H view-scale coarse cargo shards hunters drops courier-load runner
                                  others guest visible clean novice?]]))
 
 ;; ---------- what this player knows ----------
@@ -55,6 +55,8 @@
         far (/ (max far (* (+ (radius) 34) z)) z)]
     #js {:x (+ (.-x p) (* far (cos a))) :y (+ (.-y p) (* far v))}))
 
+(defn- arriving? "On the last stretch home, with the light delivered already." []
+  (and target (= stage (.-n home)) (< (distance target (planet-at stage)) (+ (radius) 110))))
 (defn- due "The one thing worth pointing at: its name, a few words, and a button, a place or a gesture." []
   (cond
     (or (adrift) guest) nil
@@ -63,13 +65,14 @@
       (cond
         (pos? cargo) nil
         (pos? idle) ["job" (if (= idle 1) "A familiar waits for a job" (str idle " familiars wait for a job")) "crew"]
+        (or (> (- (wealth) (.-shown home)) 0.5) (pos? (ripe))) nil ; watch the planet grow first
         (green?) ["fly" (if (zero? n) (if coarse "Tap space to fly" "Click space to fly") "More light, and your planet grows") (way-out)]
-        (and (zero? (.-arm home)) (>= shards (aget armour 0))) ["armour" "Armour lets you nearer the sun" "forge"]
+        (and (zero? (.-arm home)) (>= shards (aget armour 0)) (not (knows? "armour"))) ["armour" "Armour lets you nearer the sun" "forge"]
         (and (> n 1) (not (knows? "map"))) ["map" (if coarse "Pinch to zoom out" "Scroll to zoom out") :pinch]
         (and (pos? (.-arm home)) (zero? (or (.-suns home) 0)) (not (knows? "suns"))) ["suns" "Zoom out: there are other suns to fly to" :pinch]))
     (and (pos? cargo) (not (knows? "boost")) (.some hunters #(and (zero? (.-loot %)) (< (distance % me) 1100)))) ["boost" "Hold to get away" "boost"]
-    (and (green?) (>= cargo 8)) ["home" "Now take it home" "nest"]
-    (green?) (when-let [q (something)] ["gather" (when (zero? cargo) (if (zero? (zone stage)) "Rocks hold light" "Creatures hold light")) q])
+    (and (green?) (>= (+ (wealth) cargo) (:first (first (:steps law))))) ["home" "Now take it home" "nest"]
+    (and (green?) (not (arriving?))) (when-let [q (something)] ["gather" (when (zero? cargo) (if (zero? (zone stage)) "Rocks hold light" "Creatures hold light")) q])
     (and (pos? courier-load) (nil? runner) (not (knows? "courier"))) ["courier" "A courier takes a part home" "send"]
     (and (false? (.-hidden ($ "chat"))) (not (knows? "chat"))) ["chat" "Somebody is near · say hello" "chat"]))
 
