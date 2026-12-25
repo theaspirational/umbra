@@ -51,7 +51,7 @@ jobs:
           id=$(xcrun simctl list devices available | grep -m1 'iPhone 1[5-7]' | grep -oE '[0-9A-F-]{36}')
           echo "PHONE=$id" >> "$GITHUB_ENV"
           xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" | tail -2
-      - run: python3 tests/engines.py ${{ matrix.engine }} --pictures pictures --only touches,start
+      - run: python3 tests/engines.py ${{ matrix.engine }} --pictures pictures
       - uses: actions/upload-artifact@v4
         if: always()
         with:

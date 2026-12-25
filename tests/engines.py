@@ -187,6 +187,8 @@ class Wired(Window):
 
     def act(self, *fingers):
         self.ask('POST', self.path+'/actions', {'actions': list(fingers)})
+        if self.touch:                      # a simulated iPhone keeps the finger down until it is told once more
+            self.ask('DELETE', self.path+'/actions')
 
     def tap(self, x, y):
         self.act(self.finger([self.at(x, y), self.down, {'type': 'pause', 'duration': 60}, self.up]))
@@ -303,7 +305,7 @@ class Trip:
         until(lambda: (w.game(cue) or [0, 0])[1] > .9, 'the first cue')
         wide, high = w.js('[innerWidth,innerHeight]')
         w.tap(*w.game(cue)[2])
-        w.wait('!port', 'leaving home', 10)
+        w.wait('!port', 'leaving home', 20)
 
         def follow():
             c = w.game(cue)
@@ -713,7 +715,11 @@ def main():
                 # Safari gives one window at a time, so the friend has Chrome.
                 if first:
                     return Wired(SAFARI, wishes, name == 'iphone', None if name == 'iphone' else laptop)
-                return Wired(9515, {'browserName': 'chrome', 'goog:chromeOptions': {'args': ['--headless=new', '--window-size=1280,800']}}, False)
+                for tries in range(4):          # a Mac that is busy with an iPhone does not start Chrome at once
+                    with contextlib.suppress(RuntimeError):
+                        return Wired(9515, {'browserName': 'chrome', 'goog:chromeOptions': {'args': ['--headless=new', '--window-size=1280,800']}}, False)
+                    time.sleep(10)
+                raise RuntimeError('Chrome did not start')
             trip = play(make, name, folder, options.only)
     else:
         from playwright.sync_api import sync_playwright
