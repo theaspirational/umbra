@@ -7,7 +7,7 @@
   (:require [umbra.base :refer [PI T gold white clamp]]
             [umbra.canvas :refer [new-canvas flare arc ellipse label diamond stroke!] :refer-macros [saved at path]]
             [umbra.crew :refer [jobs crew-size escort-size idle-count skill]]
-            [umbra.lang :refer [min max cos sin hypot floor each *! sets!]]
+            [umbra.lang :refer [min max cos sin hypot sqrt floor each *! sets!]]
             [umbra.paint.spirit :refer [guide]]
             [umbra.rules :refer [law]]
             [umbra.space :refer [span near sx sy edge away radius gx gy ground-of guarded? lights]]
@@ -79,6 +79,7 @@
 (defn- teams "Who has an orbit now, from the ground outwards: [job size orbit]." [crew idle]
   (map-indexed (fn [i [job n]] [job n i])
                (filter #(pos? (second %)) (conj (mapv (fn [job] [job (or (aget crew job) 0)]) jobs) ["" idle]))))
+(defn circling "How far something has gone around a planet: the further out, the slower, as Kepler found." [r a t] (let [k (/ r a)] (* t 0.13 k (sqrt k))))
 (defn- reach-of "The long half of an orbit." [r i] (+ r 24 (* i 12)))
 
 (defn in-orbit? "Is a place, counted from the middle of the own planet, among the familiars around it?" [r x y]
@@ -87,7 +88,7 @@
     (< (hypot (/ u a) (/ v (+ (* a flat) 10))) 1)))
 (defn- spot "Where the k-th of n is, from the middle of the planet, and how near it is: -1 behind, 1 in front." [r i k n t visit]
   (let [a (reach-of r i)
-        q (+ (/ (* k T) n) (* i 2.4) (* t (/ 13 a)))
+        q (+ (/ (* k T) n) (* i 2.4) (circling r a t))
         x (* a (cos q)) y (* a flat (sin q))]
     (visit (- (* x turn-x) (* y turn-y)) (+ (* x turn-y) (* y turn-x)) (sin q))))
 
@@ -120,7 +121,7 @@
                      (when (pos? close)
                        (saved
                         (*! (.-globalAlpha c) close)
-                        (at [x y (* 0.16 (sin (+ (* t 1.3) (* k 2.1)))) (* (+ 1 (* 0.2 s)) (if (> n 16) 0.72 0.94))]
+                        (at [x y (* 0.16 (sin (+ (* t 1.3) (* k 2.1)))) (* (+ 1 (* 0.2 s)) (if (> n 16) 0.72 0.94) (+ 0.6 (/ r 300)))]
                             (draw-kept job (+ t (* k 1.7)))))))))))))))
 
 ;; ---------- at work ----------

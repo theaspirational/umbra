@@ -108,7 +108,7 @@
                      [(:name p) slot]))
         book (collect (.-tables next))]
     (try
-      (doseq [name [:flight :familiar :pull :ring :asteroid :theft :armour :waking :size :steps :relic :levels
+      (doseq [name [:flight :familiar :pull :ring :asteroid :theft :armour :waking :size :weight :steps :relic :levels
                     :job :watch :errand :sun :dark :trust :words :choice :pot :standing
                     :swarm :habit :bounty :people :rock :moth :siege]]
         (when-not (book name) (throw (js/Error. (str "The game needs a (" (cljs.core/name name) " ...) fact.")))))

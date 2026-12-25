@@ -15,7 +15,7 @@
             [umbra.met :refer [planets title-for]]
             [umbra.sky :refer [moons relic]]
             [umbra.sound :refer [bell say-line]]
-            [umbra.space :refer [distance span cols rows inside gx gy planet-at place-of waygate radius shut-by fit-home middle hub-lift]]
+            [umbra.space :refer [distance span cols rows inside gx gy planet-at place-of waygate radius shut-by fit-home middle hub-lift on-orbit seats]]
             [umbra.state :refer [H me home others stage shards cargo port guest homing target moved voyage pilots shots light
                                  cx cy cent-y view-scale map-mix gone]]))
 
@@ -23,12 +23,18 @@
 (defn moons-of "The grades of the relics that circle the own planet." []
   (.map (moons) #(.-grade (relic %))))
 
+;; Until 4.15 planets were smaller. In a look the size stays on that scale, so that
+;; everybody sees a planet as big as others of its age, whichever version they play.
+(def ^:private grew (/ (- 300 120) (- 118 46)))
+(defn- size-told [r] (+ 46 (/ (- r 120) grew)))
+(defn- size-heard [s] (+ 120 (* grew (- s 46))))
+
 (defn my-look "The own planet as a text for others. The same planet gives the same text." []
   (let [p (planet-at (.-n home)) crew #js {}]
     (doseq [job jobs] (aset crew job (or (aget (.-crew home) job) 0)))
     (js/JSON.stringify
      #js {:n (.-n home) :at #js [(.-x p) (.-y p)] :name (.-name home)
-          :size (* 4 (round (/ (radius) 4))) :glow (glow-of shards)
+          :size (* 4 (round (/ (size-told (radius)) 4))) :glow (glow-of shards)
           :crew crew :idle (idle-count)
           :grown (.map (.-grown home) #(if % #js [(.-k %) (.-l %)] 0))
           :moons (moons-of) :suns (or (.-suns home) 0)})))
@@ -44,7 +50,7 @@
         (let [k (whole (some-> (.-crew o) (aget job)) 0 @left)] (vswap! left - k) (aset crew job k)))
       #js {:a address :t time :o o :n n :x (whole x -2000 2000) :y (whole y -2000 2000)
            :name (tidy (.slice (js/String (or (.-name o) "")) 0 16))
-           :r (whole (.-size o) 20 160)
+           :r (size-heard (whole (.-size o) 20 160))
            :life (/ (whole (.-glow o) 0 4) 4)
            :crew crew :idle (whole (.-idle o) 0 @left)
            :grown (.map (few (.-grown o) 12)
@@ -57,21 +63,21 @@
 (defonce looks (js/Map.))                ; address to a look, as it was seen last
 (defonce ^:private asleep (js/Map.))     ; looks of planets that only another planet of yours knows
 
-(def ^:private raster (for [x (range -3 4) y (range -3 4)] #js {:x (* 560 x) :y (* 560 y)}))
+(def ^:private room 820)                 ; from the middle of one planet to the next: two big ones and all that circles them
 (defn- settle-seats
   "Two planets may have the same square, and even the same spot in it. Your own
-  stay, then the lowest address, and the rest move to the next free spot."
+  stay, then the lowest address, and the rest move along the orbit to the next free spot."
   []
   (let [list (.sort (arr (.values looks)) #(if (< (.-a %1) (.-a %2)) -1 1))
         taken (.map (.concat #js [home] (.map (arr (.values others)) #(.-p %))) (fn [p] (let [q (place-of p)] #js {:n (.-n p) :x (.-x q) :y (.-y q)})))]
     (doseq [l list]
       (let [o (.-at (.-o l)) x (whole (aget o 0) -2000 2000) y (whole (aget o 1) -2000 2000)
-            gate (waygate (.-n l)) here (.filter taken #(= (.-n %) (.-n l)))
-            wish #js {:x x :y y}
-            gap (fn [p] (reduce #(min %1 (distance %2 p)) (* 1.5 (distance p gate)) here))
-            seat (loop [[p & more] (cons wish (sort-by #(distance % wish) raster)) best wish most 0]
+            here (.filter taken #(= (.-n %) (.-n l)))
+            wish (on-orbit (.-n l) #js {:x x :y y})
+            gap (fn [p] (reduce #(min %1 (distance %2 p)) room here))
+            seat (loop [[p & more] (if (= (gap wish) room) [wish] (cons wish (sort-by #(distance % wish) (seats (.-n l))))) best wish most 0]
                    (cond (nil? p) best           ; more planets than fit: as far apart as can be
-                         (>= (gap p) 560) p
+                         (>= (gap p) room) p
                          (> (gap p) most) (recur more p (gap p))
                          :else (recur more best most)))]
         (put! l x (.-x seat), y (.-y seat))

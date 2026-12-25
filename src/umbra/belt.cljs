@@ -6,7 +6,7 @@
   (:refer-clojure :exclude [min max abs])
   (:require [umbra.base :refer [T clamp rng]]
             [umbra.lang :refer [min max abs cos sin hypot floor round pow imul +!]]
-            [umbra.rules :refer [asteroid-law decide]]
+            [umbra.rules :refer [asteroid-law size-law decide]]
             [umbra.sound :refer [bell]]
             [umbra.space :refer [span gx gy zone inside in-dark? sun-of deep-at waygate place-of neighbours square-rule first-names lights]]
             [umbra.state :refer [me home stage age world-offset cargo rare harvested home-save drops sparks bounty]]))
@@ -63,6 +63,7 @@
         h (habitat n)
         sun (sun-of n)
         list #js []
+        wide (:most size-law)            ; a planet has room to grow, so what is around it stays the same
         clear? (fn [x y gap] (>= (hypot (- x (.-x portal)) (- y (.-y portal))) gap))
         add (fn [x y radius]
               (let [{:keys [hits from step]} asteroid-law
@@ -70,7 +71,7 @@
                     spin (- (r) 0.5)
                     angle (* (r) T)
                     ;; Nothing lives inside a planet or the sun.
-                    gone (or (.some lands #(< (hypot (- x (.-x %)) (- y (.-y %))) 230))
+                    gone (or (.some lands #(< (hypot (- x (.-x %)) (- y (.-y %))) (+ wide 112)))
                              (< (hypot (+ (* (- (gx n) (.-x sun)) span) x) (+ (* (- (gy n) (.-y sun)) span) y)) (+ (.-r sun) 500)))]
                 (.push list #js {:n n :x x :y y :r radius :i (inc (.-length list)) :cap cap :hp (if gone 0 cap)
                                  :spin spin :angle angle :reset (if gone js/Infinity 0) :flash 0 :own false})))]
@@ -97,7 +98,7 @@
               (add x y (+ 27 (* 36 (r)))))))))
     (when (= n (.-n home))               ; the first light is always close by
       (dotimes [i 4]
-        (let [a (+ n (* i 1.7)) d (+ 430 (* i 85)) land (aget lands 0)
+        (let [a (+ n (* i 1.7)) d (+ wide 312 (* i 85)) land (aget lands 0)
               ;; A planet near the edge of its square has them on the inner side.
               near (fn [v step] (if (> (abs (+ v step)) 2050) (- v step) (+ v step)))]
           (add (near (.-x land) (* d (cos a))) (near (.-y land) (* d (sin a))) 36)

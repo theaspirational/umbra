@@ -29,12 +29,12 @@ console.log('PASS one place to tap on every screen');
 // A tap beside the planet leaves home, whichever side it is on. A tap on it only says what it is.
 for(let a=0;a<8;a++){
  const g=start();fly(g,2);
- const [x,y]=g(`(p=>[sx(p.x)+105*cos(${a*Math.PI/4+.2}),sy(p.y)+105*sin(${a*Math.PI/4+.2})])(planetAt(stage))`);
+ const [x,y]=g(`(p=>[sx(p.x)+(radius()*viewScale+42)*cos(${a*Math.PI/4+.2}),sy(p.y)+(radius()*viewScale+42)*sin(${a*Math.PI/4+.2})])(planetAt(stage))`);
  tap(g,x,y);fly(g,4);assert(g("!port&&visible===''"),'stuck at home after a tap at '+a)
 }
 // The same for a guest at the planet of somebody else, on the other side: next door one flies.
 for(let a=0;a<4;a++){
- const g=start();g("home.trips=3;home.shown=shards=40;home.used=3;home.crew={guard:4};looks.set('x',lookOf('x',1,{n:tile(gx(home.n)<0?6:-6,2),at:[300,-400],name:'Friend',size:80,glow:2,crew:{guard:2},grown:[],moons:[]}));goThere(looks.get('x'))");
+ const g=start();g("home.trips=3;home.shown=shards=40;home.used=3;home.crew={guard:4};keepLook(lookOf('x',1,{n:tile(gx(home.n)<0?6:-6,2),at:[300,-400],name:'Friend',size:80,glow:2,crew:{guard:2},grown:[],moons:[]}));goThere(looks.get('x'))");
  fly(g,2);assert(g("guest&&guest.name==='Friend'"));
  tap(g,...g(`[sx(guest.x)+(guest.r+40)*viewScale*cos(${a*Math.PI/2+.4}),sy(guest.y)+(guest.r+40)*viewScale*sin(${a*Math.PI/2+.4})]`));fly(g,4);assert(g("!guest&&visible===''"),'stuck at a friend after a tap at '+a)
 }

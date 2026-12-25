@@ -7,8 +7,8 @@
             [umbra.canvas :refer [flare arc label glitter] :refer-macros [saved at]]
             [umbra.estate :refer [travel-to]]
             [umbra.lang :refer [min log2]]
-            [umbra.paint.planet :refer [house]]
-            [umbra.space :refer [span gx gy near sx sy edge radius place-of at-home]]
+            [umbra.paint.planet :refer [house nightfall]]
+            [umbra.space :refer [span gx gy near sx sy edge radius place-of at-home sunward-from]]
             [umbra.state :refer [c stage others view-scale taps]]))
 
 (def ^:private tint "#bfafff")
@@ -29,6 +29,7 @@
                          (flare 0 0 (* R (+ 1.7 life)) tint (+ 0.2 (* 0.3 life)))
                          (arc 0 0 R "#04070f")
                          (flare 0 0 (* R 0.95) tint (+ 0.15 (* 0.4 life)))
+                         (nightfall R (sunward-from (.-n p) (place-of p)))
                          (arc 0 0 R nil (str tint "a0") 1.3)
                          (arc 0 0 (* R 0.72) nil (str tint "38") 1)
                          (house 0 0 (/ R 34) (str tint "b0")))

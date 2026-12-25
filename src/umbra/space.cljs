@@ -9,7 +9,7 @@
   (:refer-clojure :exclude [min max abs])
   (:require [umbra.base :refer [T clamp rng check-sum encode-text]]
             [umbra.crew :refer [skill skill-fact]]
-            [umbra.lang :refer [min max abs cos sin hypot floor round exp log log2 each]]
+            [umbra.lang :refer [min max abs cos sin atan2 hypot sqrt floor round exp log log2 each]]
             [umbra.rules :refer [rim sun-r suns dark-law people-law ring-start size-law remembered decide exact]]
             [umbra.state :refer [W H me stage world-offset home shards cargo rare vital cx cy cent-x cent-y view-scale guest
                                  scale depth loose port portrait others pilots]]))
@@ -132,6 +132,44 @@
   (let [p (waygate n) k (+ 2 (* (js-mod n 3) 0.6))]
     #js {:x (round (- (* (.-x p) (cos k)) (* (.-y p) (sin k))))
          :y (round (+ (* (.-x p) (sin k)) (* (.-y p) (cos k))))}))
+;; Planets go around the sun on orbits, each a tenth wider than the one inside it, as the
+;; orbits of real suns keep a fixed ratio. A place is moved to the nearest orbit in its own
+;; square. Only whole metres and square roots are used, so every device finds the same spot,
+;; and a spot on an orbit stays where it is: a planet may be moved twice without harm.
+(def orbits "Metres from the first sun, from the outside in." (vec (take 20 (iterate #(round (/ % 1.1)) 35400))))
+(def ^:private shore 1700)               ; the middle of a planet keeps so far from the middle of its square
+(def ^:private clear 560)                ; and so far from the gate
+(defn- length [x y] (sqrt (+ (* x x) (* y y))))
+(defn orbit-of "The nearest orbit to a spot given in metres from the first sun." [x y]
+  (let [d (length x y)] (reduce #(if (< (abs (- d %2)) (abs (- d %1))) %2 %1) orbits)))
+(defn- free-spot? [n x y]
+  (let [gate (waygate n)] (and (<= (abs x) shore) (<= (abs y) shore) (>= (length (- x (.-x gate)) (- y (.-y gate))) clear))))
+(defonce ^:private seats-in (js/Map.))
+(defn seats "Every fortieth metre of the orbits through a square, where a planet can stand." [n]
+  (or (.get seats-in n)
+      (let [u (* (gx n) span) v (* (gy n) span) d (length u v) list #js []
+            add (fn [x y] (when (free-spot? n x y) (.push list #js {:x x :y y})))]
+        (doseq [o orbits :when (< (abs (- o d)) (* 1.5 shore)) t (range (- shore) (inc shore) 40)]
+          (let [i (- (* o o) (* (+ u t) (+ u t))) j (- (* o o) (* (+ v t) (+ v t)))]
+            (doseq [s [-1 1]]
+              (when (pos? i) (add t (- (round (* s (sqrt i))) v)))
+              (when (pos? j) (add (- (round (* s (sqrt j))) u) t)))))
+        (.set seats-in n list)
+        list)))
+(defn on-orbit "The spot on an orbit that is nearest to this one, in the same square." [n p]
+  (let [x (.-x p) y (.-y p) u (* (gx n) span) v (* (gy n) span) d (length (+ u x) (+ v y)) o (orbit-of (+ u x) (+ v y))]
+    (if (and (<= (abs (- d o)) 1) (free-spot? n x y))
+      p
+      (let [k (/ o (max 1 d)) a (- (round (* (+ u x) k)) u) b (- (round (* (+ v y) k)) v)]
+        (if (free-spot? n a b)
+          #js {:x a :y b}
+          (let [best (volatile! p) gap (volatile! js/Infinity)]
+            (each [q (seats n)]
+              (let [e (length (- (.-x q) x) (- (.-y q) y))] (when (< e @gap) (vreset! gap e) (vreset! best q))))
+            #js {:x (.-x @best) :y (.-y @best)}))))))
+(defn sunward-from "The side the sun stands on, seen from a spot of a square." [n p]
+  (atan2 (- (+ (* (gy n) span) (.-y p))) (- (+ (* (gx n) span) (.-x p)))))
+
 (defn places "Where planets can stand in a square: six by six, but not on its gate." [n]
   (let [gate (waygate n) at #(- (* 640 %) 1600)]
     (vec (for [j (range 6) i (range 6) :when (> (hypot (- (at i) (.-x gate)) (- (at j) (.-y gate))) 480)] [(at i) (at j)]))))
@@ -147,8 +185,9 @@
                       _ (r)
                       [x y] (free (floor (* (r) (count free))))
                       aside #(round (* 220 (- (r) 0.5)))]
-                  #js {:n n :x (+ x (aside)) :y (+ y (aside))})
-                (js/Object.assign (old-place n) #js {:n n}))]
+                  #js {:x (+ x (aside)) :y (+ y (aside))})
+                (old-place n))
+            q (js/Object.assign #js {:n n} (on-orbit n q))]
         (.set placed id q)
         q))))
 (defn planet-at "The own planet in its square." [n] (if (= n (.-n home)) (place-of home) (old-place n)))
@@ -164,17 +203,23 @@
   (let [p (planet-at (.-n home))]
     #js {:x (+ (* (- (gx (.-n home)) (gx stage)) span) (.-x p))
          :y (+ (* (- (gy (.-n home)) (gy stage)) span) (.-y p))}))
-(defn homeward "Metres to the middle of the home square, or to a newer planet itself: it may stand near an edge." []
-  (if (newer? home)
+(defn homeward "Metres to the planet, or to the middle of the home square where it still stands beside the gate." []
+  (if (or (newer? home) (not= (.-x (place-of home)) (.-x (old-place (.-n home)))))
     (distance me (away))
     (hypot (+ (* (- (gx stage) (gx (.-n home))) span) (.-x me))
            (+ (* (- (gy stage) (gy (.-n home))) span) (.-y me)))))
 (defn ground-of "Metres from here to the ground of the own planet." [p] (- (distance p (away)) (radius)))
 (defn guarded? "Do the guards reach this spot?" [p] (< (ground-of p) (skill "guard")))
 
+;; A planet turns like a wheel seen from above its pole, all of them the same way round. The
+;; clock is the one all devices share, so a guest sees the side that the owner sees.
+(defn day-of "Seconds in a day on the planets of a square: two to four minutes." [n] (+ 130 (js-mod (* n 37) 100)))
+
 ;; ---------- what the rules are asked about it ----------
 ;; Facts are gathered here and nowhere else, so another device can ask the same.
 (defonce sky-time (fn [] (/ (js/Date.now) 1000))) ; so that everybody at Pulse sees the same flare
+(defn spin-of "How far the planets of a square have turned by now." [n]
+  (let [d (day-of n)] (* T (/ (js-mod (+ (sky-time) (* n 17)) d) d))))
 (defn turn-of "How much of the time from one flare to the next has gone." [s]
   (let [{:keys [beat]} (.-law s)] (if (pos? beat) (/ (js-mod (sky-time) beat) beat) 0)))
 (defn sunward [] (from-sun (sun-here) (.-x me) (.-y me)))

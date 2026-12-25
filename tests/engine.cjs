@@ -2,7 +2,7 @@
 // The rules give one answer: in CLIPS, in the small engine, in any order of
 // firing, and the same one that v4.1.0 worked out in code.
 const load=require('./compat.cjs'),assert=require('node:assert/strict'),fs=require('node:fs'),zlib=require('node:zlib');
-const {open}=require('./rules.cjs');
+const {open,WORLD}=require('./rules.cjs');
 const [,,file,before]=process.argv,old=open(before,1);
 // Both live on the planet that the old game chose, since the new one knows more squares.
 const planet=old('JSON.stringify(home)'),big=open(file,1,{},s=>s,planet),small=open(file,1,{CLIPS:null},s=>s,planet);
@@ -66,8 +66,10 @@ for(let shown=0;shown<9000;shown++)assert.equal(big(`home.shown=${shown};ripe()`
 const both=s=>assert.equal(big(s),old(s),s);
 for(let n=1;n<=361;n++){both(`relic(${n}).grade+' '+deepOf(${n})+' '+ringOf(deepOf(${n}))`);if(old(`inside(${n})`))near(big(`squareRule(${n}).back`),old(`refill(${n})`),'regrowth in '+n,.02)}
 for(let xp=0;xp<4e5;xp+=997)both(`experience=${xp};level()`);
+big(WORLD+'belts.clear()');
 const rocks=g=>JSON.parse(g('JSON.stringify(Array.from({length:361},(_,i)=>i+1).filter(inside).flatMap(n=>belt(n).map(q=>[n,q.i,q.x,q.y,q.cap].join())))')),A=new Set(rocks(old)),B=new Set(rocks(big));
 const gone=[...A].filter(q=>!B.has(q)).length,came=[...B].filter(q=>!A.has(q)).length;assert(gone+came<=2);
+big('enact(RULES)');
 console.log('PASS heat, raiders, sunlight, growth, relics and regrowth as in v4.1.0. Of',A.size,'asteroids and creatures',gone,'gone,',came,'new');
 
 // Rules that are wrong, endless or bottomless leave the last good set in force.

@@ -193,8 +193,9 @@
         (.append list row)))
     (when (> (.-size archive) 40) (.append list "Showing your last 40 finds."))))
 
+(defonce uncovered (fn [_n p] p))        ; a planet may stand on a relic, see gravity.cljs
 (defn salvage "Takes the relic when the spirit is on it." []
-  (when-not (and artifact (= (.-n artifact) stage)) (set! artifact (relic stage)))
+  (when-not (and artifact (= (.-n artifact) stage)) (set! artifact (uncovered stage (relic stage))))
   (when-not (or (in-dark? stage) (.has archive stage) (> (distance me artifact) 48))
     (let [before (level)]
       (restore-archive)

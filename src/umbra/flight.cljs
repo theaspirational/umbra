@@ -7,6 +7,7 @@
             [umbra.defence :refer [defend]]
             [umbra.familiar :refer [wander mining]]
             [umbra.gatherers :refer [compete]]
+            [umbra.gravity :refer [bodies stand-off slip-by outside skirt lure]]
             [umbra.helm :refer [sector arrive]]
             [umbra.home :refer [tend]]
             [umbra.lang :refer [min max cos sin atan2 hypot exp floor round pow each each-back +! -! sets! put!]]
@@ -99,9 +100,12 @@
     (when (and target (< (distance me target) 2))
       (put! me x (.-x target), y (.-y target), vx 0, vy 0)
       (set! target nil))
-    (let [gap (when target (distance me target))
-          x (if target (- (.-x target) (.-x me)) x)
-          y (if target (- (.-y target) (.-y me)) y)
+    (let [near (bodies)
+          _ (when target (each [b near] (outside target b)))
+          gap (when target (distance me target))
+          aim (when target (skirt near target)) ; the way leads around a planet, not through it
+          x (if target (- (.-x aim) (.-x me)) x)
+          y (if target (- (.-y aim) (.-y me)) y)
           speed (if target (min cruise (* gap 5)) cruise)
           l (hypot x y)
           going (> l 0.05)
@@ -119,14 +123,18 @@
                         :else boost)
             brake (cond target (if (< gap 125) 17 7.8) (zero? l) 7 :else 6.1)
             blend (- 1 (exp (* (- dt) brake)))
-            [u v] (climb (* x speed) (* y speed) (if boosted boost cruise))]
+            [u v] (climb (* x speed) (* y speed) (if boosted boost cruise))
+            ;; Whoever slows down to stop somewhere is strong enough to stay there.
+            [p q] (if (and going (>= speed cruise)) (lure near) [0 0])
+            u (+ u p) v (+ v q)]
         (when-not (and (zero? x) (zero? y))
           (let [a (- (atan2 y x) (.-a me))]
             (+! (.-a me) (* (atan2 (sin a) (cos a)) (- 1 (exp (* (- dt) 13)))))))
         (+! (.-vx me) (* (- u (.-vx me)) blend))
         (+! (.-vy me) (* (- v (.-vy me)) blend))
         (+! (.-x me) (* dt (.-vx me)))
-        (+! (.-y me) (* dt (.-vy me)))))))
+        (+! (.-y me) (* dt (.-vy me)))
+        (each [b near] (stand-off me b 18))))))
 
 (defn flight [dt]
   (+! age dt)
@@ -140,6 +148,9 @@
       (cross-tile)
       (hunt dt)
       (compete dt)
+      (each [b (bodies)]                 ; nobody flies through a planet
+        (each [h hunters] (slip-by h b 12))
+        (each [g gatherers] (slip-by g b 12)))
       (sunshine dt)
       (if (and (pos? pending-gate) (at-gate))
         (jump pending-gate)

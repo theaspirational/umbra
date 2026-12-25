@@ -8,12 +8,12 @@
              :refer-macros [saved at path]]
             [umbra.home :refer [head-home]]
             [umbra.crew :refer [jobs idle-count escort-size]]
-            [umbra.paint.crew :refer [draw-orbits colour-of]]
+            [umbra.paint.crew :refer [draw-orbits circling colour-of]]
             [umbra.lang :refer [min max abs cos sin atan2 sqrt log2 pow floor round each *! sets!]]
             [umbra.neighbours :refer [looks moons-of from-here fly-there name-of]]
             [umbra.rules :refer [suns]]
             [umbra.sky :refer [tint]]
-            [umbra.space :refer [distance span near sx sy edge away radius lights at-home adrift wealth]]
+            [umbra.space :refer [distance span near sx sy edge away radius lights zone at-home adrift wealth planet-at spin-of sunward-from]]
             [umbra.state :refer [c W H me home stage age shards less-motion compact view-scale clean taps guest along]]))
 
 ;; ---------- what grew ----------
@@ -130,18 +130,45 @@
 ;; ---------- the planet ----------
 (defn- slot-angle "Sunflower order." [i] (- (* i 2.39996) (/ T 4)))
 (defonce ^:private grounds (js/Map.))     ; the last few, painted once
+(defn- terrain "Dark seas, land in the colour of the square, and craters. A turning planet needs a face." [b n]
+  (let [r (rng (+ (* n 613) 41)) color (lights (zone n)) spot (fn [far] (let [a (* T (r)) d (* far (sqrt (r)))] [(+ 256 (* d (cos a))) (+ 256 (* d (sin a)))]))]
+    (set! (.-fillStyle b) "#15304c")
+    (.fillRect b 0 0 512 512)
+    (doseq [[tone more] [["#1f4a63" 13] ["#4a5a50" 3] ["#66705c" -7]]]
+      (let [r (rng (+ (* n 613) 41))]    ; the shore, and the same land once more a little smaller
+        (set! (.-fillStyle b) tone)
+        (.beginPath b)
+        (dotimes [_ 5]
+          (let [a (* T (r)) d (* 205 (sqrt (r)))]
+            (loop [i 0 x (+ 256 (* d (cos a))) y (+ 256 (* d (sin a)))]
+              (when (< i 22)
+                (let [w (+ 14 (* 26 (r)))]
+                  (.moveTo b (+ x w more) y)
+                  (.arc b x y (+ w more) 0 T)
+                  (recur (inc i) (+ x (* 72 (- (r) 0.5))) (+ y (* 72 (- (r) 0.5)))))))))
+        (.fill b)))
+    (dotimes [_ 7] (let [[x y] (spot 220) w (+ 60 (* 60 (r)))] (flare x y w color 0.3 w b)))
+    (dotimes [_ 16]
+      (let [[x y] (spot 225) w (+ 5 (* 24 (r) (r)))]
+        (set! (.-fillStyle b) "#00000038")
+        (.beginPath b) (.arc b x y w 0 T) (.fill b)
+        (set! (.-strokeStyle b) (str ice "30"))
+        (set! (.-lineWidth b) 2)
+        (.stroke b)))))
 (defn- paint-ground "What has grown colours the ground around it, and so do the familiars that look after it." [{:keys [n grown crew]}]
   (let [key (js/JSON.stringify #js [n grown crew])]
     (when-not (.has grounds key)
       (when (> (.-size grounds) 11) (.delete grounds (.. grounds keys next -value)))
-      (let [img (new-canvas 256 256) b (.getContext img "2d")]
+      (let [img (new-canvas 512 512) b (.getContext img "2d")]
         (.set grounds key img)
-        (doto b (.beginPath) (.arc 128 128 127 0 T) (.clip))
+        (doto b (.beginPath) (.arc 256 256 255 0 T) (.clip))
+        (terrain b n)
+        (.scale b 2 2)
         (let [r (rng (+ (* n 131) 9))]
           (doseq [job jobs k (range 7)]  ; the places are the same for every planet of this square
             (let [a (* T (r)) d (* 112 (sqrt (r))) size (+ 40 (* 46 (r)))]
               (when (< (* k k) (or (aget crew job) 0))
-                (flare (+ 128 (* d (cos a))) (+ 128 (* d (sin a))) size (colour-of job) 0.34 size b)))))
+                (flare (+ 128 (* d (cos a))) (+ 128 (* d (sin a))) (* 0.6 size) (colour-of job) 0.3 (* 0.6 size) b)))))
         (each [g grown i]
           (when g
             (let [a (slot-angle i) size (+ 64 (* (.-l g) 9))]
@@ -150,19 +177,36 @@
                        size (lights k) (+ 0.4 (* (.-l g) 0.06)) size b)))))))
     (.get grounds key)))
 
-(defn- craters [n r]
-  (let [q (rng (+ (* n 77) 5))]
-    (dotimes [_ 9]
-      (let [a (* (q) T) d (* (sqrt (q)) r 0.9) w (+ 3 (* (q) r 0.16)) d (min d (- r w))]
-        (arc (* (cos a) d) (* (sin a) d) w "#00000040" (str ice "26") 1)))))
+;; ---------- day and night ----------
+(defonce ^:private dusk nil)
+(defn nightfall "The half of a disc that looks away from the sun lies in the dark. The sun stands at the angle sun." [r sun]
+  (when-not dusk
+    (set! dusk (new-canvas 256 256))
+    (let [b (.getContext dusk "2d") g (.createRadialGradient b 214 128 20 196 128 214)]
+      (doseq [[at color] [[0 "#ffe9c03c"] [0.25 "#ffe9c014"] [0.36 "#02040a00"] [0.5 "#02040a70"] [0.64 "#02040ad8"] [1 "#02040af4"]]] (.addColorStop g at color))
+      (doto b (.beginPath) (.arc 128 128 127.5 0 T))
+      (set! (.-fillStyle b) g)
+      (.fill b)))
+  (at [0 0 sun] (.drawImage c dusk (- r) (- r) (* 2 r) (* 2 r))))
+(defn- daylight "1 at noon, 0 at night, for an angle on the ground." [a sun] (clamp (+ 0.5 (* 1.6 (cos (- a sun)))) 0 1))
 
-(defn- draw-garden [grown r t alpha]
+(defn- windows "Whoever lives here has a light on at night." [n r crew idle spin sun]
+  (let [q (rng (+ (* n 77) 5)) all (reduce #(+ %1 (or (aget crew %2) 0)) idle jobs) w (max 2.2 (/ 1.3 view-scale))]
+    (set! (.-fillStyle c) "#ffd98a")
+    (saved
+     (dotimes [_ (min 60 all)]
+       (let [town (floor (* (q) 7)) a (+ (* town 2.4) (* 0.5 (- (q) 0.5))) d (* r (+ 0.45 (* 0.42 (q)))) dark (- 1 (daylight (+ a spin) sun))]
+         (when (> dark 0.05)
+           (set! (.-globalAlpha c) dark)
+           (.fillRect c (- (* d (cos (+ a spin))) (/ w 2)) (- (* d (sin (+ a spin))) (/ w 2)) w w)))))))
+
+(defn- draw-garden [grown r t alpha spin sun]
   (each [g grown i]
     (when g
       (let [e (+ 0.72 (* (.-l g) 0.16))
             t (+ t (* i 1.9))]
-        (at [0 0 (+ (slot-angle i) (/ PI 2))]
-            (*! (.-globalAlpha c) alpha)
+        (at [0 0 (+ (slot-angle i) spin (/ PI 2))]
+            (*! (.-globalAlpha c) (* alpha (+ 0.45 (* 0.55 (daylight (+ (slot-angle i) spin) sun)))))
             (.translate c 0 (- r))
             (.scale c e e)
             (thing (.-k g) t (* (sin (* t 1.1)) 2)))))))
@@ -176,38 +220,44 @@
           (diamond x y 2.4 "#80ffd5" true))))))
 
 ;; A planet is drawn from what a visitor would know of it, the own one too:
-;; {:n square :r radius :life glow :grown :crew :idle :gone :moons :firsts}.
-(defn- draw-planet "Around the origin of the canvas." [{:keys [n r life grown moons firsts] :as look}]
-  (let [t (if less-motion 0 age)]
-    (flare 0 0 (* r (+ 2 (* life 1.6))) ice (+ 0.25 (* life 0.45)))
+;; {:n square :r radius :sun angle :life glow :grown :crew :idle :gone :moons :firsts}.
+(defn- draw-glow "What is seen of a planet that is itself just outside the screen." [{:keys [r life]}]
+  (flare 0 0 (* r (+ 1.6 (* life 1.2))) ice (+ 0.25 (* life 0.45))))
+(defn- draw-planet "Around the origin of the canvas." [{:keys [n r sun life grown crew idle moons firsts] :as look}]
+  (let [t (if less-motion 0 age) spin (if less-motion 0 (spin-of n))]
+    (draw-glow look)
     (draw-orbits r t false look)
-    (arc 0 0 r "#04070f")
-    (.drawImage c (paint-ground look) (- r) (- r) (* 2 r) (* 2 r))
+    ;; Air catches the light on the side of the sun.
+    (flare (* r 0.12 (cos sun)) (* r 0.12 (sin sun)) (* r 1.22) ice 0.5)
+    (at [0 0 spin] (.drawImage c (paint-ground look) (- r) (- r) (* 2 r) (* 2 r)))
+    (nightfall r sun)
     ;; The savings glow from inside.
-    (flare 0 0 (* r 0.95) "#80ffd5" (+ 0.2 (* life 0.5) (* 0.05 (sin (* t 1.3)))))
-    (craters n r)
-    (arc 0 0 r nil (str ice "b0") 1.3)
-    (let [alpha (clamp (- (* view-scale 12) 0.6) 0 1)] (when (pos? alpha) (draw-garden grown r t alpha)))
+    (flare (* r -0.28 (cos sun)) (* r -0.28 (sin sun)) (* r 0.7) "#80ffd5" (+ 0.1 (* life 0.4) (* 0.05 (sin (* t 1.3)))))
+    (windows n r crew idle spin sun)
+    (arc 0 0 r nil (str ice "38") 1.3)
+    (arc 0 0 r nil (str ice "d0") 1.6 (- sun 1.35) (+ sun 1.35))
+    (let [alpha (clamp (- (* view-scale 12) 0.6) 0 1)] (when (pos? alpha) (draw-garden grown r t alpha spin sun)))
     (draw-orbits r t true look)
     ;; First light of another sun stays in orbit, further out than the moons.
     (each [s suns k]
       (when (pos? (bit-and firsts (bit-shift-left 1 k)))
-        (let [a (- (* k 2.1) (* t 0.05)) mx (* (cos a) (+ r 84)) my (* (sin a) (+ r 84))]
+        (let [a (+ (* k 2.1) (circling r (+ r 84) t)) mx (* (cos a) (+ r 84)) my (* (sin a) (+ r 84))]
           (flare mx my 24 (.-tint s) 0.9)
           (glitter c mx my 11 (.-tint s)))))
     ;; Relics became moons.
     (each [grade moons i]
-      (let [a (+ (* t 0.16) (/ (* i T) 8)) color (tint grade)
+      (let [a (+ (circling r (+ r 64) t) (/ (* i T) 8)) color (tint grade)
             mx (* (cos a) (+ r 64)) my (* (sin a) (+ r 64))]
         (flare mx my 11 color 0.7)
         (arc mx my 2.6 color)))))
 
-(defn- in-view "Draws at q, a place seen from this square, if a planet of the square n is to be seen there." [n q r draw]
+(defn- in-view "Draws at q, a place seen from this square, if a planet of the square n is to be seen there." [{:keys [n r] :as look} q more]
   (let [size (* view-scale span) x (sx (.-x q)) y (sy (.-y q)) own (= n stage)]
-    (when-not (or (< size (if own 150 170)) (edge x y (* (- (+ (* r 3) 60)) view-scale)))
+    (when-not (or (< size (if own 150 170)) (edge x y (* r -2.9 view-scale)))
       (saved
        (set! (.-globalAlpha c) (* (if own 1 (near 170 300)) (near 150 230)))
-       (at [x y 0 view-scale] (draw)))
+       (at [x y 0 view-scale]
+           (if (edge x y (* (- (+ r 130)) view-scale)) (draw-glow look) (do (draw-planet look) (when more (more))))))
       true)))
 (defn- name-under [name q r color]
   (when (>= (* view-scale span) 260)
@@ -215,20 +265,18 @@
 
 (defn draw-home []
   (let [q (away) r (radius) here (at-home)]
-    (when (in-view (.-n home) q r
-                   (fn []
-                     (draw-planet {:n (.-n home) :r r :life (min 1 (/ shards 900)) :grown (.-grown home) :crew (.-crew home)
-                                   :idle (idle-count) :gone (if (> along 0.02) (escort-size) 0) :moons (moons-of) :firsts (or (.-suns home) 0)})
-                     (when (and here (not clean)) (draw-stream r))))
+    (when (in-view {:n (.-n home) :r r :sun (sunward-from (.-n home) (planet-at (.-n home))) :life (min 1 (/ shards 900)) :grown (.-grown home) :crew (.-crew home)
+                                   :idle (idle-count) :gone (if (> along 0.02) (escort-size) 0) :moons (moons-of) :firsts (or (.-suns home) 0)}
+                   q (when (and here (not clean)) #(draw-stream r)))
       (when-not here (name-under (.-name home) q r ice)))))
 
 (defn draw-neighbours "The planets of others, as they were seen last." []
   (.forEach looks
             (fn [l]
               (let [q (from-here l) r (.-r l) docked (and guest (= (.-a guest) (.-a l)) (not (adrift)))]
-                (when (in-view (.-n l) q r
-                               #(draw-planet {:n (.-n l) :r r :life (.-life l) :grown (.-grown l) :crew (.-crew l)
-                                              :idle (.-idle l) :gone 0 :moons (.-moons l) :firsts (.-firsts l)}))
+                (when (in-view {:n (.-n l) :r r :sun (sunward-from (.-n l) l) :life (.-life l) :grown (.-grown l) :crew (.-crew l)
+                                              :idle (.-idle l) :gone 0 :moons (.-moons l) :firsts (.-firsts l)}
+                               q nil)
                   (when-not docked
                     (name-under (name-of l) q r white)
                     (.push taps #js {:x (sx (.-x q)) :y (sy (.-y q)) :r (max 24 (* (+ r 26) view-scale)) :f #(fly-there l)})))))))

@@ -10,7 +10,7 @@
             [umbra.paint.estate :refer [draw-estate]]
             [umbra.paint.gatherers :refer [draw-bounty draw-gatherers]]
             [umbra.paint.life :refer [draw-belt]]
-            [umbra.paint.map :refer [universe-map markers beacons draw-others]]
+            [umbra.paint.map :refer [universe-map draw-ways markers beacons draw-others]]
             [umbra.paint.planet :refer [draw-home draw-neighbours map-home map-neighbours way-home]]
             [umbra.paint.spirit :refer [spirit draw-tail draw-hunters constellations]]
             [umbra.paint.sun :refer [draw-suns draw-borders draw-gauge draw-rays glare]]
@@ -131,6 +131,7 @@
     (set! (.-length taps) 0)
     (when (>= size 60) (draw-suns size))
     (when (< size 260) (universe-map size))
+    (draw-ways)
     (draw-borders)
     (draw-bounty)
     (when (> size 150) (draw-belt))

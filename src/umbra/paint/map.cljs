@@ -9,13 +9,14 @@
             [umbra.friends :refer [apart called crowd visit]]
             [umbra.home :refer [here]]
             [umbra.lang :refer [min max abs cos sin atan2 hypot exp pow floor imul each +! -! *!]]
+            [umbra.neighbours :refer [looks]]
             [umbra.paint.spirit :refer [spirit draw-tail guide]]
             [umbra.paint.sun :refer [draw-suns draw-rings danger-line]]
             [umbra.rules :refer [suns]]
             [umbra.sky :refer [lit-count]]
             [umbra.space :refer [distance span cols gx gy near sx sy edge zone lights deep-of title-of waygate course-end each-world from-sun
-                                 at-home]]
-            [umbra.state :refer [c W H me stage age clock stamp target compact scale view-scale map-mix cx cy pilots taps cargo weather voyage novice?]]
+                                 at-home orbit-of place-of]]
+            [umbra.state :refer [c W H me home others stage age clock stamp target compact scale view-scale map-mix cx cy pilots taps cargo weather voyage novice?]]
             [umbra.voyage :refer [fare embark sun-spot]]))
 
 (defonce chart nil)
@@ -154,6 +155,20 @@
                               (.drawImage c (cluster k (bit-and n 3)) (* size -0.35) (* size -0.35) (* size 0.7) (* size 0.7))
                               (when (> size 104) (label (title-of n) 0 19 11 (lights k) "center" 600))))))))))
   (awakened size))
+
+(defn draw-ways "The orbits on which planets stand that you know, your own brightest." []
+  (let [size (* view-scale span) x (sx (* (- (gx stage)) span)) y (sy (* (- (gy stage)) span))
+        seen (* (clamp (/ (- size 7) 8) 0 1) (- 1 (* 0.55 (near 150 400)))) ways (js/Map.)
+        note (fn [n p color width] (.set ways (orbit-of (+ (* (gx n) span) (.-x p)) (+ (* (gy n) span) (.-y p))) #js [color width]))]
+    (when (pos? seen)
+      (.forEach looks (fn [l] (note (.-n l) l "#cfe6ff4d" 1)))
+      (.forEach others (fn [o] (note (.. o -p -n) (place-of (.-p o)) "#bfafff80" 1)))
+      (note (.-n home) (place-of home) (str ice "80") 1.3)
+      (saved
+       (set! (.-globalAlpha c) seen)
+       (.forEach ways (fn [[color width] o]
+                        (let [r (* o view-scale)]
+                          (when (< (abs (- (hypot (- x (/ W 2)) (- y (/ H 2))) r)) (hypot W H)) (arc x y r nil color width)))))))))
 
 (defn beacons "In the dark every sun shines over the edge of the screen, the brighter the nearer." []
   (when (and (pos? (.-out weather)) (< map-mix 0.8))

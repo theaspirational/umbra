@@ -48,7 +48,7 @@
          (if (pos? pull) (* reach (max 0.35 (+ 0.15 (.-burden weather)))) 0)
          (+ (.-r s) 300))))
 
-(defn- bend "A way that would lead closer to this spot than r goes around it: the next
+(defn bend "A way that would lead closer to this spot than r goes around it: the next
   point to steer for, or nothing. From within, out says how straight it leads outward." [spot r q out]
   (let [X (- (.-x me) (.-x spot)) Y (- (.-y me) (.-y spot)) d (hypot X Y)
         to (atan2 (- (.-y q) (.-y me)) (- (.-x q) (.-x me)))

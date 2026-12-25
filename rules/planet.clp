@@ -7,6 +7,10 @@
   (slot light (type NUMBER))     ; the first doubling
   (slot most (type NUMBER)))
 
+(deftemplate weight "A planet pulls whoever flies by, and a bigger one pulls harder and from further off"
+  (slot ground (type NUMBER))    ; metres a second at its ground, for each metre of its radius
+  (slot least (type NUMBER)))    ; a pull weaker than this is not felt
+
 (deftemplate steps "Light brought home ripens the planet, and each step brings a familiar"
   (slot first (type NUMBER))     ; light for the first step
   (slot more (type NUMBER))      ; each step takes this much more than the one before
@@ -23,7 +27,8 @@
   (slot most (type NUMBER)))
 
 (deffacts planet
-  (size (start 46) (more 13) (light 20) (most 118))
+  (size (start 120) (more 32.5) (light 20) (most 300))
+  (weight (ground 0.4) (least 6))
   (steps (first 8.75) (more 1.5) (most 60))
   (relic (grade 4) (below 0.01) (points 240) (name "Legendary"))
   (relic (grade 3) (below 0.055) (points 110) (name "Epic"))

@@ -20,8 +20,11 @@ const old=(seed,extras)=>open(before,seed,extras,s=>{
  for(const [a,b] of [['random()<dt*peril','ROLL()<dt*peril'],['random()<dt*rayRate','ROLL()<dt*rayRate']]){assert.equal(s.split(a).length,2,a);s=s.replace(a,b)}
  return s.replace('(()=>{','(()=>{\nconst ROLL='+dice+';')
 });
+// What 4.16 changed about planets, taken back.
+const WORLD="enact({...RULES,planet:RULES.planet.replace('(size (start 120) (more 32.5) (light 20) (most 300))','(size (start 46) (more 13) (light 20) (most 118))').replace('(ground 0.4)','(ground 0)')});onOrbit=(n,p)=>p;bodies=()=>[];Object.assign(placeOf(home),{...placeOf({n:home.n,id:'before'})});";
 // The new game knows more squares to live in, so both get the planet that the old one chose.
-const same=(seed,extras,planet)=>{const g=open(file,seed,extras,s=>s,planet);g('novice=()=>false;home.crew={};compete=()=>{};arrived=()=>{};pace=0;exact=v=>v;roll='+dice);return g};
+// Its planet is as small as it was, off the orbits, without weight and no obstacle: see WORLD.
+const same=(seed,extras,planet)=>{const g=open(file,seed,extras,s=>s,planet);g(WORLD+'enterHome();novice=()=>false;home.crew={};compete=()=>{};arrived=()=>{};pace=0;exact=v=>v;roll='+dice);return g};
 // A pilot of few habits: out, gather, home, spend. It looks only at what both games have.
 const pilot=bold=>`globalThis.fly=(function(){
  let plan='out',goal,until=0,think=0,draw=0,turn=()=>{draw=(draw*16807+11)%2147483647;return draw/2147483647};
@@ -43,7 +46,7 @@ const apart=(a,b,path='')=>{ // where two states differ by more than the last di
  if(Array.isArray(a)){if(a.length!==b?.length)return path+' length '+a.length+' / '+b?.length;for(let i=0;i<a.length;i++){let d=apart(a[i],b[i],path+'.'+i);if(d)return d}return''}
  return a===b||Math.abs(a-b)<=1e-6*Math.max(1,Math.abs(a))?'':path+' '+a+' / '+b
 };
-module.exports={open,old,same,pilot,look,apart};
+module.exports={open,old,same,WORLD,pilot,look,apart};
 if(require.main===module){
 let sum=[],total=0;
 for(let seed=+first;seed<+first+ +seeds;seed++){

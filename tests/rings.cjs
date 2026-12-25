@@ -24,8 +24,12 @@ assert(g('[...Array(60)].every(()=>{home.n=0;settle();let d=hypot(gx(home.n),gy(
 assert(g('homeSquares.reduce((s,n)=>s+places(n).length,0)')>3500);
 assert(g(`[...Array(300)].every(()=>{const p=newPlanet('');Object.assign(home,p);belts.clear();const q=placeOf(p),w=waygate(p.n),b=belt(p.n);
  return p.id.length===16&&abs(q.x)<=1710&&abs(q.y)<=1710&&hypot(q.x-w.x,q.y-w.y)>330&&planetAt(p.n)===q&&b.filter(r=>r.own&&r.hp>0&&abs(r.x)<2100&&abs(r.y)<2100).length===4})`));
-// A planet of 4.0 to 4.5 stands where it always stood.
-assert(g(`homeSquares.every(n=>{const w=waygate(n),k=2+n%3*.6,q=placeOf({n,id:'abcdefgh'+String(n).padStart(4,'0')});return q.x===round(w.x*cos(k)-w.y*sin(k))&&q.y===round(w.x*sin(k)+w.y*cos(k))})`));
+// Every planet stands on an orbit, clear of the gate and of the edge of its square, also one of 4.0 to 4.5.
+// It left its old place by the shortest way, and nobody moves it twice.
+assert(g(`(()=>{const at=(n,q)=>hypot(gx(n)*span+q.x,gy(n)*span+q.y),off=(n,q)=>min(...orbits.map(o=>abs(at(n,q)-o)));
+ const fine=(n,q,w=waygate(n),again=onOrbit(n,q))=>off(n,q)<=1&&abs(q.x)<=1700&&abs(q.y)<=1700&&hypot(q.x-w.x,q.y-w.y)>=560&&again.x===q.x&&again.y===q.y;
+ return all(361).filter(n=>n>1&&inside(n)&&!atlas[n]).every(n=>fine(n,placeOf({n,id:'abcdefgh'+String(n).padStart(4,'0')}))&&places(n).every(([x,y])=>fine(n,onOrbit(n,{x,y}))))})()`.replace('all(361)','Array.from({length:361},(_,i)=>i+1)')));
+assert(g(`homeSquares.every(n=>{const w=waygate(n),k=2+n%3*.6,x=round(w.x*cos(k)-w.y*sin(k)),y=round(w.x*sin(k)+w.y*cos(k)),q=placeOf({n,id:'abcdefgh'+String(n).padStart(4,'0')});globalThis.far=max(globalThis.far||0,hypot(q.x-x,q.y-y));return far<2100})`),'far from where it stood');
 console.log('PASS 233 named squares, landmarks and room for thousands of homes on the quiet rim');
 
 // Light counts only once it is home.

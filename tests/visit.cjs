@@ -23,7 +23,7 @@ const fly=(g,seconds)=>{for(let i=0;i<seconds*30&&!g('!!guest');i++){net.stamp+=
  assert.deepEqual([seen.name,seen.n,seen.crew.guard,seen.crew.weaver,seen.idle,seen.grown.filter(Boolean).length,seen.moons.length],['Solanum',A('home.n'),3,1,1,2,3]);
  assert.deepEqual([...seen.o.at],JSON.parse(A('JSON.stringify([planetAt(home.n).x,planetAt(home.n).y])')));
  const said=JSON.stringify({...seen.o,at:0});for(const secret of ['520','860','340',A('home.id')])assert(!said.includes(secret),secret+' is private');
- assert(seen.r%4===0&&seen.life===.5);
+ assert(seen.o.size%4===0&&Math.abs(seen.r-A('radius()'))<=5&&seen.life===.5,'as big as its owner sees it, to a few metres');
  // Whoever listens to the servers gets the address with the card, but not the key.
  const open=Buffer.concat(net.wire.map(m=>m.body)).toString('latin1');for(const s of [w,'Solanum','lamplighter'])assert(!open.includes(s));
  C('globalThis.heard=[];doorMore=(a,b)=>{heard.push([...b])};0');C(`filePlanet('${addr(A)}','',0)`);await net.pass(22000);A('showPlanet()');await net.pass(9000);
@@ -63,7 +63,7 @@ const fly=(g,seconds)=>{for(let i=0;i<seconds*30&&!g('!!guest');i++){net.stamp+=
  const odd=o=>JSON.parse(B(`o=>JSON.stringify(lookOf('${a}',1,JSON.parse(o))||null)`)(JSON.stringify(o)));
  assert.equal(odd({n:1}),null);assert.equal(odd({n:9999}),null);assert.equal(odd({n:'52'}),null);
  const wild=odd({n:52,at:[1e99,'x'],name:'\u202e<b>'+'x'.repeat(99),size:-4,glow:77,crew:{guard:1e9,weaver:5,thief:9},idle:1e9,grown:[[34,99],['x',1],7,[99,1]],moons:Array(99).fill(9),later:{a:1}});
- assert(wild.x===2000&&wild.y===-2000&&wild.name.length<=16&&wild.r===20&&wild.life===1&&wild.crew.guard===100&&wild.crew.weaver===0&&!('thief' in wild.crew)&&wild.idle===0&&wild.grown.filter(Boolean).length===1&&wild.moons.length===8&&wild.moons[0]===4);
+ assert(wild.x===2000&&wild.y===-2000&&wild.name.length<=16&&wild.r===55&&wild.life===1&&wild.crew.guard===100&&wild.crew.weaver===0&&!('thief' in wild.crew)&&wild.idle===0&&wild.grown.filter(Boolean).length===1&&wild.moons.length===8&&wild.moons[0]===4);
  console.log('PASS changed, old, foreign and impossible portraits');
 
  // ---------- the owner decides ----------
@@ -85,7 +85,7 @@ const fly=(g,seconds)=>{for(let i=0;i<seconds*30&&!g('!!guest');i++){net.stamp+=
  // Two planets in one square do not cover each other.
  B(`keepLook(lookOf('${'0'.repeat(51)+'0'}',5,{n:home.n,at:[planetAt(home.n).x,planetAt(home.n).y],name:'Twin',size:80}));keepLook(lookOf('${'0'.repeat(50)+'10'}',5,{n:home.n,at:[planetAt(home.n).x,planetAt(home.n).y],name:'Third',size:118}))`);
  const spots=JSON.parse(B('JSON.stringify([planetAt(home.n),...[...looks.values()].filter(l=>l.n===home.n),waygate(home.n)].map(p=>[p.x,p.y]))'));
- for(const p of spots)for(const q of spots)if(p!==q)assert(Math.hypot(p[0]-q[0],p[1]-q[1])>370&&Math.abs(p[0])<2000&&Math.abs(p[1])<2000);
+ for(const p of spots)for(const q of spots)if(p!==q)assert(Math.hypot(p[0]-q[0],p[1]-q[1])>=560&&Math.abs(p[0])<2000&&Math.abs(p[1])<2000);
  assert(!net.wire.some(m=>m.t.startsWith('umbra/b1/')||m.url===V)&&!net.vault.asked.length,'no node, no word to one');
  for(const g of [A,B,C])net.close(g);
  console.log('PASS neighbours in one square, and not a word to any node');

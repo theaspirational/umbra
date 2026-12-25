@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**Four suns in one HTML file of 499,857 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
+**Four suns in one HTML file of 503,877 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -100,6 +100,21 @@ The sun throws off the rarest light in the game. One particle is worth eight ord
 - **Armour is the only thing you buy.** Levels cost 80, 260, 700 and 1,600 light. One purchase with one effect is easy to understand without a shop.
 - **Heat never forces a trip home.** Health returns in about 18 seconds in any cool place. Only the load makes you turn back.
 - **Burning out costs the load and nothing else.** You wake up at home. The planet, the armour and the savings stay.
+
+### Why do planets turn, and why do they stand on orbits?
+
+Until 4.15 a planet was a still disc 92 to 236 metres across, at a place that a die had chosen. Now a new one measures 240 metres and a grown one 600, nearly the width of what a phone shows in flight, and four rules hold for all of them.
+
+- **They turn.** A planet spins like a wheel seen from above its pole, once in two to four minutes. The side of the sun is day, the other is night, and at night every familiar has a light on. The clock is shared, so a guest sees the same side as the owner.
+- **They stand on orbits.** Each [orbit](src/umbra/space.cljs) is a tenth wider than the one inside it, a fixed ratio as real planets come close to. Homes lie on the outer five. The map draws the orbits of the planets you know. A planet keeps its square and moves to the nearest orbit in it, half of them by less than 800 metres.
+- **They are solid.** The way leads around a planet, for you, for raiders and for gatherers.
+- **They have weight.** The [pull](src/umbra/gravity.cljs) grows with the size and fades with the square of the distance. The way down is a little faster than the way up. Whoever stops to hover stays where they are.
+
+What circles a planet follows Kepler: the further out, the slower.
+
+**Why they do not go around the sun.** The square of a planet is its address. Friends keep it, the rocks around it follow from it, and every device finds it without asking a server. A planet that wandered from square to square would leave its garden behind, and a friend with an older version would fly to an empty place. So the planets turn and the orbits stand still.
+
+The [bot](tests/trips.cjs) earns what it earned before, within chance, and [waves](tests/waves.cjs) end as they did. [A test](tests/gravity.cjs) flies around small and big planets from every side.
 
 ### Why other suns?
 
@@ -236,16 +251,16 @@ A spirit, a planet and one place to tap. Nothing else, because the game had grow
 
 ## How it fits
 
-The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes about half of the file. Planet keys and everything that checks them cost 14.5 KB, promises with their camera and their sealed talks 28.7 KB, several planets 11.7 KB, visits and copies at a node 16.5 KB, gatherers 8.5 KB, private messages 20.8 KB, waves on the planet 11.0 KB.
+The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes about half of the file. Planet keys and everything that checks them cost 14.5 KB, promises with their camera and their sealed talks 28.7 KB, several planets 11.7 KB, visits and copies at a node 16.5 KB, gatherers 8.5 KB, private messages 20.8 KB, waves on the planet 11.0 KB, turning planets 4.0 KB.
 
 | Step | Bytes |
 | --- | ---: |
-| The compiled game with the rules | 643,017 |
-| The same after DEFLATE, as Base64 text | 267,864 |
+| The compiled game with the rules | 652,824 |
+| The same after DEFLATE, as Base64 text | 271,884 |
 | CLIPS as WebAssembly | 415,851 |
 | The same after DEFLATE, as Base64 text | 201,932 |
-| With the page, styles and help | **499,857** |
-| Left | **155,503** |
+| With the page, styles and help | **503,877** |
+| Left | **151,483** |
 
 **Why ClojureScript costs bytes, and why we pay.** Until 4.3 the game was JavaScript. Finding out how a flight should feel takes hundreds of small changes, and each one meant a reload. In ClojureScript a function is replaced while the raider is still behind you. The price is 70 KB for the language, a few hundredths of a second at the start, and a compiler. A frame takes as long as before. To be sure the game was the same, we played both editions in a real browser with one clock and the same dice, through 44 steps of taps, gestures and keys, and compared the page and every pixel.
 
@@ -326,7 +341,7 @@ One planet for yourself, another for a café. Tap the name of your planet, or ch
 - **Why promises stay too.** [A promise](#how-can-two-planets-owe-each-other) is signed by a planet. Whoever trusted your café trusts the café, and must not find out from a debt that it is yours. So each planet has a book of its own, and a new planet starts without trust.
 - **Why stars and relics are yours.** You found them, and they can be found only once. They add up like a set, so having them twice changes nothing. Others never see them.
 - **Why travel takes no time.** Your spirit does not carry anything, so there is nothing to risk. A long empty flight would be a punishment for having a second planet. It would also show the way to anyone who watches the map.
-- **Why there is room now.** Until now a planet could stand in 14 squares, always in the same spot. Now [111 squares](src/umbra/space.cljs) of the quiet rim have some 3,800 places, and the place follows from the number of the planet. Planets that already exist stay where they are.
+- **Why there is room now.** Until now a planet could stand in 14 squares, always in the same spot. Now [111 squares](src/umbra/space.cljs) of the quiet rim have thousands of places, and the place follows from the number of the planet. Since planets [stand on orbits](#why-do-planets-turn-and-why-do-they-stand-on-orbits), each one keeps its square and moves to the nearest orbit in it.
 
 #### Who can tell that two planets are mine?
 
@@ -469,7 +484,7 @@ A tick means that it works in v4.15 or that the tool is in this repository. Open
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 155,503 bytes free
+- [x] One HTML file under 640 KiB, 151,483 bytes free
 - [x] A build that needs only Python, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
@@ -490,7 +505,8 @@ A tick means that it works in v4.15 or that the tool is in this repository. Open
 - [ ] Rooms for more than two. *Idea. A room has to agree on who is in it, and it shows its guests to each other*
 - [ ] Agreement on cargo, theft and health between players who do not trust each other. *Open question, and the key to shared play*
 - [x] [Visit a friend's planet](#how-do-you-visit-a-friends-planet), with a node also while the friend is away
-- [x] Room for many homes: about 3,800 places in 111 squares of the rim
+- [x] Room for many homes: 111 squares of the rim, on five orbits
+- [x] [Planets that turn](#why-do-planets-turn-and-why-do-they-stand-on-orbits), with day and night, weight and solid ground
 - [x] Raiders and gatherers give way to people who fly near you
 
 **A network without an owner**
@@ -529,7 +545,7 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**155,503 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
+**151,483 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |
