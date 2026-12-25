@@ -31,9 +31,9 @@ Socket.queue=[];
 const drain=()=>{while(Socket.queue.length)Socket.queue.shift()()};
 const shelf=()=>{const m=new Map;return{m,get length(){return m.size},key:i=>[...m.keys()][i],getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v))}};
 const games=[];
-function pilot(localStorage=shelf()){
+function pilot(localStorage=shelf(),path=file){
  const timers=[],global={};
- const g=load(file,null,'https://pilot.example/',{localStorage,performance:{now:()=>stamp},WebSocket:Socket,ArrayBuffer,
+ const g=load(path,null,'https://pilot.example/',{localStorage,performance:{now:()=>stamp},WebSocket:Socket,ArrayBuffer,
   setInterval:f=>timers.push(f),addEventListener:(k,f)=>(global[k]||=[]).push(f)});
  g('W=800;H=600;centX=400;centY=339;scale=viewScale=1;settle();maintain()');
  Object.assign(g,{timers,global,on:true});games.push(g);return g
@@ -150,3 +150,26 @@ let hot=0;for(let i=0;i<4200&&a('!!target');i++){a('hunters=[];for(let i=0;i<9;i
 assert(a(`apart(pilots.get(${id}))`)<90&&hot<.05,'arrived cool: '+a(`apart(pilots.get(${id}))`)+' '+hot);
 b('sector(tile(1,0));resetFlight(0,0)');pass(3000);a(`visit(pilots.get(${id}))`);assert(!a('homing'),'too hot to follow');
 console.log('PASS flight to a friend');
+
+// Each sun has a sky of its own. Friends who cross the dark together stay together, and the first
+// sky is the one that pilots of 4.1 to 4.6 know.
+for(const g of games)if(g.on){for(const f of g.global.pagehide)f();g.on=false}
+drain();
+const topic=(a,s)=>{const n=(a[2]&127)===a[2]&&a[1]>127?3:2;return Buffer.from(a).toString('latin1').includes(s)};
+const [m,o,q]=[pilot(),pilot(),pilot()],old=process.argv[3]?pilot(shelf(),process.argv[3]):null;
+const spot=(g,x,y)=>g(`arrive(squareAt(${Math.round(x)},${Math.round(y)}),${(x-Math.round(x))*4200},${(y-Math.round(y))*4200});port=0;cargo=60;hunters=[]`);
+const dusk=JSON.parse(m('JSON.stringify([suns[1].x+2,suns[1].y-1])'));
+for(const g of [m,o,q])spot(g,-6,4);
+if(old)old('sector(tile(-6,3));resetFlight(0,0);port=0');
+pass(3000);assert(peer(m,o)&&peer(o,m)&&peer(q,m)&&peer(q,o));if(old)assert(peer(old,m)&&peer(m,old)&&old('pilots.size')===3);
+let missing=0;const L=Math.hypot(dusk[0]+6,dusk[1]-4);
+for(let i=0;i<=60;i++){const k=i/60;for(const [g,late] of [[m,0],[o,.02]]){const f=Math.max(0,k-late);spot(g,-6+(dusk[0]+6)*f,4+(dusk[1]-4)*f)}pass(480);if(!peer(m,o)||!peer(o,m))missing++}
+assert(L>8&&missing===0,'two friends lose each other on the way: '+missing);
+assert.equal(m('aloud'),'umbra/p4/rings/sky/1');assert(!m('wires.has(channel)')&&m("wires.has(channel+'/1')"));
+pass(20000);assert(peer(m,o)&&!peer(q,m)&&!peer(q,o)&&!peer(m,q),'other suns are out of hearing: '+[!!peer(m,o),!!peer(q,m),!!peer(q,o),!!peer(m,q)]);if(old)assert.equal(old('pilots.size'),1);
+const said=sent.length;m('say("hello from Dusk")');pass(240);assert.equal(o(`pilots.get(${m('pilotID')}).line?.s`),'hello from Dusk');
+assert(sent.slice(said).filter(p=>p.a[0]>>4===3&&Buffer.from(p.a).includes('hello')).every(p=>topic(p.a,'umbra/p4/rings/sky/1')),'and nothing of it goes to the first sky');
+for(const g of [m,o])spot(g,-6,4);pass(3000);assert(peer(q,m)&&peer(m,q));if(old)assert(peer(old,m)&&peer(m,old));
+// What is heard at one sun cannot place a pilot at another.
+raw(forge({id:501,x:dusk[0]*42000,y:dusk[1]*42000+90000}),m);assert(!m('pilots.has(501)'));m(`hear(Uint8Array.from(${JSON.stringify([...forge({id:502,x:-250000,y:80000})])}),1)`);assert(!m('pilots.has(502)'));
+console.log('PASS a sky for each sun, a crossing together'+(old?', and older pilots at the first one':''));

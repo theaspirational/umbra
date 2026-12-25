@@ -17,7 +17,7 @@ const questions={
  team:()=>[['team',{job:of('guard','courier','lamplighter','gardener','weaver'),size:int(62)}]],
  errands:()=>[['errands',{out:int(2)}],pilot(),place(),skill('courier',400)],
  square:()=>[['square',{depth:u(),own:int(2)}],skill('gardener',.4)],
- finished:()=>[['finished',{kind:of('asteroid','creature'),hits:1+int(9),of:int(4)}]],
+ finished:()=>[['finished',{kind:of('asteroid','creature'),hits:1+int(9),depth:u(),of:int(4)}]],
  caught:()=>[['caught',{kind:of('light','sunlight'),pieces:1+int(40)}]],
  gate:()=>[['gate',{sun:u(),of:int(4),apart:int(2)}],pilot()],
  road:()=>[['road',{seconds:of(.1,.14,1),chance:of(u(),u()*.02),raiders:int(4)}],pilot(),place(),skill('guard',2e3),skill('lamplighter',4),...Array.from({length:int(4)},(_,id)=>['raider',{id,gap:u()*2500,ground:u()*4000,age:u()*40,loot:of(0,int(90))}])],

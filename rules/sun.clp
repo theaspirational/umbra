@@ -164,18 +164,18 @@
   (sunshine)
   (pilot (load ?load))
   (place (of ?of) (sun ?at&:(> ?at 0)) (out 0))
-  (sun (number ?of) (pull ?pull&:(> ?pull 0)) (weight ?weight))
+  (sun (number ?of) (pull ?pull&:(> ?pull 0)) (weight ?weight) (most ?most))
   =>
-  (assert (pulled (speed (* ?pull (+ 1 (/ ?load ?weight)) (max 0 (- (/ 1 (** ?at 2)) 1)))))))
+  (assert (pulled (speed (min ?most (* ?pull (+ 1 (/ ?load ?weight)) (max 0 (- (/ 1 (** ?at 2)) 1))))))))
 
 (defrule line-of-burden
   (sunshine)
   (pilot (load ?load))
   (place (of ?of))
-  (sun (number ?of) (pull ?pull&:(> ?pull 0)) (weight ?weight))
+  (sun (number ?of) (pull ?pull&:(> ?pull 0)) (weight ?weight) (grip ?grip))
   (flight (cruise ?cruise))
   =>
-  (assert (burden (at (/ 1 (sqrt (+ 1 (/ ?cruise (* ?pull (+ 1 (/ ?load ?weight)))))))))))
+  (assert (burden (at (/ 1 (sqrt (+ 1 (/ (* ?grip ?cruise) (* ?pull (+ 1 (/ ?load ?weight)))))))))))
 
 (defrule load-is-torn "It takes light until you are light enough to climb"
   (sunshine (awake ?awake))
@@ -183,10 +183,10 @@
   (pilot (load ?load&:(> ?load 0)))
   (place (of ?of))
   (pulled (speed ?speed))
-  (flight (cruise ?cruise&:(> ?speed ?cruise)))
-  (sun (number ?of) (tears ?tears))
+  (flight (cruise ?cruise))
+  (sun (number ?of) (tears ?tears) (grip ?grip&:(> ?speed (* ?grip ?cruise))))
   =>
-  (assert (torn (share (* ?tears (- (/ ?speed ?cruise) 1))))))
+  (assert (torn (share (* ?tears (+ 0.04 (- (/ ?speed ?cruise) ?grip)))))))
 
 ; ---------- no health is left ----------
 (deftemplate burned-out)

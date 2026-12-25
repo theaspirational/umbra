@@ -45,15 +45,16 @@
 (defn- no-go "How close the way may lead past a sun, in metres." [s]
   (let [{:keys [heat swell pull]} (.-law s) reach (* (.-reach s) span)]
     (max (* reach (+ (* heat (aget limits (.-arm home))) swell 0.02))
-         (if (pos? pull) (* reach (max 0.3 (+ 0.03 (.-burden weather)))) 0)
+         (if (pos? pull) (* reach (max 0.35 (+ 0.15 (.-burden weather)))) 0)
          (+ (.-r s) 300))))
 
-(defn- bend "A way that would lead closer to this spot than r goes around it: the next point to steer for, or nothing." [spot r q]
+(defn- bend "A way that would lead closer to this spot than r goes around it: the next
+  point to steer for, or nothing. From within, out says how straight it leads outward." [spot r q out]
   (let [X (- (.-x me) (.-x spot)) Y (- (.-y me) (.-y spot)) d (hypot X Y)
         to (atan2 (- (.-y q) (.-y me)) (- (.-x q) (.-x me)))
         sun (atan2 (- Y) (- X))
         k (atan2 (sin (- to sun)) (cos (- to sun)))
-        half (if (> d r) (asin (/ r d)) 1.75)]
+        half (if (> d r) (asin (/ r d)) out)]
     (when (and (< (abs k) half) (or (< d r) (> (distance me q) (sqrt (- (* d d) (* r r))))))
       (let [a (+ sun (if (neg? k) (- half) half))]
         #js {:x (+ (.-x me) (* 2500 (cos a))) :y (+ (.-y me) (* 2500 (sin a)))}))))
@@ -66,8 +67,8 @@
         out (> (out-of (sun-here) (.-x me) (.-y me)) 60)]
     (each [s suns]
       (let [spot (sun-spot s) d (distance me spot)
-            way (or (when (and out (not (identical? s goal))) (bend spot (* (+ (.-reach s) 0.12) span) q))
-                    (bend spot (no-go s) q))]
+            way (or (when (and out (not (identical? s goal))) (bend spot (* (+ (.-reach s) 0.12) span) q 1.75))
+                    (bend spot (no-go s) q (if (pos? (:pull (.-law s))) 2.9 1.75)))]
         (when (and way (< (- d (* (.-reach s) span)) @gap))
           (vreset! gap (- d (* (.-reach s) span)))
           (vreset! best way))))

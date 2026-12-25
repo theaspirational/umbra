@@ -8,7 +8,7 @@
             [umbra.lang :refer [min max abs cos sin hypot floor round pow imul +!]]
             [umbra.rules :refer [asteroid-law decide]]
             [umbra.sound :refer [bell]]
-            [umbra.space :refer [span gx gy zone inside in-dark? sun-of waygate planet-at square-rule first-names lights]]
+            [umbra.space :refer [span gx gy zone inside in-dark? sun-of deep-at waygate planet-at square-rule first-names lights]]
             [umbra.state :refer [me home stage age world-offset cargo rare harvested home-save drops sparks]]))
 
 (defonce belts (js/Map.))
@@ -114,8 +114,8 @@
         (let [b (grow-belt n)] (.set belts n b) b))))
 
 ;; ---------- gathering ----------
-(defn left-by "What stays when something is finished: {:pieces … :energy …}." [kind hits]
-  (or (first (:leaves (decide [:finished {:kind kind :hits hits :of (.-k (sun-of stage))}]))) {:pieces 0 :energy 0}))
+(defn left-by "What stays when something is finished: {:pieces … :energy …}." [kind hits p]
+  (or (first (:leaves (decide [:finished {:kind kind :hits hits :depth (deep-at (.-x p) (.-y p)) :of (.-k (sun-of stage))}]))) {:pieces 0 :energy 0}))
 
 (defn load-up "What is caught joins the tail." [kind pieces]
   (when-let [got (first (:loads (decide [:caught {:kind kind :pieces pieces}])))]
@@ -129,20 +129,25 @@
 (defn cheer "A little energy for the spirit." [energy]
   (set! (.-energy me) (min 1 (+ (.-energy me) energy))))
 
+(defn handfuls "How much light each piece holds: 0 stands for one. More than ten pieces go together." [pieces]
+  (if (<= pieces 10)
+    (repeat pieces 0)
+    (map #(+ (floor (/ pieces 10)) (if (< % (js-mod pieces 10)) 1 0)) (range 10))))
+
 (defn chip "One hit on an asteroid. The last one breaks it." [p]
   (set! (.-hp p) (dec (.-hp p)))
   (set! (.-flash p) (+ age 0.115))
   (when (zero? (.-hp p))
     (set! (.-reset p) (+ age (:back (square-rule (.-n p)))))
-    (let [{:keys [pieces energy]} (left-by "asteroid" (.-cap p))
+    (let [{:keys [pieces energy]} (left-by "asteroid" (.-cap p) p)
           r (rng (+ (* (.-n p) 991) (.-i p)))]
       (cheer energy)
       (dotimes [i 13]
         (let [a (* i 2.4) s (+ 57 (* 190 (r)))]
           (.push sparks #js {:n (.-n p) :x (.-x p) :y (.-y p) :vx (* s (cos a)) :vy (* s (sin a)) :start age :f i})))
-      (dotimes [i pieces]
+      (doseq [[i v] (map-indexed vector (handfuls pieces))]
         (let [a (/ (* T (+ i (* (r) 0.5))) (.-cap p)) s (+ 56 (* (r) 118))]
-          (.push drops #js {:n (.-n p) :x (.-x p) :y (.-y p) :vx (* (cos a) s) :vy (* (sin a) s) :start age :v 0}))))
+          (.push drops #js {:n (.-n p) :x (.-x p) :y (.-y p) :vx (* (cos a) s) :vy (* (sin a) s) :start age :v v}))))
     (bell 246 1)
     (bell 494 0.9 0.1)
     (when (> (.-length sparks) 144) (.splice sparks 0 (- (.-length sparks) 144)))))

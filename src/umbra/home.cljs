@@ -133,14 +133,15 @@
 (defn deliver "The rules say how much light the load is worth."
   ([] (deliver {:light cargo :health 1}))
   ([{n :light health :health}]
-   (let [n (round n) from (or (.-from home) 0)
-         far (filter #(pos? (bit-and from (bit-shift-left 1 (.-k %)))) suns)
-         new (remove #(pos? (bit-and (or (.-suns home) 0) (bit-shift-left 1 (.-k %)))) far)]
+   (let [n (round n) from (or (.-from home) 0) before (or (.-suns home) 0)
+         of (fn [bits] #(pos? (bit-and bits (bit-shift-left 1 (.-k %)))))
+         far (filter (of from) suns)
+         new (remove (of before) far)]
      (sets! cargo 0, rare 0, track #js [], vital (clamp health 0 1)
             hunters (.filter hunters guarded?)) ; the guards are not done with these
      (+! shards n)
      (set! shade (skill "weaver"))       ; the next trip begins with fresh shade and a courier
-     (put! home trips (inc (or (.-trips home) 0)), at 0, called 0, from 0, suns (bit-or (or (.-suns home) 0) from))
+     (put! home trips (inc (or (.-trips home) 0)), at 0, called 0, from 0, suns (bit-or before from))
      (save-shards)
      (save-home)
      (say-line (cond (seq new) (str "First light from " (.-name (first new)) " · it shines above your planet now")
