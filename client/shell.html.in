@@ -207,7 +207,7 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 </div>
 <div id="move" hidden>
 <h2>Your devices</h2>
-<p id="forgetful" hidden><b>Safari may erase a website that you have not opened for a week</b>, and your planets with it. Link a second device or save a copy. Or add the game to the Home Screen and open the copy there: an app of its own keeps what it has.</p>
+<p id="forgetful" hidden><b>Safari may erase a website that you have not opened for a week</b>, and your planets with it. Link a second device or save a copy. Or add the game to the Home Screen, on a Mac to the Dock, and open the copy there: an app of its own keeps what it has.</p>
 <div id="pick">
 <div id="unlinked"><p>Link your phone and laptop, and both play your planets. No account. What they tell each other is encrypted before it leaves them.</p></div>
 <div id="chain">
