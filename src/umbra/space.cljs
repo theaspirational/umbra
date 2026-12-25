@@ -7,12 +7,12 @@
   the dark between them have numbers from a million up. The view of all that is
   at the end."
   (:refer-clojure :exclude [min max abs])
-  (:require [umbra.base :refer [T clamp rng]]
+  (:require [umbra.base :refer [T clamp rng check-sum encode-text]]
             [umbra.crew :refer [skill skill-fact]]
             [umbra.lang :refer [min max abs cos sin hypot floor round exp log log2 each]]
             [umbra.rules :refer [rim sun-r suns ring-start size-law remembered decide exact]]
             [umbra.state :refer [W H me stage world-offset home shards cargo rare vital cx cy cent-x cent-y view-scale
-                                 scale depth loose port portrait]]))
+                                 scale depth loose port portrait others]]))
 
 (def span 4200)                          ; metres along a square
 (def cols 19)
@@ -127,13 +127,35 @@
 
 ;; ---------- the planet ----------
 (defn wealth [] (+ shards (.-spent home)))
-(defn planet-at [n]
+(defn- old-place "Until 4.5 a square had one place for a planet." [n]
   (let [p (waygate n) k (+ 2 (* (js-mod n 3) 0.6))]
     #js {:x (round (- (* (.-x p) (cos k)) (* (.-y p) (sin k))))
          :y (round (+ (* (.-x p) (sin k)) (* (.-y p) (cos k))))}))
-(defn radius []
-  (let [{:keys [most start more light]} size-law]
-    (min most (+ start (* more (log2 (+ 1 (/ (.-shown home) light))))))))
+(defn places "Where planets can stand in a square: six by six, but not on its gate." [n]
+  (let [gate (waygate n) at #(- (* 640 %) 1600)]
+    (vec (for [j (range 6) i (range 6) :when (> (hypot (- (at i) (.-x gate)) (- (at j) (.-y gate))) 480)] [(at i) (at j)]))))
+(defn newer? "Planets made since 4.8 have a longer id, and their place follows from it.
+  So every device agrees on it, and older versions that pass a planet on cannot lose it." [p] (= (count (.-id p)) 16))
+(defonce ^:private placed (js/Map.))
+(defn place-of "Where a planet stands in its square." [p]
+  (let [n (.-n p) id (.-id p) known (.get placed id)]
+    (if (and known (= (.-n known) n))
+      known
+      (let [q (if (newer? p)
+                (let [r (rng (check-sum (encode-text id))) free (places n)
+                      _ (r)
+                      [x y] (free (floor (* (r) (count free))))
+                      aside #(round (* 220 (- (r) 0.5)))]
+                  #js {:n n :x (+ x (aside)) :y (+ y (aside))})
+                (js/Object.assign (old-place n) #js {:n n}))]
+        (.set placed id q)
+        q))))
+(defn planet-at "The own planet in its square." [n] (if (= n (.-n home)) (place-of home) (old-place n)))
+(defn neighbours "Your other planets in a square." [n] (.filter (js/Array.from (.values others)) #(= (.. % -p -n) n)))
+(defn radius "From all the light that came to a planet, the one at home if none is named."
+  ([] (radius home))
+  ([p] (let [{:keys [most start more light]} size-law]
+         (min most (+ start (* more (log2 (+ 1 (/ (.-shown p) light)))))))))
 (defn mooring "Where the spirit rests at home." []
   (let [p (planet-at (.-n home)) r (+ (radius) 74)]
     #js {:x (+ (.-x p) (* r 0.74)) :y (- (.-y p) (* r 0.67))}))
@@ -141,9 +163,11 @@
   (let [p (planet-at (.-n home))]
     #js {:x (+ (* (- (gx (.-n home)) (gx stage)) span) (.-x p))
          :y (+ (* (- (gy (.-n home)) (gy stage)) span) (.-y p))}))
-(defn homeward "Metres to the home square." []
-  (hypot (+ (* (- (gx stage) (gx (.-n home))) span) (.-x me))
-         (+ (* (- (gy stage) (gy (.-n home))) span) (.-y me))))
+(defn homeward "Metres to the middle of the home square, or to a newer planet itself: it may stand near an edge." []
+  (if (newer? home)
+    (distance me (away))
+    (hypot (+ (* (- (gx stage) (gx (.-n home))) span) (.-x me))
+           (+ (* (- (gy stage) (gy (.-n home))) span) (.-y me)))))
 (defn ground-of "Metres from here to the ground of the own planet." [p] (- (distance p (away)) (radius)))
 (defn guarded? "Do the guards reach this spot?" [p] (< (ground-of p) (skill "guard")))
 

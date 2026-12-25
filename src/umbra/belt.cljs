@@ -8,7 +8,7 @@
             [umbra.lang :refer [min max abs cos sin hypot floor round pow imul +!]]
             [umbra.rules :refer [asteroid-law decide]]
             [umbra.sound :refer [bell]]
-            [umbra.space :refer [span gx gy zone inside in-dark? sun-of deep-at waygate planet-at square-rule first-names lights]]
+            [umbra.space :refer [span gx gy zone inside in-dark? sun-of deep-at waygate place-of neighbours square-rule first-names lights]]
             [umbra.state :refer [me home stage age world-offset cargo rare harvested home-save drops sparks]]))
 
 (defonce belts (js/Map.))
@@ -59,7 +59,7 @@
 (defn- grow-belt [n]
   (let [r (rng (imul (+ n 71) 2230291))
         portal (waygate n)
-        land (if (= n (.-n home)) (planet-at n) #js {:x 1e9 :y 0})
+        lands (.concat (if (= n (.-n home)) #js [(place-of home)] #js []) (.map (neighbours n) #(place-of (.-p %))))
         h (habitat n)
         sun (sun-of n)
         list #js []
@@ -70,7 +70,7 @@
                     spin (- (r) 0.5)
                     angle (* (r) T)
                     ;; Nothing lives inside a planet or the sun.
-                    gone (or (< (hypot (- x (.-x land)) (- y (.-y land))) 230)
+                    gone (or (.some lands #(< (hypot (- x (.-x %)) (- y (.-y %))) 230))
                              (< (hypot (+ (* (- (gx n) (.-x sun)) span) x) (+ (* (- (gy n) (.-y sun)) span) y)) (+ (.-r sun) 500)))]
                 (.push list #js {:n n :x x :y y :r radius :i (inc (.-length list)) :cap cap :hp (if gone 0 cap)
                                  :spin spin :angle angle :reset (if gone js/Infinity 0) :flash 0 :own false})))]
@@ -97,8 +97,10 @@
               (add x y (+ 27 (* 36 (r)))))))))
     (when (= n (.-n home))               ; the first light is always close by
       (dotimes [i 4]
-        (let [a (+ n (* i 1.7)) d (+ 430 (* i 85))]
-          (add (+ (.-x land) (* d (cos a))) (+ (.-y land) (* d (sin a))) 36)
+        (let [a (+ n (* i 1.7)) d (+ 430 (* i 85)) land (aget lands 0)
+              ;; A planet near the edge of its square has them on the inner side.
+              near (fn [v step] (if (> (abs (+ v step)) 2050) (- v step) (+ v step)))]
+          (add (near (.-x land) (* d (cos a))) (near (.-y land) (* d (sin a))) 36)
           (set! (.-own (aget list (dec (.-length list)))) true))))
     ;; The rim is thin and slow to refill, the heart is crowded.
     (let [keep (:share (square-rule n))
@@ -112,6 +114,15 @@
       (if (in-dark? n)
         nothing
         (let [b (grow-belt n)] (.set belts n b) b))))
+(defonce ^:private gardens (js/Map.))    ; the home squares of planets you left, as they were
+(defn change-belts
+  "Another planet is home. Its square is richer than others, the one you leave is
+  not any more. What was gathered around either of them stays gathered."
+  [from to]
+  (.set gardens (.-id from) #js [(.-n from) (.get belts (.-n from))])
+  (doseq [p [from to]] (.delete belts (.-n p)))
+  (let [[n b] (or (.get gardens (.-id to)) #js [])]
+    (when (and b (= n (.-n to))) (.set belts n b))))
 
 ;; ---------- gathering ----------
 (defn left-by "What stays when something is finished: {:pieces … :energy …}." [kind hits p]

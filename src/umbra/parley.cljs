@@ -32,6 +32,7 @@
 (defonce talks (js/Map.))                ; address to the talk with that planet
 (defonce ^:private halls (js/Set.))      ; every open talk, also those with a caller who has no name yet
 (defonce ^:private calls (js/Map.))      ; address to our call there
+(defonce ^:private era 0)                ; counts the planets we spoke for
 (defonce ^:private patience-left 4)      ; an answer costs a signature, and anyone at the door may call
 (defonce ^:private patience-at 0)
 (defonce wished nil)                     ; the planet whose page is open
@@ -199,9 +200,10 @@
     (put! talk used t left (if (>= left 1) (dec left) left))
     (>= left 1)))
 (defn- hear-talk [talk b]
-  (let [fine (in-time? talk)]
-    (put! talk heard true)
-    (when fine (hear-body talk b))))
+  (when (.has halls talk)
+    (let [fine (in-time? talk)]
+      (put! talk heard true)
+      (when fine (hear-body talk b)))))
 
 (defn ^:async begin "Opens the sealed topic of a talk." [secret ek box more]
   (let [hash (sha3 topic-mark ek box secret)
@@ -228,8 +230,10 @@
 
 (defn- ^:async answer-call "Somebody wants to talk to us." [ek]
   (when-let [e (enclose ek)]
-    (let [talk (await (begin (.-secret e) ek (.-box e) #js {}))]
-      (seal (.-address (own-keys)) (joined #js [7] (.slice (sha3 ek) 0 16) (.-box e) (swear 4 (.-hash talk)))))))
+    (let [mine era talk (await (begin (.-secret e) ek (.-box e) #js {}))]
+      (if (= mine era)
+        (seal (.-address (own-keys)) (joined #js [7] (.slice (sha3 ek) 0 16) (.-box e) (swear 4 (.-hash talk))))
+        (end-talk talk)))))
 
 (defn- ^:async take-answer "The planet we called has answered." [address b]
   (let [c (.get calls address) k (when c (.-pair c))]
@@ -239,10 +243,12 @@
         (when (and is row)
           (put! c pair nil)
           (file-planet address (.-n row) (.-v is))
-          (let [talk (await (begin secret (.-ek k) box #js {:caller true :address address :pk (.-pk is) :v (.-v is)}))]
-            (.set talks address talk)
-            (introduce talk)
-            (when-let [mine (my-sheets address)] (tell-sheets talk mine))))))))
+          (let [mine era talk (await (begin secret (.-ek k) box #js {:caller true :address address :pk (.-pk is) :v (.-v is)}))]
+            (if (= mine era)
+              (do (.set talks address talk)
+                  (introduce talk)
+                  (when-let [mine (my-sheets address)] (tell-sheets talk mine)))
+              (end-talk talk))))))))
 
 (defn- at-the-door [address b]
   (case (aget b 0)
@@ -250,6 +256,14 @@
     7 (when (> (.-length b) 6300) (take-answer address (.slice b)))
     nil))
 (set! passport/hear-call #(at-the-door %1 %2))
+
+;; Another planet of ours is home. A talk that goes on would tell the other side that both are ours.
+(set! passport/hang-up
+      (fn []
+        (doseq [talk (arr halls)] (end-talk talk))
+        (.clear calls)
+        (.clear behind)
+        (sets! era (inc era), wished nil)))
 
 ;; ---------- all the time ----------
 (defn present? "Is that planet here, with a proof?" [address]

@@ -4,7 +4,7 @@
   Light, health, the planet and its name never leave the device. Anyone can send
   anything here: whatever does not fit the format of PROTOCOL.md is dropped."
   (:refer-clojure :exclude [min max abs])
-  (:require [umbra.base :refer [now save-local read-local arr plain tidy encode-text joined on some-text?]]
+  (:require [umbra.base :refer [now save-local read-local arr plain tidy encode-text joined on some-text? random-number]]
             [umbra.chain :refer [hail]]
             [umbra.familiar :refer [swing]]
             [umbra.helm :refer [steer-to]]
@@ -16,7 +16,7 @@
             [umbra.road :refer [follow tail-look]]
             [umbra.sound :refer [bell say-line]]
             [umbra.space :refer [span g-x g-y lights too-hot? sun-near sun-here out-of from-sun]]
-            [umbra.state :refer [me home age visible pilots pilot-id left-id online serial homing voyage moved resting?]]))
+            [umbra.state :refer [me home age visible pilots pilot-id left-id online serial unseen-till homing voyage moved resting?]]))
 
 (def ^:private words (.split "Ash Birch Comet Dune Ember Fern Glow Heron Iris Juniper Kite Lark Moss Nova Onyx Pearl Quill Raven Sable Tide" " "))
 (defn callsign [id] (str (aget words (js-mod id 20)) " " (+ 10 (js-mod (floor (/ id 20)) 90))))
@@ -30,6 +30,7 @@
 (defonce last-sent -1e5)
 (defonce left false)                     ; the page is closing
 (defonce ^:private renamed -1e5)
+(defonce mine nil)                       ; our own last line
 (defonce hear-more (fn [_ _ _]))            ; packets about planets, see passport.cljs
 
 (defn called "The planet of a pilot who has proved it, or the callsign." [p]
@@ -38,6 +39,11 @@
 (defn- crowd-factor "More pilots, fewer packets from each." [] (max 1 (/ (.-size pilots) 12)))
 
 ;; ---------- saying ----------
+(defn unseen? "Just arrived at another planet, and not yet in the open sky." [] (< (now) unseen-till))
+(defn slip-away "The pilot of one planet leaves, and nobody new appears for a while." []
+  (set! unseen-till (+ (now) 20000 (* 40000 (/ (random-number) 4294967296))))
+  (set! mine nil)
+  (.forEach pilots #(put! % card nil, planet nil, title nil, proof 0, word nil, told false, first nil, twin nil)))
 (defn self []
   (let [hidden (.-hidden js/document) still (or (not= visible "") hidden) look (tail-look)]
     #js {:X (g-x) :Y (g-y) :vx (if still 0 (.-vx me)) :vy (if still 0 (.-vy me))
@@ -69,7 +75,7 @@
 (defn announce
   ([] (announce false))
   ([quit]
-   (when (and online (or quit (not (resting?))))
+   (when (and online (if quit (some? last-said) (not (or (resting?) (unseen?)))))
      (sets! last-said (self), last-sent (now))
      (broadcast (encode last-said quit)))))
 
@@ -109,13 +115,13 @@
       (doseq [k (arr skies-heard)]
         (when-not (.includes now-near k)
           (.delete skies-heard k)
-          (when (connected?) (broadcast (encode (self) true) (sky-topic k)))
+          (when (and (connected?) (not (unseen?))) (broadcast (encode (self) true) (sky-topic k)))
           (tune (sky-topic k))
           (doseq [p (arr (.values pilots))] (when (= (.-sky p) k) (.delete pilots (.-id p)))))))))
 
 (defn transmit "Speaks only when the others' guess of our flight has gone wrong." []
   (change-sky)
-  (when (and online (not left) (not (resting?)) (connected?))
+  (when (and online (not left) (not (resting?)) (not (unseen?)) (connected?))
     (if (nil? last-said)
       (announce)
       (let [t (- (now) last-sent) p (self) o last-said f (crowd-factor) s (min (/ t 1000) 2.6)
@@ -135,7 +141,6 @@
 ;; short, few, mutable.
 (defonce mutes (js/Set.))
 (defonce chat-on (not= (read-local "chat") "0"))
-(defonce mine nil)
 (defonce ^:private quota 5)
 (defonce ^:private heard-at 0)
 
@@ -161,7 +166,7 @@
 
 (defn say "Says a line to pilots nearby. True if it went out." [s]
   (let [s (tidy s)]
-    (if (or (= s "") (and mine (< (- (now) (.-t mine)) 1500)))
+    (if (or (= s "") (unseen?) (and mine (< (- (now) (.-t mine)) 1500)))
       false
       (let [head (js/Uint8Array. 10)]
         (set! mine #js {:s s :t (now)})
@@ -185,7 +190,7 @@
 (defn take-number "Says goodbye and goes on as somebody new." []
   (when (connected?) (announce true))
   (.set parted pilot-id serial)
-  (sets! left-id 0, pilot-id (max 1 (aget (js/crypto.getRandomValues (js/Uint32Array. 1)) 0)), serial 0, last-said nil)
+  (sets! left-id 0, pilot-id (random-number), serial 0, last-said nil)
   (.forEach pilots #(set! (.-greeted %) false)))
 (defn- new-number "Somebody speaks under our number, so we take another one. Nobody can prove
   our planet under the old number any more." [n]

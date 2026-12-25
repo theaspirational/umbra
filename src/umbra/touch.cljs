@@ -4,9 +4,8 @@
   double tap that slides zoom. Taps that open something wait a moment,
   because a second touch in the same place would make them a zoom."
   (:refer-clojure :exclude [max abs])
-  (:require [umbra.base :refer [now clamp some-text?]]
+  (:require [umbra.base :refer [now clamp]]
             [umbra.helm :refer [fly-to steer-to]]
-            [umbra.home :refer [save-home]]
             [umbra.lang :refer [max abs sin cos atan2 hypot log sets! put!]]
             [umbra.lens :refer [home-view set-depth]]
             [umbra.panels :refer [panel]]
@@ -17,11 +16,6 @@
                                  want target homing pending-gate resting?]]
             [umbra.travel :refer [hit-gate open-gate]]))
 
-(defn- name-planet []
-  (let [name (js/prompt "Name your planet" (.-name home))]
-    (when (and (string? name) (some-text? (.trim name)))
-      (set! (.-name home) (.slice (.trim name) 0 16))
-      (save-home))))
 
 (defn- hit-planet [x y]
   (when (= stage (.-n home))
@@ -32,7 +26,7 @@
         (when-not (or (and (findable) (< (hypot (- (sx (.-x artifact)) x) (- (sy (.-y artifact)) y)) 26))
                       (> d (* (+ r 66) z)))
           (if (< d (* r 0.5 z))
-            name-planet
+            #(panel "planets")
             #(panel "crew")))))))
 
 (defn touched "What a tap here would open or start. Empty space is a point to fly to." [x y]

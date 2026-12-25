@@ -117,6 +117,9 @@
     (let [ws (.-ws b)]
       (put! b ws nil, open false)
       (when ws (.close ws)))))
+(defn reconnect "Hangs up and comes back as a new guest after so many milliseconds." [pause]
+  (hang-up)
+  (each [b brokers] (put! b fail 0, retry (+ (now) pause))))
 (defn redial [] (each [b brokers] (put! b fail 0, retry 0, ping 0)) (maintain))
 
 (defn tune "Listen to one more topic, or without a listener stop." 

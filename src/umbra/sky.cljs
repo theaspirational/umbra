@@ -9,7 +9,7 @@
             [umbra.rules :refer [law]]
             [umbra.sound :refer [bell say-line]]
             [umbra.space :refer [distance title-of axis in-dark?]]
-            [umbra.state :refer [me stage visible shots light queue link shards]]))
+            [umbra.state :refer [me stage visible shots light queue link shards home others]]))
 
 (defonce skies (js/Map.))                ; square to its 512 bytes
 (defonce lit-count (js/Map.))
@@ -157,6 +157,15 @@
 (restore-archive)
 (on js/globalThis "storage" :relics #(when (= (.-key %) (str root "relics")) (restore-archive)))
 
+(defn moons
+  "The last eight relics found from the planet at home. An older planet has no list
+  of its own, so it has the relics that no other planet of yours can show: the same
+  moons on two planets would tell their owner's friends that they belong together."
+  []
+  (or (.-moons home)
+      (let [theirs (js/Set. (.flatMap (js/Array.from (.values others)) #(or (.. % -p -moons) #js [])))]
+        (.slice (.filter (js/Array.from archive) #(not (.has theirs %))) -8))))
+
 (defn findable "The relic of this square is near and not yet found." []
   (and artifact (= (.-n artifact) stage) (not (in-dark? stage)) (not (.has archive stage)) (< (distance me artifact) 330)))
 
@@ -191,6 +200,7 @@
       (restore-archive)
       (when (remember stage)
         (stir stage)
+        (when (.-moons home) (set! (.-moons home) (.slice (.concat (.-moons home) #js [stage]) -8)))
         (set! stored (save-relics))
         (let [g (.-grade artifact) {:keys [name points]} (graded g)]
           (set! light 0.28)

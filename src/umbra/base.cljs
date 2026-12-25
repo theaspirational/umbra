@@ -45,6 +45,7 @@
     a))
 
 (defn random-bytes [n] (js/crypto.getRandomValues (js/Uint8Array. n)))
+(defn random-number "32 random bits, but never 0." [] (max 1 (aget (js/crypto.getRandomValues (js/Uint32Array. 1)) 0)))
 
 (defn check-sum "FNV-1a. It detects damage, not a forger." [bytes]
   (let [n (alength bytes)]

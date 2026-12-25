@@ -5,7 +5,7 @@
   (:refer-clojure :exclude [min max])
   (:require [umbra.base :refer [$ PI T now clamp gold ice white sub dark]]
             [umbra.canvas :refer [flare arc box label text-width diamond stroke!] :refer-macros [saved at path]]
-            [umbra.friends :refer [callsign hue-of chat-on mutes mine audible]]
+            [umbra.friends :refer [callsign hue-of chat-on mutes mine audible unseen?]]
             [umbra.crew :refer [crew-total idle-count]]
             [umbra.home :refer [here]]
             [umbra.lang :refer [min max sin pow floor log10 each]]
@@ -18,6 +18,7 @@
                                  map-open cargo shards pilots pilot-id online courier-load runner weather]]
             [umbra.talk :refer [talking?]]))
 
+(defonce ^:private name-end 0)            ; how wide the name at the top is
 (defonce show-perf false)
 (defonce stat "")                        ; frames per second, for the help page
 
@@ -42,11 +43,16 @@
   (when online
     (let [on (connected?) n (.-size pilots)]
       (arc 4 y 3.4 (if on (hue-of pilot-id) (str sub "88")))
-      (label (cond on (str (callsign pilot-id) " · " (if (pos? n) (str n (if (> n 1) " others" " other")) "online"))
+      (label (cond (unseen?) "Arriving · nobody sees you yet"
+                   on (str (callsign pilot-id) " · " (if (pos? n) (str n (if (> n 1) " others" " other")) "online"))
                    (.every brokers #(> (.-fail %) 1)) "No signal"
                    :else "Connecting…")
              15 y 11 sub "left" 500 true))))
 
+(defn- planets-button "The name of the present planet opens the list of yours." [far y]
+  (let [hidden (or far (not (at-home)) clean (not= visible ""))]
+    (hide "switch" hidden)
+    (when-not hidden (region "switch" (if compact 6 18) (- y 24) (+ name-end 34) 44))))
 (defn- where-line [y]
   (let [far (< (* view-scale span) 100)
         name (cond far js/TITLE (at-home) (.-name home) :else (title-of (look-world)))
@@ -59,12 +65,16 @@
                            (pos? (.-k s)) [(.-name s) (.-tint s)]
                            :else [(rings ring) (tone ring)])
         size (if compact 14 17)]
+    (planets-button far y)
     (at [(if compact 17 30) y]
         (set! (.-font c) (str "600 " size "px DejaVu Sans, sans-serif"))
         (let [fit (min 1 (max 0.65 (/ (- W (if compact 210 326)) (max 1 (text-width name)))))]
           (set! (.-shadowColor c) "#000")
           (set! (.-shadowBlur c) 5)
-          (label name 0 -8 (* size fit) white "left" 600))
+          (label name 0 -8 (* size fit) white "left" 600)
+          (set! name-end (* fit (text-width name)))
+          (when (and (at-home) (not far) (not clean))
+            (let [x (+ name-end 9)] (path [x -10, (+ x 4.5) -5.5, (+ x 9) -10] nil (if (= hover "switch") white ice) 1.8))))
         (label (if far (str "✦ " (wealth) " light gathered") part)
                0 12 (cond (< W 360) 9 compact 10 :else 11) (if far sub color) "left" 500 true)
         (house 5 32 0.5 ice)
@@ -84,7 +94,7 @@
         (do (arc 0 0 6 nil white 1.6 -0.84 0.84) (arc 0 0 11 nil white 1.6 -0.84 0.84)))))
 
 (defn- chat-button [x y r]
-  (let [hidden (or (not chat-on) (not online) (not= visible "") (talking?) (zero? (.-size pilots)) (zero? (.-length (audible))))]
+  (let [hidden (or (not chat-on) (not online) (unseen?) (not= visible "") (talking?) (zero? (.-size pilots)) (zero? (.-length (audible))))]
     (hide "chat" hidden)
     (when-not hidden
       (round-button "chat" x y r)

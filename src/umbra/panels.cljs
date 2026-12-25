@@ -35,7 +35,7 @@
      (clear-input)
      (hide! "shade" (= page ""))
      (set! (.-inert ($ "buttons")) (or (not= page "") (resting?)))
-     (doseq [[id name] {"guide" "help" "universe" "journey" "passage" "gate" "move" "carry" "familiars" "crew" "deal" "deal"}]
+     (doseq [[id name] {"guide" "help" "universe" "journey" "passage" "gate" "move" "carry" "worlds" "planets" "familiars" "crew" "deal" "deal"}]
        (hide! id (not= page name)))
      (when (not= before page) (closed before))
      (hide! "back" false)
