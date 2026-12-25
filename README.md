@@ -100,7 +100,7 @@ How much does a job bring? The same bot, with ten more familiars in one job:
 
 ### Why are the rules not code?
 
-Every price, chance and decision of the game stands in [eight short files](rules): what a raider takes, how heat grows, when the planet is ripe. They are written for [CLIPS](https://www.clipsrules.net/), a rule engine that began at NASA, and the game carries the engine inside.
+Every price, chance and decision of the game stands in [nine short files](rules): what a raider takes, how heat grows, when the planet is ripe. They are written for [CLIPS](https://www.clipsrules.net/), a rule engine that began at NASA, and the game carries the engine inside.
 
 ```clips
 (defrule heat-burns
