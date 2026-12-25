@@ -366,14 +366,12 @@ class Trip:
         w.game('(homeView(true),1)')
         # A pinch over a page may not zoom the browser's window: over the game nothing would bring it back.
         w.game("(panel('help'),1)")
-        for style in ('auto', ''):
-            w.js(f"(document.body.style.touchAction='{style}',1)")
-            if w.touch and hasattr(w, 'pinch'):
-                w.pinch(x, high*.5, 40, 150)
-            elif w.touch and hasattr(w, 'spread'):
-                w.spread(x, high*.5)
-            time.sleep(.6)
-            self.tell('zoom of the window after a pinch over a page, touch-action '+(style or 'as published'), w.js('visualViewport.scale'))
+        if w.touch and hasattr(w, 'pinch'):
+            w.pinch(x, high*.5, 40, 150)
+        elif w.touch and hasattr(w, 'spread'):
+            w.spread(x, high*.5)
+        time.sleep(.6)
+        assert w.js('visualViewport.scale') == 1, 'a pinch over a page zoomed the window'
         w.game('(panel(),1)')
         if hasattr(w, 'hold') and w.touch:
             w.game("(port=0,sector(tile(-6,3)),resetFlight(0,0),1)")
