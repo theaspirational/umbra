@@ -35,6 +35,7 @@
 ;; ---------- guards ----------
 (defonce ^:private loaded #js [0 0])     ; shots ready to go, at home and in the escort
 (defonce ^:private turn 0)
+(defonce ^:private rang 0)                ; when a shot at a wave was last heard
 
 (defn- shoot
   "Each guard has its own pause, so more of them shoot more often. The guards
@@ -50,7 +51,10 @@
           (aset loaded watch (dec (aget loaded watch)))
           (set! turn (inc turn))
           (.push bolts #js {:i (+ first (mod turn size)) :h h :t age})
-          (bell (+ 300 (* 9 (.-hp h))) 0.12)
+          ;; A wave takes many more hits than a raider, so not every one of them rings.
+          (when (or (nil? q) (> age (+ rang 0.14)))
+            (set! rang age)
+            (bell (+ 300 (* 9 (min 30 (.-hp h)))) 0.12))
           (if q (smite q) (strike h)))))))
 
 (defn- guard [dt]

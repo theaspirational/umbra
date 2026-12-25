@@ -20,7 +20,7 @@
             [umbra.sound :refer [bell chord say-line]]
             [umbra.space :refer [gx gy away radius place-of sun-of pilot-fact adrift]]
             [umbra.state :refer [W H me wisp home stage age port shards view-scale depth loose map-open drops sparks shots light
-                                 next-fire beam wave invaders veil fetches]]))
+                                 next-fire beam wave invaders veil fetches resting?]]))
 
 ;; ---------- what each team is good for ----------
 (defn stand "What a team does in a wave. The unit is in rules/defence.clp." [job]
@@ -239,6 +239,7 @@
 
 (defn wave-line "One short line about the wave, for the top of the screen. Nothing in quiet times." []
   (cond
+    (resting?) nil                       ; another device flies, and the wave is where it is
     wave (let [left (.-length invaders) wait (- (.-at wave) age)]
            (cond (pos? wait) (str "Wave " (.-n wave) " in " (max 1 (round wait)) " s")
                  (pos? left) (str "Wave " (.-n wave) " · " left " left")

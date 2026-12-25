@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**Four suns in one HTML file of 488,839 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
+**Four suns in one HTML file of 499,849 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -20,11 +20,12 @@ You are a spirit with a planet of your own on the quiet rim. Fly out, gather lig
 3. **Bring it home.** Only delivered light is yours. On the way, raiders may take a third of the load.
 4. **Give jobs.** The more you bring, the more familiars circle your planet. Guards shoot, couriers fetch light, weavers give shade.
 5. **Go closer.** Light at home buys armour. Armour lets you stand the heat longer.
-6. **Cross the dark.** Zoom out and tap another sun. Light burns on the way, and each sun has rules of its own.
-7. **Meet.** A friend says where they are. Zoom out, find their name, tap it, and your spirit flies there. Say something, and it appears in a bubble above you.
-8. **Visit.** A friend shows you their planet, and it stands on your map. Fly there and see how it glows and who lives on it. [How a visit works](#how-do-you-visit-a-friends-planet)
-9. **Promise.** Got something from a planet you know? Sign it a few units. That works with no internet too, from one screen to the other camera. [How](#how-can-two-planets-owe-each-other)
-10. **Write.** Send a private message to a planet you know, from any sun. Only the two of you can read it. If the other one is away, it waits. [What others can still tell](#how-do-two-planets-write-to-each-other)
+6. **Hold your planet.** Light at home draws showers of rocks, and moths that drink it. Your familiars hold them off. Help them, or fly on. [What is at stake](#why-does-a-wave-come-for-the-planet)
+7. **Cross the dark.** Zoom out and tap another sun. Light burns on the way, and each sun has rules of its own.
+8. **Meet.** A friend says where they are. Zoom out, find their name, tap it, and your spirit flies there. Say something, and it appears in a bubble above you.
+9. **Visit.** A friend shows you their planet, and it stands on your map. Fly there and see how it glows and who lives on it. [How a visit works](#how-do-you-visit-a-friends-planet)
+10. **Promise.** Got something from a planet you know? Sign it a few units. That works with no internet too, from one screen to the other camera. [How](#how-can-two-planets-owe-each-other)
+11. **Write.** Send a private message to a planet you know, from any sun. Only the two of you can read it. If the other one is away, it waits. [What others can still tell](#how-do-two-planets-write-to-each-other)
 
 > **You are not alone out there.** Open the game and you see everyone else who has it open: on the map, and next to you when you meet. No account, no code, no address. It also plays offline. [What is shared and what is not](#what-do-pilots-share).
 
@@ -40,7 +41,7 @@ Earlier drafts counted light the moment you touched it. Flying back had no purpo
 
 - **The load is visible.** It trails behind the spirit, so you see at a glance how much you can lose.
 - **Gates stay shut while you carry light.** A teleport home would remove the road, and the risk with it.
-- **A raider takes 35% of the load, once, and flees.** You can boost away, or chase it and take the light back. Light at home is out of reach.
+- **A raider takes 35% of the load, once, and flees.** You can boost away, or chase it and take the light back. Light at home is out of its reach.
 - **Raiders are computer pilots and are labelled NPC.** A new game has few players, and it still has to be interesting on the first day. [Near people they become rare](#why-does-somebody-else-want-the-same-light).
 
 ### Why rings around a sun?
@@ -162,9 +163,39 @@ How much does a job bring? The same bot, with ten more familiars in one job:
 | Gardeners | Around home | 51 light a minute | 78 |
 | Weavers | Past the heat line, armour 2 | 118 light in 2.4 min | 169 in 2.6 |
 
+### Why does a wave come for the planet?
+
+Light at home was safe for good, so nothing ever happened at home. The jobs of the familiars helped the next flight and nothing else. Now light that comes home is seen from far away, and a [wave](src/umbra/defence.cljs) may set out for it: a shower of rocks that knock light loose, or moths that settle on the planet and drink. The familiars that stayed hold it off, as the towers of a tower defence game do, and every job has its part.
+
+| Job | Its part in a wave |
+| --- | --- |
+| **Guard** | Shoots rocks and moths, as far out as it shoots raiders |
+| **Lamplighter** | In the light of the lamps they come slower, so the guards have more time |
+| **Weaver** | A veil around the planet takes the first hits |
+| **Gardener** | A part of each blow stays in the ground |
+| **Courier** | Fetches the light that was knocked loose, and what broken rocks leave behind |
+
+- **Which team stays at home?** That was the question before each flight, and now it has a second side. A team made for the sun has few guards.
+- **Help, or fly on.** The spirit's companion strikes whatever comes near it, and loose light that the spirit touches flies home. A wave gives 18 seconds of warning and comes from the side of the sun, so nobody has to fly out into the dark to meet it.
+- **Only light is at stake, and little of it.** One wave can take 8% of what the planet keeps, and 120 at most. The planet never shrinks, and armour and familiars are out of reach. Light that was knocked loose drifts around the planet for 14 seconds, and a moth that is beaten gives back what it drank.
+- **A clean watch pays.** Broken rocks leave light, and a wave of which nothing touched the ground brings a little more.
+- **Never for a newcomer.** No wave comes before four loads are home, three familiars live there and the planet keeps 30 light. The first wave is three small rocks. After a wave there is peace for 100 seconds at least.
+- **Rocks and moths are your own.** Others do not see them. While the page of the familiars is open the game stands still, so jobs can be changed in the middle of a wave.
+- **All of it is rules.** How many come, how tough they are and what each job is worth stands in [one file](rules/defence.clp).
+
+What one wave leaves behind, on a planet with 45 familiars that keeps 1,082 light. A [bot](tests/waves.cjs) played it, not people:
+
+| Team | Spirit away: rocks | moths | Spirit flies at them: rocks | moths |
+| --- | ---: | ---: | ---: | ---: |
+| Shared out evenly | +21 | +35 | +48 | +35 |
+| Half are guards | +42 | +35 | +46 | +31 |
+| Guards only | +7 | +5 | +21 | +14 |
+| Weavers and couriers, one guard | −2 | −36 | +6 | +26 |
+| No guards | −5 | −30 | 0 | +21 |
+
 ### Why are the rules not code?
 
-Every price, chance and decision of the game stands in [twelve short files](rules): what a raider takes, how heat grows, when the planet is ripe. They are written for [CLIPS](https://www.clipsrules.net/), a rule engine that began at NASA, and the game carries the engine inside.
+Every price, chance and decision of the game stands in [thirteen short files](rules): what a raider takes, how heat grows, when the planet is ripe. They are written for [CLIPS](https://www.clipsrules.net/), a rule engine that began at NASA, and the game carries the engine inside.
 
 ```clips
 (defrule heat-burns
@@ -205,16 +236,16 @@ A spirit, a planet and one place to tap. Nothing else, because the game had grow
 
 ## How it fits
 
-The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes about half of the file. Planet keys and everything that checks them cost 14.5 KB, promises with their camera and their sealed talks 28.7 KB, several planets 11.7 KB, visits and copies at a node 16.5 KB, gatherers 8.5 KB, private messages 20.8 KB.
+The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes about half of the file. Planet keys and everything that checks them cost 14.5 KB, promises with their camera and their sealed talks 28.7 KB, several planets 11.7 KB, visits and copies at a node 16.5 KB, gatherers 8.5 KB, private messages 20.8 KB, waves on the planet 11.0 KB.
 
 | Step | Bytes |
 | --- | ---: |
-| The compiled game with the rules | 619,194 |
-| The same after DEFLATE, as Base64 text | 257,420 |
+| The compiled game with the rules | 643,005 |
+| The same after DEFLATE, as Base64 text | 267,856 |
 | CLIPS as WebAssembly | 415,851 |
 | The same after DEFLATE, as Base64 text | 201,932 |
-| With the page, styles and help | **488,839** |
-| Left | **166,521** |
+| With the page, styles and help | **499,849** |
+| Left | **155,511** |
 
 **Why ClojureScript costs bytes, and why we pay.** Until 4.3 the game was JavaScript. Finding out how a flight should feel takes hundreds of small changes, and each one meant a reload. In ClojureScript a function is replaced while the raider is still behind you. The price is 70 KB for the language, a few hundredths of a second at the start, and a compiler. A frame takes as long as before. To be sure the game was the same, we played both editions in a real browser with one clock and the same dice, through 44 steps of taps, gestures and keys, and compared the page and every pixel.
 
@@ -417,7 +448,7 @@ A signed promise cannot be taken back or denied, and the one who holds it can sh
 
 ## Roadmap
 
-A tick means that it works in v4.14 or that the tool is in this repository. Open items say how far they got.
+A tick means that it works in v4.15 or that the tool is in this repository. Open items say how far they got.
 
 **The flight**
 
@@ -432,12 +463,13 @@ A tick means that it works in v4.14 or that the tool is in this repository. Open
 - [x] Smooth zoom from the spirit to other suns
 - [x] Three more suns that you can fly to, each with rules of its own, and a dark between them that takes light
 - [x] Rival gatherers who compete for the same light, and rich places to race them for
+- [x] Waves of rocks and moths that come for the light at home, and familiars that hold them off, each job in its own way
 - [ ] Skills or equipment with a real choice between them. *Begun: the team of familiars is such a choice, and so is the sun you fly to*
-- [ ] Real players instead of a bot decide whether the jobs and the suns are balanced. *Next*
+- [ ] Real players instead of a bot decide whether the jobs, the suns and the waves are balanced. *Next*
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 166,521 bytes free
+- [x] One HTML file under 640 KiB, 155,511 bytes free
 - [x] A build that needs only Python, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
@@ -497,7 +529,7 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**166,521 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
+**155,511 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |
