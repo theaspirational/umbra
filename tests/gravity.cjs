@@ -14,9 +14,9 @@ for(const big of [false,true]){
  const g=start();if(big)grown(g);assert.equal(g('radius()'),big?300:120);
  g('belts.set(stage,Object.assign([],{h:habitat(stage)}));globalThis.spotAt=(a,h)=>(q=>({x:q.x+(radius()+h)*cos(a),y:q.y+(radius()+h)*sin(a)}))(away())');
  for(let i=0;i<8;i++)for(const turn of [Math.PI,2.6,.7]){
-  g(`(p=>resetFlight(p.x,p.y))(spotAt(${i*.785},260));port=0;globalThis.lowest=1e9;globalThis.end=spotAt(${i*.785+turn},260);steerTo(end)`);
+  g(`(p=>resetFlight(p.x,p.y))(spotAt(${i*.785},260));port=0;globalThis.lowest=1e9;globalThis.end=spotAt(${i*.785+turn},260);steerTo(end);end.x+=gX()-me.x;end.y+=gY()-me.y`);
   fly(g,big?11:8,`lowest=min(lowest,${height})`);
-  assert(g("lowest")>=17.9,'into the ground: '+g("lowest"));assert(g('distance(me,end)')<3,'never arrived: '+g('distance(me,end)')+' '+[big,i,turn])
+  assert(g("lowest")>=17.9,'into the ground: '+g("lowest"));assert(g('hypot(gX()-end.x,gY()-end.y)')<3,'never arrived: '+g('hypot(gX()-end.x,gY()-end.y)')+' '+[big,i,turn])
  }
  // A tap on the ground of a planet, or a flight straight home, never leads inside either.
  g('(p=>resetFlight(p.x,p.y))(spotAt(2,900));lowest=1e9;goHome()');fly(g,14,`lowest=min(lowest,${height})`);assert(g("lowest")>17&&g('port===home.n'),'home from the far side');

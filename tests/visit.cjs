@@ -47,7 +47,7 @@ const fly=(g,seconds)=>{for(let i=0;i<seconds*30&&!g('!!guest');i++){net.stamp+=
  B('look=()=>0;0');await net.pass(6000);
  A("enterHome();shards+=900;home.shown=2400;home.used=20;home.name='Solanum II';saveHome()");await net.until(12000,()=>look(B,addr(A)).name==='Solanum II','news');
  assert(look(B,addr(A)).life===1&&look(B,addr(A)).r>seen.r&&B('guest.name')==='Solanum II');assert(B("howOld(guest)")==='as it is now');
- B('guest=null;steerTo({x:-1500,y:0})');for(let i=0;i<300;i++)B('flight(1/30)');assert(B('!guest'),'and leaves');near(B,300);
+ B('steerTo({x:guest.x>0?-1500:1500,y:0});guest=null');for(let i=0;i<300;i++)B('flight(1/30)');assert(B('!guest'),'and leaves');near(B,300);
  const sizes=new Set(topics(0,'umbra/v1/').map(m=>m.body.length));assert.equal(sizes.size,2,'questions of one size, answers of another');
  console.log('PASS the way there, a rest beside the planet, and news of it');
 
