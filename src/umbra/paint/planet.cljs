@@ -235,14 +235,14 @@
       (flare x y w ice 1)
       (glitter c x y (* w 0.4) "#e8fffb")
       (when (< (* (distance me q) view-scale) 14) (arc x y 13 nil (str ice "88") 1))
-      (label name x (+ y (* w 0.35) 17) 12 "#d8fff6" "center" 600)
+      (when name (label name x (+ y (* w 0.35) 17) 12 "#d8fff6" "center" 600))
       true)))
 (defn map-home [] (star (away) shards (.-name home))) ; light kept, not light spent
 (defn map-neighbours []
   (.forEach looks
             (fn [l]
               (let [q (from-here l)]
-                (when (star q (* 700 (.-life l)) (name-of l))
+                (when (star q (* 700 (.-life l)) (when (> (* view-scale span) 22) (name-of l))) ; from afar names would cover each other
                   (.push taps #js {:x (sx (.-x q)) :y (sy (.-y q)) :r 24 :f #(fly-there l)}))))))
 
 (defn house [x y s color]
