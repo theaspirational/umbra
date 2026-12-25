@@ -13,6 +13,7 @@
             [umbra.home :refer [planet-of tame wake save-home save-shards]]
             [umbra.keys :refer [own own-keys adopt-keys unproven? renew forget-spare mark-shown]]
             [umbra.lang :refer [round sets! put! attempt ceil]]
+            [umbra.ledger :refer [adopt-rows adopt-pot]]
             [umbra.met :refer [planets file-rows met-mark read-card card-of]]
             [umbra.panels :refer [panel opened closed text! hide! clear-input]]
             [umbra.passport :refer [announce-change show-met open-card]]
@@ -67,6 +68,7 @@
             (set! chain/settling 0))
           (become (.-planet o) (.-keys o) true)
           (file-rows (.-friends o))
+          (when-let [b (.-promises o)] (adopt-rows (.-rows b)) (adopt-pot (.-pot b) (.-pt b)))
           (doseq [n (.-relics o)] (remember n))
           (doseq [[n sky] (.-stars o)] (absorb n sky))
           (save-relics)

@@ -37,9 +37,10 @@
 (defonce ^:private answers 8)             ; a signature takes time too, and its answer has five thousand bytes
 (defonce ^:private quota 8)              ; checking takes time, and anyone at the door may ask for it
 (defonce ^:private quota-at 0)
+(defonce hear-call (fn [_ _]))            ; what else is said at a door, see parley.cljs
 
-(defn- shown? [] (pos? (.-t (.-k (own-keys)))))
-(defn- flying? [] (and online (connected?) (not gone) (not (resting?)) (some? js/crypto.subtle)))
+(defn shown? "Has anybody seen this planet?" [] (pos? (.-t (.-k (own-keys)))))
+(defn flying? [] (and online (connected?) (not gone) (not (resting?)) (some? js/crypto.subtle)))
 (defn- word "What a pilot from this planet says." [address id]
   (.slice (sha3 word-name (unspell address) (four id)) 0 16))
 
@@ -53,7 +54,7 @@
   (let [mine (own-keys) asked (.splice knocks 0 16) name (encode-text (.-name home))]
     (apply joined (head 3 (.-length asked)) place (unspell (.-address mine)) (four (.-v (.-k mine))) (four pilot-id) (four left-id)
            (.concat asked #js [#js [(.-length name)] name]))))
-(defn- papers "The lists that lead from the address to the day key." []
+(defn papers "The lists that lead from the address to the day key." []
   (let [k (.-k (own-keys))] (joined (from-base64 (.-g k)) (from-base64 (.-u k)))))
 
 (defn- answer-knocks []
@@ -158,7 +159,7 @@
     3 (when (and (= (.-length b) 17) (= address (.-address (own-keys))) (< (.-length knocks) 48)) (.push knocks (.slice b 1)))
     4 (when (> (.-length b) 5400) (hear-answer address b))
     5 (when (> (.-length b) 111) (hear-change address b))
-    nil))
+    (hear-call address b)))
 
 (defn- hear-more "Packets that editions before 4.5 pass over: 9 is the word, 10 a card." [p kind body]
   (cond

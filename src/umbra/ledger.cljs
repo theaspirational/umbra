@@ -50,6 +50,7 @@
   (valid? pk (.slice (.-b o) 0 SHEET) (.slice (.-b o) SHEET)))
 
 ;; ---------- the sheets of one side ----------
+(defn- first-not-zero [a b] (if (zero? a) b a))
 (defn- rank "Who is ahead in one number. No two sheets tie." [k a b]
   (loop [[k & more] [k "n" "p" "s" "f" "t"]]
     (cond (nil? k) (compare (.join (.slice (.-b a) SHEET 160)) (.join (.slice (.-b b) SHEET 160)))
@@ -109,7 +110,7 @@
              w (if (string? (.-w v)) (.slice (.-w v) 0 5000) "")
              r (list-of (.-r v) (fn [[a n t]] (when (unspell a) #js [a (whole n TOP) (whole t 4294967295)])) 40))))))
 (defn- plain-row "The same text on every device that knows the same." [r]
-  (let [pile (fn [list] (.map (.sort (.slice list) #(or (- (.-line %1) (.-line %2)) (- (.-n %1) (.-n %2)))) #(base64 (.-b %))))]
+  (let [pile (fn [list] (.map (.sort (.slice list) #(first-not-zero (- (.-line %1) (.-line %2)) (- (.-n %1) (.-n %2)))) #(base64 (.-b %))))]
     (js/Object.assign #js {} r #js {:m (pile (.-m r)) :o (pile (.-o r))})))
 
 (defn owes "What they owe me, below zero what I owe them." [r]
@@ -118,7 +119,7 @@
   (let [from (if (> (aget b by) (aget a by)) b a)] (doseq [k fields] (aset out k (aget from k)))))
 (defn- happened [a b]
   (let [seen (js/Set.)]
-    (.slice (.sort (.filter (.concat a b) (fn [x] (let [k (.join x)] (when-not (.has seen k) (.add seen k) true)))) #(or (- (aget %2 0) (aget %1 0)) (compare (.join %1) (.join %2)))) 0 30)))
+    (.slice (.sort (.filter (.concat a b) (fn [x] (let [k (.join x)] (when-not (.has seen k) (.add seen k) true)))) #(first-not-zero (- (aget %2 0) (aget %1 0)) (compare (.join %1) (.join %2)))) 0 30)))
 (defn- word-time "When a word was signed." [text] (or (attempt (four-at (from-base64 text) 88)) 0))
 (defn merge-row "Two devices of one planet know different things about a neighbour." [a b]
   (let [out (js/Object.assign #js {} a)

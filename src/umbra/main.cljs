@@ -10,14 +10,13 @@
             [umbra.helm :refer [stop]]
             [umbra.home :refer [forge save-home settle]]
             [umbra.hud :as hud :refer [hud stat show-perf]]
-            [umbra.kem]
-            [umbra.ledger]
             [umbra.lang :refer [min ceil round sets! +!]]
             [umbra.lens :refer [home-view resize set-depth]]
             [umbra.paint.map :refer [build-chart chart-ready? chart-row]]
             [umbra.paint.spirit :refer [dawn]]
             [umbra.paint.world :refer [world]]
             [umbra.panels :as panels :refer [panel clear-input text!]]
+            [umbra.parley :refer [converse]]
             [umbra.passport :refer [vouch]]
             [umbra.radio :refer [connected? maintain]]
             [umbra.sky :refer [memory-note open-memory]]
@@ -167,7 +166,7 @@
       (when (and (not (chart-ready?)) (> age 1)) (build-chart chart-row)))))
 
 (defonce ^:private beat
-  (js/setInterval (fn [] (maintain) (transmit) (sweep) (nearby) (vouch) (keep-up)) 120))
+  (js/setInterval (fn [] (maintain) (transmit) (sweep) (nearby) (vouch) (converse) (keep-up)) 120))
 
 (defn ^:export start []
   (paint-stones)

@@ -86,5 +86,47 @@ if(require.main===module)(async()=>{
   const T=await net.open(file);trust(V,T,10);V('choosePot(300)');for(let i=0;i<12;i++){give(T,V,10);both(T,V);settle(V,T,10);both(T,V)}assert.equal(row(V,T).e,10,'120 units back and forth in a day count as 10');
   net.close(T);for(const g of [V,...crowd])net.close(g)}
  console.log('PASS many fresh planets, and trust that takes time');
+ // ---------- copies, old and new ----------
+ {const P=await net.open(file),Q=await net.open(file);trust(Q,P,10);give(P,Q,2);both(P,Q);
+  const line=g=>g('openBook().line'),copy=async(g,own)=>{const X=await net.open(file);X('f=>propose(unpack(f))')(g('pack([...skies])'));X('offer&&moveIn()');if(own)X(`book.line=${line(g)}`);return X};
+  // The planet of P on two devices that do not hear of each other. Both promise something, to two devices of Q.
+  const P2=await copy(P),Q2=await copy(Q);assert(addr(P2)===addr(P)&&line(P2)!==line(P)&&row(P2,Q).owes===-2,'the book travels in the file');
+  give(P,Q,3);hand(P,Q);give(P2,Q2,4);hand(P2,Q2);assert.deepEqual([row(Q,P).owes,row(Q2,P).owes],[5,6]);
+  const share=(a,b)=>b('(rows,pot,pt)=>adoptRows(JSON.parse(rows))')(a('JSON.stringify(rowsKept().map(r=>shareRow(r.a)))'));share(Q,Q2);share(Q2,Q);
+  assert.deepEqual([row(Q,P).owes,row(Q2,P).owes],[9,9],'nothing is lost: 2 + 3 + 4');assert.equal(Q('bookMark()')===Q2('bookMark()'),true,'both devices hold the same book');
+  // The same on purpose with one line on both devices, as a copied browser profile would have it.
+  const R=await net.open(file),V=await net.open(file);trust(V,R,10);const V2=await copy(V),R2=await copy(R,true);
+  give(R,V,5);hand(R,V);give(R2,V2,3);hand(R2,V2);share(V,V2);share(V2,V);assert.equal(row(V,R).owes,5,'the greatest number of one line counts, the 3 are lost');
+  assert(V(`splitLine(rowOf('${addr(R)}').o)`)||row(V,R).o===1);
+  // Twenty more times from both: never more than the limit is counted.
+  for(let i=0;i<6;i++){give(R,V,2);hand(R,V);give(R2,V,2);hand(R2,V)}assert(row(V,R).ok<=10);
+  for(const g of [P,Q,P2,Q2,R,R2,V,V2])net.close(g)}
+ // New keys: what was promised stays, the lost device can promise nothing new.
+ {const P=await net.open(file),Q=await net.open(file);trust(Q,P,10);give(P,Q,2);both(P,Q);const thief=await clone(P);
+  P("panel('carry');$('newKeys').onclick();$('newKeys').onclick()");await net.until(5000,()=>P('ownKeys().k.v>0'),'new keys');
+  both(P,Q);assert.equal(row(Q,P).owes,2,'the debt outlives the keys');assert.equal(P(`rowOf('${addr(Q)}').m[0].ver`),P('ownKeys().k.v'),'and is signed again');
+  // The other side of the game proves keys against the planets it knows, see parley.cljs.
+  Q(`filePlanet('${addr(P)}','P',${P('ownKeys().k.v')})`);give(thief,Q,5);const papers=[...thief('papers()')];
+  assert(!Q(`(a,pk,l)=>proven(a,Uint8Array.from(pk),Uint8Array.from(l))`)(addr(P),[...thief('dayKey().pk')],papers),'old keys prove nothing');
+  assert(Q(`(a,pk,l)=>proven(a,Uint8Array.from(pk),Uint8Array.from(l))`)(addr(P),[...P('dayKey().pk')],[...P('papers()')]));
+  // Q brings a sheet that the thief signed: it does not count for the owner.
+  hand(Q,P,sheets(thief,addr(Q)));assert.equal(row(P,Q).owes,-2);for(const g of [P,Q,thief])net.close(g)}
+ console.log('PASS two devices apart, copied devices, and new keys');
+
+ // ---------- what others say ----------
+ {const V=await net.open(file),F=await net.open(file),X=await net.open(file);const word=(q,x)=>[...q(`writeReference(rowOf('${addr(x)}'))`)],hear=(v,x,w)=>!!v('(a,b)=>weighWord(a,Uint8Array.from(b))')(addr(x),w);
+  const score=(v,x)=>v(`standingOf(rowOf('${addr(x)}'))`).score;
+  trust(V,F,10);trust(F,X,10);for(let i=0;i<3;i++){give(X,F,10);both(X,F);settle(F,X,10);both(X,F);days(1)}assert.equal(row(F,X).e,30);
+  assert(!hear(V,X,word(F,X)),'a word of somebody who never dealt with me weighs nothing');assert.equal(score(V,X),0);
+  give(F,V,8);both(F,V);settle(V,F,8);both(F,V);assert(hear(V,X,word(F,X)));assert.equal(score(V,X),4,'30 units, but F itself gave back 8, and a word is worth half');
+  // A changed word, a word about another planet, a word that X signs for itself.
+  const w=word(F,X);w[90]^=1;assert(!hear(V,X,w));assert(!hear(V,F,word(F,X)));assert(!hear(V,X,word(X,X)));
+  // A circle of friends: forty planets of one person praise each other. All of it goes through the one that dealt with V.
+  const ring=[];for(let i=0;i<6;i++)ring.push(await net.open(file));for(const a of ring)for(const b of ring)if(a!==b)a(`(r=>{r.e=1e6;keepRow(r)})(rowOf('${addr(b)}'))`);
+  for(const a of ring)for(const b of ring)if(a!==b)hear(V,b,word(a,b));assert(ring.every(g=>score(V,g)===0),'praise among strangers weighs nothing');
+  F(`${JSON.stringify(ring.map(addr))}.forEach(a=>{const r=rowOf(a);r.e=1e6;keepRow(r)})`);let got=0;for(const g of ring){assert(hear(V,g,word(F,g)));assert.equal(score(V,g),4);trust(V,g,10);give(g,V,10);hand(g,V);got+=row(V,g).ok}
+  assert.equal(got,30,'and with a friend who lies for them, they still get no more than the pot');
+  days(200);assert.equal(score(V,X),0,'a word fades');for(const g of [V,F,X,...ring])net.close(g)}
+ console.log('PASS words of others weigh what their speakers do, and circles of praise weigh nothing');
  process.exit()
 })().catch(e=>{console.error(e);process.exit(1)});
