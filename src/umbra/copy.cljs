@@ -5,7 +5,7 @@
   Version 1 holds one planet, version 2 several. The fields are in PROTOCOL.md.
   Editions before 4.5 pass over the keys and the planets you know, and those before
   4.8 ask for an update when they see version 2. The field stars is empty, and those
-  before 4.16 do not open a file without it."
+  before 4.17 do not open a file without it."
   (:require [umbra.base :refer [encode-text check-sum read-json save-local]]
             [umbra.chain :refer [planet-now untouched? tally]]
             [umbra.home :refer [planet-of save-home]]

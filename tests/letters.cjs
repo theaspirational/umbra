@@ -124,7 +124,7 @@ const parts={
   // The epochs came along too: Quince leaves something while everybody else sleeps.
   net.close(P2);await net.pass(14000);write(Q,P,'six');await net.until(30000,()=>Q(`leftAtNode('${addr(P)}')`),'left');net.close(Q);const L2=await net.open(file,{disk:L.disk,kind:'laptop',node:url});far(L2);await net.until(90000,()=>got(L2,Q,'six'),'read on the laptop');
   // The file with the planet has no word of it, but it knows who is blocked.
-  quiet(L2,Q,2);const f=L2('pack([])');assert(!/five|"six"/.test(f)&&f.includes('"quiet"'));assert(!L2('packHome()').includes(`"q":2`));const X=await net.open(file);X('t=>{offer=unpack(t);moveIn()}')(f);assert.equal(X('home.name'),'Pine');assert.equal(texts(X,Q).length,0);assert.equal(X(`lettersOf('${addr(Q)}').q`),2);
+  quiet(L2,Q,2);const f=L2('packAll()');assert(!/five|"six"/.test(f)&&f.includes('"quiet"'));assert(!L2('packHome()').includes(`"q":2`));const X=await net.open(file);X('t=>{offer=unpack(t);moveIn()}')(f);assert.equal(X('home.name'),'Pine');assert.equal(texts(X,Q).length,0);assert.equal(X(`lettersOf('${addr(Q)}').q`),2);
   for(const g of [L2,X])net.close(g);console.log('PASS linked devices share the letters, also through a node, and the file has none')},
  // What a careful reader broke in the first draft. Each of these went wrong once.
  async broken(){
