@@ -18,6 +18,7 @@
             [umbra.ledger :refer [owes row-of]]
             [umbra.letters :refer [wipe-letters]]
             [umbra.met :refer [planets met-turn file-planet familiar-planets forget-planet title-for card-of]]
+            [umbra.names :as names :refer [drop-person]]
             [umbra.panels :as panels :refer [text!]]
             [umbra.radio :refer [connected?]]
             [umbra.sky :refer [from-base64]]
@@ -286,6 +287,7 @@
                                 (if-not (zero? (owes (row-of (.-a r))))
                                   (panels/open-planet (.-a r)) ; a debt has to be settled or crossed out first
                                   (do (wipe-letters (.-a r))
+                                      (drop-person (.-a r))
                                       (forget-planet (.-a r))
                                       (whisper #js {:f #js [(.get planets (.-a r))]})
                                       (.forEach pilots #(when (= (.-card %) (.-a r)) (unmark %) (set! (.-card %) nil)))
@@ -312,4 +314,8 @@
     (when (and (not= w "") (not ours)) (hear-invitation address w))))
 
 (set! panels/show-planets #(show-met))
+(set! names/name-heard
+      (fn [address]
+        (.forEach pilots (fn [p] (when (and (.-planet p) (not (.-twin p)) (= (.-card p) address)) (set! (.-title p) (title-for (.-planet p))))))
+        (show-met)))
 (set! (.-onclick ($ "showPlanet")) #(show-planet))

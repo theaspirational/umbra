@@ -126,23 +126,19 @@
     (max (+ (* heat (aget limits (.-arm home))) (* swell (breath s)))
          (if (identical? s (sun-here)) (.-burden weather) 0))))
 
-(defn draw-borders "In flight: where the dark begins, the edge of a flare, and how deep a load can be lifted out of a sun that pulls." []
+(defn draw-borders "In flight: the edge of a flare, and how deep a load can be lifted out of a sun that pulls." []
   (let [seen (near 150 330) s (sun-here) reach (* (.-reach s) span view-scale)
         X (sx (* (- (.-x s) (gx stage)) span)) Y (sy (* (- (.-y s) (gy stage)) span))
         {:keys [swell pull]} (.-law s)
         ring (fn [r color width]
                (let [d (hypot (- X (/ W 2)) (- Y (/ H 2)))]
                  (when (< (abs (- d r)) (hypot W H)) (arc X Y r nil color width))))]
-    (when (pos? seen)
+    (when (and (pos? seen) (or (pos? swell) (pos? pull)))
       (saved
        (set! (.-globalAlpha c) seen)
-       (.setLineDash c #js [1 12])
-       (ring reach (str (.-tint s) "90") 2.6)
-       (.setLineDash c #js [])
-       (when (or (pos? swell) (pos? pull))
-         (let [r (* reach (worst-line s))]
-           (ring r (str (.-tint s) "c0") 2)
-           (ring (- r 7) (str (.-tint s) "50") 9)))))))
+       (let [r (* reach (worst-line s))]
+         (ring r (str (.-tint s) "c0") 2)
+         (ring (- r 7) (str (.-tint s) "50") 9))))))
 
 (defn draw-gauge "A ring around the spirit where time or weight decides: how much of the quiet is left, or how
   near the load is to what the spirit can lift." []

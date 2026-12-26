@@ -312,7 +312,7 @@ class Trip:
         w.js("(document.querySelectorAll('#guide details').forEach(d=>d.open=true),1)")
         w.press('close')
         w.wait('!visible', 'closing')
-        for name in ('planets', 'journey', 'gate', 'carry', 'crew'):
+        for name in ('planets', 'friends', 'journey', 'gate', 'carry', 'crew'):
             w.game(f"(panel('{name}'),1)")
             w.js("(document.querySelectorAll('#panel details').forEach(d=>d.open=true),1)")
             time.sleep(.3)
@@ -636,6 +636,24 @@ class Trip:
         a.game("(openLetters([...planets.keys()][0]),1)")
         time.sleep(.5)
         self.picture(a, '19-messages')
+        for w in (a, b):
+            w.game('(panel(),1)')
+        # A name for friends only: typed in, given to one, seen there.
+        a.game("(panel('friends'),1)")
+        a.js("(document.getElementById('myName').value='Василь',1)")
+        a.click('nameKept')
+        assert a.game('myName()') == 'Василь' and 'Василь' in a.text('nameNote'), a.text('nameNote')
+        assert 'does not see your name' in a.text('friendList'), a.text('friendList')
+        me = a.game('ownKeys().address')
+        assert b.game(f"titleFor(planets.get('{me}'))").count('⌂') == 0
+        a.js("(document.querySelector('#friendList button').click(),1)")
+        b.wait(f"titleFor(planets.get('{me}')).startsWith('Василь ⌂ ')", 'the name at the friend', 60)
+        until(lambda: 'sees you as Василь' in a.text('friendList'), 'the word that it is there', 20)
+        self.picture(a, '19-friends')
+        assert a.js("(s=>s.scrollWidth-s.clientWidth)(document.getElementById('panel'))") <= 0, 'the friends are wider than their page'
+        b.game("(panel('letters'),1)")
+        time.sleep(.3)
+        self.picture(b, '19-friends-there')
         for w in (a, b):
             w.game('(panel(),1)')
 

@@ -24,6 +24,7 @@
             [umbra.letters :refer [letters-of letter-rows change-letters take-letters known-friend waiting-for blocked? letters-on?
                                    new-epoch good-epoch? letter-key step-on]]
             [umbra.met :as met :refer [file-planet]]
+            [umbra.names :as names :refer [friend? hear-words names-owed words-for]]
             [umbra.parley :refer [proven present?]]
             [umbra.passport :as passport :refer [afford? flying? shown? papers]]
             [umbra.radio :as radio]
@@ -45,19 +46,21 @@
 (defonce can-write true)                 ; false in a browser without X25519
 (defonce letter-came (fn [_ _]))         ; address, how many are new: see mail.cljs
 (defonce strangers (js/Map.))            ; address to when it said that it does not know our planet
+(defonce behind-us (js/Map.))            ; address to when we heard that its game is older than names
 
 ;; ---------- what is said ----------
 ;; 2, side, number, length, JSON, zeros. m are messages, a the ids of theirs that are here,
-;; e the epochs that can be read here.
+;; e the epochs that can be read here, h and i are about names (names.cljs). A copy for a
+;; node has only the first three.
 (def ^:private SIZES #js [1024 4096 LARGE])
 (def ^:private MOST-TEXT (- LARGE 40))
 (defn- readable "Epochs of a row that are good for something, the latest first." [r] (.filter (.-e r) #(good-epoch? (.-a r) %)))
 (defn- write-epoch "The latest one that they can read too." [r] (.find (readable r) #(.includes (.-p r) (.-i %))))
 (defn- eras-of [r] (.slice (.map (readable r) #(.-i %)) 0 3))
-(defn- letter-text "As many of the waiting messages as fit, with these ids to confirm." [r ids]
+(defn- letter-text "As many of the waiting messages as fit, with these ids to confirm. more goes along with them." [r ids more]
   (let [lines (.map (waiting-for r) (fn [l] #js [(aget l 0) (aget l 1) (aget l 4)])) eras (eras-of r)]
     (loop [n (.-length lines)]
-      (let [m (.slice lines 0 n) b (encode-text (js/JSON.stringify #js {:m m :a ids :e eras}))]
+      (let [m (.slice lines 0 n) b (encode-text (js/JSON.stringify (js/Object.assign #js {:m m :a ids :e eras} more)))]
         (if (and (> (.-length b) MOST-TEXT) (pos? n))
           (recur (dec n))
           #js {:bytes b :ids (.map m #(aget % 0)) :eras eras})))))
@@ -85,7 +88,7 @@
   (put! talk told (now))
   (say-in talk #js [1] (unspell (.-address (own-keys))) (swear 9 (.-address talk) (.-hash talk))))
 (defn- say-letters [talk]
-  (let [t (letter-text (letters-of (.-address talk)) (.-got talk)) n (inc (.-n talk))]
+  (let [t (letter-text (letters-of (.-address talk)) (.-got talk) (words-for (.-address talk))) n (inc (.-n talk))]
     (put! talk n n told (now) eras (.join (.-eras t)))
     (say-in talk (padded (joined #js [2 (if (.-caller talk) 1 0)] (four n) (sized (.-bytes t)) (.-bytes t)) SIZES))))
 (defn- keep-epoch "For the node, unless the last one is still young and both sides have it." [talk]
@@ -99,13 +102,17 @@
       (put! talk heard (four-at b 2))
       ;; Both know now that the other one holds the secret.
       (when first-one (keep-epoch talk))
+      (let [owed (some? (names/owed-to a)) word (hear-words a (.-h o) (.-i o))]
+        (if (= word :old) (.set behind-us a (now)) (.delete behind-us a))
+        (when (and owed (nil? (names/owed-to a))) (set! (.-tries talk) 0)) ; my name is there
+        (put! talk owes (= word :answer)))
       (when-let [news (take-letters a (.-m o) (.-a o) (.-e o) nil)]
         (put! talk got (.-here news))
         (when (or first-one (pos? (.-sent news))) (set! (.-tries talk) 0))
         (when (pos? (.-sent news)) (.delete rings a))
         (when (pos? (.-new news)) (letter-came a (.-new news)))
         ;; They wait for a word that it is here. Each side says at least one, so that both know of the epoch.
-        (when (or first-one (pos? (.-length (or (.-m o) #js [])))) (say-letters talk))))))
+        (when (or first-one (.-owes talk) (pos? (.-length (or (.-m o) #js [])))) (say-letters talk))))))
 (defn- in-force? "Has neither side new keys since this talk began? Whoever stole a device may still be in it." [talk]
   (and (= (.-w talk) (.-v (.-k (own-keys))))
        (or (nil? (.-address talk)) (>= (.-v talk) (or (some-> (known-friend (.-address talk)) .-v) 0)))))
@@ -233,7 +240,7 @@
 (defn- wish-of "What our copy in this epoch should say, as text. Empty: nothing at all." [r e]
   (if (or (not (identical? e (write-epoch r))) (= (.-q r) 2))
     ""
-    (let [ids (here-of r) t (letter-text r ids)]
+    (let [ids (here-of r) t (letter-text r ids nil)]
       (if (and (= (.-s e) "") (zero? (.-length (.-ids t))) (zero? (.-length ids))) "" (js/JSON.stringify #js [(.-ids t) ids (.-eras t) node])))))
 
 (defn left-at-node? "Is everything that waits for this planet also there?" [a]
@@ -273,7 +280,7 @@
             n (if old (max at (inc (four-at old 1))) at)]
         (if (> (- n at) 2000)
           (give-up-on a i code)
-          (let [key (step-on (from-base64 (aget (.-o e) 1)) (- n at)) iv (random-bytes 12) t (.-bytes (letter-text r (here-of r)))
+          (let [key (step-on (from-base64 (aget (.-o e) 1)) (- n at)) iv (random-bytes 12) t (.-bytes (letter-text r (here-of r) nil))
                 body (js/Uint8Array. (- LARGE 33))]
             (.set body (joined (sized t) t))
             (let [box (js/Uint8Array. (await (.encrypt js/crypto.subtle #js {:name "AES-GCM" :iv iv :additionalData (note-of code n)}
@@ -335,11 +342,14 @@
 (defn- in-turns "Not more than 24 doors at a time. Who is close by goes first, the others change every few minutes." [all]
   (let [n (.-length all) from (if (> n 24) (js-mod (* 24 (js/Math.floor (/ (now) 24e4))) n) 0)]
     (.slice (if (> n 24) (arr (js/Set. (.concat (.filter all present?) (.slice all from) all))) all) 0 24)))
-(defn- to-call "Planets that something waits for, the latest first." []
+(defn- name-waits? "Has my name, or that it is taken back, still to go there? An older game is asked again after an hour." [a]
+  (and (known-friend a) (not (blocked? a)) (> (- (now) (or (.get behind-us a) -1e9)) 36e5)))
+(defn- to-call "Planets that something waits for, the latest message first, and then names." []
   (if (and can-write (flying?) (shown?))
-    (in-turns (.map (.sort (.filter (letter-rows) #(and (not= (.-q %) 2) (known-friend (.-a %)) (pos? (.-length (waiting-for %)))))
-                         (fn [a b] (- (aget (.at (.-m b) -1) 1) (aget (.at (.-m a) -1) 1))))
-                  #(.-a %)))
+    (let [letters (.map (.sort (.filter (letter-rows) #(and (not= (.-q %) 2) (known-friend (.-a %)) (pos? (.-length (waiting-for %)))))
+                               (fn [a b] (- (aget (.at (.-m b) -1) 1) (aget (.at (.-m a) -1) 1))))
+                        #(.-a %))]
+      (in-turns (arr (js/Set. (.concat letters (.filter (names-owed) name-waits?))))))
     #js []))
 (defonce ^:private wanted #js [])
 (set! passport/more-doors (fn [] wanted))
@@ -390,13 +400,13 @@
 ;; Whom we wrote to, muted, trust or owe is not pushed out of the planets we know.
 (set! met/dear?
       (fn [a] (let [l (letters-of a) r (row-of a)]
-                (or (= (.-k l) 1) (pos? (.-q l)) (pos? (.-c r)) (pos? (.-length (.-m r)))))))
+                (or (friend? a) (= (.-k l) 1) (pos? (.-q l)) (pos? (.-c r)) (pos? (.-length (.-m r)))))))
 
 ;; Another planet of ours is home. A talk that goes on would tell the other side that both are ours.
 (set! passport/put-down
       (fn []
         (doseq [talk (arr rooms)] (end-post talk))
-        (doseq [m [rings strangers tired checked-boxes spoilt]] (.clear m))
+        (doseq [m [rings strangers behind-us tired checked-boxes spoilt]] (.clear m))
         (when busy-with (done-with (.-code busy-with)))
         (sets! turn (inc turn), hello-at -1e6, hellos 0, wanted #js [], stops #js [], round-at -1e6, hurried nil)))
 (.then (wing?) #(set! can-write %))

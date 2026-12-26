@@ -227,6 +227,8 @@
 (defn free "The view is not on the spirit." [] (or loose (pos? depth)))
 (defn adrift [] (or loose (> (abs depth) 0.025)))
 (defn at-home [] (and (not (zero? port)) (not (adrift))))
+(defn by-planet? "In the zone of the own planet: at rest there, however far the view is, or flying beside it with empty hands." []
+  (or (pos? port) (and (zero? cargo) (< (ground-of me) 520))))
 (defn look-world "The square in the middle of the view." []
   (if (free) (adjacent (floor (+ (/ cx span) 0.5)) (floor (+ (/ cy span) 0.5))) stage))
 

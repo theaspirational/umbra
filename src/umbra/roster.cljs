@@ -9,8 +9,8 @@
             [umbra.paint.crew :refer [colour-of]]
             [umbra.panels :refer [opened text! hide!]]
             [umbra.rules :refer [law decide]]
-            [umbra.space :refer [span square-rule]]
-            [umbra.state :refer [home port wave invaders]]))
+            [umbra.space :refer [span square-rule by-planet?]]
+            [umbra.state :refer [home wave invaders]]))
 
 (defn- km [m] (str (.toFixed (/ m 1000) 1) " km"))
 (defn- does "What the team does now, or would do with the first one." [job]
@@ -56,12 +56,12 @@
   (when (empty? rows)
     (set! rows (into {} (map (juxt identity row)) jobs))
     (doseq [job jobs] (.append ($ "teams") (:box (rows job)))))
-  (let [idle (idle-count) all (crew-total) here (pos? port) met (or (.-fends home) 0)]
+  (let [idle (idle-count) all (crew-total) here (by-planet?) met (or (.-fends home) 0)]
     (hide! "waveNote" (not (or wave (pos? met))))
     (text! "waveNote" (if wave
                         (str "Wave " (.-n wave) " is on its way: " (.-length invaders) " left. Nothing moves while this page is open, so change jobs now.")
                         (str met (if (= met 1) " wave" " waves") " met, " (or (.-held home) 0) " held without a scratch.")))
-    (text! "crewNote" (cond (not here) "They change jobs only while you are at home."
+    (text! "crewNote" (cond (not here) "They change jobs only while you are beside your planet."
                             (pos? idle) (str idle (if (= idle 1) " waits" " wait") " for a job. Tap a + to give one.")
                             :else "Everybody has a job. Tap − to free one, then + where you need it."))
     (text! "crewCount" (str all (if (= all 1) " familiar lives" " familiars live") " around your planet"))

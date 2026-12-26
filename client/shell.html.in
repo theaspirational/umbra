@@ -41,8 +41,8 @@ section button:disabled{opacity:.58;cursor:default}
 #homeRow i,#gateList i{color:#89efff}
 #gateList{max-height:44vh;overflow:auto;overscroll-behavior:contain;margin-bottom:14px}
 #gateRest{margin-bottom:14px}
-#planetName,#newName{flex:1;min-width:0;font:16px system-ui;padding:10px 12px;color:#f5fbff;background:#060f1b;border:1px solid #51859d;border-radius:11px}
-#nameForm button,#newForm button{flex:none}
+#planetName,#newName,#myName{flex:1;min-width:0;font:16px system-ui;padding:10px 12px;color:#f5fbff;background:#060f1b;border:1px solid #51859d;border-radius:11px}
+#nameForm button,#newForm button,#myNameForm button{flex:none}
 #ownNote:empty{display:none}
 #teams>div{display:grid;grid-template-columns:1fr 42px 30px 42px;gap:6px;align-items:center;padding:9px 0;border-top:1px solid #c7e8ff22}
 #teams button{padding:0;font-size:20px}
@@ -116,10 +116,10 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a;border:1px solid #a7d4fa36;border-radius:11px}
 #dealPast div{display:flex;justify-content:space-between;padding:4px 0;font-size:13px;color:#a1b7cf}
 #flick,#eye{width:min(340px,82vw);aspect-ratio:1;border-radius:12px;margin:10px auto;display:block;object-fit:cover;image-rendering:pixelated}
-#mailList div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:10px 0;font-size:15px;border-top:1px solid #c7e8ff22}
-#mailList span{grid-row:2;font-size:12px;color:#a1b7cf}
-#mailList .new span{color:#89efff}
-#mailList button{grid-area:1/2/3;font-size:13px}
+#mailList div,#friendList div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:10px 0;font-size:15px;border-top:1px solid #c7e8ff22}
+#mailList span,#friendList span{grid-row:2;font-size:12px;color:#a1b7cf}
+#mailList .new span,#friendList .new span{color:#89efff}
+#mailList button,#friendList button{grid-area:1/2/3;font-size:13px}
 #mailLines{display:grid;gap:9px;max-height:42vh;overflow:auto;overscroll-behavior:contain}
 #mailLines div{justify-self:start;max-width:86%}
 #mailLines .mine{justify-self:end;text-align:right}
@@ -140,6 +140,7 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <button id="audio" title="Sound · V" aria-label="Sound" aria-pressed="true"></button>
 <button id="help" title="Help · H" aria-label="Help and settings"></button>
 <button id="home" hidden title="Return to flight · 0" aria-label="Find me"></button>
+<button id="self" hidden title="Your name and friends" aria-label="Your name and friends"></button>
 <button id="switch" hidden title="Your planets · P" aria-label="Your planets"></button>
 <button id="nest" hidden title="Go home · B" aria-label="Go home"></button>
 <button id="crew" hidden title="Familiars · C" aria-label="Familiars of your planet"></button>
@@ -298,6 +299,18 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <p>What was delivered stays on your devices and on theirs, up to 100 messages, and whoever holds an unlocked device can read it there. Lost a phone? Give your planets new keys under <b>Your devices</b>, and it can no longer write as you. Messages are not in the file with your planet. The code that seals them was written for this game, and no outside expert has checked it.</p>
 </details>
 </div>
+<div id="circle" hidden>
+<h2>Friends</h2>
+<form id="myNameForm" class="row"><input id="myName" maxlength="16" autocomplete="off" placeholder="Your name" aria-label="Your name, for friends only"><button id="nameKept">Save</button></form>
+<small id="nameNote" role="status"></small>
+<p id="noFriends">You know no planet yet. Get close to a pilot, open the chat and choose <b>Show my planet</b>. When the pilot does the same, you can add each other here.</p>
+<div id="friendList"></div>
+<details><summary>Who sees my name</summary>
+<p>Only the planets you add here. Knowing your planet is not enough. The name goes to each friend alone, sealed, after their game has proved whose it is. The public servers and all other pilots see the callsign and nothing else.</p>
+<p>Your friend needs version 4.20 and has to know your planet. Messages have to be on there. The name goes over when you are both in the game.</p>
+<p>If you remove a friend, their game deletes your name. What they have read, they know, and a changed game can keep it.</p>
+<p>The name belongs to this planet. Every planet of yours has a name and friends of its own. If you use one name for two of them, a friend of both can guess that they are yours.</p></details>
+</div>
 <div id="deal" hidden>
 <h2 id="dealName"></h2>
 <div id="dealWith">
@@ -340,13 +353,14 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <span>◌</span><div><b>What waits there</b><small><b>Dusk</b> is cold and full of raiders. <b>Pulse</b> has none, but it flares: be in the shadow of its rim when the ring around you runs out. <b>Hollow</b> has no light of its own and pulls, harder the more you carry.</small></div>
 <span>⇄</span><div><b>Promises</b><small>Got something from a planet you know? Sign it a few units under Journey. It crosses them out when you give something back.</small></div>
 <span>✉</span><div><b>Messages</b><small>You and a planet that knows yours can write to each other from anywhere, and only you two can read it. If the other one is away, the message waits.</small></div>
+<span>☺</span><div><b>Friends</b><small>Give yourself a name. Only the planets you add to your friends see it, all others see a callsign.</small></div>
 <span>☾</span><div><b>Moons</b><small>Relics you find become moons of your planet.</small></div>
 </div></details>
-<div class="row"><button id="planets">Your planets</button><button id="letters">Messages</button><button id="journey">Journey</button><button id="carry">Your devices</button></div>
+<div class="row"><button id="planets">Your planets</button><button id="friends">Friends</button><button id="letters">Messages</button><button id="journey">Journey</button><button id="carry">Your devices</button></div>
 <label class="toggle"><b>Fly with others</b><input type="checkbox" id="net"></label>
 <small id="who" role="status"></small>
 <details><summary>What others see</summary>
-<p>Everyone who opens the game can see where your spirit is, how it moves, its armour, its familiar and its tail, under a name that changes at every launch. Tap a pilot to fly to them.</p>
+<p>Everyone who opens the game can see where your spirit is, how it moves, its armour, its familiar and its tail, under a name that changes at every launch. Tap a pilot to fly to them. The name you give yourself under <b>Friends</b> goes only to those you add there.</p>
 <p>Your planet and its name stay hidden until you choose <b>Show my planet</b> or send its card. Those who have seen it recognise you at every launch and may visit your planet. Nobody else can, and nobody is told that you have other planets. You can close the door to guests under <b>Journey</b>. Your light and health are never shown. Raiders, gatherers and asteroids are your own, and so are waves, but for guests who fly to your planet and help: others do not see them, and no other player can take your light. What you and another planet promise or write to each other, only the two of you see.</p>
 <p>Private messages are sealed. Whoever listens at the servers can tell that a planet they know was called, when, and roughly how much was said, but not what. Whoever holds your unlocked device can read what is on it.</p>
 <p>Chat is a short line above your spirit for pilots nearby. All of this passes through two free public servers, EMQX and HiveMQ, without encryption, and anybody may listen there. They see your network address, as any website does. Switch off <b>Fly with others</b> and the game sends nothing, unless you link your devices. Those talk through the same servers in sealed messages that only they can open. If you chose a node, sealed copies go there too.</p>
