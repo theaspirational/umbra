@@ -29,6 +29,7 @@ const questions={
  sunshine:()=>[['sunshine',{seconds:of(.1,.14,1),chance:of(u(),u()*.05),awake:u()*20,docked:int(2),shade:of(0,u()*30)}],pilot(),place()],
  'burned-out':()=>[['burned-out'],pilot()],
  purse:()=>[['purse',{light:int(3000)}],pilot()],
+ recruit:()=>[['purse',{light:int(120)}],['planet',{light:0,used:int(62)}]],
  dealing:()=>[['dealing',{chosen:of(0,5,10,50,100,int(400)),earned:of(0,int(9),int(300)),word:of(0,int(60)),owes:of(0,int(20),int(120)),quiet:u()*60,others:of(0,int(40),int(400)),together:of(0,10,30,100,300)}]],
  returned:()=>[['returned',{units:1+int(100),today:of(0,int(12))}]],
  reference:()=>[['reference',{units:int(200),known:int(100),days:u()*300}]],
@@ -71,7 +72,7 @@ for(let i=0;i<=1000;i++){
  const p=old(`rayRate(${x})`);
  if(p>1e-3)for(const [k,yes] of [[-2e-4,true],[2e-4,false]])assert.equal(!!ask(['sunshine',{seconds:1,chance:p+k,awake:9,docked:0}],alone(),at(x))['sunlight-falls'],yes,'sunlight at '+x)
 }
-for(let shown=0;shown<9000;shown++)assert.equal(big(`home.shown=${shown};ripe()`),old(`home.shown=${shown};ripe()`),'growth at '+shown);
+for(let shown=0;shown<9000;shown++)assert.equal(big(`ripe(${shown},home.used)`),old(`home.shown=${shown};ripe()`),'what a planet of an older version has earned at '+shown);
 const both=s=>assert.equal(big(s),old(s),s);
 for(let n=1;n<=361;n++){both(`relic(${n}).grade+' '+deepOf(${n})+' '+ringOf(deepOf(${n}))`);if(old(`inside(${n})`))near(big(`squareRule(${n}).back`),old(`refill(${n})`),'regrowth in '+n,.02)}
 for(let xp=0;xp<4e5;xp+=997)assert.equal(big(`relicPoints=${xp};level()`),old(`experience=${xp};level()`),xp+" XP");

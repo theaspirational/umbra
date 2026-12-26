@@ -14,10 +14,10 @@
             [umbra.rules :refer [law limits suns decide]]
             [umbra.sound :refer [bell chord say-line]]
             [umbra.space :refer [distance span cols rows per-sun inside in-dark? square-at zone gx gy title-of wealth planet-at radius mooring
-                                 away guarded? ripe pilot-fact fit-home hub-lift middle sx sy edge]]
+                                 away guarded? ripe pilot-fact planet-fact fit-home hub-lift middle sx sy edge by-planet?]]
             [umbra.state :refer [H me home stage age shards cargo rare vital warm hot-at woke-at track hunters rays shots light
                                  port homing target moved home-save saved-at gone cx cy cent-y view-scale scale map-mix map-open depth pan-x pan-y rejoin pilots others
-                                 shade came-at along voyage snug]]
+                                 shade along voyage snug]]
             [umbra.voyage :refer [way-to landing resume think-twice]]))
 
 ;; ---------- what is saved ----------
@@ -48,6 +48,8 @@
   [v]
   (let [at (.-at v) name (.-name v)
         used (tame (.-used v) (:most (first (:steps law))))
+        ;; Until 4.20 familiars came by themselves: those that were still on their way are here now.
+        used (if (.-shop v) used (+ used (ripe (+ (tame (.-shards v)) (tame (.-sent v)) (tame (.-spent v))) used)))
         strays (tame (.-strays v) (max 0 (dec used)))
         ;; What grew until 4.4 stays: twelve places, five levels each.
         grown (.map (few (.-grown v) 12)
@@ -61,6 +63,7 @@
          :shown (tame (.-shown v))
          :grown grown
          :used used
+         :shop 1
          :crew (crew-of (.-crew v) grown (- used strays))
          :strays strays
          :called (tame (.-called v) 1)
@@ -223,9 +226,21 @@
     (dotimes [i 5] (bell (/ 392 (pow 2 (/ i 3))) 1.2 (* i 0.12))))))
 
 ;; ---------- light is spent ----------
+(defn- at-stake? "While a called wave is on, nothing can be spent." []
+  (when (.-siege home) (bell 165 0.3) (say-line "Your light is at stake until the wave is over" 3) true))
+(defn recruit "One more familiar, if there is light enough. It waits for a job." []
+  (when (and (by-planet?) (not (at-stake?)))
+    (when-let [[{price :price}] (:familiar-comes (decide [:purse {:light shards}] (planet-fact)))]
+      (let [p (away)]
+        (-! shards price)
+        (put! home spent (+ (.-spent home) price), used (inc (.-used home)))
+        (save-shards)
+        (save-home)
+        (.push shots #js {:x (.-x p) :y (.-y p) :r (+ (radius) 70) :max 1 :life 1 :col "#80ffd5"})
+        (chord 392 #js [0 7 12] 1.2 0.07)
+        true))))
 (defn forge "The next armour, if there is light enough." []
-  (when (and (pos? port) (.-siege home)) (bell 165 0.3) (say-line "Your light is at stake until the wave is over" 3))
-  (when (and (pos? port) (not (.-siege home)))
+  (when (and (pos? port) (not (at-stake?)))
     (let [{[made] :armour-made [short] :armour-short} (decide [:purse {:light shards}] (pilot-fact))]
       (cond
         made (let [{:keys [price level]} made]
@@ -298,13 +313,6 @@
           (+! (.-y me) (* (- (.-y m) (.-y me)) k)))))
     (swell dt)
     (when (pos? port)
-      ;; Growing costs nothing: every load brought home ripens the planet, and familiars come to live there.
-      (when (and (pos? (ripe)) (> age (+ came-at 0.5)))
-        (set! came-at age)
-        (set! (.-used home) (inc (.-used home)))
-        (.push shots #js {:x (.-x p) :y (.-y p) :r (+ r 70) :max 1 :life 1 :col "#80ffd5"})
-        (chord 392 #js [0 7 12] 1.2 0.07)
-        (save-soon 0.6))
       (set! (.-called home) 0)
       (set! shade (min (skill "weaver") (+ shade (* dt 0.7 (skill "weaver")))))))
   ;; Android may close a page without a word, so a flight is noted every two seconds.

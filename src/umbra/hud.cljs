@@ -23,7 +23,7 @@
             [umbra.radio :refer [brokers connected?]]
             [umbra.rules :refer [rings armour]]
             [umbra.siege :refer [arena can-call? siege-on]]
-            [umbra.space :refer [span distance sx sy edge ring-of deep-at sun-here out-of free adrift at-home by-planet? look-world title-of wealth]]
+            [umbra.space :refer [span distance sx sy edge ring-of deep-at sun-here out-of free adrift at-home by-planet? look-world title-of wealth affordable?]]
             [umbra.state :refer [c W H me home age port cx cy scale view-scale compact coarse hover visible clean muted flash notice
                                  map-open cargo shards pilots pilot-id online courier-load runner weather guest novice? loose fighting]]
             [umbra.talk :refer [talking?]]))
@@ -323,7 +323,7 @@
       (doseq [q [0.5 2.9 4.8]] (arc (* 13 (js/Math.cos q)) (* 5 (sin q)) 2.6 color))))
 
 (defn- crew-button "Sits where the way home is while you are there." []
-  (let [hidden (or (not (crew-here?)) clean) idle (idle-count)]
+  (let [hidden (or (not (crew-here?)) clean) idle (idle-count) mint? (or (pos? idle) (and (affordable?) (not (.-siege home))))]
     (hide "crew" hidden)
     (when-not hidden
       (let [[x y r] (right-corner)]
@@ -331,7 +331,7 @@
         (ease "crew"
               (fn []
               (when (pos? idle) (flare x y (* r (+ 1.75 (* 0.15 (sin (* age 3))))) "#80ffd5" 0.7))
-              (arc x y (+ r 2) (if (= hover "crew") "#1b3444ec" "#070d19db") (if (pos? idle) "#80ffd5" (str ice "44")))
+              (arc x y (+ r 2) (if (= hover "crew") "#1b3444ec" "#070d19db") (if mint? "#80ffd5" (str ice "44")))
               (three x y (if (pos? idle) "#80ffd5" white))
               (label (if (pos? idle) (str "+" idle) (crew-total)) x (+ y r 13) 12 (if (pos? idle) "#80ffd5" sub) "center" 600 true)))))))
 

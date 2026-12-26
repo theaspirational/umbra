@@ -11,8 +11,8 @@
             [umbra.crew :refer [crew-total idle-count]]
             [umbra.growth :refer [experience points-left]]
             [umbra.lang :refer [min max abs cos sin atan2 hypot each sets!]]
-            [umbra.rules :refer [law armour pull-law]]
-            [umbra.space :refer [distance span zone planet-at radius wealth ripe at-home adrift sx sy]]
+            [umbra.rules :refer [armour pull-law]]
+            [umbra.space :refer [distance span zone planet-at radius wealth next-price affordable? at-home adrift sx sy]]
             [umbra.state :refer [me home stage age target W H view-scale coarse cargo shards hunters drops courier-load runner
                                  others guest visible clean novice? link forgetful]]))
 
@@ -25,12 +25,12 @@
 (defn- trips [] (or (.-trips home) 0))
 (defn- knows? "Those who flew before there were cues know how to fly." [id]
   (or (.has learned id) (and (> (trips) 6) (or (= id "map") (= id "boost")))))
-(defn- green? "The planet has not grown yet." [] (and (= 1 (crew-total)) (zero? (.-size others))))
+(defn- green? "Nobody but the first guard lives there." [] (and (= 1 (crew-total)) (zero? (.-size others))))
 
 (defn too-early? "Whether a button has no use yet." [id]
   (case id
     "switch" (and (< (trips) 3) (zero? (.-size others)))
-    "crew" (green?)
+    "crew" (and (green?) (not (affordable?)))
     "forge" (and (zero? (.-arm home)) (or (< (trips) 2) (green?)) (< shards (aget armour 0)))
     "call" (or (< (trips) 3) (green?))
     "nest" (and (novice?) (zero? cargo) (not (adrift)) (= stage (.-n home)) (< (distance me (planet-at stage)) 1500))
@@ -68,15 +68,16 @@
       (cond
         (pos? cargo) nil
         (pos? idle) ["job" (if (= idle 1) "A familiar waits for a job" (str idle " familiars wait for a job")) "crew"]
-        (or (> (- (wealth) (.-shown home)) 0.5) (pos? (ripe))) nil ; watch the planet grow first
+        (> (- (wealth) (.-shown home)) 0.5) nil ; watch the planet grow first
+        (and (affordable?) (not (.-siege home)) (or (green?) (not (knows? "hire")))) [(if (green?) "first" "hire") (str "A new familiar for " (next-price) " light") "crew"]
         (and (pos? (points-left)) (not (knows? "skills"))) ["skills" "A new skill waits for you" "rise"]
-        (green?) ["fly" (if (zero? n) (if coarse "Tap space to fly" "Click space to fly") "More light, and your planet grows") (way-out)]
+        (green?) ["fly" (if (zero? n) (if coarse "Tap space to fly" "Click space to fly") "More light brings a familiar") (way-out)]
         (and (zero? (.-arm home)) (>= shards (aget armour 0)) (not (knows? "armour"))) ["armour" "Armour lets you nearer the sun" "forge"]
         (and (> n 1) (not (knows? "map"))) ["map" (if coarse "Pinch to zoom out" "Scroll to zoom out") :pinch]
         (and (pos? (.-arm home)) (zero? (or (.-suns home) 0)) (not (knows? "suns"))) ["suns" "Zoom out: there are other suns to fly to" :pinch]
         (and forgetful (> n 3) (nil? link) (not (knows? "safari"))) ["safari" "Safari may forget your planet · see ?" "help"]))
     (and (pos? cargo) (not (knows? "boost")) (.some hunters #(and (zero? (.-loot %)) (< (distance % me) 1100)))) ["boost" "Hold to get away" "boost"]
-    (and (green?) (>= (+ (wealth) cargo) (:first (first (:steps law))))) ["home" "Now take it home" "nest"]
+    (and (green?) (>= (+ shards cargo) (next-price))) ["home" "Now take it home" "nest"]
     (and (green?) (not (arriving?))) (when-let [q (something)] ["gather" (when (zero? cargo) (if (zero? (zone stage)) "Rocks hold light" "Creatures hold light")) q])
     (and (pos? courier-load) (nil? runner) (not (knows? "courier"))) ["courier" "A courier takes a part home" "send"]
     (and (false? (.-hidden ($ "chat"))) (not (knows? "chat"))) ["chat" "Somebody is near · say hello" "chat"]))
@@ -89,7 +90,7 @@
 (defonce ^:private present "")
 (defonce ^:private since 0)
 (defonce ^:private shown #js {})         ; how often each was seen for a while
-(def ^:private patient "These come back until they are done. The others give up after a few times." #{"fly" "gather" "home" "job" "boost"})
+(def ^:private patient "These come back until they are done. The others give up after a few times." #{"fly" "gather" "home" "first" "job" "boost"})
 
 (defn- watch "What the player does by hand teaches the same." []
   (let [size (* view-scale span)]

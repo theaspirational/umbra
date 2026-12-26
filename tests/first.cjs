@@ -54,13 +54,14 @@ for(let i=0;i<20;i++){
  for(let k=0;k<90&&!g('home.trips&&port&&idleCount()');k++){
   const c=cue(g);
   if(c&&seen.at(-1)!==c.id)seen.push(c.id);
-  if(c&&c.id==='home'){assert(!early(g).includes('nest'));g('homing')||g('goHome()')}
+  if(c&&c.id==='first'){assert(!early(g).includes('crew')&&c.spot==='crew'&&g('crewTotal()===1'));g('recruit()')}
+  else if(c&&c.id==='home'){assert(!early(g).includes('nest'));g('homing')||g('goHome()')}
   else if(c&&c.at&&!g('target'))g('port')||c.id==='fly'?tap(g,...c.at):g(`steerTo({x:cx+(${c.at[0]}-centX)/viewScale,y:cy+(${c.at[1]}-centY)/viewScale})`);
   fly(g,1)
  }
  const took=g('age');slowest=Math.max(slowest,took);
  assert(g('home.trips>0&&idleCount()===1')&&took<75,'the first familiar came after '+took+' s: '+seen+g('JSON.stringify([visible,port,cargo,shards,stage,me.x,me.y,planetAt(stage),waygate(stage),!!target,flash])'));
- assert(seen[0]==='fly'&&seen.includes('home'),seen.join());
+ assert(seen[0]==='fly'&&seen.includes('home')&&seen.includes('first'),seen.join());
  fly(g,2);assert.equal(cue(g).id,'job');assert(!early(g).includes('crew')&&(g('home.trips>2')||early(g).includes('switch')));
  fly(g,5);g('shareOut()');fly(g,2);assert.notEqual((cue(g)||{}).id,'job')
 }
@@ -69,13 +70,14 @@ console.log(`PASS from the first tap to the first familiar, ${slowest.toFixed(0)
 // What was done once is not pointed at again, not after a reload either.
 const disk=shelf(),h=start(disk);
 h("home.trips=2;shards=home.shown=40;home.used=3;home.crew={guard:2,courier:2};port=0;belts.set(home.n,Object.assign([],{h:habitat(home.n)}))");fly(h,3);
+assert.equal(cue(h).id,'hire');h('recruit();learn("hire")');fly(h,1);assert.equal(cue(h).id,'job');h('shareOut();shards=0');fly(h,3);
 assert.equal(cue(h).id,'map');h('setDepth(3);viewScale=.001');cue(h);h('homeView();viewScale=scale');fly(h,3);assert(!cue(h));
 h('saveShards();saveHome()');const again=start(disk);fly(again,3);assert(!cue(again)&&again('learned.has("map")'));
 h('sector(tile(-5,2));resetFlight(0,0);port=0;belts.set(stage,Object.assign([],{h:habitat(stage)}));cargo=60;raider({strength:14,speed:300})');fly(h,1);
 assert.equal(cue(h).id,'boost');h('boostFinger=1');fly(h,.2);h('boostFinger=null');assert.notEqual((cue(h)||{}).id,'boost');
 h('hunters=[];cargo=0');fly(h,.3);h('cargo=60');fly(h,2);assert.equal(cue(h).id,'courier');h('sendCourier()');fly(h,1);assert(!cue(h));
 // One that is ignored gives up.
-const deaf=start();deaf("home.trips=2;shards=home.shown=90;home.used=8;home.crew={guard:9};belts.set(home.n,Object.assign([],{h:habitat(home.n)}))");assert(!deaf("ripe()"));
+const deaf=start();deaf("home.trips=2;shards=home.shown=90;home.used=8;home.crew={guard:9};belts.set(home.n,Object.assign([],{h:habitat(home.n)}))");deaf('learn("hire")');
 for(let i=0;i<3;i++){deaf('port=home.n');fly(deaf,6);assert.equal(cue(deaf).id,'armour');deaf('visible="help"');deaf('cue();visible=""')}
 fly(deaf,3);assert.notEqual((cue(deaf)||{}).id,'armour');
 
@@ -84,7 +86,7 @@ const old=shelf();
 old.setItem('umbra/p3/rings/home',JSON.stringify({n:h('home.n'),name:'Old',shards:420,spent:340,shown:760,grown:[{k:0,l:3},{k:3,l:2}],used:8,arm:2,trips:14,met:1,flew:2,at:0}));
 const v=start(old),bare="belts.set(home.n,Object.assign([],{h:habitat(home.n)}))";v(bare);fly(v,3); // no rock drifts to the door
 assert.equal(early(v),'');assert.equal(cue(v).id,'job');
-fly(v,25);for(let i=0;i<20&&(cue(v)||{}).id!=='suns';i++){v('shareOut()');v(bare);fly(v,1)} // the planet may grow once more
+v('shareOut()');fly(v,1);assert.equal(cue(v).id,'hire','that they cost light now');for(let i=0;i<20&&(cue(v)||{}).id!=='suns';i++){v('shareOut();learn("hire")');v(bare);fly(v,1)}
 assert.equal(cue(v).id,'suns');
 // Another planet of the same pilot does not teach flying again.
 v('makePlanet("Two")');v(bare);fly(v,2);assert(v('home.trips===0&&!novice()'));

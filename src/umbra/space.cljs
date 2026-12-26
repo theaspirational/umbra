@@ -188,7 +188,7 @@
   (let [n (volatile! 0) x (g-x) y (g-y) near (:near people-law)]
     (.forEach pilots #(when (and (not (.-away %)) (< (hypot (- (.-x %) x) (- (.-y %) y)) near)) (vswap! n inc)))
     @n))
-(defn planet-fact [] [:planet {:light (floor (.-shown home)) :used (.-used home)}])
+(defn planet-fact [] [:planet {:light (floor (wealth)) :used (.-used home)}])
 
 (defn burn "Health lost in a second at this distance from the sun."
   ([x] (burn x (.-arm home)))
@@ -201,9 +201,11 @@
     (remembered (str "square " depth " " own " " (if (= own 1) (skill "gardener") 0))
                 #(let [r (decide [:square {:depth depth :own own}] (skill-fact "gardener"))]
                    {:share (-> r :filled first (:share 0)) :back (-> r :regrows first (:seconds 1e9))}))))
-(defn ripe "Familiars earned that are still on their way." []
-  (remembered (str "ripe " (floor (.-shown home)) " " (.-used home))
-              #(-> (decide (planet-fact)) :ripe first (:steps 0))))
+(defn ripe "Familiars that a planet of an older version had earned and not got yet." [light used]
+  (-> (decide [:planet {:light (floor light) :used used}]) :ripe first (:steps 0)))
+(defn next-price "Light for the next familiar, or nothing when the orbits are full." []
+  (remembered (str "price " (.-used home)) #(-> (decide (planet-fact)) :familiar-price first :light)))
+(defn affordable? "Is there light enough for one more?" [] (when-let [price (next-price)] (>= shards price)))
 (defn- gate-shut? [why s at apart planet]
   (some #(= (:why %) why) (:shut (decide [:gate {:sun at :of (.-k s) :apart apart :planet planet}] (pilot-fact)))))
 (defn shut-by "Whether the way through a gate to this square stays shut, for this reason. planet is 1 for the way to a planet there."
