@@ -336,7 +336,7 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <details><summary>More to find</summary>
 <div class="steps">
 <span>∴</span><div><b>Familiars</b><small>At home, choose who does what. Guards shoot, couriers carry light, lamplighters keep raiders away, gardeners fill the home square, weavers give shade.</small></div>
-<span>☄</span><div><b>Waves</b><small>Light that comes home may draw a shower of rocks, or moths that drink light. Guards shoot them, lamps slow them, the weavers' veil takes hits, gardeners hold the light in the ground, couriers fetch what was knocked loose. Help them, or fly on. Only a small part of the light at home is at stake.</small></div>
+<span>☄</span><div><b>Waves</b><small>Light that comes home may draw a shower of rocks, or moths that drink light. Guards shoot them, lamps slow them, the weavers' veil takes hits, gardeners hold the light in the ground, couriers fetch what was knocked loose. Help them, or fly on: only a small part of the light at home is at stake. At home you can also call a wave yourself and choose how strong it comes. Then your spirit shoots, and more is at stake, as the page says before you begin.</small></div>
 <span>✧</span><div><b>Gatherers</b><small>They want the light out there, never yours. Now and then a place turns golden and holds three times as much. The arrow shows how far, thin lines show who is on the way. Race them, leave it, or tap a gatherer and fly along. Near people, computer pilots make room.</small></div>
 <span>◎</span><div><b>Gates</b><small>Every square has one. Tap the bright ring to go to any planet of yours, or to a friend who let you in, with all the light you carry. To another gate, by its number, you go with empty hands.</small></div>
 <span>✦</span><div><b>Other suns</b><small>Zoom out until you see them and tap one. In the dark between them your light burns to keep you warm. The map shows how much the way takes. Without light you freeze.</small></div>
@@ -350,7 +350,7 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <small id="who" role="status"></small>
 <details><summary>What others see</summary>
 <p>Everyone who opens the game can see where your spirit is, how it moves, its armour, its familiar and its tail, under a name that changes at every launch. Tap a pilot to fly to them.</p>
-<p>Your planet and its name stay hidden until you choose <b>Show my planet</b> or send its card. Those who have seen it recognise you at every launch and may visit your planet. Nobody else can, and nobody is told that you have other planets. You can close the door to guests under <b>Journey</b>. Your light and health are never shown. Raiders, gatherers, waves, asteroids and stars are your own: others do not see them, and no other player can take your light. What you and another planet promise or write to each other, only the two of you see.</p>
+<p>Your planet and its name stay hidden until you choose <b>Show my planet</b> or send its card. Those who have seen it recognise you at every launch and may visit your planet. Nobody else can, and nobody is told that you have other planets. You can close the door to guests under <b>Journey</b>. Your light and health are never shown. Raiders, gatherers, asteroids and stars are your own, and so are waves, but for guests who fly to your planet and help: others do not see them, and no other player can take your light. What you and another planet promise or write to each other, only the two of you see.</p>
 <p>Private messages are sealed. Whoever listens at the servers can tell that a planet they know was called, when, and roughly how much was said, but not what. Whoever holds your unlocked device can read what is on it.</p>
 <p>Chat is a short line above your spirit for pilots nearby. All of this passes through two free public servers, EMQX and HiveMQ, without encryption, and anybody may listen there. They see your network address, as any website does. Switch off <b>Fly with others</b> and the game sends nothing, unless you link your devices. Those talk through the same servers in sealed messages that only they can open. If you chose a node, sealed copies go there too.</p>
 </details>
@@ -359,6 +359,7 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <kbd>X</kbd> Stop　<kbd>E</kbd> Visible gate<br>
 <kbd>− / +</kbd> Zoom　<kbd>M</kbd> Universe　<kbd>0</kbd> Find me　<kbd>B</kbd> Home　<kbd>P</kbd> Your planets<br>
 <kbd>C</kbd> Familiars, or a courier on the road<br>
+<kbd>N</kbd> Call a wave　<kbd>Space</kbd> Burst in a fight<br>
 <kbd>V</kbd> Sound　<kbd>Enter</kbd> Chat　<kbd>L</kbd> Messages　<kbd>H</kbd> Help</p>
 </details>
 <details><summary>Settings</summary>
@@ -367,7 +368,7 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <label class="toggle">Save power · 30 fps<input type="checkbox" id="eco"></label>
 <div id="stats"></div>
 </details>
-<small>The light is part of the game and has no money value. Raiders, gatherers, rocks and moths are NPCs. Everything you own stays on your devices. No other player can touch what you left at home, and a wave can take only a small part of its light.</small>
+<small>The light is part of the game and has no money value. Raiders, gatherers, rocks and moths are NPCs. Everything you own stays on your devices. No other player can touch what you left at home, and a wave that comes by itself takes only a small part of its light. A wave that you call takes what its page says, never more.</small>
 <small>UMBRA v__VERSION__ · MPL-2.0 · <a style="color:#94e4ff" href="https://github.com/theaspirational/umbra/tree/v__VERSION__" target="_blank" rel="noopener noreferrer">Source code</a> is also available from whoever shared the game.</small>
 </div>
 <button id="back" class="go">Resume flight</button>
