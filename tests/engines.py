@@ -403,7 +403,7 @@ class Trip:
         w.game('(wave.heart=1,home.siege.h=1,1)')
         w.wait('wave&&wave.round>1||!wave', 'the next round, or the end', 200)
         self.tell('a called wave', w.game("wave?wave.name+' round '+wave.round+', heart '+wave.heart:flash"))
-        w.game("((k)=>{wave=null;invaders=[];embers=[];darts=[];home.siege=null;[home.used,home.shown,home.spent,home.crew,home.trips,home.sieges,shards]=k;home.strays=0;belts.clear();enterHome();homeView(true);return 1})("+was+")")
+        w.game("((k)=>{wave=null;invaders=[];embers=[];darts=[];home.siege=null;cargo=0;rare=0;pours.length=0;[home.used,home.shown,home.spent,home.crew,home.trips,home.sieges,shards]=k;home.strays=0;belts.clear();enterHome();homeView(true);return 1})("+was+")")
 
     def homecoming(self, w):
         """A long tail passes over to the planet: counted at once, seen for a few seconds, and the view stays put."""
