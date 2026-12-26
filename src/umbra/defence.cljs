@@ -1,16 +1,17 @@
 ;; SPDX-License-Identifier: MPL-2.0
 (ns umbra.defence
-  "Waves on the planet. When light comes home, rocks or moths may set out for
-  it, and the familiars that stayed hold them off: guards shoot,
+  "Waves on the planet. When light comes home, rocks, shellbacks or sippers may
+  set out for it, and the familiars that stayed hold them off: guards shoot,
   lamplighters slow them, the weavers' veil takes hits, gardeners hold the light
   in the ground, couriers fetch what was knocked loose. The spirit's companion
   strikes whatever comes near it. Every number and decision is in
   rules/defence.clp, how it looks is in paint/defence.cljs.
 
-  Rocks and moths live in metres around the middle of the planet, so the watch
+  All of them live in metres around the middle of the planet, so the watch
   goes on wherever the spirit flies. Like raiders they are on this device only."
   (:refer-clojure :exclude [min max abs])
   (:require [umbra.base :refer [T]]
+            [umbra.battle :as battle :refer [bite on-weak? gentle? pace-of sound]]
             [umbra.crew :refer [crew-size crew-total skill]]
             [umbra.cues :refer [learned learn!]]
             [umbra.home :as nest :refer [save-home save-shards save-soon]]
@@ -32,18 +33,25 @@
 (defn besieged? "A wave is on its way or here, and the spirit rests at home." [] (and (some? wave) (pos? port)))
 
 ;; ---------- where they are ----------
-(defn spot-of "A rock or moth as seen from this square." [q]
+(defn spot-of "One of them as seen from this square." [q]
   (let [p (away)] #js {:x (+ (.-x p) (.-x q)) :y (+ (.-y p) (.-y q)) :hp (.-hp q)}))
 (defn ground "Metres from one of them to the ground of the planet. One that is not in the field yet counts as far away." [q]
   (if (.-far q) 1e9 (- (hypot (.-x q) (.-y q)) (radius))))
-(defn nearest "The rock or moth with the least gap under reach, or nothing." [reach gap]
-  (let [found (volatile! nil) best (volatile! reach)]
-    (each [q invaders] (let [d (gap q)] (when (< d @best) (vreset! best d) (vreset! found q))))
+(defn nearest
+  "The one with the least gap under reach, or nothing. x and y are the place of
+  who asks. What is hard from there is left for later."
+  [reach gap x y]
+  (let [found (volatile! nil) best (volatile! 1e9)]
+    (each [q invaders]
+      (let [d (gap q)]
+        (when (and (< d reach) (not (gentle? q)))
+          (let [d (if (< (bite q x y "bolt") 0.5) (+ d 400) d)]
+            (when (< d @best) (vreset! best d) (vreset! found q))))))
     @found))
 (defn from-spirit "Gives the gap from one of them to the spirit." []
   (let [p (away) x (- (.-x me) (.-x p)) y (- (.-y me) (.-y p))]
     #(hypot (- (.-x %) x) (- (.-y %) y))))
-(defn- settle! "From its line and how far it has come to a place. A moth flutters across its line." [q]
+(defn- settle! "From its line and how far it has come to a place. A sipper sways across its line." [q]
   (let [a (.-a q) d (.-d q)
         off (* (.-sway q) (min 1 (/ (max 0 (- d (radius))) 240)) (sin (+ (.-t q) (* age 1.7))))]
     (put! q x (- (* d (cos a)) (* off (sin a))), y (+ (* d (sin a)) (* off (cos a))))))
@@ -54,23 +62,22 @@
 
 (defn- alarm [] (bell 147 0.9) (bell 196 0.9 0.2) (bell 147 0.9 0.4) (bell 196 1.2 0.6))
 (defn- announce []
-  (let [{:keys [n rocks moths]} (js->clj wave :keywordize-keys true)
+  (let [{:keys [n rocks sippers shells]} (js->clj wave :keywordize-keys true)
         seconds (round (- (.-at wave) age))
-        what (cond (zero? moths) (str rocks " rocks") (zero? rocks) (str moths " moths") :else (str rocks " rocks, " moths " moths"))]
+        what (.join (to-array (for [[n one] [[rocks "rock"] [shells "shellback"] [sippers "sipper"]] :when (pos? n)] (str n " " one (if (= n 1) "" "s")))) ", ")]
     (say-line (cond (= n 1) "Rocks are heading for your planet's light"
-                    (and (pos? moths) (not (.has learned "moths"))) (str "Wave " n " · moths · they drink light")
                     :else (str "Wave " n " · " what " · " seconds " s"))
               5)
-    (when (pos? moths) (learn! "moths"))
     (alarm)))
 
 (defn muster
   "A wave sets out. All of it is on its way at once, in one long line, and the
   first is in reach of the guards when the warning is over."
-  [{:keys [rocks moths rock-hits moth-hits stake seconds]}]
+  [{:keys [rocks sippers shells rock-hits sipper-hits shell-hits stake seconds]}]
   (let [n (.-n home) s (sun-of n)
         ;; They come from the side of the sun, so that the spirit can meet them
         ;; without flying out into the dark, which would freeze it.
+        shells (or shells 0)
         from (+ (atan2 (- (.-y s) (gy n)) (- (.-x s) (gx n))) (* (- (random) 0.5) 1.8))
         reach (+ (radius) (skill "guard"))
         all #js []
@@ -79,16 +86,17 @@
                               :d (+ reach (* (:speed law) (+ seconds late (* i (:gap law)))))
                               :x 0 :y 0 :hp hits :cap hits :speed (:speed law) :stake stake
                               :sway (:sway law 0) :t (* (random) T) :spin (- (random) 0.5) :i (.-length all)
-                              :state 0 :loot 0 :fill 0 :rate 0 :part 0 :hit -9 :slow 0}))]
+                              :vx 0 :vy 0 :state 0 :loot 0 :fill 0 :rate 0 :part 0 :hit -9 :slow 0}))]
     (dotimes [i rocks] (add "rock" (first (:rock law)) rock-hits i 0 0.5))
-    ;; Moths come behind the rocks, and from all over that side.
-    (dotimes [i moths] (add "moth" (first (:moth law)) moth-hits i (if (pos? rocks) 3 0) 1.6))
+    (dotimes [i shells] (add "shell" (first (:shell law)) shell-hits i 2 1.1))
+    ;; Sippers come behind the rocks, and from all over that side.
+    (dotimes [i sippers] (add "sipper" (first (:sipper law)) sipper-hits i (if (pos? rocks) 3 0) 1.6))
     (each [q all] (settle! q))
     (sets! invaders all
            veil (veil-whole)
            wave-told nil
-           wave #js {:n (inc (or (.-fends home) 0)) :from from :at (+ age seconds) :born age :came (+ rocks moths)
-                     :rocks rocks :moths moths :broken 0 :through 0 :lost 0 :won 0 :whole (veil-whole) :shown false :deep 0})
+           wave #js {:n (inc (or (.-fends home) 0)) :from from :at (+ age seconds) :born age :came (+ rocks sippers shells)
+                     :rocks rocks :sippers sippers :shells shells :broken 0 :through 0 :lost 0 :won 0 :whole (veil-whole) :shown false :deep 0})
     (announce)))
 
 (defn herald "A load came home. Does a wave set out for the planet?" [load]
@@ -144,25 +152,34 @@
     (each-back [f fetches i] (when (> (- age (.-t f)) 0.3) (.splice fetches i 1)))))
 
 ;; ---------- one is struck, or reaches the ground ----------
-(defonce called-hit (fn [_q _n]))        ; a hit in a called wave, see siege.cljs
-(defn smite "One hit on a rock or a moth. The last one breaks it, and what it held drifts loose." [q]
-  (set! (.-hit q) age)
-  (cond
-    (and wave (.-call wave)) (called-hit q 1)
-    (> (.-hp q) 1)
-    (set! (.-hp q) (dec (.-hp q)))
-    :else
-    (let [i (.indexOf invaders q) p (place-of home)
-          won (first (:wreck (decide [:broken {:kind (.-kind q) :hits (.-cap q) :loot (.-loot q)}])))]
-      (when (>= i 0) (.splice invaders i 1))
-      (when wave (+! (.-broken wave) 1))
-      (scatter q (round (:light won 0)))
-      (ring q 110 (if (= (.-kind q) "rock") "#ff9658" "#efe6cf"))
-      (dotimes [j 7]
-        (.push sparks #js {:n (.-n home) :x (+ (.-x p) (.-x q)) :y (+ (.-y p) (.-y q))
-                           :vx (* 150 (cos (* j 2.4))) :vy (* 150 (sin (* j 2.4))) :start age :f j}))
-      (bell 247 0.7)
-      (bell 494 0.8 0.08))))
+(defonce called-hit (fn [_q _n _x _y _how])) ; a hit in a called wave, see siege.cljs
+(def ^:private ring-colours {"rock" "#ff9658" "shell" "#9fc4e8"})
+(defn- shatter "The last hit breaks it, and what it held drifts loose." [q how]
+  (let [i (.indexOf invaders q) p (place-of home)
+        won (first (:wreck (decide [:broken {:kind (.-kind q) :hits (.-cap q) :loot (.-loot q)}])))]
+    (when (>= i 0) (.splice invaders i 1))
+    (when wave (+! (.-broken wave) 1))
+    (scatter q (round (:light won 0)))
+    (ring q 110 (or (ring-colours (.-kind q)) "#8fe3a4"))
+    (dotimes [j 7]
+      (.push sparks #js {:n (.-n home) :x (+ (.-x p) (.-x q)) :y (+ (.-y p) (.-y q))
+                         :vx (* 150 (cos (* j 2.4))) :vy (* 150 (sin (* j 2.4))) :start age :f j}))
+    (bell 247 0.7)
+    (bell 494 0.8 0.08)
+    (battle/on-break q how)))
+(defn hurt
+  "The one door for all damage, in every wave: n hits from the place x y, in metres
+  from the middle of the planet, or from no side if they are nil. How is a row of
+  the table of harm in rules/siege.clp."
+  [q n x y how]
+  (when (and wave (.includes invaders q) (not (gentle? q)))
+    (let [worth (bite q x y how) weak (and (> worth 1) (on-weak? q x y))]
+      (put! q hit age, weakly weak, dull (< worth 0.5))
+      (sound q weak worth)
+      (if (.-call wave)
+        (called-hit q (* n worth) x y how)
+        (do (-! (.-hp q) (* n worth))
+            (when (< (.-hp q) 0.01) (shatter q how)))))))
 
 (defn- land "It reaches the ground, or the veil before that." [q i]
   (let [said (decide [:lands {:kind (.-kind q) :stake (.-stake q) :veil veil}] (keep-fact)
@@ -175,11 +192,11 @@
           (bell 988 0.5) (bell 1319 0.6 0.06))
       (do
         (+! (.-through wave) 1)
-        (if-let [[sips] (:moth-drinks said)]
+        (if-let [[sips] (:sipper-drinks said)]
           (do (put! q state 1, fill (round (:light sips)), rate (/ (:light sips) (max 0.1 (:seconds sips))), d (radius))
               (settle! q)
               (bell 311 0.8))
-          (if (= (.-kind q) "moth")
+          (if (= (.-kind q) "sipper")
             (set! (.-state q) 2)         ; nothing to drink here
             (let [n (min shards (round (:light (first (:light-falls said)) 0)))]
               (gone)
@@ -190,7 +207,7 @@
               (when (pos? port) (set! light 0.35))
               (bell 98 1.1) (bell 73 1.3 0.05))))))))
 
-(defn- sip "A moth on the ground drinks, a little at a time, and leaves when it has its fill." [q dt]
+(defn- sip "A sipper on the ground drinks, a little at a time, and leaves when it has its fill." [q dt]
   (+! (.-part q) (* dt (.-rate q)))
   (let [n (min shards (floor (.-part q)) (- (.-fill q) (.-loot q)))]
     (when (pos? n)
@@ -202,14 +219,14 @@
       (save-soon 1)))
   (when (or (>= (.-loot q) (.-fill q)) (<= shards 0)) (set! (.-state q) 2)))
 
-(defn- fend "The spirit's own companion turns on a rock or a moth that is near." []
+(defn- fend "The spirit's own companion turns on one that is near." []
   (when (>= age next-fire)
     (let [{:keys [reach pause]} (:fight familiar-law)]
-      (when-let [q (nearest reach (from-spirit))]
+      (when-let [q (let [p (away)] (nearest reach (from-spirit) (- (.-x me) (.-x p)) (- (.-y me) (.-y p))))]
         (sets! next-fire (+ age pause)
                beam #js {:n stage :x (.-x wisp) :y (.-y wisp) :p (spot-of q) :t age})
         (bell (+ 220 (* (.-hp q) 14)) 0.18)
-        (smite q)))))
+        (let [p (away)] (hurt q 1 (- (.-x me) (.-x p)) (- (.-y me) (.-y p)) "companion"))))))
 
 ;; ---------- the view ----------
 (defonce farewell (fn [_held]))          ; tells friends who watch how it ended, see aid.cljs
@@ -229,6 +246,8 @@
   (when (and (pos? (.-deep wave)) (not loose) (< (abs (- depth (.-deep wave))) 0.05)) (home-view)))
 
 ;; ---------- the wave is over ----------
+(defonce dancing 0)                      ; until then butterflies fly around the planet, because it was held
+(defn butterflies! [] (set! dancing (+ age 16)))
 (defn- finish []
   (let [{:keys [n came through lost won]} (js->clj wave :keywordize-keys true)
         bonus (round (:light (first (:clean-watch (decide [:wave-over {:came came :through through}]))) 0))
@@ -236,6 +255,7 @@
         text (str "Wave " n (if (zero? through) " held" (str " · " through " got through"))
                   (cond (pos? net) (str " · +" net " light") (neg? net) (str " · " (- net) " light lost") :else ""))]
     (farewell (zero? through))
+    (when (zero? through) (butterflies!))
     (+! shards bonus)
     (put! home fends n, held (+ (or (.-held home) 0) (if (zero? through) 1 0)))
     (close-view)
@@ -263,8 +283,9 @@
   (called-step dt)
   (when (and wave (not (.-call wave)))
     (open-view)
-    (let [r (radius) {:keys [lamps far]} (first (:siege law)) slow (stand "lamplighter")]
+    (let [r (radius) {:keys [lamps far]} (first (:siege law)) slow (stand "lamplighter") whole dt]
       (each-back [q invaders i]
+       (let [dt (* whole (pace-of q))]
         (case (.-state q)
           0 (let [lit (and (pos? slow) (< (- (.-d q) r) lamps))]
               (set! (.-slow q) (if lit 1 0))
@@ -274,7 +295,8 @@
           1 (sip q dt)
           (do (+! (.-d q) (* dt (.-speed q) 1.5))
               (settle! q)
-              (when (> (- (.-d q) r) far) (.splice invaders i 1))))))
+              (when (> (- (.-d q) r) far) (.splice invaders i 1)))))))
+    (when (< (- (.-at wave) age) 9) (battle/introduce invaders #(< (ground %) 1500)))
     (fend)
     (allies dt)
     (salvage dt)

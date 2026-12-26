@@ -1,7 +1,8 @@
 ; SPDX-License-Identifier: MPL-2.0
 ; Light at home is seen from far away. When a load comes home, a wave may set out
-; for the planet: a shower of rocks, or moths that drink light. The familiars
-; hold them off, each team in its own way, and the spirit may help or fly on.
+; for the planet: a shower of rocks, or sippers that drink light, and later
+; shellbacks among them. Butterflies never come to harm it. The familiars hold
+; them off, each team in its own way, and the spirit may help or fly on.
 ; Only light that the planet keeps is at stake, never its size, the armour or a
 ; familiar. So the question before each flight grows: which team do I leave at home?
 
@@ -30,30 +31,39 @@
   (slot gap (type NUMBER))       ; seconds between two of them
   (slot ore (type NUMBER)))      ; a broken one leaves one light, and this much more for each hit it took
 
-(deftemplate moth "It settles on the planet, drinks and flies off with it"
+(deftemplate sipper "It settles on the planet, drinks and flies off with it"
   (slot each (type NUMBER))      ; so many of them come for one rock
   (slot hits (type NUMBER))
   (slot tougher (type NUMBER))
   (slot speed (type NUMBER))
   (slot gap (type NUMBER))
-  (slot sway (type NUMBER))      ; metres it flutters to each side
+  (slot sway (type NUMBER))      ; metres it sways to each side
   (slot fill (type NUMBER))      ; it drinks this many times what a rock knocks loose,
   (slot sips (type NUMBER))      ; and takes so many seconds for it
   (slot dust (type NUMBER)))     ; a beaten one leaves one light, and this much more for each hit it took
 
+(deftemplate shell "A shellback: slow, hard in front, soft behind. Guards see only its front"
+  (slot per (type NUMBER))       ; one comes for so many rocks, in the place of two of them
+  (slot hits (type NUMBER))      ; it takes this many times the hits of a rock
+  (slot speed (type NUMBER))
+  (slot gap (type NUMBER))
+  (slot push (type NUMBER))      ; it knocks this many times as much light loose
+  (slot ore (type NUMBER)))
+
 (deftemplate mix "What a wave is made of"
-  (slot moths (type NUMBER))     ; none before this wave
-  (slot rocks (type NUMBER))     ; a roll under this: rocks only
-  (slot both (type NUMBER)))     ; a roll over this: half and half. Between: moths only
+  (slot sippers (type NUMBER))   ; none before this wave
+  (slot shells (type NUMBER))    ; none before this one
+  (slot rocks (type NUMBER))     ; a roll under this: no sippers
+  (slot both (type NUMBER)))     ; a roll over this: half and half. Between: sippers only
 
 (deftemplate siege "Around the planet while a wave is on"
   (slot lamps (type NUMBER))     ; metres from the ground in which the lamps slow them
   (slot fetch (type NUMBER))     ; metres from the ground in which couriers find loose light
   (slot loose (type NUMBER))     ; seconds a piece of loose light drifts before it is gone
-  (slot far (type NUMBER)))      ; a moth this far out is gone with what it drank
+  (slot far (type NUMBER)))      ; a sipper this far out is gone with what it drank
 
 (deftemplate praise "For a wave of which nothing touched the ground"
-  (slot light (type NUMBER)))    ; for each rock or moth that came
+  (slot light (type NUMBER)))    ; for each one that came
 
 (deftemplate role "What a team does in a wave, and how more familiars add to it. Guards shoot as they always do"
   (slot name)
@@ -65,8 +75,9 @@
   (lookout (trips 4) (crew 3) (light 30) (chance 0.3) (per 200) (most 0.75) (peace 100) (warning 18))
   (stake (share 0.08) (most 120))
   (rock (first 3) (base 3) (per 4) (most 16) (hits 2) (tougher 1.8) (speed 85) (gap 2.2) (ore 0.1))
-  (moth (each 0.7) (hits 2) (tougher 3) (speed 62) (gap 2.6) (sway 55) (fill 1.5) (sips 6) (dust 0.12))
-  (mix (moths 3) (rocks 0.4) (both 0.7))
+  (sipper (each 0.7) (hits 2) (tougher 3) (speed 62) (gap 2.6) (sway 55) (fill 1.5) (sips 6) (dust 0.12))
+  (shell (per 4) (hits 0.6) (speed 44) (gap 5) (push 2) (ore 0.25))
+  (mix (sippers 3) (shells 5) (rocks 0.4) (both 0.7))
   (siege (lamps 520) (fetch 2200) (loose 14) (far 1500))
   (praise (light 0.5))
   (role (name courier) (first 0.3) (most 2.4) (half 12))        ; pieces of loose light they bring in a second
@@ -96,48 +107,68 @@
   (slot light (type NUMBER))     ; that it keeps
   (slot crew (type NUMBER))      ; familiars that live there
   (slot waves (type NUMBER)))    ; waves it met so far
+(deftemplate band-size "The roll of the dice: how many rocks and sippers"
+  (slot rocks (type NUMBER))
+  (slot sippers (type NUMBER)))
 (deftemplate wave-comes
   (slot rocks (type NUMBER))
-  (slot moths (type NUMBER))
+  (slot sippers (type NUMBER))
+  (slot shells (type NUMBER))
   (slot rock-hits (type NUMBER))
-  (slot moth-hits (type NUMBER))
+  (slot sipper-hits (type NUMBER))
+  (slot shell-hits (type NUMBER))
   (slot stake (type NUMBER))     ; light that each of them can knock loose
   (slot seconds (type NUMBER)))  ; until the first is in reach
 
-(defrule wave-comes "Never to a newcomer or a poor planet, and never two in a row"
+(defrule band-size "Never to a newcomer or a poor planet, and never two in a row"
   (arrival (light ?load) (chance ?roll) (luck ?luck) (peace ?quiet))
   (keep (light ?light) (crew ?crew) (waves ?waves))
   (pilot (trips ?trips))
   (lookout (trips ?t&:(>= ?trips ?t)) (crew ?c&:(>= ?crew ?c)) (light ?l&:(>= ?light ?l))
-           (chance ?chance) (per ?per) (most ?most) (peace ?peace&:(>= ?quiet ?peace)) (warning ?warning))
-  (stake (share ?share) (most ?much))
-  (rock (first ?first) (base ?base) (per ?each) (most ?all) (hits ?rh) (tougher ?rt))
-  (moth (each ?for) (hits ?mh) (tougher ?mt))
-  (mix (moths ?from) (rocks ?low) (both ?high))
+           (chance ?chance) (per ?per) (most ?most) (peace ?peace&:(>= ?quiet ?peace)))
+  (rock (first ?first) (base ?base) (per ?each) (most ?all))
+  (sipper (each ?for))
+  (mix (sippers ?from) (rocks ?low) (both ?high))
   (test (or (= ?waves 0) (< ?roll (min ?most (* ?chance (+ 1 (/ ?load ?per)))))))
   =>
-  (assert (wave-comes
+  (assert (band-size
     (rocks (integer (+ 0.5 (* (if (= ?waves 0) then ?first else (min ?all (+ ?base (/ ?crew ?each))))
                               (- 1 (if (or (< (+ ?waves 1) ?from) (< ?luck ?low)) then 0 else (if (< ?luck ?high) then 1 else 0.5)))))))
-    (moths (integer (+ 0.5 (* (if (= ?waves 0) then ?first else (min ?all (+ ?base (/ ?crew ?each))))
+    (sippers (integer (+ 0.5 (* (if (= ?waves 0) then ?first else (min ?all (+ ?base (/ ?crew ?each))))
                               ?for
-                              (if (or (< (+ ?waves 1) ?from) (< ?luck ?low)) then 0 else (if (< ?luck ?high) then 1 else 0.5))))))
+                              (if (or (< (+ ?waves 1) ?from) (< ?luck ?low)) then 0 else (if (< ?luck ?high) then 1 else 0.5)))))))))
+
+(defrule wave-comes "Among many rocks there is a shellback, in the place of two"
+  (band-size (rocks ?rocks) (sippers ?sippers))
+  (keep (light ?light) (crew ?crew) (waves ?waves))
+  (lookout (warning ?warning))
+  (stake (share ?share) (most ?much))
+  (rock (first ?first) (base ?base) (per ?each) (most ?all) (hits ?rh) (tougher ?rt))
+  (sipper (hits ?mh) (tougher ?mt))
+  (shell (per ?some) (hits ?sh))
+  (mix (shells ?later))
+  =>
+  (assert (wave-comes
+    (rocks (- ?rocks (* 2 (if (< (+ ?waves 1) ?later) then 0 else (integer (/ ?rocks ?some))))))
+    (sippers ?sippers)
+    (shells (if (< (+ ?waves 1) ?later) then 0 else (integer (/ ?rocks ?some))))
     (rock-hits (+ ?rh (integer (/ ?crew ?rt))))
-    (moth-hits (+ ?mh (integer (/ ?crew ?mt))))
+    (sipper-hits (+ ?mh (integer (/ ?crew ?mt))))
+    (shell-hits (max 2 (integer (* ?sh (+ ?rh (integer (/ ?crew ?rt)))))))
     (stake (max 1 (/ (min ?much (* ?share ?light))
                      (if (= ?waves 0) then ?first else (min ?all (+ ?base (/ ?crew ?each)))))))
     (seconds ?warning))))
 
 ; ---------- one reaches the ground ----------
 (deftemplate lands
-  (slot kind)                    ; rock or moth
+  (slot kind)                    ; rock, shell or sipper
   (slot stake (type NUMBER))     ; the light it can knock loose
   (slot veil (type NUMBER)))     ; hits the veil still takes
 (deftemplate veil-holds
   (slot left (type NUMBER)))
 (deftemplate light-falls "Knocked loose, it drifts around the planet for a while"
   (slot light (type NUMBER)))
-(deftemplate moth-drinks
+(deftemplate sipper-drinks
   (slot light (type NUMBER))     ; its fill
   (slot seconds (type NUMBER)))
 
@@ -153,20 +184,28 @@
   =>
   (assert (light-falls (light (min ?light (max 1 (integer (+ 0.5 (* ?stake (- 1 ?held))))))))))
 
-(defrule moth-settles "On a planet without light it finds nothing and leaves"
-  (lands (kind moth) (stake ?stake) (veil ?veil&:(< ?veil 1)))
+(defrule shell-strikes "Its plate goes deep"
+  (lands (kind shell) (stake ?stake) (veil ?veil&:(< ?veil 1)))
   (keep (light ?light&:(> ?light 0)))
   (stand (job gardener) (power ?held))
-  (moth (fill ?fill) (sips ?seconds))
+  (shell (push ?push))
   =>
-  (assert (moth-drinks (light (min ?light (max 1 (integer (+ 0.5 (* ?stake ?fill (- 1 ?held)))))))
+  (assert (light-falls (light (min ?light (max 1 (integer (+ 0.5 (* ?stake ?push (- 1 ?held))))))))))
+
+(defrule sipper-settles "On a planet without light it finds nothing and leaves"
+  (lands (kind sipper) (stake ?stake) (veil ?veil&:(< ?veil 1)))
+  (keep (light ?light&:(> ?light 0)))
+  (stand (job gardener) (power ?held))
+  (sipper (fill ?fill) (sips ?seconds))
+  =>
+  (assert (sipper-drinks (light (min ?light (max 1 (integer (+ 0.5 (* ?stake ?fill (- 1 ?held)))))))
                        (seconds ?seconds))))
 
 ; ---------- a familiar or the spirit breaks one ----------
 (deftemplate broken
   (slot kind)
   (slot hits (type NUMBER))      ; that it took
-  (slot loot (type NUMBER)))     ; light a moth had drunk
+  (slot loot (type NUMBER)))     ; light a sipper had drunk
 (deftemplate wreck
   (slot light (type NUMBER)))    ; that it leaves behind, loose
 
@@ -176,15 +215,21 @@
   =>
   (assert (wreck (light (integer (+ 1 (* ?ore ?hits)))))))
 
-(defrule moth-falls "What it drank comes back"
-  (broken (kind moth) (hits ?hits) (loot ?loot))
-  (moth (dust ?dust))
+(defrule shell-breaks
+  (broken (kind shell) (hits ?hits))
+  (shell (ore ?ore))
+  =>
+  (assert (wreck (light (integer (+ 1 (* ?ore ?hits)))))))
+
+(defrule sipper-falls "What it drank comes back"
+  (broken (kind sipper) (hits ?hits) (loot ?loot))
+  (sipper (dust ?dust))
   =>
   (assert (wreck (light (+ ?loot (integer (+ 1 (* ?dust ?hits))))))))
 
 ; ---------- the wave is over ----------
 (deftemplate wave-over
-  (slot came (type NUMBER))      ; rocks and moths
+  (slot came (type NUMBER))      ; all of them
   (slot through (type NUMBER)))  ; of them touched the ground
 (deftemplate clean-watch
   (slot light (type NUMBER)))

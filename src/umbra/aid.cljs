@@ -15,7 +15,7 @@
             [umbra.belt :refer [load-up]]
             [umbra.chain :refer [seal]]
             [umbra.crew :refer [crew-total crew-size skill]]
-            [umbra.defence :as defence :refer [smite stand]]
+            [umbra.defence :as defence :refer [hurt stand]]
             [umbra.friends :refer [called]]
             [umbra.keys :refer [four four-at]]
             [umbra.lang :refer [min max abs atan2 cos sin hypot exp floor round each each-back sets! put! +!]]
@@ -32,7 +32,13 @@
             [umbra.visit :as visit :refer [guest-lane guests-about? look-at!]]))
 
 (defn aid-law [] (first (:aid law)))
-(def ^:private kinds #js ["rock" "moth" "boulder" "hornet" "sting" "queen" "comet"])
+;; What an older game shows when it hears the number: rock, moth, boulder, hornet, sting,
+;; queen, comet, and a rock for 7. The second row has bit 128 besides, which it does not see.
+(def ^:private kinds #js ["rock" "burr" "boulder" "squint" "sting" "thicket" "butterfly" "murk"
+                          "rock" "sipper" "shell" "grudge" "sting" "thicket" "butterfly" "murk"])
+(defn- kind-byte [kind] (let [k (max 0 (.indexOf kinds kind))] (if (> k 7) (+ 120 k) k)))
+(defn- knots-byte "The knots of a thicket that are broken, in the two places of the state and the one of the loot." [q]
+  (reduce + (map #(if (pos? (aget (.-knots q) %)) 0 (aget #js [8 16 64] %)) [0 1 2])))
 (def ^:private gifts #js ["spark" "fan" "hush" "mend"])
 (def HEAD "Bytes of a frame before the first spirit." 24)
 
@@ -77,7 +83,8 @@
     (dotimes [i n]
       (let [q (aget invaders i) at (+ HEAD (* 11 m) (* 9 i))]
         (.setUint16 d at (js-mod (.-i q) 65536))
-        (byte (+ at 2) (+ (max 0 (.indexOf kinds (.-kind q))) (* 8 (min 3 (.-state q))) (if (pos? (.-slow q)) 32 0) (if (pos? (.-loot q)) 64 0)))
+        (byte (+ at 2) (+ (kind-byte (.-kind q)) (if (pos? (.-slow q)) 32 0)
+                          (if (.-knots q) (knots-byte q) (+ (* 8 (min 3 (.-state q))) (if (pos? (.-loot q)) 64 0)))))
         (place (+ at 3) q)
         (byte (+ at 7) (js/Math.ceil (* 255 (/ (.-hp q) (max 1 (.-cap q))))))
         (byte (+ at 8) (min 255 (.-cap q)))))
@@ -117,15 +124,14 @@
       (when (some? (.-tx h)) (near-to h dt)))
     (when (.-wants h)
       (set! (.-wants h) false)
-      (set-off (away) h invaders (if (.-call wave) defence/called-hit (fn [q n] (dotimes [_ n] (when (.includes invaders q) (smite q)))))))))
+      (set-off (away) h invaders hurt))))
 (defn- side-by-side "In a wave that came by itself the helpers shoot as well. The spirit at home has its companion for that." [dt]
   (tend-helpers dt)
   (when (pos? (.-size helpers))
     (place-gunner (away))
     (set! battle/lent (dart-hits (crew-total)))
-    (let [strike (fn [q n] (dotimes [_ (round n)] (when (.includes invaders q) (smite q))))]
-      (.forEach helpers (fn [h _] (charge! h (* dt (:drip (burst-law)))) (shoot h invaders darts) (bruise h invaders strike)))
-      (fly-darts darts invaders strike dt))))
+    (.forEach helpers (fn [h _] (charge! h (* dt (:drip (burst-law)))) (shoot h invaders darts) (bruise h invaders hurt)))
+    (fly-darts darts invaders hurt dt)))
 (sets! defence/allies #(side-by-side %)
        siege/tend-friends #(tend-helpers %)
        defence/farewell (fn [held] (when wave (set! last-words #js {:b (frame (boolean held)) :left 4}))))
@@ -153,6 +159,8 @@
 
 (defn- look-now [] (when aided (.get looks (.-a aided))))
 (defn- gap-to [l] (- (distance me (from-here l)) (.-r l)))
+(defn- kind-of "An older owner has moths in a wave that came by itself, and they drink." [mix called]
+  (let [k (+ (bit-and mix 7) (if (pos? (bit-and mix 128)) 8 0))] (if (and (= k 1) (not called)) "sipper" (aget kinds k))))
 (defn read-frame "A frame as an object, or nil if it is none." [b]
   (when (and (>= (.-length b) HEAD) (= (aget b 0) 3))
     (let [d (js/DataView. (.-buffer b) (.-byteOffset b) (.-length b)) m (aget b 21) n (aget b 22) k (aget b 23) flags (aget b 1)
@@ -166,7 +174,8 @@
                                                                   #js {:id (four-at b at) :x (.getInt16 d (+ at 4)) :y (.getInt16 d (+ at 6)) :charge (/ (aget b (+ at 8)) 10)
                                                                        :bursts (bit-and (aget b (+ at 9)) 7) :dazed (/ (aget b (+ at 10)) 10)})))
              :foes (js/Array.from #js {:length n} (fn [_ i] (let [at (+ foes-at (* 9 i)) mix (aget b (+ at 2)) cap (max 1 (aget b (+ at 8)))]
-                                                              #js {:i (.getUint16 d at) :kind (or (aget kinds (bit-and mix 7)) "rock") :state (bit-and (bit-shift-right mix 3) 3)
+                                                              #js {:i (.getUint16 d at) :kind (kind-of mix (pos? (bit-and flags 1))) :state (bit-and (bit-shift-right mix 3) 3)
+                                                                   :knots (when (= (bit-and mix 7) 5) (.map #js [8 16 64] #(if (pos? (bit-and mix %)) 0 1)))
                                                                    :slow (if (pos? (bit-and mix 32)) 1 0) :loot (if (pos? (bit-and mix 64)) 3 0)
                                                                    :x (.getInt16 d (+ at 3)) :y (.getInt16 d (+ at 5)) :hp (* cap (/ (aget b (+ at 7)) 255)) :cap cap})))
              :embers (js/Array.from #js {:length k} (fn [_ i] (let [at (+ embers-at (* 5 i))]
@@ -192,7 +201,7 @@
                             (put! old vx (/ (- (.-x q) (.-sx old)) seconds), vy (/ (- (.-y q) (.-sy old)) seconds)
                                   hit (if (< (.-hp q) (.-hp old)) age (.-hit old)), sx (.-x q), sy (.-y q)
                                   x (+ (* 0.4 (.-x old)) (* 0.6 (.-x q))), y (+ (* 0.4 (.-y old)) (* 0.6 (.-y q)))
-                                  hp (.-hp q), state (.-state q), slow (.-slow q), loot (.-loot q))
+                                  hp (.-hp q), state (.-state q), slow (.-slow q), loot (.-loot q), knots (.-knots q))
                             (put! q hit -9, t (* 0.7 (.-i q)), spin (- (/ (js-mod (.-i q) 10) 10) 0.5), vx 0, vy 0, sx (.-x q), sy (.-y q), called (.-called f)))]
                     (put! q a (atan2 (.-y q) (.-x q)), far (and (.-called f) (> (hypot (.-x q) (.-y q)) (+ edge (.-r (look-now))))))
                     (.set known (.-i q) q)
@@ -286,8 +295,9 @@
           (+! (.-y q) (* dt (.-vy q)))
           (set! (.-a q) (atan2 (.-y q) (.-x q))))
         (.forEach (.-others aided) (fn [h _] (near-to h dt)))
+        (battle/introduce foes #(not (.-far %)))
         (each [s (.-shooters aided)] (shoot s foes (.-darts aided)))
-        (fly-darts (.-darts aided) foes (fn [q _] (set! (.-hit q) age)) dt)))))
+        (fly-darts (.-darts aided) foes (fn [q n x y how] (let [b (battle/bite q x y how)] (put! q hit age, weakly (> b 1), dull (< b 0.5)) (battle/sound q (> b 1) b))) dt)))))
 (defn call-burst "The own spirit helps a friend and wants a burst. The friend's device sets it off." []
   (when (and aided (full? gunner) (not (battle/dazed? gunner))) (set! presses (inc presses)) (set! hand-at 0) true))
 

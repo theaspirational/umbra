@@ -6,13 +6,13 @@
   (:refer-clojure :exclude [min max])
   (:require [umbra.belt :refer [regrow]]
             [umbra.crew :refer [jobs crew-size idle-count escort-size skill skill-fact]]
-            [umbra.defence :refer [nearest ground from-spirit spot-of smite]]
+            [umbra.defence :refer [nearest ground from-spirit spot-of hurt]]
             [umbra.familiar :refer [strike]]
             [umbra.home :refer [save-home save-shards save-soon]]
             [umbra.lang :refer [min max hypot exp floor round each each-back +! -! sets! put!]]
             [umbra.rules :refer [decide watch-law errand-law familiar-law suns]]
             [umbra.sound :refer [bell chord say-line]]
-            [umbra.space :refer [g-x g-y gx gy span ground-of distance planet-at radius pilot-fact place-fact]]
+            [umbra.space :refer [g-x g-y gx gy span ground-of distance planet-at away radius pilot-fact place-fact]]
             [umbra.state :refer [me home age port cargo rare shards hunters courier-load runner bolts along]]))
 
 ;; ---------- who does what ----------
@@ -40,13 +40,14 @@
 (defn- shoot
   "Each guard has its own pause, so more of them shoot more often. The guards
   from first on count as one watch, gap says how far a raider is from it, and
-  far how far a rock or moth of a wave is. The nearest of all is shot."
-  [watch first size reach gap far dt]
+  far how far one of a wave is, both seen from the place at. The nearest of all is
+  shot, but one that is hard from there only if nothing else is in reach."
+  [watch first size reach gap far at dt]
   (aset loaded watch (min 2 (+ (aget loaded watch) (/ (* dt size) (:pause watch-law)))))
   (when (and (pos? size) (>= (aget loaded watch) 1))
     (let [near (volatile! nil) best (volatile! reach)]
       (each [h hunters] (let [d (gap h)] (when (< d @best) (vreset! best d) (vreset! near h))))
-      (let [q (nearest @best far)]
+      (let [q (nearest @best far (.-x at) (.-y at))]
         (when-let [h (if q (spot-of q) @near)]
           (aset loaded watch (dec (aget loaded watch)))
           (set! turn (inc turn))
@@ -55,14 +56,14 @@
           (when (or (nil? q) (> age (+ rang 0.14)))
             (set! rang age)
             (bell (+ 300 (* 9 (if q (min 30 (.-hp h)) (.-hp h)))) 0.12))
-          (if q (smite q) (strike h)))))))
+          (if q (hurt q 1 (.-x at) (.-y at) "bolt") (strike h)))))))
 
 (defn- guard [dt]
   (each-back [b bolts i] (when (> (- age (.-t b)) 0.22) (.splice bolts i 1)))
-  (let [n (crew-size "guard") away (if (zero? port) (escort-size) 0)]
+  (let [n (crew-size "guard") aside (if (zero? port) (escort-size) 0) p (away)]
     (+! along (* (- (if (zero? port) 1 0) along) (- 1 (exp (* dt -1.6)))))
-    (shoot 0 0 (- n away) (skill "guard") ground-of ground dt)
-    (shoot 1 (- n away) away (* 1.3 (:reach (:fight familiar-law))) #(distance % me) (from-spirit) dt)))
+    (shoot 0 0 (- n aside) (skill "guard") ground-of ground #js {:x 0 :y 0} dt)
+    (shoot 1 (- n aside) aside (* 1.3 (:reach (:fight familiar-law))) #(distance % me) (from-spirit) #js {:x (- (.-x me) (.-x p)) :y (- (.-y me) (.-y p))} dt)))
 
 ;; ---------- couriers ----------
 (defn- land-spot [] (let [n (.-n home) p (planet-at n)] #js {:x (+ (* (gx n) span) (.-x p)) :y (+ (* (gy n) span) (.-y p))}))
