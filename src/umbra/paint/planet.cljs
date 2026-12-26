@@ -286,7 +286,7 @@
 (defn- shown-distance [d] (if (>= d 1000) (str (.toFixed (/ d 1000) 1) " km") (str (* (round (/ d 10)) 10) " m")))
 (defn way-home "Home is always somewhere on the rim of the screen when it is out of sight." []
   (when-not (at-home)
-    (let [q (away) x (sx (.-x q)) y (sy (.-y q)) m 30 top (if compact 92 110) bottom (- H (if compact 132 140))]
+    (let [q (away) x (sx (.-x q)) y (sy (.-y q)) m 30 top (if compact 122 110) bottom (- H (if compact 132 140))]
       (when-not (and (> x 8) (< x (- W 8)) (> y 70) (< y (- H 90)))
         (let [u (/ W 2) v (/ (+ top bottom) 2) dx (- x u) dy (- y v)
               k (min (/ (- u m) (abs (if (zero? dx) 1 dx))) (/ (- bottom top) 2 (abs (if (zero? dy) 1 dy))))

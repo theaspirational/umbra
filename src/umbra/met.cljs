@@ -80,11 +80,14 @@
   ([] (guest-mark (rows-now)))
   ([rows] (reduce (fn [h r] (if (= (.-w r) "") h (bit-xor h (check-sum (encode-text (str (.-a r) (.-w r))))))) 0 rows)))
 
-(defn title-for "The name of a planet, with the start of its address if you know another of that name." [r]
-  (let [n (if (some-text? (.-n r)) (.-n r) "A planet")]
+(defonce person-of (fn [_] ""))          ; what the player there wants to be called by us, see names.cljs
+(defn- planet-title [r]
+  (let [n (.trim (.replace (.-n r) (js/RegExp. "⌂" "g") "")) n (if (some-text? n) n "A planet")] ; the house is our mark, not theirs
     (if (.some (familiar-planets) #(and (not= (.-a %) (.-a r)) (= (.toLowerCase (.-n %)) (.toLowerCase n))))
       (str n " " (.slice (.-a r) 0 4))
       n)))
+(defn title-for "The name of a planet, with the start of its address if you know another of that name. Before it the player's own name, if we were given it." [r]
+  (let [who (person-of (.-a r))] (str who (when (some-text? who) " ⌂ ") (planet-title r))))
 
 ;; A card is the address and a check. It fits after the # of a link. An invitation
 ;; has the guest key between the two.
