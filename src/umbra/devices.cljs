@@ -377,7 +377,7 @@
           (not (and same y)) nil
           equal (count-as (both tally y) (progress))
           (and apart (not take)) (count-as (overrule tally y) (.-m tally)))
-        (if (and take (not (replace-home p {:k (.-k S) :y y} other)))
+        (if (and take (not (replace-home p {:k (.-k S) :y y :echo (not (or loaded apart))} other)))
           (leave (str no-room "this device has left."))
           (do
             (when take

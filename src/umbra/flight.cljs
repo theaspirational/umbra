@@ -17,7 +17,7 @@
             [umbra.sky :refer [salvage]]
             [umbra.sound :refer [bell say-line]]
             [umbra.space :refer [distance span gx gy adjacent free near sun-here in-dark? centre? title-of axis waygate at-gate]]
-            [umbra.state :refer [me wisp stage age clock stamp light notice shots target moved pending-gate rejoin held boost-finger
+            [umbra.state :refer [me wisp stage age clock stamp light notice shots target moved pending-gate beyond rejoin held boost-finger
                                  visible touches tapped map-open cx cy pan-x pan-y view-scale scale
                                  track rays hunters gatherers ring-now pilot-id weather resting?]]
             [umbra.voyage :refer [sun-spot]]))
@@ -142,7 +142,9 @@
       (compete dt)
       (sunshine dt)
       (if (and (pos? pending-gate) (at-gate))
-        (jump pending-gate)
+        (let [n pending-gate past beyond]
+          (sets! pending-gate 0, beyond nil)
+          (if past (past) (jump n)))
         (do
           (when (< (hypot (.-vx me) (.-vy me)) 0.35) (put! me vx 0, vy 0))
           (salvage)

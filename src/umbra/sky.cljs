@@ -12,7 +12,7 @@
 (defn base64 [bytes] (js/btoa (.join (js/Array.from bytes #(js/String.fromCharCode %)) "")))
 (defn from-base64 [s] (js/Uint8Array.from (js/atob s) #(.charCodeAt % 0)))
 
-;; ---------- linked devices with 4.15 and earlier ----------
+;; ---------- linked devices with 4.16 and earlier ----------
 ;; There a familiar woke stars, 512 bytes of them in a square, and such a device compares
 ;; them in one number with the relics. So what it sends is handed back as it came, or the
 ;; two would send each other everything again and again. This game has no stars: it shows

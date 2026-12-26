@@ -21,7 +21,7 @@
             [umbra.vault :refer [node node-open? open-box close-box put-in-box hurry boxes LARGE SMALL]]))
 
 ;; ---------- shelves ----------
-;; 0 to 15 hold squares with their relics, and the stars of 4.15 and earlier. 16 to 23 hold your planets, each
+;; 0 to 15 hold squares with their relics, and the stars of 4.16 and earlier. 16 to 23 hold your planets, each
 ;; with its keys, the planets it knows and its promises. 24 to 27 hold private messages,
 ;; which editions before them do not know. A long shelf goes on in more boxes, and all
 ;; boxes have one size.

@@ -33,7 +33,7 @@
             [umbra.stores :refer [keep-stores leave-soon]]
             [umbra.talk :refer [open-talk close-talk nearby]]
             [umbra.touch]
-            [umbra.travel :refer [go-home hit-gate open-gate]]
+            [umbra.travel :refer [go-home hit-gate open-gate show-ways]]
             [umbra.vault :refer [wake-node tend-boxes]]
             [umbra.visit :refer [visits away-soon]]))
 
@@ -55,6 +55,7 @@
     "carry" (show-chain)
     "deal" (show-deal)
     "letters" (show-mail)
+    "gate" (show-ways)
     "help" (let [s (who-is-here)] (when (not= (.-textContent ($ "who")) s) (text! "who" s)))
     nil))
 (set! panels/refresh #(info))

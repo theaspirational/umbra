@@ -12,9 +12,9 @@
             [umbra.rules :refer [law limits suns decide]]
             [umbra.sound :refer [bell chord say-line]]
             [umbra.space :refer [distance span cols rows per-sun inside in-dark? square-at zone gx gy title-of wealth planet-at radius mooring
-                                 away guarded? ripe pilot-fact fit-home hub-lift middle]]
+                                 away guarded? ripe pilot-fact fit-home hub-lift middle sx sy edge]]
             [umbra.state :refer [H me home stage age shards cargo rare vital warm hot-at woke-at track hunters rays shots light
-                                 port homing target moved home-save saved-at gone cx cy cent-y view-scale map-mix pilots others
+                                 port homing target moved home-save saved-at gone cx cy cent-y view-scale map-mix map-open depth pan-x pan-y rejoin pilots others
                                  shade came-at along voyage]]
             [umbra.voyage :refer [way-to landing resume think-twice]]))
 
@@ -86,16 +86,27 @@
 (defn save-soon [seconds] (when (zero? home-save) (set! home-save (+ age seconds))))
 
 ;; ---------- coming and going ----------
-(defn enter-home "At home, at rest." []
-  (sector (.-n home))
-  (let [m (mooring) p (planet-at stage)]
-    (arrive stage (.-x m) (.-y m))
-    (set! (.-a me) -0.9)
-    (set! port (.-n home))
-    (home-view)
-    (sets! view-scale (fit-home), map-mix 0)
-    (set! cent-y (middle view-scale))
-    (sets! cx (.-x p), cy (+ (.-y p) (/ (+ (- cent-y (/ H 2)) (hub-lift)) view-scale)))))
+(defn enter-home
+  "At home, at rest. With stay, a view from afar stays as far, and where it is if the planet is in it."
+  ([] (enter-home false))
+  ([stay]
+   (let [n (.-n home) far (and stay (> depth 0.025))
+         u (* (- (gx stage) (gx n)) span) v (* (- (gy stage) (gy n)) span) x (+ cx u) y (+ cy v)
+         m (mooring) p (planet-at n)]
+     (arrive n (.-x m) (.-y m))
+     (set! (.-a me) -0.9)
+     (set! port n)
+     (if far
+       (do (+! pan-x u) (+! pan-y v)
+           (sets! map-open true, cx x, cy y)
+           (when (edge (sx (.-x p)) (sy (.-y p)) 24)
+             (sets! pan-x (.-x p), pan-y (.-y p), cx (.-x p), cy (.-y p))))
+       (do (home-view)
+           (sets! view-scale (fit-home), map-mix 0)
+           (set! cent-y (middle view-scale))
+           (sets! cx (.-x p), cy (+ (.-y p) (/ (+ (- cent-y (/ H 2)) (hub-lift)) view-scale))))))))
+(defn unmoor "The light that came through a gate is still on the way, until it comes off here as after any flight." []
+  (when (pos? cargo) (sets! port 0, moved true, along 1)))
 
 (defn wake "At home, or where the last flight stopped." []
   (let [at (.-at home)]
@@ -201,7 +212,10 @@
                   (say-line (str "Armour needs " (:price short) " light · you have " shards) 2.4))))))
 
 ;; ---------- the way home ----------
-(defn head-home [] (home-view) (steer-to (away)) (sets! homing :home, voyage :home) (bell 392 0.5))
+(defn head-home "The view stays as it is." []
+  (steer-to (away))
+  (sets! homing :home, voyage :home, rejoin true)
+  (bell 392 0.5))
 
 (defn here "Where another pilot is, seen from this square." [p]
   #js {:x (- (.-x p) (* (gx stage) span)) :y (- (.-y p) (* (gy stage) span))})

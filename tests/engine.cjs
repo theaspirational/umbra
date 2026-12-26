@@ -21,7 +21,7 @@ const questions={
  square:()=>[['square',{depth:u(),own:int(2)}],skill('gardener',.4)],
  finished:()=>[['finished',{kind:of('asteroid','creature'),hits:1+int(9),depth:u(),of:int(4),rich:of(1,1,2,3)}]],
  caught:()=>[['caught',{kind:of('light','sunlight'),pieces:1+int(40)}]],
- gate:()=>[['gate',{sun:u(),of:int(4),apart:int(2)}],pilot()],
+ gate:()=>[['gate',{sun:u(),of:int(4),apart:int(2),planet:int(2)}],pilot()],
  road:()=>[['road',{seconds:of(.1,.14,1),chance:of(u(),u()*.02),raiders:int(4),people:of(0,0,int(5))}],pilot(),place(),skill('guard',2e3),skill('lamplighter',4),...Array.from({length:int(4)},(_,id)=>['raider',{id,gap:u()*2500,ground:u()*4000,age:u()*40,loot:of(0,int(90))}])],
  field:()=>[['field',{seconds:of(1,1.1),chance:of(u(),u()*.05),luck:of(u(),u()*.05),gatherers:int(4),rich:int(2),people:of(0,0,int(4))}],[...pilot().slice(0,1),{...pilot()[1],trips:int(9)}],place(),...Array.from({length:int(4)},(_,id)=>['gatherer',{id,gap:u()*4500,age:u()*180,load:int(80)}])],
  touch:()=>{let p=pilot();p[1].sunlight=int(p[1].load+1);return[['touch',{strength:1+int(30)}],p]},

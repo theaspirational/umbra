@@ -390,6 +390,16 @@ class Trip:
             say('pointerup',71,144);say('pointerup',72,236);v.setPointerCapture=keep;return 1})()""")
         w.wait('want>.5', 'two fingers that zoom', 5)
         w.game('(homeView(true),1)')
+        # From afar the way home, Find me and the boost are all at hand, and the way home comes no closer.
+        w.game("(port=0,cargo=30,arrive(tile(-6,2),0,0),homeView(true),moved=true,setDepth(2),1)")
+        w.wait("viewScale<scale*.2&&['nest','home','boost'].every(i=>!document.getElementById(i).hidden)", 'three buttons in a view from afar', 15)
+        self.picture(w, '13-from-afar')
+        w.press('nest')
+        time.sleep(1)
+        assert w.game('!!homing&&depth===2'), w.game('JSON.stringify([!!homing,depth])')
+        w.press('home')
+        w.wait('depth===0&&abs(viewScale/scale-1)<.3', 'Find me', 10)
+        w.game('(cargo=0,hunters.length=0,target=null,homing=null,homeView(true),1)')
         # What a long press or a second tap may not do: select the page or zoom it.
         styles = w.js("""JSON.stringify(Object.fromEntries(['view','boost','teams','trust','panel','close'].map(id=>{const s=getComputedStyle(document.getElementById(id));return [id,[s.webkitUserSelect||s.userSelect,s.touchAction,s.fontSize].join(' ')]})))""")
         self.tell('styles', styles)
@@ -532,6 +542,19 @@ class Trip:
         a.wait("guest&&guest.name==='Borshch'", 'arriving', 60)
         time.sleep(1)
         self.picture(a, '18-visit')
+        # Through a gate with a load: to the friend, and home.
+        for word, there in (('Visit', "guest&&guest.name==='Borshch'&&cargo===55"), ('Go home', 'port&&!cargo')):
+            a.game("(guest=null,port=0,arrive(tile(-6,2),0,0),homeView(true),moved=true,steerTo(waygate(stage)),1)")
+            a.wait('atGate()', 'the gate', 30)
+            kept = a.game("(hunters.length=0,cargo=55,rare=0,openGate(),shards)")
+            time.sleep(.4)
+            self.picture(a, '18-gate')
+            assert a.js("(s=>s.scrollWidth-s.clientWidth)(document.getElementById('panel'))") <= 0, 'the gate is wider than its page'
+            a.js("([...document.querySelectorAll('#gateList button')].find(b=>b.textContent==='"+word+"').click(),1)")
+            a.wait(there, word+' through a gate with a load', 30)
+            if word == 'Go home':
+                assert a.game('shards') >= kept+55, a.game('JSON.stringify([shards,cargo])')
+        self.tell('a gate', 'leads to a friend and home with a load')
 
     def promising(self, a, b):
         a.game(f"(guest=null,port=0,sector(tile(-6,2)),resetFlight(0,0),moved=true,openDeal('{b.game('ownKeys().address')}'),1)")

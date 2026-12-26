@@ -135,20 +135,22 @@
       (say-line (str "Flying to " (name-of l)) 2)
       (bell 392 0.5))))
 
-(defn go-there "Gates are open to those who carry nothing, but they do not reach across the dark." [l]
+(defn land-beside "At rest beside the planet, at once. What the spirit carries stays with it." [l]
+  (set! stage (.-n l))
+  (let [p (berth l)]
+    (arrive (.-n l) (.-x p) (.-y p)))
+  (put! me a -0.9)
+  (home-view)
+  (sets! port 0, guest l, moved true, shots #js [], light 0.6)
+  (sets! view-scale (fit-home (.-r l)), map-mix 0)
+  (set! cent-y (middle view-scale))
+  (sets! cx (.-x l), cy (+ (.-y l) (/ (+ (- cent-y (/ H 2)) (hub-lift)) view-scale)))
+  (dotimes [i 4] (bell (* 294 (pow 2 (/ i 3))) 1.2 (* i 0.1))))
+(defn go-there "At once for those who carry nothing, but not across the dark. With a load it is a flight, or takes a gate." [l]
   (if (or (and guest (= (.-a guest) (.-a l))) (pos? cargo) (< (distance me (from-here l)) 2500)
           (shut-by "heat" (.-n l)) (shut-by "dark" (.-n l)))
     (fly-there l)
-    (do (set! stage (.-n l))
-        (let [p (berth l)]
-          (arrive (.-n l) (.-x p) (.-y p)))
-        (put! me a -0.9)
-        (home-view)
-        (sets! port 0, guest l, moved true, shots #js [], light 0.6)
-        (sets! view-scale (fit-home (.-r l)), map-mix 0)
-        (set! cent-y (middle view-scale))
-        (sets! cx (.-x l), cy (+ (.-y l) (/ (+ (- cent-y (/ H 2)) (hub-lift)) view-scale)))
-        (dotimes [i 4] (bell (* 294 (pow 2 (/ i 3))) 1.2 (* i 0.1))))))
+    (land-beside l)))
 
 (defn call-on "At rest beside the planet of somebody else, the spirit is their guest." [dt]
   (when (not= settled (own-seats))       ; another planet of yours moved in here

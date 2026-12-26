@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-// The companion flies along and leaves nothing behind. What a familiar woke in 4.15 and
+// The companion flies along and leaves nothing behind. What a familiar woke in 4.16 and
 // earlier is neither read nor touched, and a linked device that still has it hears no contradiction.
 const load=require('./compat.cjs'),assert=require('node:assert/strict');
 const file=process.argv[2],local=new Map,opened=[];

@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: MPL-2.0
 // A bot with human-like delays flies whole trips, and the table says what they bring.
 // The numbers in the README come from here. It is a simulation, not data from players.
-//   python3 cljs.py tests && node tests/trips.cjs .dev/tests.html [trips a row] ['{"guard":1}'] [rows] [race: 0 leaves rich places to the gatherers]
+//   python3 cljs.py tests && node tests/trips.cjs .dev/tests.html [trips a row] ['{"guard":1}'] [rows] [race: 0 leaves rich places to the gatherers] [gates: 1 goes home through the nearest gate]
 const {Worker,isMainThread,workerData,parentPort}=require('node:worker_threads'),load=require('./compat.cjs');
 
 // How far out (1 is the edge), when to turn back, armour.
 const PLACES=[['Rim, no armour',.85,40,0],['Middle Ring, no armour',.5,90,0],['Inner edge, armour 1',.36,150,1],['Sun Ring, armour 2',.26,250,2],['Sun Ring, armour 3',.16,350,3],['Beside the sun, armour 4',.11,400,4],
  ['Around home, no armour',0,30,0],['Past the line, armour 2',.18,250,2]];
 
-const bot=`globalThis.bot={log:[],wait:0,phase:'home',saw:0,heed:1,step(X,FULL,dt,RACE){ // X 0 is the home square
+const bot=`globalThis.bot={log:[],wait:0,phase:'home',saw:0,heed:1,pass(){ // home through the gate of this square, or toward it first: two seconds to tap it and choose, while the flight stands still
+ const t=this.cur;if(pendingGate)return true;const w=waygate(stage);if(w.y>1e5||distance(me,away())<distance(me,w)+1500)return false;
+ openGate();travel(home.n,comeHome);if(!t.asked||t.t-t.asked>4)t.t+=2;t.asked=t.t;return true},
+step(X,FULL,dt,RACE,GATES){ // X 0 is the home square
  const B=this,has=typeof umbraDoor.sendCourier==='function',all=()=>wealth()+(has?home.sent:0);
  let t=B.cur;flight(dt);if(shots.length>6)shots.length=0;if(sparks.length>30)sparks.length=0;
  if(t){t.t+=dt;if(hunters.length>B.h)t.raids++;B.h=hunters.length;
@@ -25,9 +28,9 @@ const bot=`globalThis.bot={log:[],wait:0,phase:'home',saw:0,heed:1,step(X,FULL,d
  const near=hunters.filter(h=>!h.loot).sort((a,b)=>distance(a,me)-distance(b,me))[0];
  if(near&&!B.saw){B.saw=1;B.wait=.6+random()*1.6;B.heed=random()<.8;return}if(!hunters.length)B.saw=0;
  if(near&&B.heed&&distance(near,me)<800){ // run from it, boosting when it is close
-  let u=me.x-near.x,v=me.y-near.y,l=hypot(u,v)||1,q=away(),hx=q.x-me.x,hy=q.y-me.y,hl=hypot(hx,hy)||1;
+  let u=me.x-near.x,v=me.y-near.y,l=hypot(u,v)||1,q=away();if(GATES&&cargo>FULL*.5){if(atGate()&&B.pass())return;if(distance(me,q)>distance(me,waygate(stage))+1500)q=waygate(stage)}let hx=q.x-me.x,hy=q.y-me.y,hl=hypot(hx,hy)||1;
   // With home in sight and guards around it, straight there.
-  let k=has&&hl<2600?4:.7,ax=u/l+k*hx/hl,ay=v/l+k*hy/hl;steerTo(k>1&&hl<500?mooring():{x:me.x+ax*900,y:me.y+ay*900});
+  let k=has&&hl<2600?4:.7,ax=u/l+k*hx/hl,ay=v/l+k*hy/hl;if(GATES&&cargo>FULL*.5&&k>1){B.phase='back';if(B.pass()){boostFinger=me.energy>.15?1:null;B.wait=.3;return}}steerTo(k>1&&hl<500?mooring():{x:me.x+ax*900,y:me.y+ay*900});
   boostFinger=distance(near,me)<420&&me.energy>.15?1:null;B.wait=.3;B.phase=cargo>FULL*.5?'back':B.phase;return}
  const thief=hunters.find(h=>h.loot);if(thief&&B.heed&&distance(thief,me)<800){steerTo(thief);boostFinger=me.energy>.15?1:null;B.wait=.3;return}
  boostFinger=null;
@@ -44,10 +47,10 @@ const bot=`globalThis.bot={log:[],wait:0,phase:'home',saw:0,heed:1,step(X,FULL,d
    if(m&&d0<2600&&hypot(gx(stage)*span+m.x,gy(stage)*span+m.y)/(rim*span)>X-.09&&(X||stage===home.n)){let a=atan2(m.y-me.y,m.x-me.x),k=d0<200?0:d0-110;best={x:me.x+k*cos(a),y:me.y+k*sin(a)};if(!k){B.wait=.4;return}}}
   if(best)steerTo(best);else if(!target){let R=X||.8,a=atan2(gy(stage)*span+me.y,gx(stage)*span+me.x)+(random()<.5?-1:1)*.12/R;if(!X){steerTo({x:B.goal[0]-gx(stage)*span,y:B.goal[1]-gy(stage)*span});return}steerTo({x:cos(a)*X*rim*span-gx(stage)*span,y:sin(a)*X*rim*span-gy(stage)*span})}
   else if(random()<.05)target=null}
- if(B.phase==='back'){let q=away();steerTo(distance(me,q)<400?mooring():q);if(!cargo&&!port&&vital>.95){B.phase='go'}if(burn(sunward())||me.energy>.7)boostFinger=me.energy>.1?1:null}
+ if(B.phase==='back'){let q=away();if(!(GATES&&cargo&&B.pass()))steerTo(distance(me,q)<400?mooring():q);if(!cargo&&!port&&vital>.95){B.phase='go'}if(burn(sunward())||me.energy>.7)boostFinger=me.energy>.1?1:null}
 }}`;
 
-function fly({file,place:[name,X,FULL,arm],trips,crew,seed,race}){
+function fly({file,place:[name,X,FULL,arm],trips,crew,seed,race,gates}){
  const mulberry=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
  const maths=Object.create(Math),dice=mulberry(seed);for(const k of Object.getOwnPropertyNames(Math))maths[k]=Math[k];maths.random=dice;
  let square=0;
@@ -55,13 +58,13 @@ function fly({file,place:[name,X,FULL,arm],trips,crew,seed,race}){
  g('W=393;H=780;centX=196;centY=437;scale=viewScale=.6;online=false;settle()');g(bot);
  // Every trip starts rested at home, with the same armour and the same familiars.
  g(`bot.setup=()=>{enterHome();home.arm=${arm};home.trips=9;cargo=rare=0;vital=1;${X?'belts.clear();':''}${crew?`home.crew=${JSON.stringify(crew)};`:''}if('shade' in umbraDoor){home.called=0;shade=skill('weaver')}}`);
- for(let i=0;g('bot.log.length')<trips&&i<trips*600;i++)g(`for(let i=0;i<45;i++)bot.step(${X},${FULL},1/45,${race})`);
+ for(let i=0;g('bot.log.length')<trips&&i<trips*600;i++)g(`for(let i=0;i<45;i++)bot.step(${X},${FULL},1/45,${race},${gates})`);
  return JSON.parse(g('JSON.stringify(bot.log)'))
 }
 if(!isMainThread)parentPort.postMessage(fly(workerData));
 else{
- const [,,file,trips=60,crew,only,race=1]=process.argv,parts=4,cores=Math.max(1,require('node:os').availableParallelism()-1);
- const jobs=PLACES.flatMap((place,i)=>!(only?only.includes(i):i<6)?[]:Array.from({length:parts},(_,k)=>({i,file,place,trips:Math.ceil(trips/parts),crew:crew&&JSON.parse(crew),seed:77+i*100+k,race:+race})));
+ const [,,file,trips=60,crew,only,race=1,gates=0]=process.argv,parts=4,cores=Math.max(1,require('node:os').availableParallelism()-1);
+ const jobs=PLACES.flatMap((place,i)=>!(only?only.includes(i):i<6)?[]:Array.from({length:parts},(_,k)=>({i,file,place,trips:Math.ceil(trips/parts),crew:crew&&JSON.parse(crew),seed:77+i*100+k,race:+race,gates:+gates})));
  const logs=[];let next=0;
  const work=async()=>{while(next<jobs.length){const j=jobs[next++];(logs[j.i]||=[j.place[0]]).push(...await new Promise((ok,no)=>new Worker(__filename,{workerData:j}).once('message',ok).once('error',no)))}};
  Promise.all(Array.from({length:cores},work)).then(()=>{
