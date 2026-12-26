@@ -59,6 +59,8 @@
       (.-f t) (set! (.. t -f -hit) age)
       :else
       (let [h (.-h t)]                   ; a raider counts whole hits
+        (when (= how "pulse")            ; and a ring throws it back
+          (let [a (atan2 (- (.-y h) (.-y from)) (- (.-x h) (.-x from)))] (+! (.-vx h) (* 420 (cos a))) (+! (.-vy h) (* 420 (sin a)))))
         (set! (.-owed h) (+ (or (.-owed h) 0) (/ n (:raider (first (:toolbar law))))))
         (while (and (>= (.-owed h) 1) (.includes hunters h)) (set! (.-owed h) (dec (.-owed h))) (strike h))))))
 (defn- all-near! [from list reach n how]
@@ -147,7 +149,7 @@
 (defn sooner! "A caught spark shortens every wait." [n]
   (let [k (* n (:spark (first (:toolbar law))))] (doseq [r (js/Object.values ready)] (set! (.-at r) (- (.-at r) k)))))
 (defonce abroad (fn [_t _n]))      ; the friend's device has to do it, see aid.cljs
-(defn- refuse [why] (bell 165 0.3) (say-line why 2))
+(defn- refuse [why] (bell 165 0.3) (say-line why 2) nil)
 (defn use-skill! "What is on this place of the bar. An empty place does nothing here." [slot]
   (when (and (= visible "") (not (resting?)))
     (when-let [[t n] (aget (on-bar) slot)]

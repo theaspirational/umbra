@@ -71,7 +71,7 @@ for(let i=0;i<=1000;i++){
 for(let shown=0;shown<9000;shown++)assert.equal(big(`home.shown=${shown};ripe()`),old(`home.shown=${shown};ripe()`),'growth at '+shown);
 const both=s=>assert.equal(big(s),old(s),s);
 for(let n=1;n<=361;n++){both(`relic(${n}).grade+' '+deepOf(${n})+' '+ringOf(deepOf(${n}))`);if(old(`inside(${n})`))near(big(`squareRule(${n}).back`),old(`refill(${n})`),'regrowth in '+n,.02)}
-for(let xp=0;xp<4e5;xp+=997)both(`experience=${xp};level()`);
+for(let xp=0;xp<4e5;xp+=997)assert.equal(big(`relicPoints=${xp};level()`),old(`experience=${xp};level()`),xp+" XP");
 const rocks=g=>JSON.parse(g('JSON.stringify(Array.from({length:361},(_,i)=>i+1).filter(inside).flatMap(n=>belt(n).map(q=>[n,q.i,q.x,q.y,q.cap].join())))')),A=new Set(rocks(old)),B=new Set(rocks(big));
 const gone=[...A].filter(q=>!B.has(q)).length,came=[...B].filter(q=>!A.has(q)).length;assert(gone+came<=2);
 console.log('PASS heat, raiders, sunlight, growth, relics and regrowth as in v4.1.0. Of',A.size,'asteroids and creatures',gone,'gone,',came,'new');

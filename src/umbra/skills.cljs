@@ -102,7 +102,7 @@
         (number? why) (str why (if (= why 1) " more point" " more points") " higher up in this branch first")
         :else why))
 (defn- show-skill "The one that is chosen." []
-  (let [t (talent chosen) n (rank chosen) why (why-not t) active (pos? (:wait t)) full (= n (:most t))]
+  (let [t (talent chosen) n (rank chosen) why (why-not chosen) active (pos? (:wait t)) full (= n (:most t))]
     (text! "skillName" (title-of-skill chosen))
     (set! (.. ($ "skillName") -style -color) (tint-of chosen))
     (text! "skillRank" (str (if (pos? n) (str "Rank " n " of " (:most t)) (str (:most t) " ranks")) (if active (str " · ready again after " (round (wait-of t)) " s") " · works by itself")))
@@ -121,7 +121,7 @@
     (text! "treePoints" (cond (zero? left) "" (= left 1) "1 point to spend" :else (str left " points to spend")))
     (set! (.. ($ "treeFill") -style -width) (str (* 100 (progress-up)) "%"))
     (doseq [{:keys [name most wait] :as t} (talents)]
-      (let [b (nodes name) n (rank name) why (why-not t) line ($ (str "to-" name))]
+      (let [b (nodes name) n (rank name) why (why-not name) line ($ (str "to-" name))]
         (set! (.-className b) (str "skill" (when (zero? wait) " still") (cond (pos? n) " known" (nil? why) "" :else " shut") (when (nil? why) " open") (when (= name chosen) " chosen")))
         (when-let [mark (.-lastChild b)] (set! (.-textContent mark) (str n "/" most)))
         (.setAttribute b "aria-label" (str (title-of-skill name) ", " (if (pos? n) (str "rank " n " of " most) "not learned") (when (nil? why) ", can be learned")))
@@ -141,8 +141,8 @@
 (defmethod opened "skills" [_]
   (set! sure false)
   ;; Whoever comes with a point sees something to spend it on.
-  (when (and (zero? (rank chosen)) (pos? (points-left)) (some? (why-not (talent chosen))))
-    (when-let [t (some #(when (nil? (why-not %)) %) (talents))] (set! chosen (:name t))))
+  (when (and (zero? (rank chosen)) (pos? (points-left)) (some? (why-not chosen)))
+    (when-let [t (some #(when (nil? (why-not (:name %))) %) (talents))] (set! chosen (:name t))))
   (show-tree))
 (set! (.-onclick ($ "learnSkill")) (fn [] (when (learn-skill! chosen) (chord 523 #js [0 4 7 12] 1.1 0.06)) (show-tree)))
 (set! (.-onclick ($ "forget"))

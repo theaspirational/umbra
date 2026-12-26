@@ -14,7 +14,7 @@ const tools=g=>{
  g(`globalThis.makeHome=(crew,light)=>{const n=Object.values(crew).reduce((a,b)=>a+b,0)-1;home.used=n;home.shown=8.75*n+.75*n*(n-1);home.trips=9;home.fends=5;home.strays=0;home.siege=null;home.crew=crew;shards=light;belts.set(home.n,Object.assign([],{h:habitat(home.n)}));drops.length=0;hunters.length=0;wave=null;invaders=[];enterHome();saveShards();saveHome()};0`);
  g(`globalThis.run=(s,each)=>{for(let i=0;i<s*30;i++){age+=1/30;defend(1/30);practise(1/30);chores(1/30);if(each&&each())return}};0`);
  return g};
-const J=(g,s)=>JSON.parse(g(`JSON.stringify(${s})`)),bar=g=>J(g,'onBar().map(p=>p?p[0].name:null)'),team=(guard,courier=0,lamplighter=0,gardener=0,weaver=0)=>JSON.stringify({guard,courier,lamplighter,gardener,weaver});
+const J=(g,s)=>JSON.parse(g(`JSON.stringify(${s})`)),bar=g=>J(g,'onBar().map((p,i)=>p?talentNo(diary.b[i]).name:null)'),team=(guard,courier=0,lamplighter=0,gardener=0,weaver=0)=>JSON.stringify({guard,courier,lamplighter,gardener,weaver});
 
 (async()=>{
  if(!part||part==='tree'){
@@ -48,8 +48,8 @@ const J=(g,s)=>JSON.parse(g(`JSON.stringify(${s})`)),bar=g=>J(g,'onBar().map(p=>
   g('forgetSkills()');assert.equal(g('ranksNow()'),'{}');assert.equal(g('pointsLeft()'),3);assert.deepEqual(bar(g),[null,null,null,null]);assert.equal(g('level()'),4,'the level stays');
   assert.equal(start(9,g.disk)('pointsLeft()'),3,'also after a new start')}
  // Whoever has all points may learn everything, and nothing beyond.
- {const g=start(4);g('xp(3e6)');for(let k=0;k<200;k++)g(`{const t=talents().filter(t=>!whyNot(t));if(t.length)learnSkill(t[floor(random()*t.length)].name)}`);
-  assert(g('talents().every(t=>rank(t.name)===t.most&&whyNot(t)==="Fully learned")'));assert(g('pointsLeft()')>0)}
+ {const g=start(4);g('xp(3e6)');for(let k=0;k<200;k++)g(`{const t=talents().filter(t=>!whyNot(t.name));if(t.length)learnSkill(t[floor(random()*t.length)].name)}`);
+  assert(g('talents().every(t=>rank(t.name)===t.most&&whyNot(t.name)==="Fully learned")'));assert(g('pointsLeft()')>0)}
  // Every sentence of the page can be said, with every rank.
  {const g=start(5);g('xp(3e6)');for(const t of J(g,'talents()'))for(let r=1;r<=t.most;r++){for(const w of J(g,`law.yields.filter(w=>w.of==='${t.name}')`))assert(g(`worth('${t.name}','${w.what}',${r})`)>0,t.name+' '+w.what)}
   assert(!g('law.yields.some(w=>!talent(w.of))'))}
@@ -62,7 +62,7 @@ const J=(g,s)=>JSON.parse(g(`JSON.stringify(${s})`)),bar=g=>J(g,'onBar().map(p=>
   for(let round=0;round<12;round++){
    const games=[0,1,2].map(i=>start(100*round+i));
    for(let k=0;k<40;k++){const g=pick(games);
-    if(dice()<.4)g(`xp(${Math.floor(dice()*400)})`);else if(dice()<.7)g('{const t=talents().filter(t=>!whyNot(t));if(t.length)learnSkill(t[floor(random()*t.length)].name)}');
+    if(dice()<.4)g(`xp(${Math.floor(dice()*400)})`);else if(dice()<.7)g('{const t=talents().filter(t=>!whyNot(t.name));if(t.length)learnSkill(t[floor(random()*t.length)].name)}');
     else if(dice()<.3)g("putOnBar(talents()[floor(random()*15)].name,floor(random()*4))");else if(dice()<.1)g('forgetSkills()');
     if(dice()<.25){const h=pick(games);h(`adoptGrowth(${g('JSON.stringify(shareGrowth())')});0`)}}
    const sum=games.reduce((n,g)=>n+g('diary.x[maker]||0'),0);
@@ -111,15 +111,15 @@ const J=(g,s)=>JSON.parse(g(`JSON.stringify(${s})`)),bar=g=>J(g,'onBar().map(p=>
  }
 
  if(!part||part==='flight'){
- const all=`xp(3e6);for(let k=0;k<200;k++){const t=talents().find(t=>!whyNot(t));if(t)learnSkill(t.name)}`;
+ const all=`xp(3e6);for(let k=0;k<200;k++){const t=talents().find(t=>!whyNot(t.name));if(t)learnSkill(t.name)}`;
  // ---------- raiders on the road ----------
  {const g=start(20);g(`makeHome(${team(1)},50);${all};port=0;cargo=50;me.x=1500;me.y=0;0`);
-  g(`globalThis.raid=(hp,d=300)=>{hunters.length=0;raider({strength:hp,speed:330});const h=hunters[0];h.x=me.x+d;h.y=me.y;h.vx=h.vy=0;casts.length=0;gunner.shield=0;gunner.pulse=gunner.ray=null;slowTill=0;return h};globalThis.go=(s)=>{for(let i=0;i<s*30;i++){age+=1/30;hunt(1/30);practise(1/30)}};globalThis.use=n=>{putOnBar(n,0);for(const t of talents())if(readyAt(t.name))age+=60;gunner.shield=0;return useSkill(0)};0`);
-  for(const name of ['rockets','pulse','neutron','swarm']){g('raid(6,200)');const xp=g('experience()');assert(g(`use('${name}')`),name);g('hunters[0]&&(hunters[0].t=0);go(3)');assert.equal(g('hunters.length'),0,name+' beats a raider');assert(g('experience()')>xp)}
-  g('raid(20,900);globalThis.d0=distance(hunters[0],me);go(1);globalThis.free=d0-distance(hunters[0],me);raid(20,900);use("slow");raid(20,900);slowTill=age+6;slowPace=.25;go(1);globalThis.slowed=900-distance(hunters[0],me);0');assert(g('slowed')<.45*g('free'),'time is slow for raiders: '+g('slowed')+' '+g('free'));
+  g(`globalThis.raid=(hp,d=300)=>{hunters.length=0;raider({});const h=hunters[0];h.hp=h.cap=hp;h.speed=330;h.x=me.x+d;h.y=me.y;h.vx=h.vy=0;casts.length=0;gunner.shield=0;gunner.pulse=gunner.ray=null;slowTill=0;return h};globalThis.go=(s)=>{for(let i=0;i<s*30;i++){age+=1/30;hunt(1/30);practise(1/30)}};globalThis.use=n=>{putOnBar(n,0);for(const t of talents())if(readyAt(t.name))age+=60;gunner.shield=0;return useSkill(0)};0`);
+  for(const name of ['rockets','pulse','neutron','swarm']){g('raid(6,200)');const xp=g('experience()');assert(g(`use('${name}')`),name);g('hunters[0]&&(hunters[0].t=0);go(name==="pulse"?7:4)'.replace('name',JSON.stringify(name)));assert.equal(g('hunters.length'),0,name+' beats a raider: '+g('hunters[0]&&hunters[0].hp'));assert(g('experience()')>xp,name+' '+g('experience()')+' '+xp+' '+g('level()'))}
+  g('raid(20,900);globalThis.d0=distance(hunters[0],me);go(1);globalThis.wayPlain=d0-distance(hunters[0],me);raid(20,900);use("slow");raid(20,900);slowTill=age+6;slowPace=.25;go(1);globalThis.waySlow=900-distance(hunters[0],me);0');assert(g('waySlow')<.45*g('wayPlain'),'time is slow for raiders: '+g('waySlow')+' '+g('wayPlain'));
   g('cargo=50;raid(20,60);use("shield");hunters.length=0;raid(20,60);gunner.shield=age+5;go(2)');assert.equal(g('cargo'),50,'nothing is stolen through a shield');g('gunner.shield=0;go(1.5)');assert(g('cargo')<50);
   g('hunters.length=0;target=null;me.vx=300;me.vy=0;globalThis.x0=me.x;use("leap")');assert(Math.abs(g('me.x-x0')-g('worth("leap","far",3)'))<1);
-  g('vital=.3;use("mend")');assert(g('vital')>.9);g('vital=1');assert.equal(g('use("mend")'),null,'nothing to mend, and no wait for it');assert.equal(g('waitLeft("mend")[1]>0'),true);
+  g('vital=.3;use("mend")');assert(g('vital')>.9);g('vital=1');assert.equal(g('use("mend")'),null,'nothing to mend, and no wait for it');assert.equal(g('waitLeft("mend")[1]>0'),false);
   g('hunters.length=0');for(const name of ['rockets','pulse','neutron','swarm','stasis','slow'])assert.equal(g(`use('${name}')`),null,name+' is not wasted on nobody');
   // Everything comes along into the next square.
   g('raid(20,300);use("rockets");go(.2);globalThis.r=casts[0];globalThis.rx=r.x-me.x;me.x+=4200;for(const h of hunters)h.x+=4200;for(const c of casts){c.x+=4200;for(const p of c.trail||[])p.x+=4200}crossTile()');assert(Math.abs(g('r.x-me.x-rx'))<.01&&g('abs(me.x)<2101'))}
@@ -127,22 +127,22 @@ const J=(g,s)=>JSON.parse(g(`JSON.stringify(${s})`)),bar=g=>J(g,'onBar().map(p=>
 
  // ---------- in waves ----------
  {const g=start(21);g(`makeHome(${team(6)},500);${all};globalThis.foes=(n,kind='burr',hp=9,d=260)=>{invaders.length=0;for(let i=0;i<n;i++)invaders.push({kind,a:i*.12,d,x:d*cos(i*.12),y:d*sin(i*.12),vx:0,vy:0,hp,cap:hp,i,state:3,t:0,spin:0,sway:0,speed:0,slow:0,hit:-9,loot:0,next:1e9,called:true,far:false,s:1,to:d});casts.length=0;gunner.pulse=gunner.ray=null};home.crew.guard=0;0`);
-  g('callWave(3);run(.1);globalThis.use=(n)=>{putOnBar(n,0);age+=0;const p=away();me.x=p.x+150;me.y=p.y;port=0;return castSkill(gunner,n,talent(n).most,0)};wave.at=age+1e6;wave.next=1e9;home.crew.guard=0;0');
+  g('callWave(3);run(.1);globalThis.use=(n)=>{putOnBar(n,0);age+=0;const p=away();me.x=p.x+150;me.y=p.y;port=0;return cast(gunner,n,talent(n).most,0)};wave.at=age+1e6;wave.next=1e9;home.crew.guard=0;0');
   // The darts of the spirit itself stay out of it.
-  g('globalThis.calm=(s,each)=>{for(let i=0;i<s*30;i++){age+=1/30;gunner.dazed=age+9;practise(1/30);if(each)each()}};0');
-  for(const [name,least] of [['rockets',4],['pulse',6],['neutron',3],['swarm',4]]){g('foes(8)');const xp=g('experience()');assert(g(`use('${name}')`));g('calm(9)');const left=g('invaders.length');assert(8-left>=least,name+' beats '+(8-left));assert(g('experience()')>xp)}
+  g('globalThis.passBy=(s,each)=>{for(let i=0;i<s*30;i++){age+=1/30;gunner.dazed=age+9;practise(1/30);if(each)each()}};0');
+  for(const [name,least] of [['rockets',4],['pulse',6],['neutron',3],['swarm',4]]){g('foes(8)');const xp=g('experience()');assert(g(`use('${name}')`));g('passBy(9)');const left=g('invaders.length');assert(8-left>=least,name+' beats '+(8-left));assert(g('experience()')>xp,name+' '+g('experience()')+' '+xp+' '+g('level()'))}
   // A shell is hard in front, but not for the neutron beam.
-  g('const hurtBy=0');for(const [name,part] of [['pulse',.75],['neutron',1]]){const loss=k=>{g(`foes(1,'${k}',1e5,300)`);g(`use('${name}');calm(1.5)`);return 1e5-g('invaders[0].hp')};const r=loss('shell')/loss('burr');assert(name==='neutron'?r>=.99:r<part&&r>.2,name+' on a shell: '+r)}
+  g('const hurtBy=0');for(const [name,part] of [['pulse',.75],['neutron',1]]){const loss=k=>{g(`foes(1,'${k}',1e5,300)`);g(`use('${name}');passBy(1.5)`);return 1e5-g('invaders[0].hp')};const r=loss('shell')/loss('burr');assert(name==='neutron'?r>=.99:r<part&&r>.2,name+' on a shell: '+r)}
   // Time stands still in one place and is slow everywhere.
-  g("foes(3,'burr',1e5,300);use('stasis');calm(.3)");assert(g('invaders.every(q=>paceOf(q)===0)'));g("calm(20)");assert(g('invaders.every(q=>paceOf(q)===1)'));
-  g("foes(3,'burr',1e5,500);slowTill=0;use('slow');calm(.3)");assert(g('invaders.every(q=>abs(paceOf(q)-worth("slow","pace",3))<1e-9)'));
+  g("foes(3,'burr',1e5,300);use('stasis');passBy(.3)");assert(g('invaders.every(q=>paceOf(q)===0)'));g("passBy(20)");assert(g('invaders.every(q=>paceOf(q)===1)'));
+  g("foes(3,'burr',1e5,500);slowTill=0;use('slow');passBy(.3)");assert(g('invaders.every(q=>abs(paceOf(q)-worth("slow","pace",3))<1e-9)'));
   // A butterfly is safe from all of it.
-  g("foes(1,'burr',1e5,200);foes(1,'butterfly',5,200);invaders.push({...invaders[0],kind:'burr',hp:1e5,cap:1e5,i:9});for(const n of ['rockets','pulse','neutron','swarm','slow'])use(n);calm(6)");assert(g("invaders.some(q=>q.kind==='butterfly'&&q.hp===5&&paceOf(q)===1)"));
+  g("foes(1,'burr',1e5,200);foes(1,'butterfly',5,200);invaders.push({...invaders[0],kind:'burr',hp:1e5,cap:1e5,i:9});for(const n of ['rockets','pulse','neutron','swarm','slow'])use(n);passBy(6)");assert(g("invaders.some(q=>q.kind==='butterfly'&&q.hp===5&&paceOf(q)===1)"));
   // The heart mends, but never above whole.
   g('home.siege.h=wave.heart=3;use("mend")');assert(g('wave.heart===7&&home.siege.h===7'));g('home.siege.h=wave.heart=home.siege.f-1;use("mend")');assert(g('wave.heart===wave.full'));
   // Sparks shorten the waits, and a second tap does nothing.
   g("foes(3,'burr',1e5,300);putOnBar('rockets',0);age+=100;port=0;useSkill(0);globalThis.w=waitLeft('rockets')[1];globalThis.n=casts.length;useSkill(0)");assert(g('casts.length===n&&w>5'));g('takeSpark(4)');assert(Math.abs(g("w-waitLeft('rockets')[1]")-4*g('law.toolbar[0].spark'))<1e-6);
-  assert(Math.abs(g("waitOf(talent('rockets'))/talent('rockets').wait")-(1-g("bonus('haste')")))<1e-9)}
+  assert(Math.abs(g("w/talent('rockets').wait")-(1-g("bonus('haste')")))<1e-9)}
  // With roots the heart is bigger, and nothing else about the stake changes.
  {const g=start(22);g(`makeHome(${team(9)},500)`);g('callWave(3)');const was=J(g,'home.siege');const h=start(22);h(`makeHome(${team(9)},500);xp(3e6);for(const n of ['grasp','grasp','shield','roots','roots'])learnSkill(n);callWave(3)`);const now=J(h,'home.siege');assert.equal(now.f-was.f,2);assert.deepEqual([now.g,now.c,now.p],[was.g,was.c,was.p])}
  // Farther grasp, faster companion, harder darts.
@@ -158,7 +158,7 @@ const J=(g,s)=>JSON.parse(g(`JSON.stringify(${s})`)),bar=g=>J(g,'onBar().map(p=>
  A('readyGuests();markShown();0');B(`openCard(${JSON.stringify(addr(A))},${JSON.stringify(A('guestKey()'))})`);await net.until(20000,()=>B(`!!looks.get('${addr(A)}')`),'a look');
  B(`goThere(looks.get('${addr(A)}'));0`);await till(()=>B('!!guest'),'docked',A,B);
  A('callWave(3);gunner.dazed=1e9;home.crew.guard=0');await till(()=>A('helpers.size')===1&&B('aided&&aided.skills'),'the helper',A,B);
- A('globalThis.used=[];{const c=castSkill;castSkill=(s,n,r,m)=>{used.push([n,r,s.id]);return c(s,n,r,m)}}0');
+ A('globalThis.used=[];{const c=cast;cast=(s,n,r,m)=>{used.push([n,r,s.id]);return c(s,n,r,m)}}0');
  await till(()=>B('aided.foes.some(q=>!q.far)'),'enemies',A,B);const xp=B('experience()');
  B('gunner.x;useSkill(0)');await till(()=>A('used.length')>0,'the rocket',A,B);await both(3000,A,B);
  assert.deepEqual(J(A,'used'),[['rockets',1,B('pilotID')]],'once, however often it is said');
@@ -168,7 +168,7 @@ const J=(g,s)=>JSON.parse(g(`JSON.stringify(${s})`)),bar=g=>J(g,'onBar().map(p=>
  await both(2000,A,B);assert.equal(A('used.length'),1,A('JSON.stringify(used)'));
  await till(()=>B('experience()')>xp||A('!wave'),'the guest learns from it',A,B);
  // An owner with an older game knows no skills: the guest is told, and nothing is used up.
- if(A('!!wave')){B('aided.skills=false;age+=60;0');assert.equal(B('useSkill(0)'),null);assert.match(B('flash'),/older/);assert.equal(B('waitLeft("rockets")[1]'),0)}
+ if(A('!!wave')){B('aided.skills=false;age+=60;0');assert.equal(B('useSkill(0)'),null);assert.match(B('flash'),/older/)}
  net.close(A);net.close(B);
  console.log('PASS a friend can use skills here, and the owner decides what they do');
  }

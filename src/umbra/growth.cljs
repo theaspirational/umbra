@@ -74,8 +74,8 @@
 (defn rank "How far this skill is learned, 0 if it is not." [name] ((in-force) name 0))
 (defn points-left [] (max 0 (- (dec (level)) (reduce + (vals (in-force))))))
 (defn bonus "The share a skill adds that works by itself, 0 without it." ([name] (bonus name "share")) ([name what] (let [n (rank name)] (if (pos? n) (worth name what n) 0))))
-(defn why-not "What stands in the way of the next rank, in a few words, or nil." [t]
-  (let [have (in-force) short (- (:spent t) (spent-above t have))]
+(defn why-not "What stands in the way of the next rank, in a few words, or nil." [name]
+  (let [t (talent name) have (in-force) short (- (:spent t) (spent-above t have))]
     (cond (>= (have (:name t) 0) (:most t)) "Fully learned"
           (and (not= "none" (:after t)) (zero? (have (:after t) 0))) :after
           (pos? short) short
@@ -155,7 +155,7 @@
     (settle!)))
 (defn learn-skill! "One point. A new skill that has to be used goes to a free place on the bar." [name]
   (let [t (talent name)]
-    (when (nil? (why-not t))
+    (when (nil? (why-not name))
       (let [n (inc (rank name)) free (.findIndex (on-bar) nil?)]
         (aset (.-r diary) (:number t) n)
         (when (and (= n 1) (pos? (:wait t)) (>= free 0) (not (.includes (.-b diary) (:number t))))

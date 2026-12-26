@@ -291,7 +291,7 @@ console.log('PASS a short and a long tail without jumps');
 // One relic per square, kept as a moon.
 const box=shelf(),k=start(box);
 k('sector(tile(-6,2));artifact=relic(stage);resetFlight(artifact.x+155,artifact.y);steerTo(artifact)');fly(k,3);
-assert(k('archive.size===1&&!findable()&&experience===graded(artifact.grade).points'));
+assert(k('archive.size===1&&!findable()&&experience()===graded(artifact.grade).points'));
 k('salvage()');assert.equal(k('archive.size'),1);
 assert.equal(start(box)('archive.size'),1);
 console.log('PASS relics');

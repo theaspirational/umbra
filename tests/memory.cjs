@@ -15,7 +15,7 @@ a('steerTo({x:900,y:-20})');for(let i=0;i<60;i++){a('for(let i=0;i<6;i++)flight(
 a('arrive(tile(-5,2),700,-300)');assert(gap()<50,'and is there at once after a jump');
 a('for(let i=0;i<90;i++)flight(1/90);saveHome();saveRelics()');
 assert.equal(local.get(key),woken);assert.deepEqual([...local.keys()].filter(k=>k.includes('m1/')),[key]);assert.deepEqual(opened,[]);
-assert.equal(a('oldStars.size+experience+archive.size'),0,'it counts for nothing');
+assert.equal(a('oldStars.size+experience()+archive.size'),0,'it counts for nothing');
 console.log('PASS the companion flies along, and what earlier versions kept stays as it was');
 
 // What a linked device sends is joined in any order, and one number tells when both have the same.

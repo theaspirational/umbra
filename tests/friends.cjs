@@ -62,7 +62,7 @@ assert(Math.abs(p.x-(-6*4200+300))<1&&Math.abs(p.y-(2*4200-200))<1);
 assert(p.arm===3&&p.tail===47&&p.gold===12&&p.call===b('callsign(pilotID)'));
 const packetOf=g=>[...g('encode(self())')].slice(10).join();
 const look=packetOf(b);
-b('shards=987654;vital=.31;home.name="Vasyl home";home.grown=[{k:1,l:2}];home.spent=5000;experience=9999');
+b('shards=987654;vital=.31;home.name="Vasyl home";home.grown=[{k:1,l:2}];home.spent=5000;relicPoints=9999');
 assert.equal(packetOf(b),look,'private numbers never change a packet');
 b('sector(tile(-6,2));resetFlight(2000,0);me.vx=240;port=0');
 let worst=0;
