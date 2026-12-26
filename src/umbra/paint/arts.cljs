@@ -108,7 +108,7 @@
   (let [r (/ s 2) color (tint-of name) [part seconds] (wait-left name) rest (pos? part) top (/ PI -2) now (- age (or (arts/ready-at name) -9))]
     (when (and (not rest) (< 0 now 0.7)) (flare x y (* s (+ 1 now)) color (- 0.9 now)))
     (box (- x r) (- y r) s s (* s 0.28) (if hover "#1b3444f0" "#0a1424e6") (if rest "#a7d4fa30" color))
-    (draw-icon name x y (* s 0.68) (if rest "#8fa3ba88" white) 1.7)
+    (draw-icon name x y (* s 0.68) (if rest "#a9bdd3cc" white) 1.7)
     (when rest
       (saved
        (.beginPath c)
@@ -118,7 +118,7 @@
        (.moveTo c x y)
        (.arc c x y s (+ top (* T (- 1 part))) (+ top T))
        (.closePath c)
-       (set! (.-fillStyle c) "#02060cb8")
+       (set! (.-fillStyle c) "#02060c99")
        (.fill c))
       (label (str (ceil seconds)) x (+ y 0.5) (* s 0.36) white "center" 700))))
 (defn draw-free-place [x y s hover] (box (- x (/ s 2)) (- y (/ s 2)) s s (* s 0.28) (if hover "#1b3444c8" "#0a142499") "#a7d4fa30"))

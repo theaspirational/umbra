@@ -242,7 +242,7 @@
 (defn- bar-now? "Is the level at the bottom of the screen, with the skills beside it?" []
   (not (or clean (not= visible "") (too-early? "rise") (and (adrift) (or loose (not fighting))))))
 (defn- bar-place "Between the round buttons, or above them where the screen is narrow: size of a place, how much higher than the buttons, half of the badge." []
-  (let [[side _ r] (corner) room (- W (* 2 (+ side r 7))) s (min 46 (/ (- room 48) 4)) b (if compact 16 18)]
+  (let [[side _ r] (corner) room (- W (* 2 (+ side r 7))) s (min 46 (/ (- room 64) 4)) b (if compact 16 18)]
     (if (< s 36) [(min 46 (/ (- W 80) 4)) 66 b] [s 0 b])))
 (defn- skill-bar "The level in the middle at the bottom, and the skills that were put beside it." []
   (let [here (bar-now?) list (on-bar) any (and here (.some list some?))]

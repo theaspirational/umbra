@@ -37,7 +37,7 @@
 (defonce changed (fn []))                ; something here is new, see arts.cljs and hud.cljs
 
 ;; ---------- experience and level ----------
-(defn experience [] (+ relic-points (.reduce (js/Object.values (.-x diary)) + 0)))
+(defn experience [] (+ relic-points (.reduce (js/Object.values (.-x diary)) (fn [a b] (+ a b)) 0)))
 (defn- levels-law [] (first (:levels law)))
 (defn level-at [points] (let [{:keys [most] each :points} (levels-law)] (min most (inc (floor (sqrt (/ points each)))))))
 (defn level [] (level-at (experience)))
@@ -53,7 +53,7 @@
 (defn talent [name] (some #(when (= name (:name %)) %) (talents)))
 (defn talent-no [n] (some #(when (= n (:number %)) %) (talents)))
 (defn worth "What a skill is good for with this rank." [name what rank]
-  (let [{:keys [more] from :first} (remembered (str "worth " name " " what) (fn [] (some #(when (and (= name (:of %)) (= what (:what %))) %) (:worth law))))]
+  (let [{:keys [more] from :first} (remembered (str "worth " name " " what) (fn [] (some #(when (and (= name (:of %)) (= what (:what %))) %) (:yields law))))]
     (+ from (* more (dec rank)))))
 
 (defn- spent-above [t have] (reduce + (map #(if (and (= (:branch %) (:branch t)) (< (:tier %) (:tier t))) (have (:name %) 0) 0) (talents))))

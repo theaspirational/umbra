@@ -23,7 +23,7 @@
   (slot spent (type NUMBER))     ; points in the tiers above it, in the same branch
   (slot wait (type NUMBER)))     ; seconds until it can be used again. 0: it works by itself
 
-(deftemplate worth "What a rank of a skill is good for"
+(deftemplate yields "What a rank of a skill is good for"
   (slot of)
   (slot what)
   (slot first (type NUMBER))     ; with the first rank
@@ -46,57 +46,57 @@
 
   ; Fire: strike harder
   (talent (name rockets) (number 1) (branch fire) (tier 1) (side 0) (most 3) (after none) (spent 0) (wait 13))
-  (worth (of rockets) (what count) (first 1) (more 1))
-  (worth (of rockets) (what darts) (first 16) (more 1))         ; each strikes like so many darts
-  (worth (of rockets) (what blast) (first 120) (more 10))       ; everything so near to where it bursts
-  (worth (of rockets) (what reach) (first 900) (more 0))
+  (yields (of rockets) (what count) (first 1) (more 1))
+  (yields (of rockets) (what darts) (first 16) (more 1))         ; each strikes like so many darts
+  (yields (of rockets) (what blast) (first 120) (more 10))       ; everything so near to where it bursts
+  (yields (of rockets) (what reach) (first 900) (more 0))
   (talent (name keen) (number 2) (branch fire) (tier 1) (side 1) (most 5) (after none) (spent 0) (wait 0))
-  (worth (of keen) (what share) (first 0.12) (more 0.12))       ; harder darts, a faster companion
+  (yields (of keen) (what share) (first 0.12) (more 0.12))       ; harder darts, a faster companion
   (talent (name pulse) (number 3) (branch fire) (tier 2) (side 0) (most 3) (after rockets) (spent 1) (wait 24))
-  (worth (of pulse) (what seconds) (first 5) (more 1))
-  (worth (of pulse) (what every) (first 0.5) (more 0))
-  (worth (of pulse) (what darts) (first 2.2) (more 0.4))
-  (worth (of pulse) (what reach) (first 220) (more 25))
+  (yields (of pulse) (what seconds) (first 5) (more 1))
+  (yields (of pulse) (what every) (first 0.5) (more 0))
+  (yields (of pulse) (what darts) (first 2.2) (more 0.4))
+  (yields (of pulse) (what reach) (first 220) (more 25))
   (talent (name splinters) (number 4) (branch fire) (tier 3) (side 1) (most 3) (after keen) (spent 3) (wait 0))
-  (worth (of splinters) (what darts) (first 1.5) (more 1))      ; for everything near one that breaks
-  (worth (of splinters) (what reach) (first 95) (more 10))
+  (yields (of splinters) (what darts) (first 1.5) (more 1))      ; for everything near one that breaks
+  (yields (of splinters) (what reach) (first 95) (more 10))
   (talent (name neutron) (number 5) (branch fire) (tier 4) (side 0.5) (most 3) (after pulse) (spent 5) (wait 28))
-  (worth (of neutron) (what seconds) (first 3) (more 0.5))
-  (worth (of neutron) (what darts) (first 13) (more 2.5))       ; a second, for everything on its line
-  (worth (of neutron) (what reach) (first 760) (more 0))
+  (yields (of neutron) (what seconds) (first 3) (more 0.5))
+  (yields (of neutron) (what darts) (first 13) (more 2.5))       ; a second, for everything on its line
+  (yields (of neutron) (what reach) (first 760) (more 0))
 
   ; Time: be faster than they are
   (talent (name slow) (number 6) (branch time) (tier 1) (side 0) (most 3) (after none) (spent 0) (wait 28))
-  (worth (of slow) (what seconds) (first 5) (more 1.5))
-  (worth (of slow) (what pace) (first 0.35) (more -0.05))       ; what is left of their speed
+  (yields (of slow) (what seconds) (first 5) (more 1.5))
+  (yields (of slow) (what pace) (first 0.35) (more -0.05))       ; what is left of their speed
   (talent (name haste) (number 7) (branch time) (tier 1) (side 1) (most 5) (after none) (spent 0) (wait 0))
-  (worth (of haste) (what share) (first 0.07) (more 0.07))      ; of every wait
+  (yields (of haste) (what share) (first 0.07) (more 0.07))      ; of every wait
   (talent (name leap) (number 8) (branch time) (tier 2) (side 0) (most 3) (after slow) (spent 1) (wait 9))
-  (worth (of leap) (what far) (first 380) (more 90))
-  (worth (of leap) (what safe) (first 1) (more 0.25))           ; seconds in which nothing touches it afterwards
+  (yields (of leap) (what far) (first 380) (more 90))
+  (yields (of leap) (what safe) (first 1) (more 0.25))           ; seconds in which nothing touches it afterwards
   (talent (name echo) (number 9) (branch time) (tier 3) (side 1) (most 3) (after haste) (spent 3) (wait 0))
-  (worth (of echo) (what share) (first 0.15) (more 0.15))       ; everything that lasts, lasts longer
+  (yields (of echo) (what share) (first 0.15) (more 0.15))       ; everything that lasts, lasts longer
   (talent (name stasis) (number 10) (branch time) (tier 4) (side 0.5) (most 3) (after leap) (spent 5) (wait 34))
-  (worth (of stasis) (what seconds) (first 4) (more 0.75))
-  (worth (of stasis) (what reach) (first 210) (more 30))
-  (worth (of stasis) (what far) (first 700) (more 0))           ; it opens around the nearest one within this
+  (yields (of stasis) (what seconds) (first 4) (more 0.75))
+  (yields (of stasis) (what reach) (first 210) (more 30))
+  (yields (of stasis) (what far) (first 700) (more 0))           ; it opens around the nearest one within this
 
   ; Light: stay well, and let others help
   (talent (name shield) (number 11) (branch light) (tier 1) (side 0) (most 3) (after none) (spent 0) (wait 26))
-  (worth (of shield) (what seconds) (first 4) (more 1.5))
+  (yields (of shield) (what seconds) (first 4) (more 1.5))
   (talent (name grasp) (number 12) (branch light) (tier 1) (side 1) (most 5) (after none) (spent 0) (wait 0))
-  (worth (of grasp) (what share) (first 0.15) (more 0.15))      ; light and sparks come from further away
+  (yields (of grasp) (what share) (first 0.15) (more 0.15))      ; light and sparks come from further away
   (talent (name mend) (number 13) (branch light) (tier 2) (side 0) (most 3) (after shield) (spent 1) (wait 50))
-  (worth (of mend) (what heart) (first 2) (more 1))             ; pieces of the planet's heart, in a called wave
-  (worth (of mend) (what health) (first 0.4) (more 0.2))        ; and everywhere, of the own glow
+  (yields (of mend) (what heart) (first 2) (more 1))             ; pieces of the planet's heart, in a called wave
+  (yields (of mend) (what health) (first 0.4) (more 0.2))        ; and everywhere, of the own glow
   (talent (name roots) (number 14) (branch light) (tier 3) (side 1) (most 3) (after grasp) (spent 3) (wait 0))
-  (worth (of roots) (what heart) (first 1) (more 1))            ; more pieces in the heart of the planet
+  (yields (of roots) (what heart) (first 1) (more 1))            ; more pieces in the heart of the planet
   (talent (name swarm) (number 15) (branch light) (tier 4) (side 0.5) (most 3) (after mend) (spent 5) (wait 42))
-  (worth (of swarm) (what count) (first 3) (more 1))
-  (worth (of swarm) (what seconds) (first 11) (more 2))
-  (worth (of swarm) (what pause) (first 0.5) (more 0))          ; of each, between two shots
-  (worth (of swarm) (what darts) (first 1.3) (more 0.2))
-  (worth (of swarm) (what reach) (first 460) (more 0)))
+  (yields (of swarm) (what count) (first 3) (more 1))
+  (yields (of swarm) (what seconds) (first 11) (more 2))
+  (yields (of swarm) (what pause) (first 0.5) (more 0))          ; of each, between two shots
+  (yields (of swarm) (what darts) (first 1.3) (more 0.2))
+  (yields (of swarm) (what reach) (first 460) (more 0)))
 
 ; ---------- what does it teach? ----------
 (deftemplate fallen "An enemy is beaten"

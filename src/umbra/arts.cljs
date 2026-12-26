@@ -146,7 +146,7 @@
 (defn wait-of "Seconds until it can be used again, with the skill that shortens every wait." [t] (* (:wait t) (- 1 (bonus "haste"))))
 (defn sooner! "A caught spark shortens every wait." [n]
   (let [k (* n (:spark (first (:toolbar law))))] (doseq [r (js/Object.values ready)] (set! (.-at r) (- (.-at r) k)))))
-(defonce abroad (fn [_t _n _more]))      ; the friend's device has to do it, see aid.cljs
+(defonce abroad (fn [_t _n]))      ; the friend's device has to do it, see aid.cljs
 (defn- refuse [why] (bell 165 0.3) (say-line why 2))
 (defn use-skill! "What is on this place of the bar. An empty place does nothing here." [slot]
   (when (and (= visible "") (not (resting?)))
@@ -155,7 +155,7 @@
         (cond
           (pos? (first (wait-left name))) (bell 165 0.2)
           (and (= name "mend") (not friends) (>= vital 0.995) (nil? (mendable))) (refuse "Nothing to mend")
-          (and friends (not (#{"leap"} name)) (false? (abroad t n more))) (refuse "Your friend's game is older and does not know skills")
+          (and friends (not (#{"leap"} name)) (false? (abroad t n))) (refuse "Your friend's game is older and does not know skills")
           (not (cast! gunner name n more)) (refuse "Nobody is near enough")
           :else (do (aset ready name #js {:at (+ age (wait-of t)) :all (wait-of t)}) true))))))
 (defn use-for "A friend who helps here used one." [s number n]
