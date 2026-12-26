@@ -383,6 +383,9 @@ class Trip:
         rows = "document.querySelectorAll('#mightList button')"
         w.js(f"({rows}[3].click(),1)")
         assert w.game('!wave') and w.js(f"{rows}[3].textContent") == 'Begin', 'all the light at stake, and no second question'
+        w.js("(document.querySelectorAll('#panel details').forEach(d=>d.open=true),1)")
+        assert w.js("(s=>s.scrollWidth<=s.clientWidth)(document.getElementById('panel'))"), 'the page of the strengths is wider than the screen'
+        assert w.js(f"(b=>[...b].every(b=>(r=>r.height>=40&&r.right<=innerWidth)(b.getBoundingClientRect())))({rows})"), 'a button that a finger can not hit'
         w.js(f"({rows}[2].click(),1)")
         w.wait("wave&&wave.call===3&&visible===''", 'the called wave', 5)
         assert w.game('home.siege.g===204'), w.game('JSON.stringify(home.siege)')
