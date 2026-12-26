@@ -414,7 +414,8 @@ class Trip:
         self.picture(w, '13-from-afar')
         w.press('nest')
         time.sleep(1)
-        assert w.game('!!homing&&depth===2'), w.game('JSON.stringify([!!homing,depth])')
+        # The planet may stand in this very square. Then the spirit just steers for it.
+        assert w.game('!!target&&depth===2'), w.game('JSON.stringify([!!homing,!!target,depth])')
         w.press('home')
         w.wait('depth===0&&abs(viewScale/scale-1)<.3', 'Find me', 10)
         w.game('(cargo=0,hunters.length=0,target=null,homing=null,homeView(true),1)')
