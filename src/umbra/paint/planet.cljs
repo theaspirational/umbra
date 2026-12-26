@@ -10,11 +10,12 @@
             [umbra.crew :refer [jobs idle-count escort-size]]
             [umbra.paint.crew :refer [draw-orbits colour-of]]
             [umbra.lang :refer [min max abs cos sin atan2 sqrt log2 pow floor round each *! sets!]]
+            [umbra.lens :refer [home-view]]
             [umbra.neighbours :refer [looks moons-of from-here fly-there name-of]]
             [umbra.rules :refer [suns]]
             [umbra.sky :refer [tint]]
             [umbra.space :refer [distance span near sx sy edge away radius lights at-home adrift wealth]]
-            [umbra.state :refer [c W H me home stage age shards less-motion compact view-scale clean taps guest along]]))
+            [umbra.state :refer [c W H me home stage age shards less-motion compact view-scale clean taps guest along port]]))
 
 ;; ---------- what grew ----------
 ;; 0,0 is the ground and up is negative. t is the time, sway the wind.
@@ -272,4 +273,4 @@
           (house px py 0.8 ice)
           (label (if (adrift) (.-name home) (shown-distance (distance me q)))
                  (clamp px 38 (- W 38)) (+ py (if (> dy (abs dx)) -20 19)) 10.5 ice "center" 600 true)
-          (.push taps #js {:x px :y py :r 27 :f #(head-home)}))))))
+          (.push taps #js {:x px :y py :r 27 :f #(if (pos? port) (home-view) (head-home))}))))))

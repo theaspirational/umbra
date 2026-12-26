@@ -8,7 +8,7 @@ function page(html,url,extras){
  return vm.createContext({
   location:new URL(url),performance,crypto:webcrypto,atob,btoa,TextEncoder,TextDecoder,console,URL,
   matchMedia:()=>({matches:false}),clearTimeout(){},setTimeout(){},
-  document:{documentElement:{outerHTML:html.slice(html.indexOf("<html"))},hidden:false,getElementById:id=>nodes[id]||=({getContext:()=>({}),textContent:"",value:"",style:{},focus(){},blur(){},replaceChildren(){}}),addEventListener(){}},
+  document:{documentElement:{outerHTML:html.slice(html.indexOf("<html"))},hidden:false,getElementById:id=>nodes[id]||=({getContext:()=>({}),textContent:"",value:"",style:{},focus(){},blur(){},replaceChildren(){}}),createElement:()=>({append(){},replaceChildren(){},style:{}}),addEventListener(){}},
   addEventListener(){},setInterval(){},window:{},...extras
  });
 }

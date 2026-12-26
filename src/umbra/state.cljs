@@ -35,6 +35,7 @@
 (defonce target nil)              ; the point to fly to
 (defonce moved false)
 (defonce pending-gate 0)
+(defonce beyond nil)              ; what the gate does if it leads to a planet, and not to another gate
 (defonce homing nil)              ; :home, a pilot, a planet or a sun to fly to, or nothing
 (defonce held (js/Set.))          ; keys that are down
 (defonce boost-finger nil)

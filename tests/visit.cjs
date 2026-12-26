@@ -43,6 +43,17 @@ const fly=(g,seconds)=>{for(let i=0;i<seconds*30&&!g('!!guest');i++){net.stamp+=
  for(let i=0;i<90;i++)B('flight(1/30)');assert(B('Math.hypot(me.x-guest.x,me.y-guest.y)>guest.r+60&&!!guest'),'and rests beside it');
  near(B,300);B('flight(.1)');assert(B('!guest'));B('cargo=40');B(`goThere(looks.get('${addr(A)}'))`);assert(B('!guest&&!!homing'),'with a load it is a flight');fly(B,400);
  assert(B(`guest?.a==='${addr(A)}'`),'that arrives '+B('JSON.stringify([stage,me.x,me.y,target,!!homing,cargo,vital,looks.get("'+addr(A)+'")])'));
+ // Any gate leads there with the load, which stays the guest's own.
+ near(B,300);B('flight(.1);globalThis.listOf=[];planetRow=(...a)=>(listOf.push(a),{});cargo=40;shards=3;steerTo(waygate(stage))');for(let i=0;i<400&&!B('atGate()');i++)B('flight(1/30)');
+ const way=()=>B(`(()=>{openGate();listOf=[];$('gateList').textContent='';showWays();return 0})()`);way();
+ B(`$('gateList').replaceChildren=(...a)=>{globalThis.rowCount=a.length};cargo=41;panel();shards=4;openGate()`);assert(B(`rowCount===2&&listOf.at(-1)[0]==='Solanum'&&listOf.at(-1)[3]==='Visit'&&!listOf.at(-1)[2]`),B('JSON.stringify(listOf)'));
+ B('hunters=[];cargo=41;listOf.at(-1)[4]()');assert(B(`guest?.a==='${addr(A)}'&&stage===${seen.n}&&cargo===41&&shards===4&&port===0`),'with a load through the gate');B('for(let i=0;i<30;i++)flight(1/30)');assert(B(`guest&&cargo===41&&shards===4`),'and it does not come off there');
+ B('saveHome()');{const x=await net.open(file,{disk:net.disk(Object.fromEntries(B.disk.m)),online:false,kind:'laptop'});assert(x(`cargo===41&&stage===${seen.n}`));net.close(x)}
+ // Too hot for the armour is too hot through a gate as well, and what was forgotten on the way leads nowhere.
+ near(B,300);B(`flight(.1);globalThis.kept=looks.get('${addr(A)}');kept.n=tile(1,0);panel();openGate()`);assert(B('/too hot/.test(listOf.at(-1)[1])&&!listOf.at(-1)[4]'));B(`kept.n=${seen.n};panel();openGate();steerTo(waygate(stage));listOf.at(-1)[4]();looks.delete('${addr(A)}')`);
+ for(let i=0;i<400&&B('pendingGate');i++)B('flight(1/30)');assert(B('!guest&&!pendingGate&&cargo===41'));B(`looks.set('${addr(A)}',kept);cargo=0;hunters=[]`);
+ // A planet known by its card alone is only counted. With the key of its door, one may ask.
+ B(`filePlanet('${addr(C)}','Card',0);panel();openGate()`);assert(B(`rowCount===2&&!$('gateRest').hidden`));B(`planets.get('${addr(C)}').w='${w}';panel();openGate()`);assert(B(`rowCount===3&&$('gateRest').hidden&&listOf.some(r=>r[0]==='Card'&&r[3]==='Ask the way')`));B(`panel();planets.delete('${addr(C)}');goThere(looks.get('${addr(A)}'));flight(.1)`);assert(B('!!guest'));
  // The planet changes under the eyes of the guest.
  B('look=()=>0;0');await net.pass(6000);
  A("enterHome();shards+=900;home.shown=2400;home.used=20;home.name='Solanum II';saveHome()");await net.until(12000,()=>look(B,addr(A)).name==='Solanum II','news');
