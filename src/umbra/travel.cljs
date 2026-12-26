@@ -58,7 +58,7 @@
      (cond
        (nil? l) [(title-for r) "not seen yet, its owner has to be in the game" false "Ask the way" #(look-at! a 30)]
        (shut-by "heat" (.-n l) 1) [(name-of l) "too hot there for your armour" false "Visit" nil]
-       :else [(name-of l) (how-old l) (and guest (= (.-a guest) a)) "Visit"
+       :else [(name-of l) (str "friend · " (how-old l)) (and guest (= (.-a guest) a)) "Visit"
               ;; It may be forgotten, or stand elsewhere, by the time we are at the gate.
               #(travel (.-n l) (fn [] (when-let [l (.get looks a)] (land-beside l))))]))))
 (defonce ^:private listed "")            ; the list as it stands on the page
