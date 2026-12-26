@@ -57,7 +57,7 @@ const fly=(B,A)=>B(`goThere(looks.get('${addr(A)}'));0`);
  A('home.crew.guard=12;gunner.dazed=0;home.sieges=null');fly(B,A);await both(2500,A,B);assert(A('callWave(2)'));await both(4000,A,B);
  assert(B('!!aided'));for(let i=0;i<400&&A('!!wave');i++){A('wave.heart=home.siege.h=12');await both(480,A,B)}
  assert.match(A('flash'),/Shower held/);const own=A('shards');await both(2500,A,B);
- assert.equal(B('cargo'),6,'a fifth of the prize');assert.equal(A('shards'),own);await both(3000,A,B);assert.equal(B('cargo'),6);
+ assert.equal(B('cargo'),4,'a fifth of the prize');assert.equal(A('shards'),own);await both(3000,A,B);assert.equal(B('cargo'),4);
  console.log('PASS both see the end, and a wave that is held brings the friend a little light');
 
  // ---------- a wave that came by itself ----------

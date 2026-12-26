@@ -24,7 +24,7 @@ const S=g=>JSON.parse(g('state()')),team=(guard,courier=0,lamplighter=0,gardener
  if(part!=='pages'){
  // ---------- what is said before ----------
  const a=start(),bet=(light,crew)=>JSON.parse(a(`JSON.stringify([1,2,3,4,5,6].map(l=>decide(['dare',{level:l}],['keep',{light:${light},crew:${crew},waves:0}])).map(r=>r['at-stake']?.[0]||r['too-poor'][0]))`));
- assert.deepEqual(bet(1000,40).map(s=>[s.light,s.crew,s.prize]),[[0,0,5],[100,0,30],[340,0,120],[1000,0,350],[1000,10,900],[1000,20,0]]);
+ assert.deepEqual(bet(1000,40).map(s=>[s.light,s.crew,s.prize]),[[0,0,5],[100,0,20],[340,0,80],[1000,0,240],[1000,10,700],[1000,20,0]]);
  for(const light of [0,59,60,130,399,400,5000,90000])for(const crew of [1,2,3,11,61])for(const s of bet(light,crew))if(!s.least){
   assert(s.light<=light&&s.crew<=Math.max(0,crew-2)&&(s.light===0?s.prize===5:s.prize<=s.light),JSON.stringify([light,crew,s]));
   assert(Number.isInteger(s.light)&&Number.isInteger(s.crew))}
@@ -70,7 +70,7 @@ const S=g=>JSON.parse(g('state()')),team=(guard,courier=0,lamplighter=0,gardener
 
  // ---------- a wave is held ----------
  {const g=start(6);g(`makeHome(${team(30,4,8,8,8)},500);callWave(3)`);const h=g('wave.full');assert(h>12,'gardeners give the heart roots');g('port=0;run(900,()=>!wave)');
-  assert.match(g('flash'),/^Storm held · \+120 light/);assert(g('shards===620&&home.sieges[2][1]===1&&!home.siege'))}
+  assert.match(g('flash'),/^Storm held · \+80 light/);assert(g('shards===580&&home.sieges[2][1]===1&&!home.siege'))}
  // The last strength is never held, whoever fights: here everybody shoots a hundred times as hard.
  {const g=start(7);g(`makeHome(${team(61)},500);callWave(6);globalThis.top=0;run(3000,()=>{lent=1e3;for(const q of [...invaders])if(q.d<700&&q.kind!=='comet')calledHit(q,40);top=max(top,wave?wave.round:0);return !wave})`);
   assert(!g('wave')&&g('shards===0')&&g('top')>8,'gone after '+g('top')+' rounds')}
@@ -97,7 +97,7 @@ const S=g=>JSON.parse(g('state()')),team=(guard,courier=0,lamplighter=0,gardener
   assert(h('wave.call===5&&home.siege.g===500&&home.siege.c===4'));h('giveUp()');assert.deepEqual([S(h).light,S(h).crew],[0,12]);
   const odd=v=>JSON.parse(g(`JSON.stringify(planetOf({n:home.n,siege:${JSON.stringify(v)}}).siege||null)`));
   for(const v of [null,0,'x',{},{l:7},{l:-1},{l:'<b>'}])assert.equal(odd(v),null);
-  assert.deepEqual(odd({l:4,k:99,h:500,f:20,g:-5,c:1e9,p:1e9,b:'x',t:NaN}),{l:4,k:5,h:20,f:20,b:0,t:0,g:0,c:99,p:350})}
+  assert.deepEqual(odd({l:4,k:99,h:500,f:20,g:-5,c:1e9,p:1e9,b:'x',t:NaN}),{l:4,k:5,h:20,f:20,b:0,t:0,g:0,c:99,p:240})}
  console.log('PASS a reload and a file go on with the same round, the same heart and the same stake');
 
  // ---------- linked devices ----------
