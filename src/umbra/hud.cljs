@@ -10,10 +10,12 @@
             [umbra.crew :refer [crew-total idle-count]]
             [umbra.cues :refer [cue too-early?]]
             [umbra.defence :refer [besieged?]]
+            [umbra.growth :refer [SLOTS level progress-up points-left on-bar]]
             [umbra.home :refer [here]]
             [umbra.lang :refer [min max sin pow floor log10 each]]
             [umbra.letters :refer [unread any-letters?]]
             [umbra.neighbours :refer [name-of how-old]]
+            [umbra.paint.arts :refer [draw-place draw-free-place draw-level]]
             [umbra.paint.defence :refer [draw-wave-line]]
             [umbra.paint.planet :refer [house written]]
             [umbra.paint.spirit :refer [guide]]
@@ -236,9 +238,30 @@
         (label "Find me" 43 0 14 white "left" 600))
     (when (> H 425) (ruler (- y 41)))))
 
+(def ^:private arts #js ["art1" "art2" "art3" "art4"])
+(defn- bar-now? "Is the level at the bottom of the screen, with the skills beside it?" []
+  (not (or clean (not= visible "") (too-early? "rise") (and (adrift) (or loose (not fighting))))))
+(defn- bar-place "Between the round buttons, or above them where the screen is narrow: size of a place, how much higher than the buttons, half of the badge." []
+  (let [[side _ r] (corner) room (- W (* 2 (+ side r 7))) s (min 46 (/ (- room 48) 4)) b (if compact 16 18)]
+    (if (< s 36) [(min 46 (/ (- W 80) 4)) 66 b] [s 0 b])))
+(defn- skill-bar "The level in the middle at the bottom, and the skills that were put beside it." []
+  (let [here (bar-now?) list (on-bar) any (and here (.some list some?))]
+    (hide "rise" (not here))
+    (each [id arts] (hide id (not any)))
+    (when here
+      (let [[_ y] (corner) [s up b] (bar-place) y (- y up) gap 5 wide (+ (* 2 b) (if any (* SLOTS (+ s gap)) 0) (if any 4 0)) left (- (/ W 2) (/ wide 2)) x (+ left b)]
+        (region "rise" (- x b 5) (- y 23) (+ (* 2 b) 9) 46)
+        (ease "rise" #(do (draw-level (level) (progress-up) (points-left) x y b (= hover "rise"))
+                          (label "level" x (+ y b 10) 10 (if (pos? (points-left)) "#ffd27a" sub) "center" 600 true)))
+        (when any
+          (dotimes [i SLOTS]
+            (let [id (aget arts i) u (+ x b 9 (* i (+ s gap)) (/ s 2)) [t] (aget list i)]
+              (region id (- u (/ s 2) 2) (- y (/ s 2) 4) (+ s 4) (+ s 8))
+              (ease id #(if t (draw-place (:name t) u y s (= hover id)) (draw-free-place u y s (= hover id)))))))))))
+
 (defn- pill "Between the buttons, or above them if there is no room." [text]
   (set! (.-font c) "600 14px sans-serif")
-  (let [w (+ (text-width text) 34) [side y] (corner) y (if (< w (- W (* 2 side) 76)) y (- y 70))]
+  (let [w (+ (text-width text) 34) [side y] (corner) y (cond (bar-now?) (- y 56 (second (bar-place))) (< w (- W (* 2 side) 76)) y :else (- y 70))]
     (box (- (/ W 2) (/ w 2)) (- y 18) w 36 18 "#060c18e2" "#71dff76e")
     (label text (/ W 2) (+ y 0.5) 14 white "center" 600)))
 
@@ -398,5 +421,6 @@
   (send-button)
   (call-button)
   (burst-button)
+  (skill-bar)
   (point-out)
   (flight-stats))

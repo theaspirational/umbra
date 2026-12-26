@@ -56,6 +56,28 @@ section button:disabled{opacity:.58;cursor:default}
 #mightList .sure{background:#5b1f1a;border-color:#ff8a6a}
 #mightList .ask{grid-column:1/3;color:#ffd9cf;font-size:14px;line-height:1.45;border:1px solid #ff8a6a88;border-radius:11px;padding:10px 12px;margin-top:6px}
 #shareOut{width:100%;margin-bottom:10px}
+#treeTop{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:#b7d9ec}
+#treePoints{color:#ffd27a;font-weight:640}
+#treeHeads{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font:600 13px system-ui;margin-top:14px}
+#treeGrid{position:relative;height:264px;margin:8px 0 6px}
+#treeGrid .lines,#treeGrid .lines svg{position:absolute;inset:0;width:100%;height:100%}
+#treeGrid .lines path{fill:none;stroke:#a7d4fa33;stroke-width:2;vector-effect:non-scaling-stroke}
+#treeGrid .lines .fire{stroke:#ff9658}
+#treeGrid .lines .time{stroke:#b9a4ff}
+#treeGrid .lines .light{stroke:#80ffd5}
+#tree .skill{position:absolute;transform:translate(-50%,-50%);width:46px;height:46px;min-height:0;padding:0;border-radius:14px;border:1.5px solid var(--tint);background:#0b1626;color:var(--tint)}
+#tree .still{border-radius:50%}
+#tree .skill svg,#tree .place svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#tree .skill i{position:absolute;right:-5px;bottom:-6px;font:600 10px ui-monospace,monospace;color:#c5d3e5;background:#0b1626;border-radius:6px;padding:0 3px}
+#tree .known{background:#1c3148;background:color-mix(in srgb,var(--tint) 24%,#0b1626);color:#fff}
+#tree .shut:not(.known){border-color:#a7d4fa30;color:#7f93ab}
+#tree .open{box-shadow:0 0 14px var(--tint)}
+#tree .chosen{outline:2px solid #f4f8ff;outline-offset:2px}
+#skillBox{border-top:1px solid #c7e8ff22;padding-top:10px;min-height:172px}
+#skillName{font-size:17px}
+#skillNow{margin:7px 0 0}
+#treeBar{display:flex;gap:9px;justify-content:center;margin:14px 0 4px}
+#tree .place{width:50px;height:50px;padding:0;border-radius:14px;border-color:var(--tint);color:#a1b7cf}
 #collection span{text-align:right}
 #close{position:sticky;float:right;top:0;z-index:1;margin:-8px -9px 0 8px;padding:0;width:36px;height:36px;min-height:36px;border-radius:50%;font-weight:400;font-size:22px}
 header{font:bold 11px ui-monospace,monospace;letter-spacing:2px;color:#ffbe71;margin:5px 0 14px}
@@ -106,8 +128,8 @@ kbd{color:#91f4fc;font-weight:600}#issue{padding:28px;font-size:17px}
 #shelf{display:grid;gap:8px;margin-top:12px}
 #rankline{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;color:#b7d9ec}
 #rank{font-weight:640;color:#86f6ff}
-#rankbar{height:3px;background:#26435c;margin:7px 0 14px}
-#rankfill{background:linear-gradient(90deg,#478cf7,#86f8ff);height:100%}
+.rankbar{height:3px;background:#26435c;margin:7px 0 14px}
+.rankbar div{background:linear-gradient(90deg,#478cf7,#86f8ff);height:100%}
 #dealState{font-size:19px;color:#f4f8ff;margin:6px 0}
 #dealOver{border:1px solid #ffbe7166;border-radius:11px;padding:2px 13px 12px;margin:10px 0}
 #units{flex:1;min-width:0;font:600 20px system-ui;padding:9px 12px;color:#f5fbff;background:#060f1b;border:1px solid #51859d;border-radius:11px}
@@ -143,6 +165,8 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <button id="switch" hidden title="Your planets · P" aria-label="Your planets"></button>
 <button id="nest" hidden title="Go home · B" aria-label="Go home"></button>
 <button id="crew" hidden title="Familiars · C" aria-label="Familiars of your planet"></button>
+<button id="rise" hidden title="Skills · K" aria-label="Your level and skills"></button>
+<button id="art1" hidden></button><button id="art2" hidden></button><button id="art3" hidden></button><button id="art4" hidden></button>
 <button id="call" hidden title="Call a wave · N" aria-label="Call a wave to your planet"></button>
 <button id="burst" hidden title="Burst · Space" aria-label="Burst: strike all that is near"></button>
 <button id="send" hidden title="Send light home · C" aria-label="Send light home with a courier"></button>
@@ -198,11 +222,27 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <details><summary>Friends can help</summary>
 <p>Whoever may <b>visit</b> your planet can fly here and shoot too, in every wave. There is nothing to press. They cannot lose anything here, and they cannot make you lose anything. For a wave that is held, they get a little light of their own.</p></details>
 </div>
+<div id="tree" hidden>
+<h2>Skills</h2>
+<div id="treeTop"><span id="treeNote"></span><span id="treePoints" role="status"></span></div>
+<div class="rankbar"><div id="treeFill"></div></div>
+<div id="treeHeads"><span style="color:#ff9658">Fire</span><span style="color:#b9a4ff">Time</span><span style="color:#80ffd5">Light</span></div>
+<div id="treeGrid"></div>
+<div id="skillBox"><b id="skillName"></b><small id="skillRank"></small><p id="skillNow"></p><small id="skillNext"></small></div>
+<button class="go" id="learnSkill"></button>
+<div id="treeBar"></div>
+<small id="barNote"></small>
+<details><summary>How levels come</summary>
+<p>Relics and beaten enemies give experience, and every level brings a point. Tough enemies teach more. What your familiars beat while you are far away counts half, and so does what you help a friend with.</p>
+<p>Level and skills are yours and stay with you on every planet. Linked devices share them, and nobody else hears of them. Square ones are used from the bar, round ones work by themselves.</p>
+<div class="row"><button id="forget"></button></div></details>
+</div>
 <div id="universe" hidden>
 <h2>Journey</h2>
 <p id="journeyInfo"></p>
 <div id="rankline"><span id="rank"></span><span id="xp"></span></div>
-<div id="rankbar"><div id="rankfill"></div></div>
+<div class="rankbar"><div id="rankfill"></div></div>
+<div class="row"><button id="skills">Skills</button></div>
 <details><summary id="count"></summary><div id="collection"></div></details>
 <details><summary id="metCount">Planets you know</summary><div id="metList"></div>
 <small>Close to a pilot, open the chat and choose <b>Show my planet</b>. Or send your card, a link. Whoever has it recognises your planet in flight, and your keys prove that it is no imitation. Nobody else can tell. A card cannot be taken back.</small>

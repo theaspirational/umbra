@@ -142,6 +142,7 @@
 (defonce ^:private ready #js {})         ; when each may be used again
 (defn wait-left "How much of its wait is left, from 1 to 0, and in seconds." [name]
   (let [r (aget ready name)] (if (and r (> (.-at r) age)) [(min 1 (/ (- (.-at r) age) (.-all r))) (- (.-at r) age)] [0 0])))
+(defn ready-at [name] (some-> (aget ready name) .-at))
 (defn wait-of "Seconds until it can be used again, with the skill that shortens every wait." [t] (* (:wait t) (- 1 (bonus "haste"))))
 (defn sooner! "A caught spark shortens every wait." [n]
   (let [k (* n (:spark (first (:toolbar law))))] (doseq [r (js/Object.values ready)] (set! (.-at r) (- (.-at r) k)))))

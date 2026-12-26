@@ -9,6 +9,7 @@
   (:require [umbra.base :refer [$ read-local save-local]]
             [umbra.belt :refer [belt]]
             [umbra.crew :refer [crew-total idle-count]]
+            [umbra.growth :refer [experience points-left]]
             [umbra.lang :refer [min max abs cos sin atan2 hypot each sets!]]
             [umbra.rules :refer [law armour pull-law]]
             [umbra.space :refer [distance span zone planet-at radius wealth ripe at-home adrift sx sy]]
@@ -34,6 +35,7 @@
     "call" (or (< (trips) 3) (green?))
     "nest" (and (novice?) (zero? cargo) (not (adrift)) (= stage (.-n home)) (< (distance me (planet-at stage)) 1500))
     "boost" (and (novice?) (zero? (alength hunters)))
+    "rise" (and (zero? (experience)) (green?))
     false))
 
 ;; ---------- what there is to point at ----------
@@ -67,6 +69,7 @@
         (pos? cargo) nil
         (pos? idle) ["job" (if (= idle 1) "A familiar waits for a job" (str idle " familiars wait for a job")) "crew"]
         (or (> (- (wealth) (.-shown home)) 0.5) (pos? (ripe))) nil ; watch the planet grow first
+        (and (pos? (points-left)) (not (knows? "skills"))) ["skills" "A new skill waits for you" "rise"]
         (green?) ["fly" (if (zero? n) (if coarse "Tap space to fly" "Click space to fly") "More light, and your planet grows") (way-out)]
         (and (zero? (.-arm home)) (>= shards (aget armour 0)) (not (knows? "armour"))) ["armour" "Armour lets you nearer the sun" "forge"]
         (and (> n 1) (not (knows? "map"))) ["map" (if coarse "Pinch to zoom out" "Scroll to zoom out") :pinch]
@@ -94,6 +97,7 @@
     (when (and (< size 14) (pos? (.-arm home))) (learn! "suns"))
     (when (and (.-boost me) (pos? (alength hunters))) (learn! "boost"))
     (when (= visible "carry") (learn! "safari"))
+    (when (= visible "skills") (learn! "skills"))
     (when runner (learn! "courier"))))
 
 (defn cue
