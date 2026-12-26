@@ -30,7 +30,6 @@
                 #(-> (decide [:team {:job job :size size}]) :stand first (:power 0)))))
 (defn veil-whole "Hits the weavers' veil takes in one wave." [] (round (stand "weaver")))
 (defn- keep-fact [] [:keep {:light shards :crew (crew-total) :waves (or (.-fends home) 0)}])
-(defn besieged? "A wave is on its way or here, and the spirit rests at home." [] (and (some? wave) (pos? port)))
 
 ;; ---------- where they are ----------
 (defn spot-of "One of them as seen from this square." [q]

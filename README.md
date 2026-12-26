@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**Four suns in one HTML file of 540,192 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
+**Four suns in one HTML file of 545,223 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -23,7 +23,7 @@ You are a spirit with a planet of your own on the quiet rim. Fly out, gather lig
 6. **Hold your planet.** Light at home draws showers of rocks, and sippers that drink it. Your familiars hold them off. Help them, or fly on. [What is at stake](#why-does-a-wave-come-for-the-planet)
 7. **Call a wave.** Ready for more? Choose how strong it comes, lead your spirit with a finger, and it shoots. Friends who fly to you shoot with you. [What you can win and lose](#what-if-you-want-a-harder-wave)
 8. **Cross the dark.** Zoom out and tap another sun. Light burns on the way, and each sun has rules of its own.
-9. **Meet.** A friend says where they are. Zoom out, find their name, tap it, and your spirit flies there. Say something, and it appears in a bubble above you.
+9. **Meet.** A friend says where they are. Zoom out, find their name, tap it, and your spirit flies there. Say something, and it appears in a bubble above you. Give yourself a name that [only your friends see](#who-sees-your-own-name).
 10. **Visit.** A friend shows you their planet, and it stands on your map. Fly there, or take any gate, and see how it glows and who lives on it. [How a visit works](#how-do-you-visit-a-friends-planet)
 11. **Promise.** Got something from a planet you know? Sign it a few units. That works with no internet too, from one screen to the other camera. [How](#how-can-two-planets-owe-each-other)
 12. **Write.** Send a private message to a planet you know, from any sun. Only the two of you can read it. If the other one is away, it waits. [What others can still tell](#how-do-two-planets-write-to-each-other)
@@ -165,7 +165,7 @@ Until 4.4 fifteen things could grow on the planet, from a mill to a world tree. 
 | **Gardener** | More rocks and creatures around the planet, and they return sooner | A short safe trip, or a long rich one? |
 | **Weaver** | Some seconds of shade from the heat on every trip | How deep to dive past your armour? |
 
-- **They cost nothing, and they change jobs for free at home.** So you choose a team for the next flight, and no choice can spoil a planet. Up to 60 come, plus the first guard.
+- **They cost nothing, and they change jobs for free beside your planet.** There their button takes the place of **Home**. So you choose a team for the next flight, and no choice can spoil a planet. Up to 60 come, plus the first guard.
 - **A crowd helps less than it counts.** The first familiar of a job brings the most. All the numbers stand in [one file](rules/familiars.clp).
 - **The rule about the road still holds.** A courier is the one exception, and it is small: one part of one load, and it does not come to the sun.
 - **Raiders follow further than before.** With a guard at home they no longer turn away at the edge of your square. They come to the door, where the guards wait.
@@ -234,7 +234,7 @@ Waves that come by themselves are mild, because nobody asked for them. A strong 
 
 #### Who comes, and where are they soft?
 
-Until 4.19 all of them were alike: a dart was a dart, wherever it struck. And moths were the enemy, though butterflies are kind. Now each kind strikes in its own way, and has one place where it is soft. A weak spot is a direction, so with one finger you find it by flying there. Nothing has to be read: **gold is soft, rose will strike, blue is hard**. A golden arc shows where to be, and it lights up when you are there. A hit on the spot rings, one on a shell is dull.
+Until 4.20 all of them were alike: a dart was a dart, wherever it struck. And moths were the enemy, though butterflies are kind. Now each kind strikes in its own way, and has one place where it is soft. A weak spot is a direction, so with one finger you find it by flying there. Nothing has to be read: **gold is soft, rose will strike, blue is hard**. A golden arc shows where to be, and it lights up when you are there. A hit on the spot rings, one on a shell is dull.
 
 | Enemy | How it strikes | Where it is soft | Toughness |
 | --- | --- | --- | --- |
@@ -270,7 +270,7 @@ Whoever may [visit your planet](#how-do-you-visit-a-friends-planet) flies there 
 - **Your device decides.** It plays the whole wave and tells the guests what they see. A guest's device says only where its spirit is and when it lets go of a burst. So a changed game can help you from an odd place, and that is the worst it can do. It cannot cost you light or familiars.
 - **A guest risks nothing.** If the wave is held, they get a fifth of the prize as light to carry. It does not come out of yours.
 - **Guests see the wave, never the stake.** How much light you have stays with you.
-- **Older versions fly beside it as before.** In 4.19 a friend helps too, and sees the older kinds in place of the new ones. In 4.18 they see your planet and no wave.
+- **Older versions fly beside it as before.** In 4.19 and 4.20 a friend helps too, and sees the older kinds in place of the new ones. In 4.18 they see your planet and no wave.
 
 ### Why are the rules not code?
 
@@ -316,16 +316,16 @@ A spirit, a planet and one place to tap. Nothing else, because the game had grow
 
 ## How it fits
 
-The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes about half of the file. Planet keys and everything that checks them cost 14.5 KB, promises with their camera and their sealed talks 28.7 KB, several planets 11.7 KB, visits and copies at a node 16.5 KB, gatherers 8.5 KB, private messages 20.8 KB, waves on the planet 11.0 KB, the homecoming of the tail 4.8 KB, called waves and friends who help 26.9 KB, enemies with weak spots 9.8 KB.
+The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes about half of the file. Planet keys and everything that checks them cost 14.5 KB, promises with their camera and their sealed talks 28.7 KB, several planets 11.7 KB, visits and copies at a node 16.5 KB, gatherers 8.5 KB, private messages 20.8 KB, waves on the planet 11.0 KB, the homecoming of the tail 4.8 KB, called waves and friends who help 26.9 KB, a name for friends 5.2 KB, enemies with weak spots 9.9 KB.
 
 | Step | Bytes |
 | --- | ---: |
-| The compiled game with the rules | 720,582 |
-| The same after DEFLATE, as Base64 text | 304,688 |
+| The compiled game with the rules | 731,963 |
+| The same after DEFLATE, as Base64 text | 308,012 |
 | CLIPS as WebAssembly | 415,851 |
 | The same after DEFLATE, as Base64 text | 201,932 |
-| With the page, styles and help | **540,192** |
-| Left | **115,168** |
+| With the page, styles and help | **545,223** |
+| Left | **110,137** |
 
 **Why ClojureScript costs bytes, and why we pay.** Until 4.3 the game was JavaScript. Finding out how a flight should feel takes hundreds of small changes, and each one meant a reload. In ClojureScript a function is replaced while the raider is still behind you. The price is 70 KB for the language, a few hundredths of a second at the start, and a compiler. A frame takes as long as before. To be sure the game was the same, we played both editions in a real browser with one clock and the same dice, through 44 steps of taps, gestures and keys, and compared the page and every pixel.
 
@@ -353,6 +353,7 @@ Only what you can see. A packet has 28 bytes: a random number for this launch, w
 | A callsign that changes at every launch | The familiars that fly along with you |
 | A line of chat, when you write one | Relics, level |
 | Your planet and its name, [once you show it](#how-does-a-friend-know-that-it-is-you) | Your planet and its name, until then |
+| Your own name, [to the friends you added](#who-sees-your-own-name) | Your own name, to everybody else |
 | How the planet looks, [to the guests you let in](#how-do-you-visit-a-friends-planet) | How it looks, to everybody else |
 | | Promises and [private messages](#how-do-two-planets-write-to-each-other): only the two planets see them |
 
@@ -439,6 +440,18 @@ A planet has two keys. The **day key** speaks for it. The **spare key** can do o
 **Give new keys**, under **Your devices**, makes the old day key worthless to everyone who knows your planet and hears of the change. But the spare key is on every linked device and in every copy, so whoever finds your phone could do the same. **Take the spare key out** moves it into a file of its own and off the devices. Keep that file somewhere else, and only you can give new keys.
 
 **Know the limits.** Showing a planet cannot be taken back. A card shown in flight crosses the open servers, so whoever listens there at that moment may keep it. A link you send to a friend does not. After that its door has a fixed address, so whoever listens at the servers can tell that the same planet is back, and with a recorded card also which one. Someone who has not met you since you changed the keys still believes the old ones, unless they visit your planet: the picture of it brings the latest keys along. The proof says who flies, not what they say: positions and chat lines are not signed, and a false line can stand under your name for a moment before your game notices. New planets that show themselves are remembered twelve at once and then one in three minutes, so that nobody can bury your friends under made-up ones.
+
+#### Who sees your own name?
+
+Your callsign is another one at every launch, so nobody can call you by it. Open **Friends** under **?**, or tap your callsign at the top, and type a name. It goes to nobody yet. Then add people, on that page or in the chat when they are near. They see **Vasyl ⌂ Solanum**, and everybody else still sees the callsign.
+
+- **You add each one by hand.** To know your planet is not enough, because strangers may know it too. Adding is one way: you see their name when they add you.
+- **It never crosses the open sky.** The name travels [inside the sealed talk](src/umbra/post.cljs) that carries private messages, and only after the friend's game has signed with the keys of the planet you added. Those who listen at the servers can tell that somebody called there, and not why.
+- **It belongs to the planet.** Each planet of yours has [a name and friends of its own](src/umbra/names.cljs), and a new one starts with neither. So a name does not tell anybody that two planets are yours, unless you use the same one for both and somebody knows both.
+- **Nobody can wear it.** The name stands before the planet whose keys brought it, with a ⌂ between them. The game takes that mark out of every name that comes in.
+- **You can take it back.** Remove a friend, and their game deletes the name. Forget a planet, and yours deletes theirs.
+
+**Know the limits.** What a friend has read, they know, and a changed game can keep it. Both sides need 4.20 or later, and the friend has to know your planet and to have messages switched on. The name goes over when you are both in the game; a node does not carry it. Your linked devices have the same name and friends, and so does the file with all your planets. **Only this planet** has neither.
 
 ### How do you visit a friend's planet?
 
@@ -529,7 +542,7 @@ A signed promise cannot be taken back or denied, and the one who holds it can sh
 
 ## Roadmap
 
-A tick means that it works in v4.20 or that the tool is in this repository. Open items say how far they got.
+A tick means that it works in v4.21 or that the tool is in this repository. Open items say how far they got.
 
 **The flight**
 
@@ -553,7 +566,7 @@ A tick means that it works in v4.20 or that the tool is in this repository. Open
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 115,168 bytes free
+- [x] One HTML file under 640 KiB, 110,137 bytes free
 - [x] A build that needs only Python, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
@@ -591,6 +604,7 @@ A tick means that it works in v4.20 or that the tool is in this repository. Open
 
 - [x] Planet keys that survive quantum computers, with new ones for a lost device
 - [x] Friends recognise your planet under any callsign, strangers do not
+- [x] A name of your own that only the friends you added can see
 - [x] Several planets for one person, with travel between them at once, through a gate also with a load, and nobody else sees that they belong together
 - [x] Mutual credit: signed promises between two planets, valid without the internet
 - [x] Reputation of a planet, from what it gave back to you and to planets you dealt with
@@ -614,7 +628,7 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**115,168 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
+**110,137 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |

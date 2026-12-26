@@ -38,7 +38,7 @@
 (defonce hear-more (fn [_ _ _]))            ; packets about planets, see passport.cljs
 
 (defn called "The planet of a pilot who has proved it, or the callsign." [p]
-  (if (.-planet p) (str "⌂ " (.-title p) (cond (.-twin p) " · a copy" (.-first p) " · new" :else "")) (.-call p)))
+  (if (.-planet p) (str (when-not (.includes (.-title p) "⌂") "⌂ ") (.-title p) (cond (.-twin p) " · a copy" (.-first p) " · new" :else "")) (.-call p)))
 (defn apart "Metres to another pilot." [p] (hypot (- (.-x p) (g-x)) (- (.-y p) (g-y))))
 (defn- crowd-factor "More pilots, fewer packets from each." [] (max 1 (/ (.-size pilots) 12)))
 
