@@ -23,7 +23,7 @@
             [umbra.radio :refer [brokers connected?]]
             [umbra.rules :refer [rings armour]]
             [umbra.siege :refer [arena can-call? siege-on]]
-            [umbra.space :refer [span distance sx sy edge ring-of deep-at sun-here out-of free adrift at-home by-planet? look-world title-of wealth affordable?]]
+            [umbra.space :refer [span distance sx sy edge ring-of deep-at sun-here out-of free adrift by-planet? in-zone? look-world title-of wealth affordable?]]
             [umbra.state :refer [c W H me home age port cx cy scale view-scale compact coarse hover visible clean muted flash notice
                                  map-open cargo shards pilots pilot-id online courier-load runner weather guest novice? loose fighting]]
             [umbra.talk :refer [talking?]]))
@@ -73,14 +73,15 @@
         (arc 4 y 3.4 (if on (hue-of pilot-id) (str sub "88")))
         (label s 15 y (if (> (count s) 32) 9 11) (if (and (not hidden) (= hover "self")) white sub) "left" 500 true)))))
 
+(defn- own-name? "Is it the own planet whose name stands at the top?" [far] (and (not far) (by-planet?) (= (look-world) (.-n home))))
 (defn- planets-button "The name of the present planet opens the list of yours." [far y]
-  (let [hidden (or far (not (at-home)) clean (not= visible "") (too-early? "switch"))]
+  (let [hidden (or (not (own-name? far)) clean (not= visible "") (too-early? "switch"))]
     (hide "switch" hidden)
     (when-not hidden (region "switch" (if compact 6 18) (- y 24) (+ name-end 34) 44))))
 (defn- where-line [y]
   (let [far (< (* view-scale span) 100)
         there (when (and guest (not (adrift))) guest)
-        name (cond far js/TITLE (at-home) (.-name home) there (name-of there) :else (title-of (look-world)))
+        name (cond far js/TITLE (own-name? far) (.-name home) there (name-of there) :else (title-of (look-world)))
         [x v] (if (free) [cx cy] [(.-x me) (.-y me)])
         s (sun-here x v) dark (pos? (out-of s x v))
         ring (ring-of (deep-at x v))
@@ -99,7 +100,7 @@
           (set! (.-shadowBlur c) 5)
           (label name 0 -8 (* size fit) white "left" 600)
           (set! name-end (* fit (text-width name)))
-          (when (and (at-home) (not far) (not clean) (not (too-early? "switch")))
+          (when (and (own-name? far) (not clean) (not (too-early? "switch")))
             (let [x (+ name-end 9)] (path [x -10, (+ x 4.5) -5.5, (+ x 9) -10] nil (if (= hover "switch") white ice) 1.8))))
         ;; Before the first light is home there is less to read here.
         (let [new (novice?) top (- 1 (if far 0 (written)))] ; the own planet in sight says itself how much light it keeps
@@ -150,10 +151,23 @@
                     (arc 11 -10 8 ice)
                     (label (if (> n 9) "9+" n) 11 -9.5 10 "#051c26" "center" 700))))))))
 
+(def ^:private arts #js ["art1" "art2" "art3" "art4"])
+(defn- bar-now? "Is the level at the bottom of the screen, with the skills beside it? It is, from however far one looks." []
+  (not (or clean (not= visible "") (too-early? "rise"))))
+(defn- bar-place "Between the round buttons, or above them where the screen is narrow: size of a place, how much higher than the buttons, half of the badge." []
+  (let [[side _ r] (corner) room (- W (* 2 (+ side r 7))) s (min 46 (/ (- room 64) 4)) b (if compact 16 18)]
+    (if (< s 36)                         ; above them, and beside what stands over the right one
+      (let [end (- W side 46)] [(min 46 (/ (- end 14 (* 2 b) 24) 4)) 78 b (/ (+ 12 end) 2)])
+      [s 0 b (/ W 2)])))
+(defn- find-me? "Is the view somewhere else than at the spirit?" [] (and (adrift) (or loose (not fighting))))
+(defn- find-me-at "Between the round buttons, or above the level if that is there." []
+  (if (and (bar-now?) (zero? (second (bar-place)))) (- (second (corner)) 60) (- H (if (< H 455) 38 66))))
+
 (defn- message "The line that says what just happened." []
-  (when (and (pos? notice) (not map-open))
+  (when (and (pos? notice) (or (not map-open) (in-zone?)))
     (let [w (min (- W 18) (+ (* (count flash) 8.8) 30))
-          y (if compact (min (* H 0.71) (- H 154)) (* H 0.795))]
+          y (if compact (min (* H 0.71) (- H 154)) (* H 0.795))
+          y (if (find-me?) (min y (- (if (and (bar-now?) (pos? (second (bar-place)))) (- (second (corner)) 78) (find-me-at)) 84)) y)]
       (saved
        (set! (.-globalAlpha c) (min 1 (* notice 3)))
        (box (- (/ W 2) (/ w 2)) (- y 17) w 34 17 "#05111fed" "#71dff76e")
@@ -230,7 +244,7 @@
     (label (if (>= d 1000) (str (/ d 1000) " km") (str d " m")) x (- y 11) 10 sub "center" 500 true)))
 
 (defn- find-me []
-  (let [x (- (/ W 2) 62) y (- H (if (< H 455) 38 66))]
+  (let [x (- (/ W 2) 62) y (find-me-at)]
     (region "home" x (- y 23) 124 46)
     (at [x y]
         (box 0 -21 124 42 21 "#05171de8" (str ice "99"))
@@ -239,16 +253,8 @@
         (path [24 -10, 24 -6] nil ice 1.3)
         (path [24 6, 24 10] nil ice 1.3)
         (label "Find me" 43 0 14 white "left" 600))
-    (when (> H 425) (ruler (- y 41)))))
+    (when (> H 425) (ruler (if (and (bar-now?) (pos? (second (bar-place)))) (- (second (corner)) (second (bar-place)) 38) (- y 41))))))
 
-(def ^:private arts #js ["art1" "art2" "art3" "art4"])
-(defn- bar-now? "Is the level at the bottom of the screen, with the skills beside it?" []
-  (not (or clean (not= visible "") (too-early? "rise") (and (adrift) (or loose (not fighting))))))
-(defn- bar-place "Between the round buttons, or above them where the screen is narrow: size of a place, how much higher than the buttons, half of the badge." []
-  (let [[side _ r] (corner) room (- W (* 2 (+ side r 7))) s (min 46 (/ (- room 64) 4)) b (if compact 16 18)]
-    (if (< s 36)                         ; above them, and beside what stands over the right one
-      (let [end (- W side 46)] [(min 46 (/ (- end 14 (* 2 b) 24) 4)) 78 b (/ (+ 12 end) 2)])
-      [s 0 b (/ W 2)])))
 (defn- skill-bar "The level in the middle at the bottom, and the skills that were put beside it." []
   (let [here (bar-now?) list (on-bar) any (and here (.some list some?))]
     (hide "rise" (not here))
@@ -336,7 +342,7 @@
               (label (if (pos? idle) (str "+" idle) (crew-total)) x (+ y r 13) 12 (if (pos? idle) "#80ffd5" sub) "center" 600 true)))))))
 
 (defn- send-button "On the road, once a courier would come." []
-  (let [load courier-load hidden (or (at-home) (adrift) fighting clean (some? runner) (<= load 0))]
+  (let [load courier-load hidden (or (in-zone?) fighting clean (some? runner) (<= load 0))]
     (hide "send" hidden)
     (when-not hidden
       (let [[x y r] (right-corner) y (- y (* 2 r) 30) aqua "#77ffe1"]
@@ -356,17 +362,17 @@
       (arc 4 0.5 8 nil color 1.6 -0.8 0.8)
       (arc 4 0.5 12 nil (str color "88") 1.6 -0.7 0.7)))
 
-(defn- call-button "At home and in quiet times: a wave that comes when you want it." []
-  (let [hidden (or (not (at-home)) clean (not= visible "") (too-early? "call") (not (can-call?)))]
+(defn- call-button "In the zone of the own planet: a wave that comes when you want it. While another one is here it is dim, and the page says why." []
+  (let [hidden (or (not (in-zone?)) clean (not= visible "") (too-early? "call") (some? (arena))) dim (if (can-call?) "" "66")]
     (hide "call" hidden)
     (when-not hidden
       (let [[x y r] (right-corner) y (- y (* 2 r) 34)]
         (region "call" (- x r) (- y r) (* 2 r) (+ (* 2 r) 20))
         (ease "call"
               (fn []
-                (arc x y (- r 2) (if (= hover "call") "#3a1f16ec" "#0f0b0ee6") "#ff965888" 1.4)
-                (horn x y "#ffb98c")
-                (label "Call a wave" (min x (- W 40)) (+ y r 9) 11 "#ffb98c" "center" 600)))))))
+                (arc x y (- r 2) (if (= hover "call") "#3a1f16ec" "#0f0b0ee6") (if (= dim "") "#ff965888" "#ff965844") 1.4)
+                (horn x y (str "#ffb98c" dim))
+                (label "Call a wave" (min x (- W 40)) (+ y r 9) 11 (str "#ffb98c" dim) "center" 600)))))))
 
 (defn- burst-button "In a fight: the light of all the sparks at once." []
   (let [hidden (or (not (arena)) clean (not= visible ""))]
@@ -389,11 +395,11 @@
 (defn- shield [x y color fill]
   (at [x y] (path [0 -11, 9 -7, 8 3, 0 11, -8 3, -9 -7, 0 -11] fill color 2)))
 
-(defn- forge-button "Sits where the boost button is while you are at home." []
-  (let [hidden (or (not (at-home)) clean (too-early? "forge"))]
+(defn- forge-button "Sits where the boost button is while you rest at home, and above it while you fly beside the planet." []
+  (let [hidden (or (not (in-zone?)) clean fighting (too-early? "forge"))]
     (hide "forge" hidden)
     (when-not hidden
-      (let [[x y r] (corner) level (.-arm home)
+      (let [[x y r] (corner) y (cond (pos? port) y (and (bar-now?) (pos? (second (bar-place)))) (- y 152) :else (- y 84)) level (.-arm home)
             price (aget armour level) enough (and price (<= price shards)) top (/ PI -2)]
         (region "forge" (- x r 4) (- y r 5) (+ (* 2 r) 8) (+ (* 2 r) 30))
         (ease "forge"
@@ -416,7 +422,7 @@
   (bubbles)
   (status)
   (draw-wave-line)
-  (let [off (and (adrift) (or loose (not fighting))) docked (pos? port)]
+  (let [off (find-me?) docked (pos? port)]
     (hide "home" (not off))
     (hide "boost" (or docked (too-early? "boost")))
     (when off (find-me))

@@ -383,8 +383,8 @@ class Trip:
     def called(self, w):
         """The player calls a wave with the button, leads the spirit with a finger while it shoots, and sets off a burst."""
         was = w.game("JSON.stringify([home.used,home.shown,home.spent,home.crew,home.trips||0,home.sieges,shards])")
-        w.game("(home.used=39,home.shown=home.spent=1453,home.crew={guard:9,courier:7,lamplighter:8,gardener:8,weaver:8},home.trips=9,shards=600,hunters.length=0,drops.length=0,wave=null,invaders.length=0,enterHome(),homeView(true),1)")
-        w.wait("!document.getElementById('call').hidden", 'the button that calls a wave', 10)
+        w.game("(home.used=39,home.shown=home.spent=1453,home.crew={guard:9,courier:7,lamplighter:8,gardener:8,weaver:8},home.trips=9,shards=600,hunters.length=0,drops.length=0,wave=null,invaders.length=0,enterHome(),homeView(true),setDepth(1.4),1)")          # looked at from afar, as somebody who has just flown in
+        w.wait("depth>1&&!document.getElementById('call').hidden", 'the button that calls a wave', 10)
         w.press('call')
         w.wait("visible==='siege'", 'the page of the strengths', 5)
         time.sleep(.5)

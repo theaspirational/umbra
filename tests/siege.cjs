@@ -39,7 +39,7 @@ const S=g=>JSON.parse(g('state()')),team=(guard,courier=0,lamplighter=0,gardener
  tap(4);assert(!a('wave')&&!/you lose/.test(row(5))&&/you lose all 500/.test(row(4)),'another strength asks anew');
  a('performance.now=()=>12000');tap(4);assert(a('wave.call===4&&home.siege.g===500&&visible===""'));
  const b=start();b(`makeHome(${team(6)},500)`);b("$('mightList').replaceChildren=()=>{};goFarNot=0");
- b('port=0');assert.equal(b('callWave(1)'),null,'only at home');b(`makeHome(${team(6)},500);callWave(2)`);assert.equal(b('callWave(1)'),null,'one at a time');
+ b('port=0;me.x+=me.x>0?-1500:1500');assert(!b('callWave(1)'),'only near home');b(`makeHome(${team(6)},500);callWave(2)`);assert.equal(b('callWave(1)'),null,'one at a time');
  console.log('PASS what is at stake is said before, and all of it only after a second tap');
 
  // ---------- a wave is lost ----------

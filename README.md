@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**Four suns in one HTML file of 570,674 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
+**Four suns in one HTML file of 570,866 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -215,7 +215,7 @@ What one wave leaves behind, on a planet with 45 familiars that keeps 1,082 ligh
 
 ### What if you want a harder wave?
 
-Waves that come by themselves are mild, because nobody asked for them. A strong team was bored, and a player with ten minutes had nothing to fight for. So at home there is a button. **[Call a wave](src/umbra/siege.cljs)**, and choose how strong it comes. What a loss takes is written beside each strength before you begin:
+Waves that come by themselves are mild, because nobody asked for them. A strong team was bored, and a player with ten minutes had nothing to fight for. So there is a button, within 640 metres of the planet and in every view. **[Call a wave](src/umbra/siege.cljs)**, and choose how strong it comes. What a loss takes is written beside each strength before you begin:
 
 | Strength | Rounds | If the heart breaks | If you hold it |
 | --- | ---: | --- | ---: |
@@ -360,12 +360,12 @@ The limit is **655,360 bytes for the complete HTML file on disk**. Everything th
 
 | Step | Bytes |
 | --- | ---: |
-| The compiled game with the rules | 784,627 |
-| The same after DEFLATE, as Base64 text | 330,480 |
+| The compiled game with the rules | 785,019 |
+| The same after DEFLATE, as Base64 text | 330,672 |
 | CLIPS as WebAssembly | 415,851 |
 | The same after DEFLATE, as Base64 text | 201,932 |
-| With the page, styles and help | **570,674** |
-| Left | **84,686** |
+| With the page, styles and help | **570,866** |
+| Left | **84,494** |
 
 **Why ClojureScript costs bytes, and why we pay.** Until 4.3 the game was JavaScript. Finding out how a flight should feel takes hundreds of small changes, and each one meant a reload. In ClojureScript a function is replaced while the raider is still behind you. The price is 70 KB for the language, a few hundredths of a second at the start, and a compiler. A frame takes as long as before. To be sure the game was the same, we played both editions in a real browser with one clock and the same dice, through 44 steps of taps, gestures and keys, and compared the page and every pixel.
 
@@ -606,7 +606,7 @@ A tick means that it works in v4.22 or that the tool is in this repository. Open
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 84,686 bytes free
+- [x] One HTML file under 640 KiB, 84,494 bytes free
 - [x] A build that needs only Python, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
@@ -668,7 +668,7 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**84,686 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
+**84,494 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |

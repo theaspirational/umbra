@@ -14,7 +14,7 @@
             [umbra.rules :refer [law limits suns decide]]
             [umbra.sound :refer [bell chord say-line]]
             [umbra.space :refer [distance span cols rows per-sun inside in-dark? square-at zone gx gy title-of wealth planet-at radius mooring
-                                 away guarded? ripe pilot-fact planet-fact fit-home hub-lift middle sx sy edge by-planet?]]
+                                 away guarded? ripe pilot-fact planet-fact fit-home hub-lift middle sx sy edge by-planet? in-zone?]]
             [umbra.state :refer [H me home stage age shards cargo rare vital warm hot-at woke-at track hunters rays shots light
                                  port homing target moved home-save saved-at gone cx cy cent-y view-scale scale map-mix map-open depth pan-x pan-y rejoin pilots others
                                  shade along voyage snug]]
@@ -240,7 +240,7 @@
         (chord 392 #js [0 7 12] 1.2 0.07)
         true))))
 (defn forge "The next armour, if there is light enough." []
-  (when (and (pos? port) (not (at-stake?)))
+  (when (and (in-zone?) (not (at-stake?)))
     (let [{[made] :armour-made [short] :armour-short} (decide [:purse {:light shards}] (pilot-fact))]
       (cond
         made (let [{:keys [price level]} made]

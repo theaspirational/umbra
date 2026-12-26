@@ -26,8 +26,8 @@
             [umbra.lens :refer [home-view]]
             [umbra.rules :refer [law decide]]
             [umbra.sound :refer [bell chord say-line]]
-            [umbra.space :refer [gx gy away radius sun-of distance planet-at free]]
-            [umbra.state :refer [W H me home stage age port shards scale view-scale depth want pan-x pan-y loose map-open rejoin light sparks fetches fighting
+            [umbra.space :refer [gx gy away radius sun-of distance planet-at free in-zone?]]
+            [umbra.state :refer [W H me home stage age shards scale view-scale depth want pan-x pan-y loose map-open rejoin light sparks fetches fighting
                                  wave invaders veil darts embers boons resting?]]))
 
 (def ARENA "Metres from the ground to the edge of the view in a called wave." 690)
@@ -121,7 +121,7 @@
 
 (defn call-wave "The player wants it. False if it cannot begin now." [level]
   (let [{:keys [light crew prize]} (stakes level)]
-    (when (and light (pos? port) (nil? wave) (nil? (siege-on)) (not (resting?)))
+    (when (and light (in-zone?) (nil? wave) (nil? (siege-on)) (not (resting?)))
       (let [hits (+ (bonus "roots" "heart") (:hits (first (:heart-of (decide [:planting {:level level}] [:stand {:job "gardener" :power (stand "gardener")}])))))]
         (set! (.-siege home) #js {:l level :k 1 :h hits :f hits :b (floor (/ (js/Date.now) 1000)) :t 0 :g light :c crew :p prize})
         (note-record! level #(aset % 0 (inc (aget % 0))))

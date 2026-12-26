@@ -287,7 +287,7 @@ console.log('PASS Home leaves the view alone, and boost is there from afar');
  for(const depth of [0,1.6,2.6]){g(`homeView();enterHome();depth=${depth}`);assert.equal(shown(),'crew','at rest, view '+depth)}
  const put=(far,load=0)=>g(`homeView();port=0;moved=true;cargo=${load};{const p=away();me.x=p.x+radius()+${far};me.y=p.y;me.vx=me.vy=0}`);
  put(500);assert.equal(shown(),'crew');g('panel("crew")');assert(g('$("crewNote").textContent').includes('job'));const n=g('home.crew.guard');g('employ("guard",1);panel()');assert.equal(g('home.crew.guard'),n+1,'a job on the spot');
- put(540);assert.equal(shown(),'nest');g('panel("crew")');assert(g('$("crewNote").textContent').includes('beside your planet'));g('panel()');put(500,30);assert.equal(shown(),'nest','a load has still to come home');
+ put(660);assert.equal(shown(),'nest');g('panel("crew")');assert(g('$("crewNote").textContent').includes('beside your planet'));g('panel()');put(500,30);assert.equal(shown(),'nest','a load has still to come home');
  // Somebody who has no familiars yet keeps the way home, and the planet itself takes the spirit in as ever.
  g('home.used=0;home.crew={guard:1};home.shown=shards=0');put(500);assert.equal(shown(),'nest');g('shards=9');put(500);assert.equal(shown(),'crew','nine light are enough for the first');g('home.used=9;home.shown=600');
  g('cargo=0;homeView();enterHome()')}}
