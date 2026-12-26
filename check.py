@@ -70,7 +70,8 @@ def check():
             paths.append(str(f))
         jobs = [['rules', paths[0], LAST, '8', '3'], ['compat', *FROZEN], ['memory', *paths], ['move', *paths],
                 *(['rings', p, FROZEN[2]] for p in paths), ['friends', paths[0], LAST], ['suns', paths[0]], ['sync', *paths[:1]], ['keys', *paths[:1]], ['estate', *paths[:1]], ['passport', paths[0], LAST],
-                *([name, paths[0]] for name in ('first', 'mix', 'gatherers', 'defence', 'visit', 'stores', 'promises', 'parley', 'flicker', 'kem', 'wing')), ['engine', paths[0], LAST],
+                *([name, paths[0]] for name in ('first', 'mix', 'gatherers', 'defence', 'aid', 'visit', 'stores', 'promises', 'parley', 'flicker', 'kem', 'wing')), ['engine', paths[0], LAST],
+                *(['siege', paths[0], part] for part in ('play', 'pages')),
                 *(['stranger', paths[0], part] for part in ('sky', 'door', 'room')),
                 *(['letters', paths[0], part] for part in ('talk', 'forged', 'rules', 'noise', 'node', 'keys', 'linked', 'broken', 'crowd', 'joined'))]
         jobs = [['node', f'tests/{name}.cjs', *files] for name, *files in jobs]+[[sys.executable, 'tests/bench.py'], [sys.executable, 'node/crowd.py']]

@@ -21,7 +21,7 @@ const questions={
  square:()=>[['square',{depth:u(),own:int(2)}],skill('gardener',.4)],
  finished:()=>[['finished',{kind:of('asteroid','creature'),hits:1+int(9),depth:u(),of:int(4),rich:of(1,1,2,3)}]],
  caught:()=>[['caught',{kind:of('light','sunlight'),pieces:1+int(40)}]],
- gate:()=>[['gate',{sun:u(),of:int(4),apart:int(2)}],pilot()],
+ gate:()=>[['gate',{sun:u(),of:int(4),apart:int(2),planet:int(2)}],pilot()],
  road:()=>[['road',{seconds:of(.1,.14,1),chance:of(u(),u()*.02),raiders:int(4),people:of(0,0,int(5))}],pilot(),place(),skill('guard',2e3),skill('lamplighter',4),...Array.from({length:int(4)},(_,id)=>['raider',{id,gap:u()*2500,ground:u()*4000,age:u()*40,loot:of(0,int(90))}])],
  field:()=>[['field',{seconds:of(1,1.1),chance:of(u(),u()*.05),luck:of(u(),u()*.05),gatherers:int(4),rich:int(2),people:of(0,0,int(4))}],[...pilot().slice(0,1),{...pilot()[1],trips:int(9)}],place(),...Array.from({length:int(4)},(_,id)=>['gatherer',{id,gap:u()*4500,age:u()*180,load:int(80)}])],
  touch:()=>{let p=pilot();p[1].sunlight=int(p[1].load+1);return[['touch',{strength:1+int(30)}],p]},
@@ -36,6 +36,12 @@ const questions={
  arrival:()=>[['arrival',{light:int(400),chance:of(u(),u()*.3),luck:u(),peace:of(1e6,u()*200)}],['keep',{light:of(int(60),int(3000)),crew:1+int(61),waves:of(0,int(9))}],[...pilot().slice(0,1),{...pilot()[1],trips:int(9)}]],
  lands:()=>[['lands',{kind:of('rock','moth'),stake:of(1,u()*20),veil:int(3)}],['keep',{light:of(0,int(9),int(3000)),crew:1+int(61),waves:int(9)}],['stand',{job:'gardener',power:of(0,u()*.6)}]],
  broken:()=>[['broken',{kind:of('rock','moth'),hits:1+int(40),loot:of(0,int(30))}]],
+ dare:()=>[['dare',{level:1+int(6)}],['keep',{light:of(int(60),int(3000)),crew:1+int(61),waves:0}]],
+ planting:()=>[['planting',{level:1+int(6)}],['stand',{job:'gardener',power:of(0,u()*.6)}]],
+ 'next-round':()=>[['next-round',{level:1+int(6),number:1+int(30)}]],
+ ram:()=>[['ram',{kind:of('moth','rock','boulder','hornet','sting','queen'),veil:int(3),heart:1+int(30)}]],
+ 'load-home':()=>[['load-home',{light:int(900),astray:int(30)}]],
+ 'stood-by':()=>[['stood-by',{level:int(7),seconds:u()*90}]],
  'wave-over':()=>[['wave-over',{came:1+int(27),through:of(0,int(9))}]]
 };
 const answer=(g,facts)=>g('JSON.stringify(decide(...'+JSON.stringify(facts)+'))');

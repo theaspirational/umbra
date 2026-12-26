@@ -11,7 +11,7 @@ const invite=async(A,B)=>{A('readyGuests();markShown();0');B(`openCard(${JSON.st
 const fly=(B,A)=>B(`goThere(looks.get('${addr(A)}'));0`);
 
 (async()=>{
- const A=await net.open(file),B=await net.open(file,{kind:'laptop'});rich(A);B('home.trips=9');
+ const A=await net.open(file),B=await net.open(file,{kind:'laptop'});rich(A);B('home.trips=9;mining=()=>{};0');
  await invite(A,B);fly(B,A);await both(2000,A,B);assert(B('!!guest'));
  // ---------- a called wave ----------
  let mark=net.wire.length;assert(A('callWave(3)'));const id=A('home.siege.b');

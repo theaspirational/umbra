@@ -16,7 +16,7 @@
              :refer [tally blank-tally keep-tally holds? overrule both planet-now progress untouched? tell]]
             [umbra.copy :refer [pack-one shelve]]
             [umbra.friends :refer [slip-away take-number]]
-            [umbra.home :refer [new-planet planet-of save-home save-shards tame wake] :as nest]
+            [umbra.home :refer [new-planet planet-of save-home save-shards tame wake enter-home unmoor] :as nest]
             [umbra.keys :refer [adopt-keys keys-of link-keys own-keys]]
             [umbra.lang :refer [min max ceil sets! put! attempt]]
             [umbra.ledger :refer [in-book book-mark book-lists]]
@@ -125,9 +125,10 @@
 (defn become
   "This planet is home now, and the present one waits. y are the counts that came
   along, k its keys, rows the planets it knows. chosen means a person wants exactly
-  this copy. False if there is no room to keep both. Then nothing has changed. The
+  this copy. echo means that the load here is only what another device told of its
+  own, so the planet that is left keeps none of it. False if there is no room to keep both. Then nothing has changed. The
   caller ends with save-all."
-  [planet {:keys [k y rows chosen]}]
+  [planet {:keys [k y rows chosen echo]}]
   (let [id (.-id planet) from #js {:id (.-id home) :n (.-n home)} same (= id (.-id from))
         leaves (not (or same (untouched?)))
         waiting (.get others id)
@@ -138,7 +139,10 @@
         before (cond same tally waiting waiting :else nil)
         news (cond chosen "" y (progress-of planet) same (.-m tally) waiting (progress-of (.-p waiting)) :else nil)
         rest (or y (when-not chosen before) (blank-tally id))]
-    (when leaves (.set others (.-id from) (record (planet-of (planet-now)) tally (rows-now)))) ; a courier on its way arrives
+    (when leaves
+      (let [p (planet-of (planet-now))]  ; a courier on its way arrives
+        (when echo (put! p at 0, from 0))
+        (.set others (.-id from) (record p tally (rows-now)))))
     (if-not (and (or same (save-estate id))
                  (or (nil? waiting) (= (progress-of (.-p waiting)) (progress-of planet)) (and y (holds? y waiting)) (put-aside waiting)))
       (do (when leaves (.delete others (.-id from)))
@@ -171,31 +175,45 @@
         (wake)
         true))))
 
-(defn- shut? "The gates of your planets follow the rule of all gates." []
+(defn- shut? "From the list of your planets you go with empty hands, through a gate with whatever you carry." [gate]
   (cond
     (resting?) (do (say-line "Fly here first" 2.4) true)
     (.-siege home) (do (say-line "Not before the wave you called is over" 3) (bell 165 0.4) true)
-    (pos? cargo) (do (say-line "Bring your light home first" 3) (bell 165 0.4) true)))
+    (and (pos? cargo) (not gate)) (do (say-line "Bring your light home first, or take a gate" 3) (bell 165 0.4) true)))
 
-(defn travel-to "To another planet of yours, at once and with empty hands." [id]
-  (when-let [r (.get others id)]
-    (when-not (shut?)
-      (save-home)
-      (set! (.-at home) 0)
-      (if-not (become (js/Object.assign #js {} (.-p r)) {:y r :rows (.-f r)})
-        (do (say-line "This browser has no room for that" 3) false)
-        (do
-          (set! chain/settling 0)
-          (save-all)
-          (panel)
-          (set! light 0.7)
-          (say-line (.-name home) 2.6)
-          (dotimes [i 5] (bell (* 262 (js/Math.pow 2 (/ i 4))) 1.2 (* i 0.1)))
-          true)))))
+(defn travel-to
+  "To another planet of yours, at once. Through a gate the load comes along. It
+  belongs to the spirit and not to a planet: until the new planet is written down,
+  in one piece with the load, the old one has it, and afterwards the old one has none."
+  ([id] (travel-to id false))
+  ([id gate]
+   (when-let [r (.get others id)]
+     (when-not (shut? gate)
+       (save-home)
+       (let [load cargo gold rare from (or (.-from home) 0)]
+         (set! (.-at home) 0)
+         (when (pos? load) (set! (.-from home) 0))
+         (if-not (become (js/Object.assign #js {} (.-p r)) {:y r :rows (.-f r)})
+           (do (set! (.-from home) from)
+               (say-line "This browser has no room for that" 3)
+               false)
+           (do
+             (when (pos? load)
+               (sets! cargo (+ cargo load), rare (+ rare gold)) ; a copy from elsewhere may have stopped with a load of its own
+               (set! (.-from home) (bit-or (or (.-from home) 0) from))
+               (enter-home)
+               (unmoor))
+             (set! chain/settling 0)
+             (save-all)
+             (panel)
+             (set! light 0.7)
+             (say-line (.-name home) 2.6)
+             (dotimes [i 5] (bell (* 262 (js/Math.pow 2 (/ i 4))) 1.2 (* i 0.1)))
+             true)))))))
 
 (defn make-planet "Costs nothing and starts with nothing." [name]
   (cond
-    (shut?) nil
+    (shut? false) nil
     (>= (.-size others) (dec MOST)) (do (say-line (str MOST " planets are enough for one spirit") 3) nil)
     :else
     (let [p (new-planet name)]
@@ -246,7 +264,7 @@
     (boolean (or (.-o S) (.-ok S) (and (.-f S) (some? i) (not= i (.-id home)))))))
 
 ;; ---------- the page ----------
-(defn- planet-row [name about here? go]
+(defn planet-row "A planet in a list. Without go there is no way, and word says why." [name about here? word go]
   (let [row (js/document.createElement "div") b (js/document.createElement "b") s (js/document.createElement "span")]
     (set! (.-textContent b) name)
     (set! (.-textContent s) about)
@@ -254,21 +272,22 @@
     (if here?
       (let [i (js/document.createElement "i")] (set! (.-textContent i) "You are here") (.append row i))
       (let [button (js/document.createElement "button")]
-        (set! (.-textContent button) "Go there")
-        (set! (.-disabled button) (boolean (or (pos? cargo) (.-siege home) (resting?))))
+        (set! (.-textContent button) word)
+        (set! (.-disabled button) (nil? go))
         (set! (.-onclick button) go)
         (.append row button)))
     row))
-(defn- about [light arm] (str "◆ " (.toLocaleString light "en") (when (pos? arm) (str " · armour " arm))))
+(defn about-own "A planet of yours in a few words." [light arm] (str "◆ " (.toLocaleString light "en") (when (pos? arm) (str " · armour " arm))))
 (defn show-estate "Your planets, the present one first." []
   (when (= visible "planets")
     (text! "ownNote" (cond (resting?) "Another device flies now."
-                           (pos? cargo) "You carry light. Bring it home first, then you can go to another planet."
+                           (pos? cargo) "You carry light. Through any gate it comes along to another planet of yours. From here you go with empty hands."
                            :else ""))
-    (.replaceChildren ($ "homeRow") (planet-row (.-name home) (about shards (.-arm home)) true nil))
+    (.replaceChildren ($ "homeRow") (planet-row (.-name home) (about-own shards (.-arm home)) true "" nil))
     (.apply (.-replaceChildren ($ "ownList")) ($ "ownList")
             (.map (.sort (arr (.values others)) #(.localeCompare (.. %1 -p -name) (.. %2 -p -name)))
-                  (fn [r] (let [p (.-p r)] (planet-row (.-name p) (about (.-shards p) (.-arm p)) false #(travel-to (.-id p)))))))
+                  (fn [r] (let [p (.-p r)] (planet-row (.-name p) (about-own (.-shards p) (.-arm p)) false "Go there"
+                                                               (when-not (or (pos? cargo) (.-siege home) (resting?)) #(travel-to (.-id p))))))))
     (set! (.-disabled ($ "makePlanet")) (boolean (or (pos? cargo) (.-siege home) (resting?))))))
 (defmethod opened "planets" [_]
   (set! (.-value ($ "planetName")) (.-name home))

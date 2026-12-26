@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: MPL-2.0
 // A bot with human-like delays flies to the other suns and back, and the table says what that brings.
 // The numbers in the README come from here. It is a simulation, not data from players.
-//   python3 cljs.py tests && node tests/far.cjs .dev/tests.html [trips a row] [rows] [rules as JSON: {"file":"text"}]
+//   python3 cljs.py tests && node tests/far.cjs .dev/tests.html [trips a row] [rows] [rules as JSON: {"file":"text"}, or 0] [gates: 1 goes home through the nearest gate]
 const {Worker,isMainThread,workerData,parentPort}=require('node:worker_threads'),load=require('./compat.cjs');
 
 // Sun, how close the bot dares to go there, when to turn back, armour.
 const ROWS=[['Dusk, no armour',1,.42,120,0],['Dusk, a big load',1,.42,400,0],['Pulse, no armour',2,.3,160,0],['Pulse, armour 2',2,.22,260,2],['Pulse, armour 4',2,.12,400,4],
  ['Hollow, staying high',3,.55,300,0],['Hollow, diving',3,.2,300,0],['Hollow, diving for more',3,.2,600,0]];
 
-const bot=`globalThis.bot={log:[],wait:0,phase:'home',step(K,DEEP,FULL,dt){
+const bot=`globalThis.bot={log:[],wait:0,phase:'home',pass(){ // home through the gate of this square, or toward it first: two seconds to tap it and choose, while the flight stands still
+ const t=this.cur;if(pendingGate)return true;const w=waygate(stage);if(w.y>1e5||home.n===stage&&distance(me,away())<2500)return false;
+ openGate();travel(home.n,comeHome);if(!t.asked||t.t-t.asked>4)t.t+=2;t.asked=t.t;return true},
+step(K,DEEP,FULL,dt,GATES){
  const B=this,s=suns[K],rule=B.rule||=law.sun[K],reach=s.reach*span;let t=B.cur;flight(dt);if(shots.length>6)shots.length=0;if(sparks.length>30)sparks.length=0;
  const X=gX()-s.x*span,Y=gY()-s.y*span,r=hypot(X,Y)/reach;
  if(t){t.t+=dt;if(hunters.length>B.h)t.raids++;B.h=hunters.length;let l=hunters.reduce((a,h)=>a+h.loot,0);if(l>B.l)t.lost+=l-B.l;B.l=l;if(cargo>t.top)t.top=cargo;
@@ -49,12 +52,12 @@ const bot=`globalThis.bot={log:[],wait:0,phase:'home',step(K,DEEP,FULL,dt){
   if(rule.pull){const deep=max(DEEP,weather.burden+.07);if(r<weather.burden+.03){steerTo({x:me.x+X/r*.2,y:me.y+Y/r*.2});boostFinger=me.energy>.3?1:null;return}
    if(r>deep+.2)steerTo({x:me.x-X*(1-(deep+.05)/r),y:me.y-Y*(1-(deep+.05)/r)});else if(!pick((x,y)=>at(x,y)>deep,1600))ring(deep+.08);return}
   if(r>DEEP+.2)steerTo({x:me.x-X*(1-DEEP/r),y:me.y-Y*(1-DEEP/r)});else if(!pick((x,y)=>at(x,y)>DEEP-.2,2200))ring(DEEP);return}
- if(B.phase==='back'){if(!t.left){t.left=t.t;t.full=cargo}if(homing!=='home'&&!(rays.length&&weather.out>500))headHome();
+ if(B.phase==='back'){if(!t.left){t.left=t.t;t.full=cargo}if(GATES&&cargo&&sunHere(me.x,me.y)===s&&B.pass()){boostFinger=me.energy>.1?1:null;return}if(homing!=='home'&&!(rays.length&&weather.out>500))headHome();
   if(weather.out>500&&rays.length){let q=rays.find(q=>distance(q,me)<2200);if(q&&random()<.8)steerTo({x:q.x,y:q.y})}
   boostFinger=me.energy>.6||rule.pull&&r<weather.burden+.05&&me.energy>.1?1:null}
 }}`;
 
-function fly({file,row:[name,K,DEEP,FULL,arm],trips,seed,rules}){
+function fly({file,row:[name,K,DEEP,FULL,arm],trips,seed,rules,gates}){
  const mulberry=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
  const maths=Object.create(Math),dice=mulberry(seed);for(const k of Object.getOwnPropertyNames(Math))maths[k]=Math[k];maths.random=dice;
  const g=load(file,null,'https://pilot.example/',{Math:maths,performance:{now:()=>1e4},crypto:{getRandomValues:a=>{for(let i=0;i<a.length;i++)a[i]=dice()*4294967296;return a}}});
@@ -64,14 +67,14 @@ function fly({file,row:[name,K,DEEP,FULL,arm],trips,seed,rules}){
  // A home on this side of the first sun, no more than 70 degrees from the way there.
  g(`for(let s=suns[${K}],i=0;i<500;i++){let a=atan2(gy(home.n),gx(home.n))-atan2(s.y,s.x);if(abs(atan2(sin(a),cos(a)))<1.2)break;Object.assign(home,newPlanet(''))}`);
  g(`bot.setup=()=>{enterHome();home.arm=${arm};home.trips=1;cargo=rare=0;vital=1;belts.clear();drops.length=0;home.called=1}`);
- for(let i=0;g('bot.log.length')<trips&&i<trips*900;i++)g(`for(let i=0;i<40;i++)bot.step(${K},${DEEP},${FULL},1/40)`);
+ for(let i=0;g('bot.log.length')<trips&&i<trips*900;i++)g(`for(let i=0;i<40;i++)bot.step(${K},${DEEP},${FULL},1/40,${gates})`);
  return JSON.parse(g('JSON.stringify(bot.log)'))
 }
 if(!isMainThread)parentPort.postMessage(fly(workerData));
 else{
- const [,,file,trips=24,only,rules]=process.argv,parts=8,cores=Math.max(1,require('node:os').availableParallelism());
+ const [,,file,trips=24,only,rules,gates=0]=process.argv,parts=8,cores=Math.max(1,require('node:os').availableParallelism());
  const rows=only?only.split(',').map(Number):ROWS.map((_,i)=>i);
- const jobs=Array.from({length:parts},(_,k)=>rows.map(i=>({i,file,row:ROWS[i],trips:Math.ceil(trips/parts),rules,seed:77+i*100+k}))).flat();
+ const jobs=Array.from({length:parts},(_,k)=>rows.map(i=>({i,file,row:ROWS[i],trips:Math.ceil(trips/parts),rules:+rules===0?undefined:rules,gates:+gates,seed:77+i*100+k}))).flat();
  const logs=[];let next=0;
  const work=async()=>{while(next<jobs.length){const j=jobs[next++];(logs[j.i]||=[j.row[0]]).push(...await new Promise((ok,no)=>new Worker(__filename,{workerData:j}).once('message',ok).once('error',no)))}};
  Promise.all(Array.from({length:cores},work)).then(()=>{

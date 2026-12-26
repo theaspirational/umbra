@@ -33,12 +33,14 @@ section button:disabled{opacity:.58;cursor:default}
 #metList div{display:flex;flex-wrap:wrap;align-items:center;padding:4px 0;font-size:13px;color:#a1b7cf}
 #metList span{flex:1;min-width:84px}
 #metList button{min-height:32px;padding:5px 10px;font-size:12px}
-#homeRow div,#ownList div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:10px 0;font-size:15px}
-#ownList div{border-top:1px solid #c7e8ff22}
+#homeRow div,#ownList div,#gateList div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:10px 0;font-size:15px}
+#ownList div,#gateList div+div{border-top:1px solid #c7e8ff22}
 #ownList{margin-top:10px}
-#homeRow span,#ownList span{grid-row:2;font-size:12px;color:#a1b7cf}
-#ownList button,#homeRow i{grid-area:1/2/3;font-size:13px}
-#homeRow i{color:#89efff}
+#homeRow span,#ownList span,#gateList span{grid-row:2;font-size:12px;color:#a1b7cf}
+#ownList button,#homeRow i,#gateList button,#gateList i{grid-area:1/2/3;font-size:13px}
+#homeRow i,#gateList i{color:#89efff}
+#gateList{max-height:44vh;overflow:auto;overscroll-behavior:contain;margin-bottom:14px}
+#gateRest{margin-bottom:14px}
 #planetName,#newName{flex:1;min-width:0;font:16px system-ui;padding:10px 12px;color:#f5fbff;background:#060f1b;border:1px solid #51859d;border-radius:11px}
 #nameForm button,#newForm button{flex:none}
 #ownNote:empty{display:none}
@@ -162,11 +164,14 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <header id="panelTitle">UMBRA &nbsp;/&nbsp; __WORLD__ · __VERSION__</header>
 <div id="passage" hidden>
 <h2 id="gateTitle">Gate</h2>
+<p>To any planet of yours, or of a friend who let you in. The light you carry comes along.</p>
+<div id="gateList"></div>
+<small id="gateRest" hidden></small>
 <small>This gate</small><output id="gateCode"></output>
 <div class="row"><button id="copyGate">Copy code</button><button id="moor">Wait here</button></div>
 <small id="gateNote"></small>
 <form id="gateForm">
-<label for="gateDest">Destination gate</label>
+<label for="gateDest">Another gate, with empty hands</label>
 <input id="gateDest" type="text" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="0000" enterkeyhint="go">
 <small role="status" id="gateError"></small>
 <button class="go" type="submit" id="teleport">Teleport</button>
@@ -226,7 +231,7 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <form id="newForm" class="row"><input id="newName" maxlength="16" autocomplete="off" placeholder="Its name" aria-label="Name of the new planet"><button id="makePlanet">Make it</button></form>
 </details>
 <details><summary>What planets share</summary>
-<p>Nothing. Each has its own light, armour, familiars, keys and list of planets it knows, and no light moves between them. Stars, relics and your level are yours and stay with you. You can go from one planet to another at any time, from anywhere, but only with empty hands.</p>
+<p>Nothing. Each has its own light, armour, familiars, keys and list of planets it knows, and no light at home moves between them. Stars, relics and your level are yours and stay with you. You can go from one planet to another at any time: from this list with empty hands, or through any gate with the light you carry. It comes off at the planet you go to.</p>
 <p>Others are not told that two planets are yours. You leave under one callsign and turn up under another one, half a minute later or so. Show both to the same friend, and that friend knows. If hardly anyone is online, somebody who watches the sky may guess. The two public servers see your network address, which stays the same, and linked devices keep one private address there for all your planets.</p>
 </details>
 </div>
@@ -333,7 +338,7 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <span>∴</span><div><b>Familiars</b><small>At home, choose who does what. Guards shoot, couriers carry light, lamplighters keep raiders away, gardeners fill the home square, weavers give shade.</small></div>
 <span>☄</span><div><b>Waves</b><small>Light that comes home may draw a shower of rocks, or moths that drink light. Guards shoot them, lamps slow them, the weavers' veil takes hits, gardeners hold the light in the ground, couriers fetch what was knocked loose. Help them, or fly on. Only a small part of the light at home is at stake.</small></div>
 <span>✧</span><div><b>Gatherers</b><small>They want the light out there, never yours. Now and then a place turns golden and holds three times as much. The arrow shows how far, thin lines show who is on the way. Race them, leave it, or tap a gatherer and fly along. Near people, computer pilots make room.</small></div>
-<span>◎</span><div><b>Gates</b><small>Tap the bright ring to jump to another gate by its number. Gates stay shut while you carry light.</small></div>
+<span>◎</span><div><b>Gates</b><small>Every square has one. Tap the bright ring to go to any planet of yours, or to a friend who let you in, with all the light you carry. To another gate, by its number, you go with empty hands.</small></div>
 <span>✦</span><div><b>Other suns</b><small>Zoom out until you see them and tap one. In the dark between them your light burns to keep you warm. The map shows how much the way takes. Without light you freeze.</small></div>
 <span>◌</span><div><b>What waits there</b><small><b>Dusk</b> is cold and full of raiders. <b>Pulse</b> has none, but it flares: be in the shadow of its rim when the ring around you runs out. <b>Hollow</b> has no light of its own and pulls, harder the more you carry.</small></div>
 <span>⇄</span><div><b>Promises</b><small>Got something from a planet you know? Sign it a few units under Journey. It crosses them out when you give something back.</small></div>

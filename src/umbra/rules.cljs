@@ -110,7 +110,8 @@
     (try
       (doseq [name [:flight :familiar :pull :ring :asteroid :theft :armour :waking :size :steps :relic :levels
                     :job :watch :errand :sun :dark :trust :words :choice :pot :standing
-                    :swarm :habit :bounty :people :rock :moth :siege]]
+                    :swarm :habit :bounty :people :rock :moth :siege
+                    :might :host :foe :arena :darts :burst :boon :aid]]
         (when-not (book name) (throw (js/Error. (str "The game needs a (" (cljs.core/name name) " ...) fact.")))))
       (doseq [f (.-tables next)] (check-numbers (aget f 0) (aget f 1) kinds))
       (catch :default e (.close next) (throw e)))
