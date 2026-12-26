@@ -11,7 +11,7 @@
             [umbra.siege :refer [call-wave]]
             [umbra.gatherers :refer [gatherer ripen]]
             [umbra.helm :refer [arrive]]
-            [umbra.home :refer [enter-home save-home]]
+            [umbra.home :refer [enter-home head-home save-home]]
             [umbra.lang :refer [cos sin atan2 round hypot attempt sets! put! each]]
             [umbra.lens :refer [home-view]]
             [umbra.main :as main]
@@ -21,7 +21,7 @@
             [umbra.radio :as radio]
             [umbra.road :refer [raider]]
             [umbra.rules :as rules :refer [RULES engine enact exact decide rings limits rim suns]]
-            [umbra.space :refer [square-at gx gy span title-of sunward deep-at ring-of sun-here distance pilot-fact place-fact]]
+            [umbra.space :refer [planet-at square-at gx gy span title-of sunward deep-at ring-of sun-here distance pilot-fact place-fact]]
             [umbra.state :as state :refer [me home stage age cargo rare vital port moved shards hunters rays drops track
                                            ring-now hot-at woke-at target homing voyage weather visible]]))
 
@@ -111,6 +111,14 @@
              (sets! state/shards 600, state/wave nil, state/invaders #js [])
              (rest-at-home)
              (call-wave 3))
+   "return" (fn []
+              (rest-at-home)
+              (let [p (planet-at (.-n home))]
+                (put! me x (- (.-x p) 560) y (- (.-y p) 420)))
+              (sets! port 0, moved true, state/cargo 200, state/rare 66, state/flown 56, state/pours #js []
+                     track (js/Array.from #js {:length 125} (fn [_ i] #js {:x (- (.-x me) (* 10 (- 125 i))) :y (- (.-y me) (* 8 (- 125 i)))})))
+              (home-view)
+              (head-home))
    "rim" #(at (toward 0.8 0.4) 0 nil)
    "middle" #(at (toward 0.55) 60 nil)
    "raid" (fn []
@@ -138,7 +146,7 @@
    :atHome (not (zero? port)) :seconds (round age) :engine (if js/CLIPS "CLIPS" "small")
    :raiders (for [h hunters] {:gap (round (distance h me)) :hits (.-hp h) :speed (round (.-speed h)) :loot (.-loot h)})})
 
-(defn place "Begins at: home rich swarm wave siege rim middle raid race heat sun
+(defn place "Begins at: home rich swarm wave siege return rim middle raid race heat sun
   dusk pulse hollow dark, or again." [name]
   (let [name (if (= name "again") (if (= place-was "") "raid" place-was) name)
         go (or (places name) (throw (js/Error. (str "Places: " (str/join ", " (keys places)) ", again"))))]

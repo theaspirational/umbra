@@ -111,6 +111,7 @@ If a rule is wrong, the last good set stays in force. The file, the line and the
 | `race` | Middle Ring, two gatherers, and a rich place that ripens in 4 seconds |
 | `wave` | at home with 20 familiars, four in each job, 600 light, and a wave of rocks or moths 18 seconds away |
 | `siege` | at home with 40 familiars and 600 light, and a Storm that you called |
+| `return` | 700 metres from home with 200 light, a third of it golden, on the way in |
 | `middle` | Middle Ring with 60 light |
 | `heat` | just outside the heat line, no armour, 90 light |
 | `sun` | the same with full armour and 200 light |

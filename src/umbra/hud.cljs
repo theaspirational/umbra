@@ -15,7 +15,7 @@
             [umbra.letters :refer [unread any-letters?]]
             [umbra.neighbours :refer [name-of how-old]]
             [umbra.paint.defence :refer [draw-wave-line]]
-            [umbra.paint.planet :refer [house]]
+            [umbra.paint.planet :refer [house written]]
             [umbra.paint.spirit :refer [guide]]
             [umbra.paint.sun :refer [tone]]
             [umbra.radio :refer [brokers connected?]]
@@ -97,14 +97,16 @@
           (when (and (at-home) (not far) (not clean) (not (too-early? "switch")))
             (let [x (+ name-end 9)] (path [x -10, (+ x 4.5) -5.5, (+ x 9) -10] nil (if (= hover "switch") white ice) 1.8))))
         ;; Before the first light is home there is less to read here.
-        (let [new (novice?)]
+        (let [new (novice?) top (- 1 (if far 0 (written)))] ; the own planet in sight says itself how much light it keeps
           (when-not new
             (label (if far (str "◆ " (wealth) " light gathered") part)
                    0 12 (cond (< W 360) 9 compact 10 :else 11) (if far sub color) "left" 500 true)
+            (set! (.-globalAlpha c) top)
             (house 5 32 0.5 ice)
-            (label shards 17 32 13 ice "left" 600 true))
+            (label shards 17 32 13 ice "left" 600 true)
+            (set! (.-globalAlpha c) 1))
           (when (pos? cargo)
-            (let [x (if new 5 (+ 30 (text-width shards))) y (if new 13 32)]
+            (let [x (if new 5 (+ 5 (* top (+ 25 (text-width shards))))) y (if new 13 32)]
               (diamond x y 4 "#80ffd5" true)
               (label cargo (+ x 10) y 13 "#80ffd5" "left" 600 true)))
           (who-line (if new 34 53))))))

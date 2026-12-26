@@ -76,6 +76,7 @@
 (defonce rare 0)                  ; the part of it that came from the sun
 (defonce flown 0)                 ; the tail as it is drawn, which grows slowly
 (defonce track #js [])            ; the flown path the tail hangs on
+(defonce pours #js [])            ; tails on their way into a planet, see pour.cljs
 (defonce hunters #js [])
 (defonce gatherers #js [])          ; computer pilots after the same light, see gatherers.cljs
 (defonce bounty nil)               ; the rich place they are after
@@ -114,6 +115,7 @@
 (defonce bolts #js [])            ; shots of the guards
 (defonce along 0)                 ; 0 while the escort is in its orbit, 1 when it is beside the spirit
 (defonce came-at -9)              ; when the last familiar arrived
+(defonce snug false)              ; the view came close to the planet the spirit rests at
 (defonce guest nil)               ; the planet of somebody else that the spirit rests at, see neighbours.cljs
 
 ;; ---------- waves on the planet ----------

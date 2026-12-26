@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**Four suns in one HTML file of 502,172 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
+**Four suns in one HTML file of 533,934 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -17,7 +17,7 @@ You are a spirit with a planet of your own on the quiet rim. Fly out, gather lig
 
 1. **Fly.** Tap to go to a point. Drag to look around. Pinch, scroll, or double tap and slide one finger to zoom from your spirit out to other suns.
 2. **Gather.** Your familiar breaks asteroids and tends creatures. The light follows you as a tail.
-3. **Bring it home.** Only delivered light is yours. On the way, raiders may take a third of the load.
+3. **Bring it home.** Only delivered light is yours. On the way, raiders may take a third of the load. At the planet the tail winds around it and melts into the ground, and the number on the planet grows with every light.
 4. **Give jobs.** The more you bring, the more familiars circle your planet. Guards shoot, couriers fetch light, weavers give shade.
 5. **Go closer.** Light at home buys armour. Armour lets you stand the heat longer.
 6. **Hold your planet.** Light at home draws showers of rocks, and moths that drink it. Your familiars hold them off. Help them, or fly on. [What is at stake](#why-does-a-wave-come-for-the-planet)
@@ -250,7 +250,7 @@ Whoever may [visit your planet](#how-do-you-visit-a-friends-planet) flies there 
 - **Your device decides.** It plays the whole wave and tells the guests what they see. A guest's device says only where its spirit is and when it lets go of a burst. So a changed game can help you from an odd place, and that is the worst it can do. It cannot cost you light or familiars.
 - **A guest risks nothing.** If the wave is held, they get a fifth of the prize as light to carry. It does not come out of yours.
 - **Guests see the wave, never the stake.** How much light you have stays with you.
-- **Older versions fly beside it as before.** In 4.16 a friend sees your planet and no wave.
+- **Older versions fly beside it as before.** In 4.17 a friend sees your planet and no wave.
 
 ### Why are the rules not code?
 
@@ -295,16 +295,16 @@ A spirit, a planet and one place to tap. Nothing else, because the game had grow
 
 ## How it fits
 
-The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes about half of the file. Planet keys and everything that checks them cost 14.5 KB, promises with their camera and their sealed talks 28.7 KB, several planets 11.7 KB, visits and copies at a node 16.5 KB, gatherers 8.5 KB, private messages 20.8 KB, waves on the planet 11.0 KB, called waves and friends who help SIZE KB.
+The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes about half of the file. Planet keys and everything that checks them cost 14.5 KB, promises with their camera and their sealed talks 28.7 KB, several planets 11.7 KB, visits and copies at a node 16.5 KB, gatherers 8.5 KB, private messages 20.8 KB, waves on the planet 11.0 KB, the homecoming of the tail 4.8 KB, called waves and friends who help 26.9 KB.
 
 | Step | Bytes |
 | --- | ---: |
-| The compiled game with the rules | 647,240 |
-| The same after DEFLATE, as Base64 text | 269,628 |
+| The compiled game with the rules | 708,642 |
+| The same after DEFLATE, as Base64 text | 298,812 |
 | CLIPS as WebAssembly | 415,851 |
 | The same after DEFLATE, as Base64 text | 201,932 |
-| With the page, styles and help | **502,172** |
-| Left | **153,188** |
+| With the page, styles and help | **533,934** |
+| Left | **121,426** |
 
 **Why ClojureScript costs bytes, and why we pay.** Until 4.3 the game was JavaScript. Finding out how a flight should feel takes hundreds of small changes, and each one meant a reload. In ClojureScript a function is replaced while the raider is still behind you. The price is 70 KB for the language, a few hundredths of a second at the start, and a compiler. A frame takes as long as before. To be sure the game was the same, we played both editions in a real browser with one clock and the same dice, through 44 steps of taps, gestures and keys, and compared the page and every pixel.
 
@@ -312,7 +312,9 @@ The limit is **655,360 bytes for the complete HTML file on disk**. Everything th
 
 **The map is a formula.** Each square is [generated from its number](src/umbra/belt.cljs). The same number always gives the same rocks, colours, gate and name. Squares you have seen stay in memory, 436 short lists at most. The [cover](art/intro.cjs) calls the same function for the squares of all four suns, which is why its dots are real.
 
-**Zoom is a logarithm.** [Depth](src/umbra/lens.cljs) changes by equal steps for equal finger ratios, and the point under your fingers stays where it is. From far away a square is one prepared sprite and the sky is one cached image. The previous version drew up to about 26,000 shapes per frame at that distance. Bodies, trails and the tail fade by their size on screen, never at a switch, and a wide screen lets go of the shapes sooner.
+**Zoom is a logarithm.** [Depth](src/umbra/lens.cljs) changes by equal steps for equal finger ratios, and the point under your fingers stays where it is. From far away a square is one prepared sprite and the sky is one cached image. The previous version drew up to about 26,000 shapes per frame at that distance. Bodies, trails and the tail fade by their size on screen, never at a switch, and a wide screen lets go of the shapes sooner. The view never comes closer by itself: whoever flies to a planet sees it from as far away as they flew.
+
+**The tail lands, the light is already safe.** What you bring home is counted and saved in one step, before anything moves. [The way of the tail](src/umbra/pour.cljs) into the planet is only a picture: where each light is follows from the time alone, so a page that closes halfway loses nothing. When a friend you can see brings light to a planet on your map, their tail goes into it too. No packet says so: a tail that is gone beside a planet has only one place to be.
 
 **A star takes one bit.** A square has 4,096 stars in 512 bytes. Stars never go out, so a [bitwise OR](src/umbra/sky.cljs) merges two skies in any order. Linked devices use this to add up what each of them woke, and a star that arrives twice changes nothing.
 
@@ -508,7 +510,7 @@ A signed promise cannot be taken back or denied, and the one who holds it can sh
 
 ## Roadmap
 
-A tick means that it works in v4.17 or that the tool is in this repository. Open items say how far they got.
+A tick means that it works in v4.18 or that the tool is in this repository. Open items say how far they got.
 
 **The flight**
 
@@ -516,6 +518,7 @@ A tick means that it works in v4.17 or that the tool is in this repository. Open
 - [x] The next visit goes on from the exact place you left
 - [x] Three rings, richer and riskier toward the sun
 - [x] Light carried as a tail, delivered at home, partly stolen on the way
+- [x] The tail passes over to the planet light by light, and the light at home is written on it
 - [x] Raiders that you can outrun, fight or rob back
 - [x] Sun particles, heat, health and four levels of armour
 - [x] Familiars that orbit the planet, each with one of five jobs
@@ -530,7 +533,7 @@ A tick means that it works in v4.17 or that the tool is in this repository. Open
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 153,188 bytes free
+- [x] One HTML file under 640 KiB, 121,426 bytes free
 - [x] A build that needs only Python, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
@@ -591,7 +594,7 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**153,188 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
+**121,426 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |
