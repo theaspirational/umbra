@@ -4,7 +4,7 @@
 
   A look holds only what a visitor would see: the square, the name, the size, a
   glow in five steps, who lives there, what grew, the colours of the moons. The
-  exact light, the armour, the stars and the squares of the relics stay out. How
+  exact light, the armour and the squares of the relics stay out. How
   a look travels is in visit.cljs, how it is drawn in paint/planet.cljs."
   (:refer-clojure :exclude [min max])
   (:require [umbra.base :refer [read-json save-local tidy arr clamp few]]

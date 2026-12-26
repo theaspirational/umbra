@@ -28,8 +28,8 @@ const open=async(greet=true)=>{const ws=new WebSocket(url,'mqtt');ws.binaryType=
  const F2=await net.open(file,{node:url,disk:F.disk});F2(`lookAt('${O('ownKeys().address')}',60)`);await net.until(20000,()=>seen(F2)==='Later','a visit while the owner is away');net.close(F2);
  console.log('PASS the game visits a planet whose owner is away, over a real node');
  const P=await net.open(file,{node:url}),L=await net.open(file,{node:url,kind:'laptop'});P('startPair()');await net.until(5000,()=>P('!!pair'),'a code');L(`join('${P('pair.code')}')`);await net.until(12000,()=>L('!!link&&(!link.fresh||!!offer)'),'linked');L("offer&&$('take').onclick()");await net.pass(3000);net.close(L);P('takeTurn()');
- P("enterHome();shards+=777;home.trips=1;saveLocal('shards',String(shards));absorb(9,new Uint8Array(512).fill(85));remember(9);saveHome()");await net.pass(90000);net.close(P);net.clock+=3.6e6;
- const L2=await net.open(file,{node:url,disk:L.disk,kind:'laptop'});await net.until(20000,()=>L2('shards')===777&&L2('archive.has(9)&&totalStars')===2048,'caught up');net.close(L2);
+ P("enterHome();shards+=777;home.trips=1;saveLocal('shards',String(shards));holdStars(9,new Uint8Array(512).fill(85));remember(9);saveHome()");await net.pass(90000);net.close(P);net.clock+=3.6e6;
+ const L2=await net.open(file,{node:url,disk:L.disk,kind:'laptop'});await net.until(20000,()=>L2('shards')===777&&L2('archive.has(9)&&!!oldStars.get(9)?.every(b=>b===85)'),'caught up');net.close(L2);
  console.log('PASS a laptop catches up with a phone that is gone, over a real node');
  const page=await(await fetch(url.replace(/^ws/,'http'))).text();assert.match(page,/^An Umbra vault\. \d+ sealed copies/);
 

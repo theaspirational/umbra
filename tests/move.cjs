@@ -5,14 +5,14 @@ const [,,file,fork]=process.argv;
 const shelf=()=>{const m=new Map;return{m,get length(){return m.size},key:i=>[...m.keys()][i],getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v))}};
 function device(localStorage=shelf(),path=file){
  const heard={},g=load(path,null,'https://pilot.example/',{localStorage,addEventListener:(e,f)=>(heard[e]||=[]).push(f)});
- g('W=800;H=600;centX=400;centY=339;scale=viewScale=1;openMemory();settle()');g.heard=heard;g.disk=localStorage;return g
+ g('W=800;H=600;centX=400;centY=339;scale=viewScale=1;settle()');g.heard=heard;g.disk=localStorage;return g
 }
-const text=(g,stars='...skies')=>g(`pack([${stars}])`);
+const text=g=>g('packAll()');
 const open=async(g,data)=>{const b=Buffer.from(data);g.file={size:b.length,arrayBuffer:async()=>new Uint8Array(b).buffer};
  await g('f=>receive(f)')(g.file);return g("$('carried').textContent")};
-const own=g=>JSON.parse(g('JSON.stringify({home,shards,cargo,rare,stage,relics:[...archive].sort(),stars:totalStars,x:me.x,y:me.y})'));
+const own=g=>JSON.parse(g('JSON.stringify({home,shards,cargo,rare,stage,relics:[...archive].sort(),x:me.x,y:me.y})'));
 const grown='[{k:34,l:3},null,{k:0,l:1}]';
-const rich=(g,light=1240)=>g(`home.name='Нова ✦';shards=${light};home.spent=340;home.shown=${light}+340;home.arm=2;home.trips=9;home.used=4;home.met=1;home.flew=2;home.grown=${grown};remember(5);remember(40);saveLocal('relics',JSON.stringify([...archive]));absorb(5,new Uint8Array(512).fill(1));absorb(40,new Uint8Array(512).fill(170));sector(tile(-5,2));resetFlight(300,-200);port=0;moved=true;cargo=37;rare=9;saveHome()`);
+const rich=(g,light=1240)=>g(`home.name='Нова ✦';shards=${light};home.spent=340;home.shown=${light}+340;home.arm=2;home.trips=9;home.used=4;home.met=1;home.flew=2;home.grown=${grown};remember(5);remember(40);saveLocal('relics',JSON.stringify([...archive]));sector(tile(-5,2));resetFlight(300,-200);port=0;moved=true;cargo=37;rare=9;saveHome()`);
 
 (async()=>{
  // From a phone to an empty Mac: at once, whole, and still there after a restart.
@@ -30,7 +30,7 @@ const rich=(g,light=1240)=>g(`home.name='Нова ✦';shards=${light};home.spen
  assert(phone("$('older').hidden"));
  phone('moveIn()');
  assert(phone('shards===1740&&cargo===0&&port===home.n&&shelf().length===1'));
- console.log('PASS phone to Mac and back: light, armour, planet, relics, stars, place and load');
+ console.log('PASS phone to Mac and back: light, armour, planet, relics, place and load');
 
  // A device that already has a planet keeps it among its planets, and goes back to it whole.
  const other=device();rich(other,90);other('home.name="Mine";home.arm=1;saveHome()');const mine=own(other);
@@ -67,7 +67,7 @@ const rich=(g,light=1240)=>g(`home.name='Нова ✦';shards=${light};home.spen
  for(const [name,data] of Object.entries({empty:'',cut:sent.slice(0,-9),half:sent.slice(0,sent.length/2),flipped:flip,binary:Buffer.from([255,254,0,1]),
   json:'{}',nothing:'null',list:'[]',save:JSON.stringify(o.planets[0]),richer:sent.replace('"shards":1240','"shards":9240'),
   world:forge(x=>x.world='pelagos'),none:forge(x=>x.planets=[]),two:forge(x=>x.planets.push(x.planets[0])),nowhere:forge(x=>x.planets[0].n=9999),
-  sun:forge(x=>x.planets[0].n=2.5),stars:forge(x=>x.stars[0][1]='AAAA'),relics:forge(x=>x.relics=7)})){
+  sun:forge(x=>x.planets[0].n=2.5),relics:forge(x=>x.relics=7)})){
   assert(!name||(await open(safe,data)).includes('Nothing has changed'),name);same(own(safe),JSON.parse(JSON.stringify(was)));assert(safe('!offer'))
  }
  const big={size:7e6,arrayBuffer(){throw Error('read')}};await safe('f=>receive(f)')(big);assert(safe("$('carried').textContent").includes('Nothing'));
@@ -78,17 +78,17 @@ const rich=(g,light=1240)=>g(`home.name='Нова ✦';shards=${light};home.spen
  assert(odd('home.grown[0].k===0&&home.grown[0].l===5&&!home.grown[1]&&!home.at&&[...Array(90)].every(()=>(flight(1/90),Number.isFinite(me.x+shards+home.shown)))'));
  console.log('PASS damaged, foreign, newer and hostile files');
 
- // Sky files that 4.1 and earlier editions exported still add their stars.
+ // Sky files that 4.1 and earlier editions exported hold nothing for this game, and it says so.
  const sky=n=>{const head=Buffer.from('umbra/m1/'+n+'/\n'),part=Buffer.alloc(514,3),end=Buffer.alloc(4);part.writeUInt16BE(77);
   let h=2166136261;for(const x of Buffer.concat([head,part]))h=Math.imul(h^x,16777619);end.writeUInt32BE(h>>>0);return Buffer.concat([head,part,end])};
- const old=sky('rings'),stars=safe('totalStars');
- assert.equal(await open(safe,old),'Stars added · 1024');assert.equal(safe('totalStars'),stars+1024);
- assert.equal(await open(safe,old),'Stars added · 0');
- assert((await open(safe,sky('umbra'))).includes('Nothing'));old[30]^=1;assert((await open(safe,old)).includes('Nothing'));
+ assert((await open(safe,sky('rings'))).includes('only stars'));assert(safe('!offer&&!oldStars.size'));same(own(safe),JSON.parse(JSON.stringify(was)));
+ // A planet file from 4.17 or earlier has the stars its familiar woke. The planet comes, they do not.
+ const lit=device();assert.equal(await open(lit,forge(x=>x.stars=[[5,Buffer.alloc(512,1).toString('base64')],[40,Buffer.alloc(512,170).toString('base64')]])),'');
+ assert(lit('home.name==="Нова ✦"&&shards===1240&&archive.size===2&&!oldStars.size'));assert.deepEqual(JSON.parse(text(lit)).stars,[]);
  if(fork)assert((await open(device(shelf(),fork),sent)).includes('Nothing'));
  // What the file says, and what it must not say.
  assert.deepEqual(Object.keys(o),['umbra','note','world','saved','planets','keys','friends','promises','quiet','relics','stars','sum']);
- assert(o.umbra===1&&o.note.includes('Anyone who has this file'));
+ assert(o.umbra===1&&o.stars.length===0&&o.note.includes('Anyone who has this file'));
  assert(!sent.includes(String(phone('pilotID')))&&!sent.includes('pilot.example'));
- console.log('PASS older sky files, separate worlds and what a file holds')
+ console.log('PASS files with stars, separate worlds and what a file holds')
 })().catch(e=>{console.error(e);process.exit(1)});

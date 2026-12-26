@@ -33,7 +33,7 @@ async function open(kind,disk=shelf(),url='https://pilot.example/umbra/'){
  class Mine extends Day{static now(){return clock+me.skew}}
  const g=load(file,null,url,{localStorage:disk,performance:{now:()=>stamp},WebSocket:Own,ArrayBuffer,Date:Mine,navigator:{userAgent:agent[kind]},
   setInterval:f=>{timers.push(f);return f},clearInterval:f=>{const i=timers.indexOf(f);if(i>=0)timers.splice(i,1)},addEventListener:(k,f)=>(global[k]||=[]).push(f)});
- g('document.addEventListener=()=>{};document.createElement=()=>({append(){},replaceChildren(){},style:{}});W=800;H=600;centX=400;centY=339;scale=viewScale=1;openMemory();online=false;wires.clear();settle()');
+ g('document.addEventListener=()=>{};document.createElement=()=>({append(){},replaceChildren(){},style:{}});W=800;H=600;centX=400;centY=339;scale=viewScale=1;online=false;wires.clear();settle()');
  g('drawCode=()=>{};wakeLink();maintain()');
  Object.assign(g,{timers,global,disk,me,on:true});games.add(g);await pass(1);return g
 }
@@ -48,14 +48,14 @@ async function pass(ms){
 const close=g=>{games.delete(g);for(const h of hubs.values())for(const s of [...h])if(s.owner===g.me){h.delete(s);s.readyState=3}};
 const sleep=g=>{g('document.hidden=true');g.me.cut=true;g.me.asleep=true;for(const h of hubs.values())for(const s of [...h])if(s.owner===g.me){h.delete(s);s.dead=true}};
 const earn=(g,n)=>g(`cargo=0;enterHome();shards+=${n};home.trips=(home.trips||0)+1;saveLocal('shards',String(shards));saveHome()`);
-const look=g=>JSON.parse(g('JSON.stringify({light:shards,all:wealth(),arm:home.arm,name:home.name,id:home.id,rest:resting(),stars:totalStars,relics:archive.size,shelf:shelf().length,cargo,stage,members:link&&Object.values(link.peers).map(p=>p.name).sort(),visible})'));
+const look=g=>JSON.parse(g('JSON.stringify({light:shards,all:wealth(),arm:home.arm,name:home.name,id:home.id,rest:resting(),stars:[...oldStars.values()].reduce((n,a)=>a.reduce((n,b)=>n+b.toString(2).split("1").length-1,n),0),relics:archive.size,shelf:shelf().length,cargo,stage,members:link&&Object.values(link.peers).map(p=>p.name).sort(),visible})'));
 // Real encryption takes real time, more of it on a busy machine.
 const ready=async g=>{g('startPair()');for(let i=0;i<60&&!g('pair&&lanes.has(pair.code)');i++)await pass(240);await pass(600)};
 async function pair(host,guest){await ready(host);guest(`join(readCode(${JSON.stringify(host('pageLink(pair.code)'))}))`);await pass(6000)}
 
 (async()=>{
  // A scan, and the empty laptop plays the phone's planet.
- const phone=await open('phone');phone('home.arm=2;home.name="Solanum";absorb(40,new Uint8Array(512).fill(7));remember(5);saveLocal("relics","[5]")');earn(phone,900);
+ const phone=await open('phone');phone('home.arm=2;home.name="Solanum";holdStars(40,new Uint8Array(512).fill(7));remember(5);saveLocal("relics","[5]")');earn(phone,900);
  const laptop=await open('laptop');
  await ready(laptop);
  const code=laptop('pair.code'),shown=laptop('pageLink(pair.code)'),secret=laptop('link.code');
@@ -71,7 +71,7 @@ async function pair(host,guest){await ready(host);guest(`join(readCode(${JSON.st
  console.log('PASS linking by a code that works once and is not the secret');
 
  // Everything done on one shows on the other.
- earn(phone,100);phone('home.grown=[{k:34,l:2}];home.used=2;employ("guard",-1);employ("weaver",2);saveHome();absorb(41,new Uint8Array(512).fill(1));stir(41);archive.add(40);saveLocal("relics","[5,40]");stir(40)');await pass(2500);
+ earn(phone,100);phone('home.grown=[{k:34,l:2}];home.used=2;employ("guard",-1);employ("weaver",2);saveHome();holdStars(41,new Uint8Array(512).fill(1));stir(41);archive.add(40);saveLocal("relics","[5,40]");stir(40)');await pass(2500);
  l=look(laptop);assert(l.light===1000&&l.stars===2048&&l.relics===2&&laptop('home.grown[0].k===34&&home.crew.weaver===2&&!home.crew.guard'));
  // The flight itself moves over: place and load, once.
  phone('sector(tile(-5,2));resetFlight(300,-200);port=0;moved=true;cargo=120;rare=40;saveHome()');
@@ -96,7 +96,7 @@ async function pair(host,guest){await ready(host);guest(`join(readCode(${JSON.st
  const flyApart=async(first,second)=>{
   Socket.down=true;for(const g of [first,second])sleep(g);await pass(500);
   for(const g of [first,second]){g.me.cut=g.me.asleep=false;g('document.hidden=false;takeTurn()')}
-  earn(first,300);first('absorb(50,new Uint8Array(512).fill(2));stir(50)');await pass(30000);earn(second,40);second('absorb(51,new Uint8Array(512).fill(4));stir(51)');await pass(12000);
+  earn(first,300);first('holdStars(50,new Uint8Array(512).fill(2));stir(50)');await pass(30000);earn(second,40);second('holdStars(51,new Uint8Array(512).fill(4));stir(51)');await pass(12000);
   Socket.down=false;await pass(60000)
  };
  await flyApart(phone,again);p=look(phone);l=look(again);
@@ -156,7 +156,7 @@ async function pair(host,guest){await ready(host);guest(`join(readCode(${JSON.st
   const give=x=>g(`x=>wires.get('${t}')(Uint8Array.from(x))`)([...x]);give(c);g('known.clear()');give(c);c[c.length>>1]^=1;give(c);give(c.subarray(0,30));give([8,1]);give(Buffer.alloc(3000,8))}
  await pass(2500);assert.equal(JSON.stringify([look(phone),look(again)]),was,'old and broken messages');
  // Lost packets heal at the next meeting.
- lose=x=>x===t&&Math.random()<.5;earn(phone,7);phone('for(let n=60;n<75;n++){absorb(n,new Uint8Array(512).fill(9));stir(n)}');await pass(4000);lose=()=>false;
+ lose=x=>x===t&&Math.random()<.5;earn(phone,7);phone('for(let n=60;n<75;n++){holdStars(n,new Uint8Array(512).fill(9));stir(n)}');await pass(4000);lose=()=>false;
  again('hail()');await pass(8000);again('hail()');await pass(6000);assert(look(again).light===1512&&look(again).stars===look(phone).stars,'healed '+[look(again).light,look(again).stars,look(phone).stars]);
  console.log('PASS sealed messages, replays, damage and lost packets');
 
@@ -170,6 +170,6 @@ async function pair(host,guest){await ready(host);guest(`join(readCode(${JSON.st
  const set=full.disk.setItem;full.disk.setItem=(k,v)=>{if(/shelf|estate/.test(k))throw Error('quota');set(k,v)};full("$('take').onclick()");await pass(1500);
  assert(look(full).name==='Kept'&&look(full).light===33&&!full('link'));
  // The file never carries the secret.
- assert(!phone('pack([...skies])').includes(phone('link.code')));
+ assert(!phone('packAll()').includes(phone('link.code')));
  console.log('PASS codes, a wrong clock, no room, and a file without the secret');process.exit()
 })().catch(e=>{console.error(e);process.exit(1)});

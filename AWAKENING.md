@@ -1,6 +1,6 @@
 # UMBRA 3.4 · Quiet Orbit
 
-> **This guide is for [v3.4.0](https://github.com/theaspirational/umbra/releases/tag/v3.4.0), the last edition with a shared sky of stars.** The [current game](README.md) shows other pilots but keeps stars on the device. Its sky export uses the same snapshot format under the world name `rings`. [What pilots share now](README.md#what-do-pilots-share).
+> **This guide is for [v3.4.0](https://github.com/theaspirational/umbra/releases/tag/v3.4.0), the last edition with a shared sky of stars.** The [current game](README.md) shows other pilots and has no stars to wake since 4.18. [What pilots share now](README.md#what-do-pilots-share).
 
 Download `universe.html` from the v3.4.0 release. Public and solo flights start in **Cinder Belt** at tile **0, 0**. Private rooms keep the five-beacon route for older clients.
 
@@ -65,7 +65,7 @@ A Keeper sends stored bits on subscription. A new visitor can recover a sector e
 
 ## Memory protocol M1
 
-Each world has 9,999 sectors. A sector has 64 × 64 cells with stable row-major indices. The frozen seed formula in [src/umbra/familiar.cljs](src/umbra/familiar.cljs) gives each cell one star. Bit i uses byte floor(i / 8), mask 1 shifted left by i mod 8. Set bits only accumulate. Changes merge by bitwise OR. Keep this layout stable for M1.
+Each world has 9,999 sectors. A sector has 64 × 64 cells with stable row-major indices. The frozen seed formula in [familiar.cljs of v4.15.0](https://github.com/theaspirational/umbra/blob/v4.15.0/src/umbra/familiar.cljs) gives each cell one star. Bit i uses byte floor(i / 8), mask 1 shifted left by i mod 8. Set bits only accumulate. Changes merge by bitwise OR. Keep this layout stable for M1.
 
 An independent MQTT 3.1.1 connection subscribes to `umbra/m1/{world}/{sector}` over the same broker as open flight. Each QoS 0 publication is 524 bytes with no retain. The 12-byte header uses marker 5, one request byte (0 or 1), a nonzero 32-bit sender ID, a nonzero 32-bit sequence and a 16-bit sector. Integers are big endian. The next 512 bytes hold the sector. Full bitmaps on join, after changes and periodically repair missed updates. Tabs can also use BroadcastChannel. Each pilot uses up to one additional connection. An older relay may reject M1 while the flight continues.
 

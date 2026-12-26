@@ -203,15 +203,12 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <p id="journeyInfo"></p>
 <div id="rankline"><span id="rank"></span><span id="xp"></span></div>
 <div id="rankbar"><div id="rankfill"></div></div>
-<details><summary id="memoryCount">Star memory</summary>
-<small id="memoryMode"></small>
-</details>
 <details><summary id="count"></summary><div id="collection"></div></details>
 <details><summary id="metCount">Planets you know</summary><div id="metList"></div>
 <small>Close to a pilot, open the chat and choose <b>Show my planet</b>. Or send your card, a link. Whoever has it recognises your planet in flight, and your keys prove that it is no imitation. Nobody else can tell. A card cannot be taken back.</small>
 <div class="row"><button id="myCard">Copy my card</button></div>
 <label class="toggle"><b>They may visit me</b><input type="checkbox" id="welcome"></label>
-<small>Guests see the planet as it looks: its name and size, a glow in five steps, your familiars, moons and first lights of other suns. They never see how much light you have, your stars, or where you flew. Without a node this works while you are in the game.</small>
+<small>Guests see the planet as it looks: its name and size, a glow in five steps, your familiars, moons and first lights of other suns. They never see how much light you have or where you flew. Without a node this works while you are in the game.</small>
 <div class="row"><button id="newLock"></button></div></details>
 <details><summary id="creditCount">Promises</summary>
 <p>You got something from a planet you know? Promise it a few units. When you do something for it, it crosses them out. Both of you sign, and nobody in between holds the book.</p>
@@ -231,7 +228,7 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <form id="newForm" class="row"><input id="newName" maxlength="16" autocomplete="off" placeholder="Its name" aria-label="Name of the new planet"><button id="makePlanet">Make it</button></form>
 </details>
 <details><summary>What planets share</summary>
-<p>Nothing. Each has its own light, armour, familiars, keys and list of planets it knows, and no light at home moves between them. Stars, relics and your level are yours and stay with you. You can go from one planet to another at any time: from this list with empty hands, or through any gate with the light you carry. It comes off at the planet you go to.</p>
+<p>Nothing. Each has its own light, armour, familiars, keys and list of planets it knows, and no light at home moves between them. Relics and your level are yours and stay with you. You can go from one planet to another at any time: from this list with empty hands, or through any gate with the light you carry. It comes off at the planet you go to.</p>
 <p>Others are not told that two planets are yours. You leave under one callsign and turn up under another one, half a minute later or so. Show both to the same friend, and that friend knows. If hardly anyone is online, somebody who watches the sky may guess. The two public servers see your network address, which stays the same, and linked devices keep one private address there for all your planets.</p>
 </details>
 </div>
@@ -242,7 +239,7 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <div id="unlinked"><p>Link your phone and laptop, and both play your planets. No account. What they tell each other is encrypted before it leaves them.</p></div>
 <div id="chain">
 <div id="members"></div>
-<small>One device flies at a time, the one you opened last. If both flew apart, the later flight counts, and stars and relics add up. They catch up while both are open. With a node that keeps copies, they need not be open together.</small>
+<small>One device flies at a time, the one you opened last. If both flew apart, the later flight counts, and relics add up. They catch up while both are open. With a node that keeps copies, they need not be open together.</small>
 </div>
 <div id="pairing">
 <canvas id="qr" role="img" aria-label="QR code for your other device"></canvas>
@@ -258,8 +255,8 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <div class="row"><button id="spareOut"></button></div>
 <small id="spareGone">The spare key of this planet is not on this device. To give new keys, open its file under Copy in a file.</small></details>
 <details><summary>Copy in a file</summary>
-<p>One file carries it all: your planets with their light, armour, familiars, keys and promises, the planets they know, stars, relics and the place you stopped. Send it to another device and open it in Umbra there.</p>
-<div class="row"><button id="pack" disabled></button><button id="open">Open a file</button></div>
+<p>One file carries it all: your planets with their light, armour, familiars, keys and promises, the planets they know, relics and the place you stopped. Send it to another device and open it in Umbra there.</p>
+<div class="row"><button id="pack"></button><button id="open">Open a file</button></div>
 <div id="alone"><div class="row"><button id="packOne">Only this planet</button></div>
 <small>To hand one planet to somebody else. This file says nothing about your other planets.</small></div>
 <input type="file" id="file" hidden>
@@ -343,14 +340,14 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <span>◌</span><div><b>What waits there</b><small><b>Dusk</b> is cold and full of raiders. <b>Pulse</b> has none, but it flares: be in the shadow of its rim when the ring around you runs out. <b>Hollow</b> has no light of its own and pulls, harder the more you carry.</small></div>
 <span>⇄</span><div><b>Promises</b><small>Got something from a planet you know? Sign it a few units under Journey. It crosses them out when you give something back.</small></div>
 <span>✉</span><div><b>Messages</b><small>You and a planet that knows yours can write to each other from anywhere, and only you two can read it. If the other one is away, the message waits.</small></div>
-<span>☾</span><div><b>Stars and moons</b><small>Your familiar wakes stars on the way, and they stay awake. Relics you find become moons of your planet.</small></div>
+<span>☾</span><div><b>Moons</b><small>Relics you find become moons of your planet.</small></div>
 </div></details>
 <div class="row"><button id="planets">Your planets</button><button id="letters">Messages</button><button id="journey">Journey</button><button id="carry">Your devices</button></div>
 <label class="toggle"><b>Fly with others</b><input type="checkbox" id="net"></label>
 <small id="who" role="status"></small>
 <details><summary>What others see</summary>
 <p>Everyone who opens the game can see where your spirit is, how it moves, its armour, its familiar and its tail, under a name that changes at every launch. Tap a pilot to fly to them.</p>
-<p>Your planet and its name stay hidden until you choose <b>Show my planet</b> or send its card. Those who have seen it recognise you at every launch and may visit your planet. Nobody else can, and nobody is told that you have other planets. You can close the door to guests under <b>Journey</b>. Your light and health are never shown. Raiders, gatherers, asteroids and stars are your own, and so are waves, but for guests who fly to your planet and help: others do not see them, and no other player can take your light. What you and another planet promise or write to each other, only the two of you see.</p>
+<p>Your planet and its name stay hidden until you choose <b>Show my planet</b> or send its card. Those who have seen it recognise you at every launch and may visit your planet. Nobody else can, and nobody is told that you have other planets. You can close the door to guests under <b>Journey</b>. Your light and health are never shown. Raiders, gatherers and asteroids are your own, and so are waves, but for guests who fly to your planet and help: others do not see them, and no other player can take your light. What you and another planet promise or write to each other, only the two of you see.</p>
 <p>Private messages are sealed. Whoever listens at the servers can tell that a planet they know was called, when, and roughly how much was said, but not what. Whoever holds your unlocked device can read what is on it.</p>
 <p>Chat is a short line above your spirit for pilots nearby. All of this passes through two free public servers, EMQX and HiveMQ, without encryption, and anybody may listen there. They see your network address, as any website does. Switch off <b>Fly with others</b> and the game sends nothing, unless you link your devices. Those talk through the same servers in sealed messages that only they can open. If you chose a node, sealed copies go there too.</p>
 </details>

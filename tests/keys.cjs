@@ -42,8 +42,8 @@ async function pair(host,guest){host('startPair()');await net.until(5000,()=>hos
  // ---------- in a file ----------
  const phone=await net.open(file),mac=await net.open(file,{kind:'laptop'});phone('home.name="Solanum"');earn(phone,900);
  phone('fileRows([{a:"'+addr(mac)+'",n:"Mac",t:5,v:0,x:0}])');
- const text=phone('pack([...skies])'),o=JSON.parse(text);assert(o.note.includes('holds the planet')&&o.keys.d&&o.keys.s);
- const first=addr(mac);await open(mac,phone('absorb(9,new Uint8Array(512).fill(1));pack([...skies])'));
+ const text=phone('packAll()'),o=JSON.parse(text);assert(o.note.includes('holds the planet')&&o.keys.d&&o.keys.s);
+ const first=addr(mac);await open(mac,phone('packAll()'));
  assert(addr(mac)===addr(phone)&&proves(mac,phone)&&mac('planets.size')===1,'the file brings the keys');
  // The planet that was here waits with its own keys. An older copy on the shelf has keys too, and no list of friends goes there.
  const other=await net.open(file);earn(other,50);const mine=addr(other);await open(other,text);other('moveIn()');assert.equal(addr(other),addr(phone));
@@ -83,7 +83,7 @@ async function pair(host,guest){host('startPair()');await net.until(5000,()=>hos
 
  // ---------- a lost device ----------
  const lost=await net.open(file,{kind:'tablet'});await pair(phone,lost);assert.equal(addr(lost),addr(phone));
- const oldFile=phone('pack([...skies])'),dayWas=own(phone).k.d,at=addr(phone);
+ const oldFile=phone('packAll()'),dayWas=own(phone).k.d,at=addr(phone);
  phone("panel('carry');$('newKeys').onclick()");await net.pass(500);assert.equal(own(phone).k.v,0,'not by one tap');phone("$('newKeys').onclick()");await net.until(5000,()=>own(phone).k.v>0,'new keys');await net.pass(2000);
  assert(!phone('link')&&addr(phone)===at&&own(phone).k.d!==dayWas&&said(phone).includes('new keys'),'same planet, new keys, no link');
  assert(!proves(lost,phone)&&proves(phone));assert.equal(own(lost).k.d,dayWas,'the lost device hears nothing');
@@ -91,7 +91,7 @@ async function pair(host,guest){host('startPair()');await net.until(5000,()=>hos
  assert(proves(laptop,phone)&&!laptop('unproven()')&&own(laptop).k.u.length>7000);
  // An old copy does not bring the old keys back here, and a new device takes the new ones from a new copy.
  await open(phone,oldFile);phone('offer&&moveIn()');assert(own(phone).k.d!==dayWas&&own(phone).k.v>0,'an old file changes nothing about the keys');
- const fresh=await net.open(file);await open(fresh,phone('pack([...skies])'));assert(own(fresh).k.v===own(phone).k.v&&own(fresh).k.u===own(phone).k.u);
+ const fresh=await net.open(file);await open(fresh,phone('packAll()'));assert(own(fresh).k.v===own(phone).k.v&&own(fresh).k.u===own(phone).k.u);
  console.log('PASS new keys for a lost device, their way to the other ones, old copies');
 
  // ---------- the spare key taken out ----------

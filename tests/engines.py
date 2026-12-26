@@ -257,7 +257,6 @@ class Trip:
         self.tell('start', w.js("Math.round(shown-began)+' ms from the first line to the first picture, '+Math.round(shown)+' from the address'"))
         self.tell('engine', w.game("(CLIPS?'CLIPS':'small engine')"))
         assert w.game('!!CLIPS')
-        w.wait("storageKind==='IndexedDB'", 'IndexedDB')
         self.tell('page', w.js("JSON.stringify({agent:navigator.userAgent,secure:isSecureContext,size:[innerWidth,innerHeight],ratio:devicePixelRatio,canvas:[document.getElementById('view').width,document.getElementById('view').height],coarse:matchMedia('(pointer: coarse)').matches,share:!!navigator.canShare,audio:'audioSession' in navigator,persist:!!(navigator.storage&&navigator.storage.persist),subtle:!!crypto.subtle})"))
         time.sleep(3)
         self.picture(w, '01-first')
@@ -495,16 +494,15 @@ class Trip:
         assert loud > .001, 'silence'
 
     def keeping(self, w):
-        """Light, stars, place and planet after a reload."""
-        w.game("(port=0,sector(tile(-6,3)),resetFlight(200,-300),target=null,cargo=33,shards=341,saveShards&&saveShards(),absorb(77,new Uint8Array(512).fill(5)),saveHome(),1)")
+        """Light, place and planet after a reload."""
+        w.game("(port=0,sector(tile(-6,3)),resetFlight(200,-300),target=null,cargo=33,shards=341,saveShards&&saveShards(),saveHome(),1)")
         time.sleep(1)
         w.game('(saveHome(),1)')
-        was = w.game('[home.id,stage,Math.round(cargo),totalStars,shards]')
+        was = w.game('[home.id,stage,Math.round(cargo),shards]')
         w.reload()
-        w.wait("storageKind==='IndexedDB'", 'IndexedDB')
-        now = w.game('[home.id,stage,Math.round(cargo),totalStars,shards]')
+        now = w.game('[home.id,stage,Math.round(cargo),shards]')
         self.tell('before and after a reload', f'{was} {now}')
-        assert was[0] == now[0] and was[1] == now[1] and now[2] >= 33 and now[3] >= was[3]
+        assert was[0] == now[0] and was[1] == now[1] and now[2] >= 33 and now[3] == was[3]
         w.js("(window.kept='?',navigator.storage&&navigator.storage.persisted?navigator.storage.persisted().then(v=>window.kept=String(v)):window.kept='unknown',1)")
         time.sleep(.3)
         self.tell('storage is marked to stay', w.js('kept'))

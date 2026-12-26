@@ -12,7 +12,7 @@
             [umbra.ledger :refer [book-mark]]
             [umbra.met :refer [met-mark]]
             [umbra.radio :refer [connected? broadcast tune]]
-            [umbra.sky :refer [skies archive absorb remember save-relics]]
+            [umbra.sky :refer [old-stars archive hold-stars remember save-relics]]
             [umbra.space :refer [per-sun wealth title-of]]
             [umbra.state :refer [link gone queue home others shards cargo visible coarse resting?]]))
 
@@ -41,11 +41,11 @@
 
 ;; ---------- sealed messages ----------
 ;; 8, 1, twelve bytes that are never used again, then AES-GCM over what is said.
-(defn- hear-square "Kind, square, relic, 512 bytes of stars." [b]
+(defn- hear-square "Kind, square, relic, 512 bytes of stars from 4.17 and earlier." [b]
   (when (and link (not (.-fresh link)))
     (let [n (+ (* (aget b 1) 256) (aget b 2))]
       (when (<= 1 n 9999)
-        (absorb n (.slice b 4))
+        (hold-stars n (.slice b 4))
         (when (and (= (aget b 3) 1) (remember n)) (save-relics))))))
 
 (defonce hear-page (fn [_]))             ; a piece of the book of promises, see devices.cljs
@@ -82,7 +82,7 @@
      (.set lanes code lane)
      (tune name (opener lane))
      lane)))
-(defn open-lane "Between linked devices: notes as JSON, and squares of stars." [code listener]
+(defn open-lane "Between linked devices: notes as JSON, and squares with their relics." [code listener]
   (open-door code
              (fn [b]
                (cond
@@ -172,14 +172,14 @@
     (doseq [[k n] (js/Object.entries (.-v b))] (aset v k (max n (or (aget v k) 0))))
     #js {:v v :u (js/Object.assign #js {} (.-u b) (.-u a)) :w (max (.-w a) (.-w b))}))
 
-(defn- mark-of "One number for all stars and relics of these squares." [mine?]
-  (let [h (reduce (fn [h [n sky]] (if (mine? n) (bit-xor h (imul (bit-xor (check-sum sky) n) 2654435761)) h)) 0 (arr skies))
+(defn- mark-of "One number for all relics of these squares, and the stars that 4.17 has there." [mine?]
+  (let [h (reduce (fn [h [n sky]] (if (mine? n) (bit-xor h (imul (bit-xor (check-sum sky) n) 2654435761)) h)) 0 (arr old-stars))
         h (reduce (fn [h n] (if (mine? n) (bit-xor h (imul (+ n 7) 1640531527)) h)) h (arr archive))]
     (unsigned-bit-shift-right h 0)))
 ;; Devices with 4.8 and earlier know only the first sun, so its number stays by itself.
 (defn sky-mark [] (mark-of #(<= % per-sun)))
 (defn far-mark "The same for all other suns." [] (mark-of #(> % per-sun)))
-(defn same-sky? "Has the other device the same stars and relics, as far as it can know them?" [S]
+(defn same-sky? "Has the other device the same relics, as far as it can know them?" [S]
   (and (= (.-s S) (sky-mark)) (or (nil? (.-z S)) (= (.-z S) (far-mark)))))
 
 (defonce estate-mark (fn [] 0))          ; one number for your other planets, see estate.cljs
@@ -250,10 +250,10 @@
     (show-rest)
     (hail)))
 
-(defn share-sky [] (doseq [n (concat (arr (.keys skies)) (arr archive))] (.add queue n)))
+(defn share-sky [] (doseq [n (concat (arr (.keys old-stars)) (arr archive))] (.add queue n)))
 (defn send-square "One square of the queue." []
   (let [n (.. queue values next -value)]
     (.delete queue n)
     (seal (.-code link)
           (joined #js [2 (bit-shift-right n 8) (bit-and n 255) (if (.has archive n) 1 0)]
-                  (or (.get skies n) (js/Uint8Array. 512))))))
+                  (or (.get old-stars n) (js/Uint8Array. 512))))))
