@@ -65,7 +65,7 @@ const fly=(B,A)=>B(`goThere(looks.get('${addr(A)}'));0`);
  console.log('PASS both see the end, and a wave that is held brings the friend a little light');
 
  // ---------- a wave that came by itself ----------
- B('cargo=0');A(`shards=500;muster({rocks:6,moths:0,'rock-hits':20,'moth-hits':3,stake:5,seconds:6});home.crew.guard=0`);fly(B,A);await till(()=>B('aided&&!aided.wave.call'),'an ordinary wave',A,B);assert.match(B('waveLine()'),/a wave · \d+ left/);
+ B('cargo=0');A(`shards=500;muster({rocks:6,sippers:0,'rock-hits':20,'sipper-hits':3,stake:5,seconds:6});home.crew.guard=0`);fly(B,A);await till(()=>B('aided&&!aided.wave.call'),'an ordinary wave',A,B);assert.match(B('waveLine()'),/a wave · \d+ left/);
  A('fromGuest=0');for(let i=0;i<30&&A('!!wave');i++){B(`{const q=aided&&aided.foes[0];if(q){const p=fromHere(looks.get('${addr(A)}'));steerTo({x:p.x+q.x*.8,y:p.y+q.y*.8})}}`);A('fromGuest+=darts.filter(d=>d.id&&!d.seen&&(d.seen=1)).length');await both(480,A,B)}
  assert(A('fromGuest')>5,'they help there too');A('invaders.length=0;drops.length=0');await till(()=>A('!wave')&&B('!aided'),'its end',A,B);
  // Who is silent has left, and an owner who is gone leaves no ghost.
@@ -80,7 +80,7 @@ const fly=(B,A)=>B(`goThere(looks.get('${addr(A)}'));0`);
  if(older){
   const O=await net.open(older),N=await net.open(file);rich(N);rich(O);O("home.name='Old';saveHome()");await invite(N,O);await invite(O,N);
   fly(O,N);N('callWave(3)');await both(12000,N,O);assert(O('!!guest')&&N('helpers.size===0')&&N('!!wave'),'an older guest sees a planet and no wave');
-  O('enterHome()');N('home.siege=null;wave=null;invaders=[];cargo=0');fly(N,O);O(`muster({rocks:4,moths:0,'rock-hits':3,'moth-hits':3,stake:5,seconds:4})`);await both(9000,N,O);assert(N('!aided&&!!guest'),'nor does an older owner tell of one');
+  O('enterHome()');N('home.siege=null;wave=null;invaders=[];cargo=0');fly(N,O);O(`muster({rocks:4,sippers:0,moths:0,'rock-hits':3,'sipper-hits':3,'moth-hits':3,stake:5,seconds:4})`);await both(9000,N,O);assert(N('!aided&&!!guest'),'nor does an older owner tell of one');
   assert.equal(N(`looks.get('${addr(O)}').name`),'Old');console.log('PASS beside an older edition everything is as before')}
  process.exit(0)
 })().catch(e=>{console.error(e);process.exit(1)});

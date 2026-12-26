@@ -76,7 +76,7 @@
   (stake (share 0.08) (most 120))
   (rock (first 3) (base 3) (per 4) (most 16) (hits 2) (tougher 1.8) (speed 85) (gap 2.2) (ore 0.1))
   (sipper (each 0.7) (hits 2) (tougher 3) (speed 62) (gap 2.6) (sway 55) (fill 1.5) (sips 6) (dust 0.12))
-  (shell (per 4) (hits 0.6) (speed 44) (gap 5) (push 2) (ore 0.25))
+  (shell (per 4) (hits 1) (speed 44) (gap 5) (push 2) (ore 0.25))
   (mix (sippers 3) (shells 5) (rocks 0.4) (both 0.7))
   (siege (lamps 520) (fetch 2200) (loose 14) (far 1500))
   (praise (light 0.5))

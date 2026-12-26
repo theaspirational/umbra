@@ -13,7 +13,7 @@ function start(roll=.5,disk=shelf()){
  g(`globalThis.makeHome=(crew,light,trips=9,met=5)=>{const n=Object.values(crew).reduce((a,b)=>a+b,0)-1;home.used=n;home.shown=8.75*n+.75*n*(n-1);home.trips=trips;home.fends=met;home.held=0;home.crew=crew;shards=light;
   belts.set(home.n,Object.assign([],{h:habitat(home.n)}));drops.length=0;hunters.length=0;wave=null;invaders=[];enterHome()}`);
  g(`globalThis.askWave=(o={},keep={},trips=9)=>decide(['arrival',{light:90,chance:.5,luck:.1,peace:1e6,...o}],['keep',{light:500,crew:12,waves:5,...keep}],['pilot',{load:0,sunlight:0,health:1,armour:0,trips}])['wave-comes']?.[0]`);
- g(`globalThis.nextWave=(o={},keep={})=>askWave({chance:0,...o},{crew:crewTotal(),light:shards,...keep})`);
+ g(`globalThis.nextWave=(o={},keep={})=>askWave({chance:0,...o},{crew:crewTotal(),light:shards,waves:3,...keep})`);
  g(`globalThis.goFar=far=>{port=0;const p=away();me.x=p.x+far;me.y=p.y;me.vx=me.vy=0;target=null}`);
  g(`globalThis.runWave=(s,each)=>{for(let i=0;i<s*30&&wave;i++){age+=1/30;defend(1/30);chores(1/30);each&&each()}}`);
  return g
@@ -30,17 +30,17 @@ assert(r('askWave({chance:.999},{waves:0})'),'the first one is certain');
 assert(!r('askWave({chance:.999},{waves:0},3)')&&!r('askWave({chance:.999,peace:5},{waves:0})'));
 const odds=load=>{let lo=0,hi=1;for(let i=0;i<20;i++){const m=(lo+hi)/2;r(`askWave({chance:${m},light:${load}})`)?lo=m:hi=m}return lo};
 assert(Math.abs(odds(0)-.3)<1e-3&&Math.abs(odds(200)-.6)<1e-3&&Math.abs(odds(5000)-.75)<1e-3,'a bigger load is seen from further away');
-// What it is made of: rocks at first, then also moths, more and tougher ones for a bigger team.
+// What it is made of: rocks at first, then also sippers and shellbacks, more and tougher ones for a bigger team.
 const made=(luck,keep)=>r(`askWave({chance:0,luck:${luck}},${JSON.stringify(keep)})`);
-assert.deepEqual([made(.9,{waves:0}).rocks,made(.9,{waves:0}).moths,made(.9,{waves:1}).moths],[3,0,0]);
-assert(made(.1,{}).moths===0&&made(.5,{}).rocks===0&&made(.5,{}).moths===4&&made(.9,{}).rocks===3&&made(.9,{}).moths===2);
+assert.deepEqual([made(.9,{waves:0}).rocks,made(.9,{waves:0}).sippers,made(.9,{waves:1}).sippers],[3,0,0]);
+assert(made(.1,{}).sippers===0&&made(.5,{}).rocks===0&&made(.5,{}).sippers===4&&made(.9,{}).rocks===3&&made(.9,{}).sippers===2);
 let was=made(.1,{crew:3});
-for(let crew=4;crew<=61;crew++){const w=made(.1,{crew});assert(w.rocks>=was.rocks&&w['rock-hits']>=was['rock-hits']&&w.rocks<=16);was=w}
-assert(was.rocks===16&&was['rock-hits']>20);
+for(let crew=4;crew<=61;crew++){const w=made(.1,{crew});const all=w=>w.rocks+2*w.shells;assert(all(w)>=all(was)&&w['rock-hits']>=was['rock-hits']&&all(w)<=16&&w.shells===Math.floor(all(w)/4)&&w['shell-hits']>=2);was=w}
+assert(was.rocks===8&&was.shells===4&&made(.1,{waves:3,crew:61}).shells===0&&was['rock-hits']>20);
 // All of them together can knock loose a small part of the light, and never more than the limit.
 for(const light of [30,100,500,2000,9e4])for(const luck of [.1,.5,.9]){
- const w=made(luck,{light}),all=(w.rocks+1.5*w.moths)*w.stake;
- assert(all<=Math.max(1.1*Math.min(120,.08*light),w.rocks+1.5*w.moths),'at stake '+all+' of '+light)
+ const w=made(luck,{light}),all=(w.rocks+2*w.shells+1.5*w.sippers)*w.stake;
+ assert(all<=Math.max(1.1*Math.min(120,.08*light),w.rocks+2*w.shells+1.5*w.sippers),'at stake '+all+' of '+light)
 }
 console.log('PASS a wave sets out for light that came home: never to a newcomer, never two in a row, more for a bigger team');
 
@@ -55,10 +55,10 @@ assert.deepEqual(lands('rock',2,500),{'veil-holds':[{left:1}]});
 assert.deepEqual(lands('rock',0,500),{'light-falls':[{light:10}]});
 assert.deepEqual(lands('rock',0,500,.5),{'light-falls':[{light:5}]});
 assert.deepEqual(lands('rock',0,4),{'light-falls':[{light:4}]});
-assert.deepEqual(lands('rock',0,0),{});
-assert.deepEqual(lands('moth',0,500),{'moth-drinks':[{light:15,seconds:6}]});
-assert.deepEqual(lands('moth',0,0),{});
-assert.deepEqual(lands('moth',1,500),{'veil-holds':[{left:0}]});
+assert.deepEqual(lands('rock',0,0),{});assert.deepEqual(lands('shell',0,500),{'light-falls':[{light:20}]});assert.deepEqual(lands('shell',1,500),{'veil-holds':[{left:0}]});
+assert.deepEqual(lands('sipper',0,500),{'sipper-drinks':[{light:15,seconds:6}]});
+assert.deepEqual(lands('sipper',0,0),{});
+assert.deepEqual(lands('sipper',1,500),{'veil-holds':[{left:0}]});
 
 // Guards alone break a small wave, and the planet gets something for a clean watch.
 const a=start();
@@ -89,22 +89,22 @@ const dim=leaks(0),lit=leaks(24);
 assert(dim>lit&&dim>2,`past six guards: ${dim} in the dark, ${lit} in the light of the lamps`);
 console.log('PASS guards shoot, the veil takes hits, gardeners hold light, couriers fetch it, lamps slow the wave down');
 
-// ---------- moths ----------
+// ---------- sippers ----------
 const m=start();
 m(`makeHome(${team(0,0,0,6,0)},400);muster(nextWave({luck:.5}));goFar(6e4)`);
-assert(m('invaders.length===3&&invaders.every(q=>q.kind==="moth")'));
+assert(m('invaders.length===3&&invaders.every(q=>q.kind==="sipper")'));
 m('globalThis.sat=0;runWave(300,()=>{sat=max(sat,invaders.filter(q=>q.state===1).length)})');
 assert(m('!wave&&sat>0&&shards<400&&shards>=400-.08*400*1.6'),'they drink and fly off with it');
-// A moth that is beaten gives back what it drank.
+// A sipper that is beaten gives back what it drank.
 const n=start();
 n(`makeHome(${team(0,0,0,6,0)},400);muster(nextWave({luck:.5}));goFar(6e4)`);
-n('runWave(300,()=>{for(const q of invaders)if(q.loot>=2&&q.state===1){while(invaders.includes(q))smite(q)}})');
+n('runWave(300,()=>{for(const q of invaders)if(q.loot>=2&&q.state===1){while(invaders.includes(q))hurt(q,1,null,null,"dart")}})');
 assert(n('!wave')&&n('shards')<400);
 const o=start();
 o(`makeHome(${team(0,6)},400);muster(nextWave({luck:.5}));goFar(6e4)`);
-o('runWave(300,()=>{for(const q of invaders)if(q.loot>=2){while(invaders.includes(q))smite(q)}})');
+o('runWave(300,()=>{for(const q of invaders)if(q.loot>=2){while(invaders.includes(q))hurt(q,1,null,null,"dart")}})');
 assert(o('!wave&&shards>400'),'with couriers all of it comes home, and a little more');
-console.log('PASS moths drink the light of the planet and give it back when they are beaten');
+console.log('PASS sippers drink the light of the planet and give it back when they are beaten');
 
 // ---------- the spirit ----------
 // Its companion strikes what comes near, and loose light that it touches flies home, not into the tail.
