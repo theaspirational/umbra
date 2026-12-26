@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**Four suns in one HTML file of 502,172 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
+**Four suns in one HTML file of 507,016 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -253,16 +253,16 @@ A spirit, a planet and one place to tap. Nothing else, because the game had grow
 
 ## How it fits
 
-The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes about half of the file. Planet keys and everything that checks them cost 14.5 KB, promises with their camera and their sealed talks 28.7 KB, several planets 11.7 KB, visits and copies at a node 16.5 KB, gatherers 8.5 KB, private messages 20.8 KB, waves on the planet 11.0 KB.
+The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes about half of the file. Planet keys and everything that checks them cost 14.5 KB, promises with their camera and their sealed talks 28.7 KB, several planets 11.7 KB, visits and copies at a node 16.5 KB, gatherers 8.5 KB, private messages 20.8 KB, waves on the planet 11.0 KB, the homecoming of the tail 4.6 KB.
 
 | Step | Bytes |
 | --- | ---: |
-| The compiled game with the rules | 647,240 |
-| The same after DEFLATE, as Base64 text | 269,628 |
+| The compiled game with the rules | 655,314 |
+| The same after DEFLATE, as Base64 text | 274,472 |
 | CLIPS as WebAssembly | 415,851 |
 | The same after DEFLATE, as Base64 text | 201,932 |
-| With the page, styles and help | **502,172** |
-| Left | **153,188** |
+| With the page, styles and help | **507,016** |
+| Left | **148,344** |
 
 **Why ClojureScript costs bytes, and why we pay.** Until 4.3 the game was JavaScript. Finding out how a flight should feel takes hundreds of small changes, and each one meant a reload. In ClojureScript a function is replaced while the raider is still behind you. The price is 70 KB for the language, a few hundredths of a second at the start, and a compiler. A frame takes as long as before. To be sure the game was the same, we played both editions in a real browser with one clock and the same dice, through 44 steps of taps, gestures and keys, and compared the page and every pixel.
 
@@ -468,7 +468,7 @@ A signed promise cannot be taken back or denied, and the one who holds it can sh
 
 ## Roadmap
 
-A tick means that it works in v4.16 or that the tool is in this repository. Open items say how far they got.
+A tick means that it works in v4.17 or that the tool is in this repository. Open items say how far they got.
 
 **The flight**
 
@@ -490,7 +490,7 @@ A tick means that it works in v4.16 or that the tool is in this repository. Open
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 153,188 bytes free
+- [x] One HTML file under 640 KiB, 148,344 bytes free
 - [x] A build that needs only Python, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
@@ -550,7 +550,7 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**153,188 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
+**148,344 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |
