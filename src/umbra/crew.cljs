@@ -24,7 +24,7 @@
 
 (defn crew-of
   "Who does what, from a save: never more familiars than have come. The first
-  guard came with the planet, so there is always one more than steps were used."
+  guard came with the planet, so there is always one more than were paid for."
   [crew grown used]
   (let [out #js {} left (volatile! (inc used))
         hire (fn [job n]

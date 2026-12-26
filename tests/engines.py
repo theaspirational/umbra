@@ -298,7 +298,17 @@ class Trip:
         self.picture(w, '02-light')
         light = time.monotonic()-began
         w.press('nest')
-        w.wait('port&&idleCount()', 'the first familiar', 60)
+        w.wait("port&&shards>=9&&cue()?.id==='first'", 'light for the first familiar', 60)
+        assert w.game('crewTotal()===1'), 'nobody comes by themselves'
+        w.press('crew')
+        w.wait("visible==='crew'", 'the page of the familiars')
+        time.sleep(.3)
+        self.picture(w, '03-shop')
+        w.press('hire')
+        w.wait('crewTotal()===2&&idleCount()===1&&home.spent===9', 'the first familiar')
+        self.picture(w, '03-bought')
+        w.press('close')
+        w.wait('!visible', 'closing')
         time.sleep(1.5)
         self.picture(w, '03-home')
         self.tell('a new player', f'has light after {light:.0f} s and a familiar after {time.monotonic()-began:.0f} s')

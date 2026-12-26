@@ -74,7 +74,7 @@ const rich=(g,light=1240)=>g(`home.name='Нова ✦';shards=${light};home.spen
  assert((await open(safe,JSON.stringify({umbra:3,planets:[{key:'…'}]}))).includes('newer Umbra'));
  const odd=device();
  await open(odd,forge(x=>{x.planets[0]={n:o.planets[0].n,name:'\u202e<b>'+'x'.repeat(99),shards:'1e99',spent:-5,shown:null,arm:77,used:{},grown:[{k:'constructor',l:99},{k:99},5],at:[1e999,9999,'x']};x.relics=[-1,'a',1e9,7,null]}));
- assert(odd("shards===1e9&&home.spent===0&&home.arm===4&&home.used===0&&home.name.length<=16&&!/[\\p{C}]/u.test(home.name)&&archive.size===1&&port===home.n"));
+ assert(odd("shards===1e9&&home.spent===0&&home.arm===4&&home.used===60&&home.name.length<=16&&!/[\\p{C}]/u.test(home.name)&&archive.size===1&&port===home.n"));
  assert(odd('home.grown[0].k===0&&home.grown[0].l===5&&!home.grown[1]&&!home.at&&[...Array(90)].every(()=>(flight(1/90),Number.isFinite(me.x+shards+home.shown)))'));
  console.log('PASS damaged, foreign, newer and hostile files');
 

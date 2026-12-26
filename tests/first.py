@@ -92,7 +92,17 @@ def newcomer(folder):
     until(lambda: p.cue()[1] > 0.9, 'the words')
     p.picture(folder, '3-home')
     p.press('nest')
-    until(lambda: p.game('port&&idleCount()'), 'the first familiar', 40)
+    until(lambda: (p.cue() or [0])[0] == 'first', 'light for the first familiar', 40)
+    assert p.game('crewTotal()===1&&shards>=9'), 'nobody comes by themselves'
+    until(lambda: p.cue()[1] > 0.9, 'the words')
+    p.picture(folder, '4-first')
+    p.press('crew')
+    until(lambda: p.js("!document.getElementById('familiars').hidden"), 'the page of the familiars')
+    p.picture(folder, '4-shop')
+    was = p.game('shards')
+    p.js("document.getElementById('hire').click()")
+    assert p.game('crewTotal()===2&&idleCount()===1&&home.spent===9&&shards') == was-9
+    p.press('close')
     time.sleep(2)
     p.picture(folder, '4-familiar')
     print(f'PASS a new player has light after {light:.0f} s and a familiar after {time.monotonic()-began:.0f} s', flush=True)

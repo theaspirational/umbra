@@ -62,7 +62,7 @@ const S=g=>JSON.parse(g('state()')),team=(guard,courier=0,lamplighter=0,gardener
 
  // ---------- scattered familiars come back ----------
  {const g=start(5);g(`makeHome(${team(4,4,4,4,4)},500);callWave(5);giveUp()`);assert.equal(g('astray()'),5);assert.equal(g('crewTotal()'),15);
-  assert.equal(g('ripe()'),0,'they are not simply replaced');
+  assert.equal(g('nextPrice()'),37,'they are not simply replaced, and the next one is no cheaper for it');
   g('cargo=10;goFarNot=0;deliver()');assert.equal(g('astray()'),4);g('deliver({light:130,health:1})');assert.equal(g('astray()'),1);assert(g('idleCount()')===4,'and wait for a job');
   g('deliver({light:900,health:1});deliver({light:900,health:1})');assert(g('astray()')===0&&g('crewTotal()')===20);
   const p=JSON.parse(g('JSON.stringify(planetOf({n:home.n,used:9,strays:99,crew:{guard:50}}))'));assert(p.strays===8&&p.crew.guard===2,'a made up file has no more than there can be')}

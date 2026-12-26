@@ -1,8 +1,7 @@
 ; SPDX-License-Identifier: MPL-2.0
 ; Familiars live around the planet and circle it, each job in an orbit of its own.
-; Each step the planet ripens brings one more, see planet.clp. They cost nothing,
-; and at home they change jobs for free. So the question before each flight is:
-; which team do I leave at work?
+; Light brings more of them, see planet.clp for the price. At home they change jobs
+; for free. So the question before each flight is: which team do I leave at work?
 
 (deftemplate job "What a team is good for, and how more familiars add to it"
   (slot name)
