@@ -280,7 +280,7 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <div id="unlinked"><p>Link your phone and laptop, and both play your planets. No account. What they tell each other is encrypted before it leaves them.</p></div>
 <div id="chain">
 <div id="members"></div>
-<small>One device flies at a time, the one you opened last. If both flew apart, the later flight counts, and relics add up. They catch up while both are open. With a node that keeps copies, they need not be open together.</small>
+<small>One device flies at a time, the one you opened last. If both flew apart, the later flight counts, and relics and experience add up. They catch up while both are open. With a node that keeps copies, they need not be open together.</small>
 </div>
 <div id="pairing">
 <canvas id="qr" role="img" aria-label="QR code for your other device"></canvas>
@@ -296,7 +296,7 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <div class="row"><button id="spareOut"></button></div>
 <small id="spareGone">The spare key of this planet is not on this device. To give new keys, open its file under Copy in a file.</small></details>
 <details><summary>Copy in a file</summary>
-<p>One file carries it all: your planets with their light, armour, familiars, keys and promises, the planets they know, relics and the place you stopped. Send it to another device and open it in Umbra there.</p>
+<p>One file carries it all: your planets with their light, armour, familiars, keys and promises, the planets they know, relics, your level and skills, and the place you stopped. Send it to another device and open it in Umbra there.</p>
 <div class="row"><button id="pack"></button><button id="open">Open a file</button></div>
 <div id="alone"><div class="row"><button id="packOne">Only this planet</button></div>
 <small>To hand one planet to somebody else. This file says nothing about your other planets.</small></div>
