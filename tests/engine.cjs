@@ -39,6 +39,8 @@ const questions={
  dare:()=>[['dare',{level:1+int(6)}],['keep',{light:of(int(60),int(3000)),crew:1+int(61),waves:0}]],
  planting:()=>[['planting',{level:1+int(6)}],['stand',{job:'gardener',power:of(0,u()*.6)}]],
  'next-round':()=>[['next-round',{level:1+int(6),number:1+int(30)}]],
+ learning:()=>[['learning',{points:int(4),level:1+int(60)}],['known',{name:'none',rank:1,above:0}],...['rockets','keen','pulse','splinters','neutron','slow','mend'].map(name=>['known',{name,rank:int(4),above:int(9)}])],
+ regret:()=>[['regret',{docked:int(2),wave:of(0,0,1),light:int(3)}]],
  fallen:()=>[['fallen',{kind:of('raider','rock','shell'),hits:of(0,u()*20,int(900)),by:of('spirit','familiars','friend')}]],
  ram:()=>[['ram',{kind:of('burr','rock','boulder','squint','sting','thicket','shell','murk','grudge'),veil:int(3),heart:1+int(30)}]],
  'load-home':()=>[['load-home',{light:int(900),astray:int(30)}]],

@@ -23,8 +23,7 @@
             [umbra.space :refer [distance away radius]]
             [umbra.state :refer [me age vital light moved target hunters casts shots wave invaders visible resting?]]))
 
-(def tints {"fire" "#ff9658" "time" "#b9a4ff" "light" "#80ffd5"})
-(defn tint-of [name] (tints (:branch (talent name))))
+(defn tint-of [name] (let [b (:branch (talent name))] (some #(when (= b (:name %)) (:tint %)) (growth/branches))))
 (defn- lasting "Seconds, longer with an echo." [name rank more] (* (worth name "seconds" rank) (+ 1 more)))
 
 ;; ---------- who, and whom ----------
@@ -223,7 +222,9 @@
   (each [q casts] (when (= (.-kind q) "stasis") (each [t list] (when (< (distance q t) (+ (.-r q) (* 0.5 (.-size t)))) (hold! t 0))))))
 
 (defn- busy? [s] (or (.-pulse s) (.-ray s)))
+(declare refresh! learned-by)
 (defn practise "One step of everything that skills set going." [dt]
+  (when-not (identical? law learned-by) (refresh!))
   (each-back [q casts i] (when (and (> age (.-end q)) (not= (.-kind q) "rocket")) (.splice casts i 1)))
   (when (or (pos? (.-length casts)) (busy? gunner) (< age slow-till) (pos? (.-size helpers)))
     (let [list (prey)]
@@ -233,8 +234,9 @@
 (defn shielded? "Does nothing touch the own spirit just now?" [] (< age (or (.-shield gunner) 0)))
 
 ;; ---------- skills that work by themselves ----------
-(defn- refresh! "Once whenever something was learned." []
-  (sets! battle/keen (+ 1 (bonus "keen")), battle/grasp (+ 1 (bonus "grasp")), battle/lasting (+ 1 (bonus "echo"))))
+(defonce ^:private learned-by nil)       ; the rules it was worked out with
+(defn- refresh! "Once whenever something was learned, or the rules changed." []
+  (sets! learned-by law, battle/keen (+ 1 (bonus "keen")), battle/grasp (+ 1 (bonus "grasp")), battle/lasting (+ 1 (bonus "echo"))))
 (set! growth/changed #(refresh!))
 (refresh!)
 (set! battle/on-spark #(sooner! %))

@@ -49,10 +49,28 @@ const J=(g,s)=>JSON.parse(g(`JSON.stringify(${s})`)),bar=g=>J(g,'onBar().map((p,
   assert.equal(start(9,g.disk)('pointsLeft()'),3,'also after a new start')}
  // Whoever has all points may learn everything, and nothing beyond.
  {const g=start(4);g('xp(3e6)');for(let k=0;k<200;k++)g(`{const t=talents().filter(t=>!whyNot(t.name));if(t.length)learnSkill(t[floor(random()*t.length)].name)}`);
-  assert(g('talents().every(t=>rank(t.name)===t.most&&whyNot(t.name)==="Fully learned")'));assert(g('pointsLeft()')>0)}
+  assert(g('talents().every(t=>rank(t.name)===t.most&&whyNot(t.name)[0]==="full")'));assert(g('pointsLeft()')>0)}
  // Every sentence of the page can be said, with every rank.
  {const g=start(5);g('xp(3e6)');for(const t of J(g,'talents()'))for(let r=1;r<=t.most;r++){for(const w of J(g,`law.yields.filter(w=>w.of==='${t.name}')`))assert(g(`worth('${t.name}','${w.what}',${r})`)>0,t.name+' '+w.what)}
   assert(!g('law.yields.some(w=>!talent(w.of))'))}
+ // The page asks the rules what is in the way, and the rules give one answer for each reason.
+ {const g=start(6),why=n=>J(g,`whyNot('${n}')`);assert.deepEqual([why('rockets'),why('pulse'),why('neutron')],[['points',1],['after',0],['after',0]]);
+  g('xp(160)');assert.equal(why('rockets'),null);g("learnSkill('rockets')");assert.equal(why('pulse'),null);g("learnSkill('pulse')");assert.deepEqual(why('neutron'),['above',3])}
+ // The whole tree can be changed in the rules alone, also while the game runs, and nothing that was learned is lost by it.
+ {const g=start(7);g(`xp(700);for(const n of ['rockets','pulse','slow'])learnSkill(n);globalThis.change=(...pairs)=>{let t=RULES.skills;for(const [a,b] of pairs){if(!t.includes(a))throw Error(a);t=t.replace(a,b)}enact({...RULES,skills:t})};0`);
+  assert.equal(g('pointsLeft()'),1);
+  g(`change(['(name slow) (title "Slow time")','(name slow) (title "Molasses")'],['(number 6) (branch time) (tier 1) (side 0) (most 3) (price 1)','(number 6) (branch light) (tier 1) (side 0.5) (most 3) (price 2)'])`);
+  assert.deepEqual([g("titleOfSkill('slow')"),g('pointsLeft()'),g("rank('slow')"),g("talent('slow').branch")],['Molasses',0,1,'light']);assert.deepEqual(J(g,"whyNot('slow')"),['points',2]);
+  g(`change(['(number 3) (branch fire) (tier 2) (side 0) (most 3) (price 1) (after rockets) (spent 1)','(number 3) (branch fire) (tier 2) (side 0) (most 3) (price 1) (after keen) (spent 1)'])`);
+  assert.deepEqual([g("rank('pulse')"),g('pointsLeft()')],[0,2],'what the new way does not reach rests, and its point is free');g("learnSkill('keen')");assert.deepEqual([g("rank('pulse')"),g('pointsLeft()')],[1,0]);
+  g(`change(['(school (start 0) (each 1))','(school (start 3) (each 2))'])`);assert.equal(g('pointsLeft()'),3+2*4-3-1+0);
+  // One more rule: nobody learns a last rank before level 9.
+  g(`change(['(school (start 0) (each 1))','(school (start 3) (each 2))'],['(test (and (< ?rank ?most)','(learning (level ?level))(test (and (or (< (+ ?rank 1) ?most) (>= ?level 9)) (< ?rank ?most)'])`);
+  g("learnSkill('rockets');learnSkill('rockets')");assert.equal(g("rank('rockets')"),2);assert.deepEqual(J(g,"whyNot('rockets')"),['else',0]);g("xp(3000);learnSkill('rockets')");assert.equal(g("rank('rockets')"),3);
+  // Taking all points back may cost light.
+  g(`change(['(relearn (price 0))','(relearn (price 90))'])`);assert.deepEqual(J(g,'[mayForget(true,null,90),mayForget(true,null,89),mayForget(false,null,900),mayForget(true,{},900)]'),[{price:90},{why:'light'},{why:'away'},{why:'wave'}]);
+  g('enact(RULES)');assert.equal(J(g,'mayForget(true,null,0)').price,0);assert.equal(g("titleOfSkill('slow')"),'Slow time');
+  assert.throws(()=>g(`change(['(price 1)','(price x)'])`));assert.equal(g("rank('rockets')"),3,'rules that are wrong change nothing')}
  console.log('PASS a point for every level, a way down the tree, and all points back');
  }
 

@@ -4,14 +4,16 @@
   where those that have to be used are put. An icon is one path, so the page and
   the bar in flight show the same one."
   (:require [clojure.string :as str]
-            [umbra.arts :refer [tints tint-of wait-of]]
+            [umbra.arts :refer [tint-of wait-of]]
             [umbra.base :refer [$ now]]
-            [umbra.growth :as growth :refer [SLOTS branches talents talent talent-no worth rank why-not points-left level experience stretch
+            [umbra.growth :as growth :refer [SLOTS branches talents talent talent-no worth rank why-not points-left may-forget level experience stretch
                                              progress-up on-bar put-on-bar! learn-skill! forget-skills!]]
-            [umbra.lang :refer [round put! sets!]]
+            [umbra.home :refer [save-home save-shards]]
+            [umbra.lang :refer [round put! sets! -!]]
             [umbra.panels :refer [opened panel text! hide!]]
+            [umbra.rules :refer [law]]
             [umbra.sound :refer [bell chord]]
-            [umbra.state :refer [port wave]]))
+            [umbra.state :refer [home port shards wave]]))
 
 (def icons
   {"rockets" "M0-10C4-6 4 0 4 4H-4C-4 0-4-6 0-10ZM-4 0-8 7H-4M4 0 8 7H4M-2 7V10M2 7V10"
@@ -30,10 +32,7 @@
    "roots" "M0-10V10M0 0C-1 5-5 6-8 9M0 0C1 5 5 6 8 9M-5-8 0-3 5-8"
    "swarm" "M-2.4-6A2.4 2.4 0 1 0 2.4-6 2.4 2.4 0 1 0-2.4-6M-9 4A2.4 2.4 0 1 0-4.2 4 2.4 2.4 0 1 0-9 4M4.2 4A2.4 2.4 0 1 0 9 4 2.4 2.4 0 1 0 4.2 4M-5.5-5A9 9 0 0 0-8.8-.5M5.5-5A9 9 0 0 1 8.8-.5M-3 8.4A9 9 0 0 0 3 8.4"})
 
-(def ^:private names {"rockets" "Rockets" "keen" "Keen darts" "pulse" "Pulse" "splinters" "Splinters" "neutron" "Neutron beam"
-                      "slow" "Slow time" "haste" "Haste" "leap" "Leap" "echo" "Echo" "stasis" "Stasis"
-                      "shield" "Shield" "grasp" "Long grasp" "mend" "Mend" "roots" "Deep roots" "swarm" "Golden swarm"})
-(defn title-of-skill [name] (or (names name) name))
+(defn title-of-skill [name] (:title (talent name) name))
 (defn- percent [v] (str (round (* 100 v)) "%"))
 (defn- says "What a skill does with this rank, in a sentence or two." [name n]
   (let [w #(worth name % n) s #(str (/ (round (* 10 (w %))) 10) " s")]
@@ -65,11 +64,20 @@
 
 (defn icon [name] (str "<svg viewBox=\"-13 -13 26 26\" aria-hidden=\"true\"><path d=\"" (icons name) "\"/></svg>"))
 (def ^:private ROW 66)                   ; pixels between two tiers
-(defn- place-x "The middle of a skill, in parts of the width." [t] (/ (+ (* 2 (.indexOf branches (:branch t))) (:side t) 0.5) 6))
+(defn- place-x "The middle of a skill, in parts of the width." [t] (/ (+ (* 2 (.indexOf (to-array (map :name (branches))) (:branch t))) (:side t) 0.5) (* 2 (count (branches)))))
 (defn- place-y [t] (+ 27 (* ROW (dec (:tier t)))))
 
-(defn- build-tree "Once: a button for every skill, and lines from each to the one it follows from." []
-  (let [tree ($ "treeGrid") lines (js/document.createElement "div") height (* ROW 4)]
+(defonce ^:private built-for nil)        ; the rules that the page was drawn from
+(defn- build-tree "Whenever the rules are new: a button for every skill, and lines from each to the one it follows from." []
+  (let [tree ($ "treeGrid") lines (js/document.createElement "div") height (* ROW (apply max (map :tier (talents)))) heads ($ "treeHeads")]
+    (set! built-for law)
+    (.replaceChildren tree)
+    (.replaceChildren ($ "treeBar"))
+    (.replaceChildren heads)
+    (set! (.. tree -style -height) (str height "px"))
+    (set! (.. heads -style -gridTemplateColumns) (str "repeat(" (count (branches)) ",1fr)"))
+    (doseq [{:keys [title tint]} (branches)]
+      (let [e (js/document.createElement "span")] (set! (.-textContent e) title) (set! (.. e -style -color) tint) (.append heads e)))
     (set! (.-className lines) "lines")
     (set! (.-innerHTML lines)
           (str "<svg viewBox=\"0 0 600 " height "\" preserveAspectRatio=\"none\" aria-hidden=\"true\">"
@@ -97,10 +105,14 @@
                    (.append ($ "treeBar") b)
                    b))))))
 
-(defn- in-the-way "Why it cannot be learned now, in words." [why t]
-  (cond (= why :after) (str "Learn " (title-of-skill (:after t)) " first")
-        (number? why) (str why (if (= why 1) " more point" " more points") " higher up in this branch first")
-        :else why))
+(defn- in-the-way "Why it cannot be learned now, in words." [[why need] t]
+  (case why
+    "full" "Fully learned"
+    "after" (str "Learn " (title-of-skill (:after t)) " first")
+    "above" (str need (if (= need 1) " more point" " more points") " higher up in this branch first")
+    "points" (if (= need 1) "Your next level brings a point" (str need " points are missing"))
+    "Not yet"))
+(defn- cost [t] (str (:price t) (if (= 1 (:price t)) " point" " points")))
 (defn- show-skill "The one that is chosen." []
   (let [t (talent chosen) n (rank chosen) why (why-not chosen) active (pos? (:wait t)) full (= n (:most t))]
     (text! "skillName" (title-of-skill chosen))
@@ -108,14 +120,14 @@
     (text! "skillRank" (str (if (pos? n) (str "Rank " n " of " (:most t)) (str (:most t) " ranks")) (if active (str " · ready again after " (round (wait-of t)) " s") " · works by itself")))
     (text! "skillNow" (says chosen (max n 1)))
     (text! "skillNext" (if (or full (zero? n)) "" (str "Next rank: " (says chosen (inc n)))))
-    (text! "learnSkill" (cond why (in-the-way why t) (zero? n) "Learn · 1 point" :else "One rank more · 1 point"))
+    (text! "learnSkill" (cond why (in-the-way why t) (zero? n) (str "Learn · " (cost t)) :else (str "One rank more · " (cost t))))
     (set! (.-disabled ($ "learnSkill")) (some? why))
     (text! "barNote" (cond (and (pos? n) active) (str "Tap a place, and " (title-of-skill chosen) " goes there. In flight you tap it on this bar, or press 1 to 4.")
                            active "A skill that you use goes on this bar. In flight you tap it there, or press 1 to 4."
                            :else "This one needs no place on the bar."))))
 
 (defn show-tree []
-  (when (empty? nodes) (build-tree))
+  (when-not (identical? law built-for) (build-tree))
   (let [n (level) left (points-left) [_ to] (stretch)]
     (text! "treeNote" (str "Level " n " · " (experience) (when (< (progress-up) 1) (str " of " to)) " XP"))
     (text! "treePoints" (cond (zero? left) "" (= left 1) "1 point to spend" :else (str left " points to spend")))
@@ -125,7 +137,7 @@
         (set! (.-className b) (str "skill" (when (zero? wait) " still") (cond (pos? n) " known" (nil? why) "" :else " shut") (when (nil? why) " open") (when (= name chosen) " chosen")))
         (when-let [mark (.-lastChild b)] (set! (.-textContent mark) (str n "/" most)))
         (.setAttribute b "aria-label" (str (title-of-skill name) ", " (if (pos? n) (str "rank " n " of " most) "not learned") (when (nil? why) ", can be learned")))
-        (when line (.setAttribute line "class" (if (pos? n) (:branch t) "")))))
+        (when line (set! (.. line -style -stroke) (if (pos? n) (tint-of name) "")))))
     (doseq [[i b] (map-indexed vector slots)]
       (let [[t] (aget (on-bar) i) name (:name t)]
         (set! (.-innerHTML b) (if t (icon name) (str (inc i))))
@@ -133,10 +145,11 @@
         (set! (.-className b) (str "place" (when t " known") (when (and t (= name chosen)) " chosen")))
         (.setAttribute b "aria-label" (str "Place " (inc i) ": " (if t (title-of-skill name) "free")))))
     (show-skill)
-    (let [none (not-any? #(pos? (rank (:name %))) (talents))]
+    (let [none (not-any? #(pos? (rank (:name %))) (talents)) {:keys [price why]} (may-forget (pos? port) wave shards)]
       (hide! "forget" none)
-      (set! (.-disabled ($ "forget")) (boolean (or (zero? port) wave)))
-      (text! "forget" (cond wave "Not while a wave is here" (zero? port) "Take all points back, at home" sure "Tap again: all skills are forgotten" :else "Take all points back")))))
+      (set! (.-disabled ($ "forget")) (nil? price))
+      (text! "forget" (cond (= why "wave") "Not while a wave is here" (= why "away") "Take all points back, at home" (= why "light") "Not enough light to take the points back" why "Not now"
+                            sure "Tap again: all skills are forgotten" :else (str "Take all points back" (when (pos? price) (str " · ◆ " price))))))))
 
 (defmethod opened "skills" [_]
   (set! sure false)
@@ -148,6 +161,11 @@
 (set! (.-onclick ($ "forget"))
       (fn []
         (cond (not sure) (sets! sure true, sure-at (now))
-              (> (- (now) sure-at) 600) (do (forget-skills!) (set! sure false) (bell 196 1.2)))
+              (> (- (now) sure-at) 600)
+              (when-let [price (:price (may-forget (pos? port) wave shards))]
+                (when (pos? price) (-! shards price) (put! home spent (+ (.-spent home) price)) (save-shards) (save-home))
+                (forget-skills!)
+                (set! sure false)
+                (bell 196 1.2)))
         (show-tree)))
 (set! (.-onclick ($ "skills")) #(panel "skills"))

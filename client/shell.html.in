@@ -58,13 +58,10 @@ section button:disabled{opacity:.58;cursor:default}
 #shareOut{width:100%;margin-bottom:10px}
 #treeTop{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:#b7d9ec}
 #treePoints{color:#ffd27a;font-weight:640}
-#treeHeads{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-weight:600;font-size:13px;margin-top:14px}
-#treeGrid{position:relative;height:264px;margin:8px 0 6px}
+#treeHeads{display:grid;text-align:center;font-weight:600;font-size:13px;margin-top:14px}
+#treeGrid{position:relative;margin:8px 0 6px}
 #treeGrid .lines,#treeGrid .lines svg{position:absolute;inset:0;width:100%;height:100%}
 #treeGrid .lines path{fill:none;stroke:#a7d4fa33;stroke-width:2;vector-effect:non-scaling-stroke}
-#treeGrid .lines .fire{stroke:#ff9658}
-#treeGrid .lines .time{stroke:#b9a4ff}
-#treeGrid .lines .light{stroke:#80ffd5}
 #tree .skill{position:absolute;transform:translate(-50%,-50%);width:46px;height:46px;min-height:0;padding:0;border-radius:14px;border:1.5px solid var(--tint);background:#0b1626;color:var(--tint)}
 #tree .still{border-radius:50%}
 #tree .skill svg,#tree .place svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -228,7 +225,7 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <h2>Skills</h2>
 <div id="treeTop"><span id="treeNote"></span><span id="treePoints" role="status"></span></div>
 <div class="rankbar"><div id="treeFill"></div></div>
-<div id="treeHeads"><span style="color:#ff9658">Fire</span><span style="color:#b9a4ff">Time</span><span style="color:#80ffd5">Light</span></div>
+<div id="treeHeads"></div>
 <div id="treeGrid"></div>
 <div id="skillBox"><b id="skillName"></b><small id="skillRank"></small><p id="skillNow"></p><small id="skillNext"></small></div>
 <button class="go" id="learnSkill"></button>

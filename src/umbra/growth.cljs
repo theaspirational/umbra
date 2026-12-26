@@ -12,7 +12,8 @@
   If two devices spent the same point, the skill further down the tree rests until
   the next level brings a point for it. So nothing is lost and nothing doubled.
 
-  Numbers are in rules/skills.clp. What a skill does is in arts.cljs."
+  The tree is in rules/skills.clp, and so is who may learn what. What a skill does
+  is in arts.cljs."
   (:refer-clojure :exclude [min max])
   (:require [umbra.base :refer [marks random-bytes arr few check-sum encode-text read-json read-local save-local root on]]
             [umbra.lang :refer [min max floor sqrt attempt sets! put! +!]]
@@ -47,7 +48,7 @@
   (let [[from to] (stretch)] (if (= (level) (:most (levels-law))) 1 (/ (- (experience) from) (- to from)))))
 
 ;; ---------- the tree ----------
-(def branches ["fire" "time" "light"])
+(defn branches "The columns, from left to right." [] (remembered "branches" #(sort-by :place (:branch law))))
 (defn talents "All skills, from the top of the tree down." []
   (remembered "talents" #(sort-by (juxt :tier :number) (:talent law))))
 (defn talent [name] (some #(when (= name (:name %)) %) (talents)))
@@ -56,30 +57,45 @@
   (let [{:keys [more] from :first} (remembered (str "worth " name " " what) (fn [] (some #(when (and (= name (:of %)) (= what (:what %))) %) (:yields law))))]
     (+ from (* more (dec rank)))))
 
-(defn- spent-above [t have] (reduce + (map #(if (and (= (:branch %) (:branch t)) (< (:tier %) (:tier t))) (have (:name %) 0) 0) (talents))))
-(defn- open-to? "Is the way to this skill open, with these ranks?" [t have]
-  (and (or (= "none" (:after t)) (pos? (have (:after t) 0))) (>= (spent-above t have) (:spent t))))
+(defn- points-in "What these ranks cost, all of them or those of some skills." [have list] (reduce + (map #(* (:price %) (have (:name %) 0)) list)))
+(defn- ask-tree "What the rules say with these ranks and so many points: {:opens #{names}, :barred {name [reasons]}}." [have points]
+  (let [{:keys [opens barred]}
+        (apply decide [:learning {:points points :level (level)}] [:known {:name "none" :rank 1 :above 0}]
+               (for [{:keys [name branch tier]} (talents)]
+                 [:known {:name name :rank (have name 0) :above (points-in have (filter #(and (= branch (:branch %)) (< (:tier %) tier)) (talents)))}]))]
+    {:opens (set (map :name opens)) :barred (group-by :name barred)}))
+
 (defonce ^:private ranks nil)            ; {name rank} in force, nil if it has to be worked out
+(defonce ^:private ways nil)             ; and what may be learned next
+(defonce ^:private worked-for [])        ; the level and the rules they are for
+(defn- forget-ranks! [] (sets! ranks nil, ways nil))
+(defn- all-points [] (let [{:keys [start each]} (first (:school law))] (+ start (* each (dec (level))))))
 (defn- in-force
-  "The ranks that count: what was learned, from the top of the tree down, as far as
-  the points go. There can be more learned than points only after two devices spent
-  the same one."
+  "The ranks that count: what was learned, one rank after the other from the top of
+  the tree down, wherever the rules open the way and as far as the points go. There
+  can be more learned than points only after two devices spent the same one."
   []
-  (or ranks
-      (set! ranks
-            (:have (reduce (fn [{:keys [have free] :as all} t]
-                             (let [n (min (or (aget (.-r diary) (:number t)) 0) (:most t) free)]
-                               (if (and (pos? n) (open-to? t have)) {:have (assoc have (:name t) n) :free (- free n)} all)))
-                           {:have {} :free (dec (level))} (talents))))))
+  (when-not (and ranks (identical? law (nth worked-for 1)))
+    (set! worked-for [(level) law])
+    (set! ways nil)
+    (set! ranks
+          (loop [have {} free (all-points)]
+            (let [open (:opens (ask-tree have 1e6))
+                  next (filter #(and (open (:name %)) (< (have (:name %) 0) (or (aget (.-r diary) (:number %)) 0))) (talents))
+                  ;; One rank each, and then the rules are asked again.
+                  [now left] (reduce (fn [[have free] t]
+                                       (if (<= (:price t) free) [(update have (:name t) (fnil inc 0)) (- free (:price t))] (reduced [have -1])))
+                                     [have free] next)]
+              (if (or (empty? next) (neg? left)) now (recur now left))))))
+  ranks)
 (defn rank "How far this skill is learned, 0 if it is not." [name] ((in-force) name 0))
-(defn points-left [] (max 0 (- (dec (level)) (reduce + (vals (in-force))))))
+(defn points-left [] (max 0 (- (all-points) (points-in (in-force) (talents)))))
 (defn bonus "The share a skill adds that works by itself, 0 without it." ([name] (bonus name "share")) ([name what] (let [n (rank name)] (if (pos? n) (worth name what n) 0))))
-(defn why-not "What stands in the way of the next rank, in a few words, or nil." [name]
-  (let [t (talent name) have (in-force) short (- (:spent t) (spent-above t have))]
-    (cond (>= (have (:name t) 0) (:most t)) "Fully learned"
-          (and (not= "none" (:after t)) (zero? (have (:after t) 0))) :after
-          (pos? short) short
-          (zero? (points-left)) "Your next level brings a point")))
+(defn why-not "What stands in the way of the next rank, as [why need], or nil." [name]
+  (in-force)
+  (let [{:keys [opens barred]} (or ways (set! ways (ask-tree ranks (points-left)))) all (barred name)]
+    (when-not (opens name)
+      (or (some (fn [why] (some #(when (= why (:why %)) [why (:need %)]) all)) ["full" "after" "above" "points"]) ["else" 0]))))
 
 ;; ---------- saving, and joining two copies ----------
 (defn- whole [v most] (let [n (floor (js/Number v))] (if (js/isNaN n) 0 (max 0 (min most n)))))
@@ -102,7 +118,7 @@
       (when (= e (.-e diary)) (top-up! (.-r diary) (.-r o) (js/RegExp. "^[1-9]\\d{0,2}$") 99))
       (when (and (= (.-length b) SLOTS) (or (> t (.-t diary)) (and (= t (.-t diary)) (> (.join b) (.join (.-b diary))))))
         (put! diary b b, t t)))
-    (set! ranks nil)))
+    (forget-ranks!)))
 
 (defn save-growth "Another window may have written since, so its part comes in first." []
   (when-not gone
@@ -123,14 +139,14 @@
 
 ;; ---------- it grows ----------
 (defn level-up! "Says so, if the level is higher than it was before." [before]
-  (set! ranks nil)
+  (when (not= (level) (first worked-for)) (forget-ranks!))
   (when (> (level) before)
     (let [n (points-left)]
       (set! risen-at age)
       (say-line (str "Level " (level) (when (pos? n) (str " · " (if (= n 1) "a point" (str n " points")) " for a new skill"))) 5)
       (chord 392 #js [0 4 7 12 16 19] 1.6 0.09)
       (changed))))
-(defn found! "A relic is worth so much." [points] (+! relic-points points) (set! ranks nil))
+(defn found! "A relic is worth so much." [points] (+! relic-points points) (forget-ranks!))
 (defn earn "An enemy is beaten: what it was, how many hits it took, and by whom." [kind hits by]
   (when-let [[t] (:taught (decide [:fallen {:kind kind :hits hits :by by}]))]
     (+! part (:points t))
@@ -143,7 +159,7 @@
         (level-up! before)))))
 
 ;; ---------- the player decides ----------
-(defn- settle! [] (set! ranks nil) (save-growth) (changed))
+(defn- settle! [] (forget-ranks!) (save-growth) (changed))
 (defn- touch-bar! [b] (put! diary b b, t (max (js/Date.now) (inc (.-t diary)))))
 (defn on-bar "The skills on the bar, each as [skill rank], or nil for a free place." []
   (.map (.-b diary) (fn [n] (when-let [t (when (pos? n) (talent-no n))] (let [r (rank (:name t))] (when (pos? r) [t r]))))))
@@ -162,6 +178,8 @@
           (let [b (.slice (.-b diary))] (aset b free (:number t)) (touch-bar! b)))
         (settle!)
         true))))
+(defn may-forget "What the rules say to taking all points back: {:price light} or {:why …}." [docked wave light]
+  (let [{[back] :points-back [stay] :points-stay} (decide [:regret {:docked (if docked 1 0) :wave (if wave 1 0) :light light}])] (or back stay {:why "else"})))
 (defn forget-skills! "All points come back." []
   (put! diary e (inc (.-e diary)), r #js {})
   (touch-bar! #js [0 0 0 0])
