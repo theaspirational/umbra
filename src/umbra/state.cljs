@@ -120,7 +120,7 @@
 
 ;; ---------- waves on the planet ----------
 (defonce wave nil)                ; the one that is on its way or here, see defence.cljs
-(defonce invaders #js [])         ; its rocks and moths, in metres from the middle of the planet
+(defonce invaders #js [])         ; all who came with it, in metres from the middle of the planet
 (defonce veil 0)                  ; hits the weavers' veil still takes
 (defonce fetches #js [])          ; where couriers just reached for loose light
 ;; In metres from the middle of the planet too, see battle.cljs.

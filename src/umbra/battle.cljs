@@ -23,7 +23,7 @@
 (defn darts-law [] (first (:darts law)))
 (defn burst-law [] (first (:burst law)))
 (defn foe-of "What a kind of invader is like." [kind]
-  (remembered (str "foe " kind) (fn [] (clj->js (or (some #(when (= (:kind %) kind) %) (:foe law)) {:speed 80 :blow 1 :sparks 0 :size 26})))))
+  (remembered (str "foe " kind) (fn [] (clj->js (or (some #(when (= (:kind %) kind) %) (:foe law)) {:speed 80 :blow 1 :sparks 0 :size 26 :weak "all" :wide 0 :hard 1 :soft 1 :rank 1 :says ""})))))
 (defn trait "What some of them do, in numbers." [of]
   (remembered (str "trait " of) (fn [] (or (some #(when (= (:of %) of) (:worth %)) (:trait law)) 1))))
 (defonce lent 1)                         ; hits of one dart, see dart-hits

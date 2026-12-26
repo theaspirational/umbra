@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**Four suns in one HTML file of 530,120 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
+**Four suns in one HTML file of 539,916 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -20,7 +20,7 @@ You are a spirit with a planet of your own on the quiet rim. Fly out, gather lig
 3. **Bring it home.** Only delivered light is yours. On the way, raiders may take a third of the load. At the planet the tail winds around it and melts into the ground, and the number on the planet grows with every light.
 4. **Give jobs.** The more you bring, the more familiars circle your planet. Guards shoot, couriers fetch light, weavers give shade.
 5. **Go closer.** Light at home buys armour. Armour lets you stand the heat longer.
-6. **Hold your planet.** Light at home draws showers of rocks, and moths that drink it. Your familiars hold them off. Help them, or fly on. [What is at stake](#why-does-a-wave-come-for-the-planet)
+6. **Hold your planet.** Light at home draws showers of rocks, and sippers that drink it. Your familiars hold them off. Help them, or fly on. [What is at stake](#why-does-a-wave-come-for-the-planet)
 7. **Call a wave.** Ready for more? Choose how strong it comes, lead your spirit with a finger, and it shoots. Friends who fly to you shoot with you. [What you can win and lose](#what-if-you-want-a-harder-wave)
 8. **Cross the dark.** Zoom out and tap another sun. Light burns on the way, and each sun has rules of its own.
 9. **Meet.** A friend says where they are. Zoom out, find their name, tap it, and your spirit flies there. Say something, and it appears in a bubble above you.
@@ -183,11 +183,11 @@ How much does a job bring? The same bot, with ten more familiars in one job:
 
 ### Why does a wave come for the planet?
 
-Light at home was safe for good, so nothing ever happened at home. The jobs of the familiars helped the next flight and nothing else. Now light that comes home is seen from far away, and a [wave](src/umbra/defence.cljs) may set out for it: a shower of rocks that knock light loose, or moths that settle on the planet and drink. The familiars that stayed hold it off, as the towers of a tower defence game do, and every job has its part.
+Light at home was safe for good, so nothing ever happened at home. The jobs of the familiars helped the next flight and nothing else. Now light that comes home is seen from far away, and a [wave](src/umbra/defence.cljs) may set out for it: a shower of rocks that knock light loose, or sippers that settle on the planet and drink. From the fifth wave on, a shellback walks among the rocks. The familiars that stayed hold it off, as the towers of a tower defence game do, and every job has its part.
 
 | Job | Its part in a wave |
 | --- | --- |
-| **Guard** | Shoots rocks and moths, as far out as it shoots raiders |
+| **Guard** | Shoots whatever comes, as far out as it shoots raiders. A shellback turns only its hard front to it |
 | **Lamplighter** | In the light of the lamps they come slower, so the guards have more time |
 | **Weaver** | A veil around the planet takes the first hits |
 | **Gardener** | A part of each blow stays in the ground |
@@ -195,21 +195,21 @@ Light at home was safe for good, so nothing ever happened at home. The jobs of t
 
 - **Which team stays at home?** That was the question before each flight, and now it has a second side. A team made for the sun has few guards.
 - **Help, or fly on.** The spirit's companion strikes whatever comes near it, and loose light that the spirit touches flies home. A wave gives 18 seconds of warning and comes from the side of the sun, so nobody has to fly out into the dark to meet it.
-- **Only light is at stake, and little of it.** One wave can take 8% of what the planet keeps, and 120 at most. That holds for every wave that comes by itself. The planet never shrinks, and armour and familiars are out of reach. Light that was knocked loose drifts around the planet for 14 seconds, and a moth that is beaten gives back what it drank.
+- **Only light is at stake, and little of it.** One wave can take 8% of what the planet keeps, and 120 at most. That holds for every wave that comes by itself. The planet never shrinks, and armour and familiars are out of reach. Light that was knocked loose drifts around the planet for 14 seconds, and a sipper that is beaten gives back what it drank.
 - **A clean watch pays.** Broken rocks leave light, and a wave of which nothing touched the ground brings a little more.
 - **Never for a newcomer.** No wave comes before four loads are home, three familiars live there and the planet keeps 30 light. The first wave is three small rocks. After a wave there is peace for 100 seconds at least.
-- **Rocks and moths are your own.** Only friends whom you let visit see them, once they fly to your planet. While the page of the familiars is open the game stands still, so jobs can be changed in the middle of a wave.
+- **The wave is your own.** Only friends whom you let visit see them, once they fly to your planet. While the page of the familiars is open the game stands still, so jobs can be changed in the middle of a wave.
 - **All of it is rules.** How many come, how tough they are and what each job is worth stands in [one file](rules/defence.clp).
 
 What one wave leaves behind, on a planet with 45 familiars that keeps 1,082 light. A [bot](tests/waves.cjs) played it, not people:
 
-| Team | Spirit away: rocks | moths | Spirit flies at them: rocks | moths |
+| Team | Spirit away: rocks | sippers | Spirit flies at them: rocks | sippers |
 | --- | ---: | ---: | ---: | ---: |
-| Shared out evenly | +21 | +35 | +48 | +35 |
-| Half are guards | +42 | +35 | +46 | +31 |
-| Guards only | +7 | +5 | +21 | +14 |
-| Weavers and couriers, one guard | −2 | −36 | +6 | +26 |
-| No guards | −5 | −30 | 0 | +21 |
+| Shared out evenly | +27 | +35 | +50 | +35 |
+| Half are guards | +43 | +34 | +43 | +33 |
+| Guards only | +6 | +5 | +24 | +13 |
+| Weavers and couriers, one guard | 0 | −36 | +11 | +29 |
+| No guards | −8 | −30 | +6 | +30 |
 
 ### What if you want a harder wave?
 
@@ -224,33 +224,53 @@ Waves that come by themselves are mild, because nobody asked for them. A strong 
 | **Eclipse** | 6 | all of it, and a quarter of the familiars scatter | +700 |
 | **The long night** | no end | all of it, and half of the familiars scatter | a record |
 
-- **You fight with one finger.** Hold it down, and the spirit follows. It aims and shoots by itself, so the choice that is left is the good one: where to be. Moths come in ranks and break out to dive, hornets sting, rocks split, a queen calls more of them.
-- **Sparks fill a ring.** Beaten ones leave them. When the ring is full, one tap strikes everything around you. Now, or when it gets worse? A comet carries a gift for whoever catches it: three darts at once, a slower swarm, or a mended heart.
+- **You fight with one finger.** Hold it down, and the spirit follows. It aims and shoots by itself, so the choice that is left is the good one: where to be. And every enemy is soft [in a place of its own](#who-comes-and-where-are-they-soft), so where to be is a new question each time.
+- **Sparks fill a ring.** Beaten ones leave them. When the ring is full, one tap strikes everything around you. Now, or when it gets worse? A butterfly brings a gift to whoever flies to it: three darts at once, a slower swarm, or a mended heart.
 - **The planet has a heart.** Whatever lands breaks a piece of its ring. Each job helps: guards shoot, lamps slow them, weavers mend the veil before every round, gardeners make the heart bigger, couriers fetch sparks. A spirit that is hit is dazed for a moment and loses nothing.
 - **Familiars scatter, they do not die.** A planet that loses them for good is weaker for the next wave, then loses that too, and one bad evening undoes weeks. So they find their way back with the light you bring: one with every load, and one more for every 60 light. A loss costs you flights and not the planet. Two always stay.
 - **Nothing is lost by a stray tap.** Where all the light is at stake, the game names the amount and asks once more. A planet that keeps too little cannot be staked. The prize is never more than what you risk, but for the first five light.
 - **Closing the page changes nothing.** The wave goes on in the same round, with the same heart and the same stake, on a linked device and from a planet file too. Until it is over, the light at home cannot be spent.
 - **Nobody holds the long night.** It has no last round. How far did you get?
 
-How often is it held? A [bot](tests/sieges.cjs) played eight to ten waves for each number. It is a middling player at best. First the familiars alone, then with a spirit that fights:
+#### Who comes, and where are they soft?
+
+Until 4.19 all of them were alike: a dart was a dart, wherever it struck. And moths were the enemy, though butterflies are kind. Now each kind strikes in its own way, and has one place where it is soft. A weak spot is a direction, so with one finger you find it by flying there. Nothing has to be read: **gold is soft, rose will strike, blue is hard**. A golden arc shows where to be, and it lights up when you are there. A hit on the spot rings, one on a shell is dull.
+
+| Enemy | How it strikes | Where it is soft | Toughness |
+| --- | --- | --- | --- |
+| **Rock** | Falls | Anywhere | ◆ |
+| **Burr** | Marches in ranks, comes nearer at each turn, breaks out and dives | Anywhere | ◆ |
+| **Boulder** | Falls slowly and splits into two rocks | A glowing crack on one flank. Broken there, it does not split | ◆◆ |
+| **Grudge** | Hunts your spirit, not the planet | The fuse that burns behind it. Its blast strikes all the others around it, so lead it to them | ◆◆ |
+| **Sipper** | Lands and drinks light, only in waves that come by themselves | The sack on its back, and all of it while it drinks | ◆◆ |
+| **Squint** | Keeps away and shoots stings that daze | Its eye, open for a second and a half before each shot. You have to be in front of it | ◆◆◆ |
+| **Shellback** | Walks slowly behind a plate and takes three pieces of the heart | Its back. From the front, one hit in seven counts | ◆◆◆ |
+| **Murk** | Clings to the planet and gnaws, one piece every five seconds | It is solid only in light: near a spirit, or where lamplighters shine | ◆◆◆ |
+| **Thicket** | Huge. Burrs grow in it and fly off | Three knots around it. Each breaks on its own, and then it stands still for a moment | ◆◆◆◆◆ |
+
+- **Butterflies are kind.** One crosses the field with a gift, and gives it to whoever flies to it: three darts at once, a slower swarm, or a mended heart. Nobody aims at one, and nothing here can hurt one. After a wave that was held, some come and dance around the planet.
+- **Familiars and you need each other.** Guards shoot from the planet, so they see the front of everything: good against an open eye, poor against a shellback. Lamps make murks solid. What the familiars cannot reach is yours.
+- **All of it is rules.** Who comes in which round, how wide a weak spot is and what a hit counts there stands in [one file](rules/siege.clp).
+
+How often is it held? A [bot](tests/sieges.cjs) played ten waves for each number. It is a middling player at best. First the familiars alone, then with a spirit that shoots whatever is near, then with one that flies to the weak spots:
 
 | Familiars | 8 | 18 | 32 | 44 | 61 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| **Drizzle** | 100 · 100% | 100 · 100% | 100 · 100% | 100 · 100% | 100 · 100% |
-| **Shower** | 100 · 100% | 100 · 100% | 100 · 100% | 100 · 100% | 100 · 100% |
-| **Storm** | 0 · 0% | 0 · 90% | 100 · 100% | 100 · 100% | 100 · 100% |
-| **Siege** | 0 · 0% | 0 · 0% | 0 · 0% | 63 · 100% | 100 · 100% |
-| **Eclipse** | 0 · 0% | 0 · 0% | 0 · 0% | 0 · 0% | 0 · 75% |
-| **The long night** | 0 · 0% | 0 · 0% | 0 · 0% | 0 · 0% | 0 · 0% |
+| **Drizzle** | 100 · 100 · 100% | 100 · 100 · 100% | 100 · 100 · 100% | 100 · 100 · 100% | 100 · 100 · 100% |
+| **Shower** | 100 · 100 · 100% | 100 · 100 · 100% | 100 · 100 · 100% | 100 · 100 · 100% | 100 · 100 · 100% |
+| **Storm** | 0 · 0 · 0% | 0 · 40 · 80% | 90 · 100 · 100% | 100 · 100 · 100% | 100 · 100 · 100% |
+| **Siege** | 0 · 0 · 0% | 0 · 0 · 0% | 0 · 0 · 50% | 20 · 100 · 100% | 100 · 100 · 100% |
+| **Eclipse** | 0 · 0 · 0% | 0 · 0 · 0% | 0 · 0 · 0% | 0 · 0 · 0% | 0 · 60 · 100% |
+| **The long night** | 0 · 0 · 0% | 0 · 0 · 0% | 0 · 0 · 0% | 0 · 0 · 0% | 0 · 0 · 0% |
 
 #### How do friends help?
 
-Whoever may [visit your planet](#how-do-you-visit-a-friends-planet) flies there and [shoots along](src/umbra/aid.cljs), up to seven at once. There is nothing to press and nobody to invite. It works in waves that come by themselves too. One friend turns an Eclipse that 32 familiars never held into one that they hold five times out of six. Even with seven the long night ends the same way, only later.
+Whoever may [visit your planet](#how-do-you-visit-a-friends-planet) flies there and [shoots along](src/umbra/aid.cljs), up to seven at once. There is nothing to press and nobody to invite. It works in waves that come by themselves too. One friend who knows the weak spots turns an Eclipse that 32 familiars never held into one that they held twelve times out of twelve. Even with seven the long night ends the same way, only later.
 
 - **Your device decides.** It plays the whole wave and tells the guests what they see. A guest's device says only where its spirit is and when it lets go of a burst. So a changed game can help you from an odd place, and that is the worst it can do. It cannot cost you light or familiars.
 - **A guest risks nothing.** If the wave is held, they get a fifth of the prize as light to carry. It does not come out of yours.
 - **Guests see the wave, never the stake.** How much light you have stays with you.
-- **Older versions fly beside it as before.** In 4.18 a friend sees your planet and no wave.
+- **Older versions fly beside it as before.** In 4.19 a friend helps too, and sees the older kinds in place of the new ones. In 4.18 they see your planet and no wave.
 
 ### Why are the rules not code?
 
@@ -296,16 +316,16 @@ A spirit, a planet and one place to tap. Nothing else, because the game had grow
 
 ## How it fits
 
-The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes about half of the file. Planet keys and everything that checks them cost 14.5 KB, promises with their camera and their sealed talks 28.7 KB, several planets 11.7 KB, visits and copies at a node 16.5 KB, gatherers 8.5 KB, private messages 20.8 KB, waves on the planet 11.0 KB, the homecoming of the tail 4.8 KB, called waves and friends who help 26.9 KB.
+The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes about half of the file. Planet keys and everything that checks them cost 14.5 KB, promises with their camera and their sealed talks 28.7 KB, several planets 11.7 KB, visits and copies at a node 16.5 KB, gatherers 8.5 KB, private messages 20.8 KB, waves on the planet 11.0 KB, the homecoming of the tail 4.8 KB, called waves and friends who help 26.9 KB, enemies with weak spots 9.8 KB.
 
 | Step | Bytes |
 | --- | ---: |
-| The compiled game with the rules | 701,507 |
-| The same after DEFLATE, as Base64 text | 295,220 |
+| The compiled game with the rules | 720,324 |
+| The same after DEFLATE, as Base64 text | 304,412 |
 | CLIPS as WebAssembly | 415,851 |
 | The same after DEFLATE, as Base64 text | 201,932 |
-| With the page, styles and help | **530,120** |
-| Left | **125,240** |
+| With the page, styles and help | **539,916** |
+| Left | **115,444** |
 
 **Why ClojureScript costs bytes, and why we pay.** Until 4.3 the game was JavaScript. Finding out how a flight should feel takes hundreds of small changes, and each one meant a reload. In ClojureScript a function is replaced while the raider is still behind you. The price is 70 KB for the language, a few hundredths of a second at the start, and a compiler. A frame takes as long as before. To be sure the game was the same, we played both editions in a real browser with one clock and the same dice, through 44 steps of taps, gestures and keys, and compared the page and every pixel.
 
@@ -509,7 +529,7 @@ A signed promise cannot be taken back or denied, and the one who holds it can sh
 
 ## Roadmap
 
-A tick means that it works in v4.19 or that the tool is in this repository. Open items say how far they got.
+A tick means that it works in v4.20 or that the tool is in this repository. Open items say how far they got.
 
 **The flight**
 
@@ -525,14 +545,15 @@ A tick means that it works in v4.19 or that the tool is in this repository. Open
 - [x] Smooth zoom from the spirit to other suns
 - [x] Three more suns that you can fly to, each with rules of its own, and a dark between them that takes light
 - [x] Rival gatherers who compete for the same light, and rich places to race them for
-- [x] Waves of rocks and moths that come for the light at home, and familiars that hold them off, each job in its own way
+- [x] Waves that come for the light at home, and familiars that hold them off, each job in its own way
 - [x] Waves that you call yourself, in six strengths, with light and familiars at stake and a spirit that shoots
+- [x] Nine kinds of enemies, each with its own way to strike and its own weak spot, and butterflies that bring gifts
 - [ ] Skills or equipment with a real choice between them. *Begun: the team of familiars is such a choice, and so is the sun you fly to*
 - [ ] Real players instead of a bot decide whether the jobs, the suns, the waves and their prizes are balanced. *Next*
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 125,240 bytes free
+- [x] One HTML file under 640 KiB, 115,444 bytes free
 - [x] A build that needs only Python, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
@@ -593,7 +614,7 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**125,240 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
+**115,444 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |

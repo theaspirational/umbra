@@ -28,7 +28,7 @@
         p (if (pos? n) (stand job) (-> (decide [:team {:job job :size 1}]) :stand first (:power 0)))]
     (str " In a wave: "
          (case job
-           "guard" "they shoot rocks and moths as well."
+           "guard" "they shoot whatever comes, but shellbacks turn only their hard front to them."
            "courier" (str "they fetch loose light, " (round (* 60 p)) " pieces a minute.")
            "lamplighter" (str "their light slows what comes by " (round (* 100 p)) "%.")
            "gardener" (str (round (* 100 p)) "% of a blow stays in the ground.")

@@ -191,6 +191,7 @@
     (let [k (battle/knot-from q x y) h (- (aget (.-knots q) k) n)]
       (aset (.-knots q) k h)
       (when (<= h 0)
+        (-! (.-hp q) h)                  ; what one knot did not need, the others still have
         (if (.some (.-knots q) pos?)
           (do (slow! q 0 (trait "stagger"))
               (drop-ember #js {:x (+ (.-x q) (* 70 (cos (battle/knot-of q k)))) :y (+ (.-y q) (* 70 (sin (battle/knot-of q k))))} "spark" 5)
@@ -202,24 +203,24 @@
     (bell 73 1.2)
     (each [o (.slice invaders)]
       (when (and (not (.-far o)) (< (apart-from q o) (+ far (* 0.5 (.-size (foe-of (.-kind o))))))) (hurt o (.-cap q) (.-x q) (.-y q) "blast")))))
-(defn wound "So many hits on one of a called wave, with its weak spot counted in. The last one breaks it. Everybody comes here through hurt in defence.cljs." [q n x y how]
-  (do
-    (-! (.-hp q) n)
-    (when (.-knots q) (fray q n x y))
-    (when (< (.-hp q) 0.01)
-      (let [kind (.-kind q) big (#{"boulder" "thicket"} kind)]
-        (.splice invaders (.indexOf invaders q) 1)
-        (when (and (.-f q) (= (.-state q) 0)) (-! (.-left (.-f q)) 1))
-        (when-not (= kind "sting")
-          (+! (.-broken wave) 1)
-          (drop-ember q "spark" (.-sparks (foe-of kind)))
-          (case kind
-            "boulder" (when-not (.-weakly q) (doseq [s [-1 1]] (.push invaders (foe "rock" (max 1 (round (/ (.-cap q) 3))) (+ (.-a q) (* s (/ 46 (max 60 (.-d q))))) (.-d q) nil)) (+! (.-came wave) 1)))
-            "grudge" (blast q)
-            nil)
-          (ring q (if big 260 80) (case kind "burr" "#b9d98a" "squint" "#ff7fa8" "thicket" "#ffd27a" "shell" "#9fc4e8" "murk" "#bfafff" "#ff9658"))
-          (bell (if big 98 (+ 220 (* 60 (js-mod (.-broken wave) 5)))) (if big 1.4 0.3))
-          (battle/on-break q how))))))
+(defn wound "So many hits on one of a called wave, with its weak spot counted in. The last one
+  breaks it. Everybody comes here through hurt in defence.cljs." [q n x y how]
+  (-! (.-hp q) n)
+  (when (.-knots q) (fray q n x y))
+  (when (< (.-hp q) 0.01)
+    (let [kind (.-kind q) big (#{"boulder" "thicket"} kind)]
+      (.splice invaders (.indexOf invaders q) 1)
+      (when (and (.-f q) (= (.-state q) 0)) (-! (.-left (.-f q)) 1))
+      (when-not (= kind "sting")
+        (+! (.-broken wave) 1)
+        (drop-ember q "spark" (.-sparks (foe-of kind)))
+        (case kind
+          "boulder" (when-not (.-weakly q) (doseq [s [-1 1]] (.push invaders (foe "rock" (max 1 (round (/ (.-cap q) 3))) (+ (.-a q) (* s (/ 46 (max 60 (.-d q))))) (.-d q) nil)) (+! (.-came wave) 1)))
+          "grudge" (blast q)
+          nil)
+        (ring q (if big 260 80) (case kind "burr" "#b9d98a" "squint" "#ff7fa8" "thicket" "#ffd27a" "shell" "#9fc4e8" "murk" "#bfafff" "#ff9658"))
+        (bell (if big 98 (+ 220 (* 60 (js-mod (.-broken wave) 5)))) (if big 1.4 0.3))
+        (battle/on-break q how)))))
 
 (defn- lands "The veil takes it, or the heart." [q]
   (let [said (decide [:ram {:kind (.-kind q) :veil veil :heart (.-heart wave)}])]
@@ -271,7 +272,9 @@
     (let [s @near want (if s (atan2 (- (.-y s) y) (- (.-x s) x)) (atan2 (- y) (- x)))
           course (if (some? (.-course q)) (.-course q) want)
           off (atan2 (sin (- want course)) (cos (- want course)))
-          course (+ course (max (* -1.7 dt) (min (* 1.7 dt) off)))
+          ;; The nearer, the sharper. Otherwise it would circle around its goal for ever.
+          most (* dt (max 1.7 (/ 420 (max 1 (if s @best (hypot x y))))))
+          course (+ course (max (- most) (min most off)))
           x (+ x (* dt (.-speed q) (cos course))) y (+ y (* dt (.-speed q) (sin course)))]
       (put! q course course, x x, y y, d (hypot x y), a (atan2 y x)))))
 
@@ -288,8 +291,16 @@
                  (when (pos? (.-next q)) (+! (.-next q) (- real dt))) ; who is held does not bite
                  (do (-! (.-d q) (* dt v)) (+! (.-a q) (* dt 0.35 (sin (+ (.-t q) (* age 1.3))))))))
       "burr" (if-let [f (when (= (.-state q) 0) (.-f q))]
-               (put! q d (+ (.-d f) (* 60 (.-row q)))
-                     a (+ (.-a f) (.-o f) (* (.-col q) (min 0.32 (/ 74 (max 1 (.-d f))))) (* 0.012 (sin (+ (.-t q) (* age 2))))))
+               (let [d (+ (.-d f) (* 60 (.-row q)))
+                     a (+ (.-a f) (.-o f) (* (.-col q) (min 0.32 (/ 74 (max 1 (.-d f))))) (* 0.012 (sin (+ (.-t q) (* age 2)))))
+                     held (< (pace-of q) 1)]
+                 ;; One that something holds falls behind its rank, and catches up afterwards.
+                 (when held (set! (.-late q) true))
+                 (if (.-late q)
+                   (let [k (min 1 (* 4 dt))]
+                     (when (and (not held) (< (abs (- d (.-d q))) 5)) (set! (.-late q) false))
+                     (put! q d (+ (.-d q) (* k (- d (.-d q)))), a (+ (.-a q) (* k (- a (.-a q))))))
+                   (put! q d d, a a)))
                (do (-! (.-d q) (* dt v 2.1)) (+! (.-a q) (* dt 0.5 (sin (+ (.-t q) (* age 3.1)))))))
       "squint" (if (> (.-d q) (.-to q))
                  (-! (.-d q) (* 240 dt))
@@ -370,7 +381,11 @@
       (+! (.-t (siege-on)) dt)
       (place-gunner (away))
       (set! battle/lent (dart-hits (crew-total)))
-      (each [f (.-flights wave)] (march f v lamps slow pace))
+      (each [f (.-flights wave)]
+        ;; A rank is as fast as those who march in it.
+        (let [n (volatile! 0) all (volatile! 0)]
+          (each [q invaders] (when (and (identical? (.-f q) f) (zero? (.-state q))) (vswap! n inc) (vswap! all + (pace-of q))))
+          (march f v lamps slow (if (pos? @n) (* pace (/ @all @n)) pace))))
       (when (> age (.-dive wave))
         (set! (.-dive wave) (+ age (* (:dive (might (.-call wave))) (+ 0.7 (* 0.6 (random))))))
         (break-out))
