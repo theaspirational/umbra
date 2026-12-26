@@ -11,7 +11,7 @@ function start({disk=shelf(),still=false}={}){
  // As much of a canvas as the drawing asks for. What is drawn as a diamond is a light of the tail.
  g('globalThis.dots=[];for(const k of ["save","restore","beginPath","moveTo","lineTo","stroke","fill","fillRect","arc","translate","rotate","scale","setLineDash"])c[k]=()=>{};flare=()=>{};diamond=(x,y,r,color)=>dots.push([(x-centX)/viewScale+cx,(y-centY)/viewScale+cy,color==="#ffe2a0"])');
  // On the way home with a load, so many metres away, at full speed, with a flown path behind.
- g(`globalThis.comeHome=(n,gold=0,far=900,kept=300)=>{home.trips=9;home.flew=2;home.used=60;home.shown=shards=kept;belts.set(home.n,Object.assign([],{h:habitat(home.n)}));drops.length=0;hunters=[];port=0;moved=true;
+ g(`globalThis.bringIn=(n,gold=0,far=900,kept=300)=>{home.trips=9;home.flew=2;home.used=60;home.shown=shards=kept;belts.set(home.n,Object.assign([],{h:habitat(home.n)}));drops.length=0;hunters=[];port=0;moved=true;
   const p=away();me.x=p.x-.8*far;me.y=p.y-.6*far;me.vx=198;me.vy=149;track=[];for(let i=125;i>0;i--)track.push({x:me.x-i*10.4,y:me.y-i*7.8+40*sin(i/9)});cargo=n;rare=gold;flown=min(56,pow(n,.8));homeView(true);steerTo(mooring())}`);
  g('globalThis.glance=()=>{dots=[];const z=[viewScale,cx,cy];viewScale=.587;const p=away();cx=p.x;cy=p.y;cargo?drawTail():drawPours();[viewScale,cx,cy]=z;return JSON.stringify(dots.map(l=>[l[0]-p.x,l[1]-p.y,l[2]]))}');
  return g
@@ -21,7 +21,7 @@ const until=(g,what,most=20)=>{for(let i=0;i<most*60;i++){if(g(what))return i/60
 
 // ---------- the light is safe from the first moment ----------
 for(const n of [1,5,60,900]){
- const disk=shelf(),g=start({disk});g(`comeHome(${n},${Math.floor(n/4)})`);
+ const disk=shelf(),g=start({disk});g(`bringIn(${n},${Math.floor(n/4)})`);
  const was=g('radius()');until(g,'!cargo');
  assert.equal(g('shards'),300+n);assert.equal(g('pours.length'),1);assert.equal(g('home.trips'),10);
  assert.equal(g('inAir()'),n,'all of it is still on its way');assert(g('home.shown')<300.5&&g('radius()')<was+.1,'the planet has not grown yet');
@@ -38,7 +38,7 @@ console.log('PASS the light is counted and saved at once, and the planet grows a
 
 // ---------- how it moves ----------
 for(const [n,gold] of [[5,0],[60,20],[900,300]])for(const far of [900]){
- const g=start();g(`comeHome(${n},${gold},${far})`);let tail;
+ const g=start();g(`bringIn(${n},${gold},${far})`);let tail;
  while(g('cargo')){tail=JSON.parse(g('glance()'));g('flight(1/60)')}
  let last=JSON.parse(g('glance()')),worst=0,low=1e9;
  assert.equal(last.length,tail.length,'no light is lost or added');
@@ -55,7 +55,7 @@ for(const [n,gold] of [[5,0],[60,20],[900,300]])for(const far of [900]){
 console.log('PASS the tail flows on from where it was, around the planet and down to the ground');
 
 // Standing still, with no path behind, as after a jump: the lights leave one by one.
-const j=start();j('comeHome(80,0,900);track=[];const m=mooring();me.x=m.x;me.y=m.y;me.vx=me.vy=0;target=null');
+const j=start();j('bringIn(80,0,900);track=[];const m=mooring();me.x=m.x;me.y=m.y;me.vx=me.vy=0;target=null');
 until(j,'!cargo');assert(j('pours[0].lights.length>30'));
 const spread=()=>{const l=JSON.parse(j('glance()'));return Math.max(...l.map(p=>Math.hypot(p[0]-l.at(-1)[0],p[1]-l.at(-1)[1])))};
 assert(spread()<20);fly(j,.5);const half=spread();fly(j,.5);assert(half>60&&spread()>half,'they string out '+half);until(j,'!pours.length',8);
@@ -63,26 +63,29 @@ assert(spread()<20);fly(j,.5);const half=spread();fly(j,.5);assert(half>60&&spre
 j('globalThis.most=0;for(let i=0;i<40;i++){cargo+=1;for(let k=0;k<12;k++)flight(1/60);most=max(most,pours.length)}');
 assert(j('most<=8&&shards===420'),j('most+" "+shards'));fly(j,9);assert(j('home.shown===420&&!pours.length'));
 // Flying past without a stop is enough: the light goes down and the planet grows.
-const w=start();w('comeHome(60);steerTo({x:away().x+3000,y:away().y+2000})');until(w,'!cargo');fly(w,6);assert(w('!port&&home.shown===360&&!pours.length'));
+const w=start();w('bringIn(60);steerTo({x:away().x+3000,y:away().y+2000})');until(w,'!cargo');fly(w,6);assert(w('!port&&home.shown===360&&!pours.length'));
 // Whoever asked their device for less motion sees no flight at all.
-const q=start({still:true});q('comeHome(60)');until(q,'!cargo');const first=q('glance()');q('flight(1/60)');fly(q,.4);
+const q=start({still:true});q('bringIn(60)');until(q,'!cargo');const first=q('glance()');q('flight(1/60)');fly(q,.4);
 const spots=s=>JSON.parse(s).map(l=>[Math.hypot(l[0],l[1])]);spots(first).forEach(([d],i)=>assert(Math.abs(d-spots(q('glance()'))[i][0])<17));
 fly(q,3);assert(q('!pours.length&&home.shown===360'));
 console.log('PASS after a jump, piece by piece, in passing and with less motion');
 
 // ---------- the view ----------
 const v=start();assert(v('viewScale')>v('scale')*1.2,'the game opens close to the planet');
-v('comeHome(60)');let most=0;while(!v('port')||v('pours.length')){v('flight(1/60)');most=Math.max(most,v('viewScale'))}
+v('bringIn(60)');let most=0;while(!v('port')||v('pours.length')){v('flight(1/60)');most=Math.max(most,v('viewScale'))}
 fly(v,3);most=Math.max(most,v('viewScale'));assert(most<=v('scale')*1.0001,'nobody is pulled closer by flying home '+most);assert(v('atHome()&&depth===0'));
 v('findSpirit()');fly(v,2);assert(v('abs(viewScale-fitHome())<.01'),'Find me still comes close');
 v('const p=away();steerTo({x:p.x+900,y:p.y})');fly(v,6);assert(v('!port&&abs(viewScale-scale)<.01'));
 v('steerTo(mooring())');fly(v,7);assert(v('port&&abs(viewScale-scale)<.01'),'the next time the view stays where it is again');
-v('comeHome(60);setDepth(1.2)');until(v,'port');fly(v,5);assert(v('abs(depth-1.2)<1e-9'),'a view from afar stays afar');
+v('bringIn(60);setDepth(1.2)');until(v,'port');fly(v,5);assert(v('abs(depth-1.2)<1e-9'),'a view from afar stays afar');
+// Home with empty hands, and through a gate with a load: at once, but no closer either.
+v('homeView();resetFlight(waygate(stage).x,waygate(stage).y);port=0;const q=tile(-5,2);sector(q);cargo=0;goHome()');fly(v,2);assert(v('port===home.n&&abs(viewScale-scale)<.01'),'Home does not zoom');
+v('port=0;sector(tile(-5,2));resetFlight(900,900);cargo=80;flown=33;comeHome()');fly(v,.2);assert(v('!cargo&&pours.length===1&&viewScale<=scale*1.0001'),'a tail that came through a gate winds around the planet too');
 console.log('PASS the view does not come closer by itself');
 
 // ---------- the number ----------
 const k=start();k('globalThis.told=[];label=(s,x,y)=>told.push([String(s),x,y]);globalThis.read=n=>{told=[];drawLight();const p=away();return told.some(t=>t[0]===String(n)&&hypot(t[1]-sx(p.x),t[2]-sy(p.y))<radius()*viewScale)}');
-k('comeHome(60)');until(k,'!cargo');until(k,'written()===1');assert(k('read(300)'),'it stands on the planet and still says what was there');
+k('bringIn(60)');until(k,'!cargo');until(k,'written()===1');assert(k('read(300)'),'it stands on the planet and still says what was there');
 let numbers=[];while(k('pours.length')){k('flight(1/60)');const n=k('(drawLight(),+told.at(-1)[0])');if(n!==numbers.at(-1))numbers.push(n)}
 assert(numbers.length>15&&numbers.every((n,i)=>!i||n>numbers[i-1])&&numbers.at(-1)===360,'and grows light by light '+numbers);
 k('steerTo({x:away().x+1500,y:away().y})');fly(k,7);assert(k('written()===0&&(told=[],drawLight(),told.length===0)'),'out of sight it stands at the top again');

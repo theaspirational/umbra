@@ -56,12 +56,13 @@
 (deftemplate gate
   (slot sun (type NUMBER))       ; how far from its sun the other side is
   (slot of (type NUMBER))        ; the number of that sun, see suns.clp
-  (slot apart (type NUMBER)))    ; 1 if this side is at another sun
+  (slot apart (type NUMBER))     ; 1 if this side is at another sun
+  (slot planet (type NUMBER)))   ; 1 if it leads to a planet of yours or to one you may visit, 0 if to a number
 (deftemplate shut
   (slot why))
 
-(defrule gate-shut-by-load "A leap home would take the road away, and the risk with it"
-  (gate)
+(defrule gate-shut-by-load "To a planet the light goes along. A number opens only to empty hands"
+  (gate (planet 0))
   (pilot (load ?load&:(> ?load 0)))
   =>
   (assert (shut (why load))))
@@ -74,7 +75,7 @@
   =>
   (assert (shut (why heat))))
 
-(defrule gate-shut-by-dark "Gates reach no further than their own sun. The way to another one has to be flown"
-  (gate (apart 1))
+(defrule gate-shut-by-dark "A number reaches no further than its own sun. The way to another one has to be flown"
+  (gate (apart 1) (planet 0))
   =>
   (assert (shut (why dark))))

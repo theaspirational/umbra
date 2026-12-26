@@ -204,14 +204,16 @@
 (defn ripe "Familiars earned that are still on their way." []
   (remembered (str "ripe " (floor (.-shown home)) " " (.-used home))
               #(-> (decide (planet-fact)) :ripe first (:steps 0))))
-(defn- gate-shut? [why s at apart]
-  (some #(= (:why %) why) (:shut (decide [:gate {:sun at :of (.-k s) :apart apart}] (pilot-fact)))))
-(defn shut-by "Whether the way through a gate to this square stays shut, for this reason." [why n]
-  (let [s (sun-of n)]
-    (gate-shut? why s (- 1 (deep-of n)) (if (= (.-k s) (.-k (sun-of stage))) 0 1))))
+(defn- gate-shut? [why s at apart planet]
+  (some #(= (:why %) why) (:shut (decide [:gate {:sun at :of (.-k s) :apart apart :planet planet}] (pilot-fact)))))
+(defn shut-by "Whether the way through a gate to this square stays shut, for this reason. planet is 1 for the way to a planet there."
+  ([why n] (shut-by why n 0))
+  ([why n planet]
+   (let [s (sun-of n)]
+     (gate-shut? why s (- 1 (deep-of n)) (if (= (.-k s) (.-k (sun-of stage))) 0 1) planet))))
 (defn too-hot? "Does the heat reach a spot, given in metres from the first sun?" [x y]
   (let [s (sun-near (/ x span) (/ y span))]
-    (gate-shut? "heat" s (/ (hypot (- (/ x span) (.-x s)) (- (/ y span) (.-y s))) (.-reach s)) 0)))
+    (gate-shut? "heat" s (/ (hypot (- (/ x span) (.-x s)) (- (/ y span) (.-y s))) (.-reach s)) 0 0)))
 
 ;; ---------- the view ----------
 (defn sx [x] (+ cent-x (* (- x cx) view-scale)))

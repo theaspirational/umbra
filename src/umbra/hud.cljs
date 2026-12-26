@@ -272,7 +272,7 @@
        (pill text)))))
 
 (defn- nest-button "The way home, while you are not there." []
-  (let [here (or (at-home) (besieged?)) hidden (or here clean (not= visible "") (too-early? "nest")) [x y r] (corner)]
+  (let [here (or (pos? port) (besieged?)) hidden (or here clean (not= visible "") (too-early? "nest")) [x y r] (corner)]
     (hide "nest" (or here (too-early? "nest")))
     (when-not hidden
       (region "nest" (- x r 4) (- y r 5) (+ (* 2 r) 8) (+ (* 2 r) 10))
@@ -348,10 +348,9 @@
   (draw-wave-line)
   (let [off (adrift) docked (pos? port)]
     (hide "home" (not off))
-    (hide "boost" (or off docked (too-early? "boost")))
-    (cond
-      off (find-me)
-      (not (or docked (too-early? "boost"))) (ease "boost" boost-button)))
+    (hide "boost" (or docked (too-early? "boost")))
+    (when off (find-me))
+    (when-not (or docked (too-early? "boost")) (ease "boost" boost-button)))
   (nest-button)
   (forge-button)
   (crew-button)

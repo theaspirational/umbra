@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**Four suns in one HTML file of 499,857 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
+**Four suns in one HTML file of 502,148 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -23,7 +23,7 @@ You are a spirit with a planet of your own on the quiet rim. Fly out, gather lig
 6. **Hold your planet.** Light at home draws showers of rocks, and moths that drink it. Your familiars hold them off. Help them, or fly on. [What is at stake](#why-does-a-wave-come-for-the-planet)
 7. **Cross the dark.** Zoom out and tap another sun. Light burns on the way, and each sun has rules of its own.
 8. **Meet.** A friend says where they are. Zoom out, find their name, tap it, and your spirit flies there. Say something, and it appears in a bubble above you.
-9. **Visit.** A friend shows you their planet, and it stands on your map. Fly there and see how it glows and who lives on it. [How a visit works](#how-do-you-visit-a-friends-planet)
+9. **Visit.** A friend shows you their planet, and it stands on your map. Fly there, or take any gate, and see how it glows and who lives on it. [How a visit works](#how-do-you-visit-a-friends-planet)
 10. **Promise.** Got something from a planet you know? Sign it a few units. That works with no internet too, from one screen to the other camera. [How](#how-can-two-planets-owe-each-other)
 11. **Write.** Send a private message to a planet you know, from any sun. Only the two of you can read it. If the other one is away, it waits. [What others can still tell](#how-do-two-planets-write-to-each-other)
 
@@ -31,7 +31,7 @@ You are a spirit with a planet of your own on the quiet rim. Fly out, gather lig
 
 **Phone and laptop, one planet.** Under **?** choose **Your devices**, scan the code, and go on where you stopped. [How devices stay together](#how-do-two-devices-play-one-planet)
 
-**One pilot, several planets.** Tap the name of your planet, make another one and go there at once. Nobody else can see that both are yours. [What belongs to whom](#how-can-one-person-have-several-planets)
+**One pilot, several planets.** Tap the name of your planet, make another one and go there at once. Through a gate you bring a load along. Nobody else can see that both are yours. [What belongs to whom](#how-can-one-person-have-several-planets)
 
 ## Decisions and the reasons behind them
 
@@ -40,9 +40,26 @@ You are a spirit with a planet of your own on the quiet rim. Fly out, gather lig
 Earlier drafts counted light the moment you touched it. Flying back had no purpose, so distance had no meaning. Now [everything you gather](src/umbra/road.cljs) stays at risk until you reach your planet. That one rule turns an empty stretch of space into a decision: go home, or go a little further?
 
 - **The load is visible.** It trails behind the spirit, so you see at a glance how much you can lose.
-- **Gates stay shut while you carry light.** A teleport home would remove the road, and the risk with it.
+- **Any gate takes you home with your load.** Every square but the sun's own has a gate. Tap it and choose a planet of yours, or a friend who let you in, and you are there at once with all you carry. So the road at risk is the one to the nearest gate. [What that changed](#what-did-the-gates-change)
+- **A number opens only to empty hands.** Every gate also has four digits. Dial them to come out at that gate. With a load you cannot, or light could hop from gate to gate toward the sun and back.
 - **A raider takes 35% of the load, once, and flees.** You can boost away, or chase it and take the light back. Light at home is out of its reach.
 - **Raiders are computer pilots and are labelled NPC.** A new game has few players, and it still has to be interesting on the first day. [Near people they become rare](#why-does-somebody-else-want-the-same-light).
+
+#### What did the gates change?
+
+Until 4.15 every gate stayed shut under a load, because a leap home would take the road away. Since 4.16 it leads home, so the [bot](tests/trips.cjs) flew 100 trips a row both ways, and [32 to each of the other suns](tests/far.cjs). It takes the nearest gate as soon as it has enough:
+
+| Bot trips | Light a minute, by the road · by a gate | Robbed, by the road · by a gate |
+| --- | ---: | ---: |
+| Rim, no armour | 21 · 13 | 6% · 7% |
+| Middle Ring, no armour | 39 · 36 | 26% · 29% |
+| Sun Ring, armour 2 | 79 · 82 | 16% · 13% |
+| Beside the sun, full armour | 89 · 128 | 55% · 6% |
+| Dusk, no armour | 50 · 64 | 16% · 3% |
+| Pulse, no armour | 52 · 81 | 0% · 0% |
+| Hollow, diving for more | 115 · 153 | 44% · 31% |
+
+Out on the rim and in the Middle Ring a gate gains nothing: raiders come while you gather, and on the road home the familiar goes on picking up light. Near the suns the road was the dangerous part, and there it is all but gone. What is left to decide is how long you stay. A difference of a few is chance, and these are simulations, not data from players.
 
 ### Why rings around a sun?
 
@@ -114,7 +131,7 @@ After some evenings by the first sun you know how it goes: more armour, closer i
 
 **The dark between them has a price.** You have no planet on the way and nothing shines there, so [your light burns to keep you warm](rules/dark.clp). The map says what a crossing takes. With an empty tail you freeze and wake up at home. Nothing slows you down out there, so a crossing takes about half a minute, and bits of stray sunlight drift past.
 
-**Home stays home.** Light from Hollow counts only on your own planet, so the way back is part of every trip. The first light you bring from a sun stays there: a small likeness of that sun goes around your planet. Gates do not reach across the dark, and couriers do not cross it.
+**Home stays home.** Light from Hollow counts only on your own planet, so the way back is part of every trip. A gate shortens it: there is one in every square of every sun, and it leads home across the dark. The first light you bring from a sun stays there: a small likeness of that sun goes around your planet. A number dialled at a gate does not reach across the dark, and couriers do not cross it.
 
 A [bot](tests/far.cjs) flew 32 trips each, from homes on the side of the sun it was going to:
 
@@ -240,12 +257,12 @@ The limit is **655,360 bytes for the complete HTML file on disk**. Everything th
 
 | Step | Bytes |
 | --- | ---: |
-| The compiled game with the rules | 643,017 |
-| The same after DEFLATE, as Base64 text | 267,864 |
+| The compiled game with the rules | 647,125 |
+| The same after DEFLATE, as Base64 text | 269,604 |
 | CLIPS as WebAssembly | 415,851 |
 | The same after DEFLATE, as Base64 text | 201,932 |
-| With the page, styles and help | **499,857** |
-| Left | **155,503** |
+| With the page, styles and help | **502,148** |
+| Left | **153,212** |
 
 **Why ClojureScript costs bytes, and why we pay.** Until 4.3 the game was JavaScript. Finding out how a flight should feel takes hundreds of small changes, and each one meant a reload. In ClojureScript a function is replaced while the raider is still behind you. The price is 70 KB for the language, a few hundredths of a second at the start, and a compiler. A frame takes as long as before. To be sure the game was the same, we played both editions in a real browser with one clock and the same dice, through 44 steps of taps, gestures and keys, and compared the page and every pixel.
 
@@ -315,7 +332,7 @@ You scan a code once. After that, the device you opened last flies and the other
 
 ### How can one person have several planets?
 
-One planet for yourself, another for a café. Tap the name of your planet, or choose **Your planets** under **?**, and **Make another planet**. It costs nothing and starts with nothing. From then on you go from one to the other at once, from that page or with a tap on the map, as long as you carry no light.
+One planet for yourself, another for a café. Tap the name of your planet, or choose **Your planets** under **?**, and **Make another planet**. It costs nothing and starts with nothing. From then on you go from one to the other at once, from that page or with a tap on the map, as long as you carry no light. Through a gate you go with any load, and it comes off at the planet you go to.
 
 | Belongs to the planet | Belongs to you |
 | --- | --- |
@@ -324,10 +341,11 @@ One planet for yourself, another for a café. Tap the name of your planet, or ch
 | Promises, and trust it has earned | Your level |
 | Its last eight relics as moons | |
 
-- **Why light stays where it is.** [Nothing moves](src/umbra/estate.cljs) from one planet of yours to another. So there is no moment when it is in two places or in none, whatever breaks off, gets copied or meets on two devices. If you could send light home from anywhere, you would also have found a way around the road and its raiders.
+- **Why light at home stays where it is.** [Nothing you have unloaded moves](src/umbra/estate.cljs) from one planet of yours to another. So there is no moment when it is in two places or in none, whatever breaks off, gets copied or meets on two devices.
+- **Why a load may go along.** What you carry belongs to your spirit and to no planet yet. When it goes through a gate, it is written down in one piece with the planet you arrive at. If the page closes in between, you still have it at the old one. [A test](tests/estate.cjs) closes the page after every single step, and another one lets a linked device wake up in the middle. Only two devices that both fly without a connection can each bring the same load home, because neither knows of the other.
 - **Why promises stay too.** [A promise](#how-can-two-planets-owe-each-other) is signed by a planet. Whoever trusted your café trusts the café, and must not find out from a debt that it is yours. So each planet has a book of its own, and a new planet starts without trust.
 - **Why stars and relics are yours.** You found them, and they can be found only once. They add up like a set, so having them twice changes nothing. Others never see them.
-- **Why travel takes no time.** Your spirit does not carry anything, so there is nothing to risk. A long empty flight would be a punishment for having a second planet. It would also show the way to anyone who watches the map.
+- **Why travel takes no time.** From the list your spirit goes with empty hands, so there is nothing to risk. With a load you first have to reach a gate. A long empty flight would be a punishment for having a second planet. It would also show the way to anyone who watches the map.
 - **Why there is room now.** Until now a planet could stand in 14 squares, always in the same spot. Now [111 squares](src/umbra/space.cljs) of the quiet rim have some 3,800 places, and the place follows from the number of the planet. Planets that already exist stay where they are.
 
 #### Who can tell that two planets are mine?
@@ -363,13 +381,13 @@ A planet has two keys. The **day key** speaks for it. The **spare key** can do o
 
 ### How do you visit a friend's planet?
 
-Show your planet to a pilot nearby, or send your card. The one who gets it finds your planet on the map, flies there and docks. They see its name, how big and how bright it is, the familiars at work, what still grows on it, the moons, and the first lights of other suns. While you are both in the game, the picture follows within seconds. With a [node](#what-does-a-node-learn) it is there while you sleep, and says how old it is.
+Show your planet to a pilot nearby, or send your card. The one who gets it finds your planet on the map, flies there and docks. Any gate leads there too, also with a load, which stays yours. They see its name, how big and how bright it is, the familiars at work, what still grows on it, the moons, and the first lights of other suns. While you are both in the game, the picture follows within seconds. With a [node](#what-does-a-node-learn) it is there while you sleep, and says how old it is.
 
 - **You decide who comes.** The card holds a guest key besides the address. In flight your game hands it only to pilots who were near when you showed the planet, sealed for each of them, and it tells you how many that were. Under **Journey** you can close the door to all guests, or change the lock and show the planet again to those you still want.
 - **The planet signs its own portrait.** Its [day key](#how-does-a-friend-know-that-it-is-you) signs [the picture](src/umbra/visit.cljs) together with the time. Nobody can invent one, touch one up, or pass off an old one to a friend who has seen a newer one.
 - **What stays private.** Your exact light is never sent. The glow has five steps and the size is rounded. Armour, stars, flights and the places of your relics are left out. But familiars come with the light you bring home, so whoever counts them can guess roughly how much that was in all.
 - **A visit changes nothing.** A guest looks. They cannot take, leave or move anything, and you are not told who came.
-- **Two planets in one square stand apart.** If a friend's planet would touch another one, each guest's map moves it aside a little. The gate still leads there.
+- **Two planets in one square stand apart.** If a friend's planet would touch another one, each guest's map moves it aside a little. Gates still lead there.
 
 **Know the limits.** What a guest has seen, they keep: a closed door hides only what comes later. A guest could pass the guest key on. Near means what the map says, and a changed game can say that it is near, so look who is there before you show the planet. The key passes in flight only if both have 4.14 or later. The card works with 4.10. Somebody who records the handover in flight and owns a quantum computer one day could read it, so for the long run send the card or change the lock. A card made before 4.10 still proves your planet, but does not open the door.
 
@@ -450,7 +468,7 @@ A signed promise cannot be taken back or denied, and the one who holds it can sh
 
 ## Roadmap
 
-A tick means that it works in v4.15 or that the tool is in this repository. Open items say how far they got.
+A tick means that it works in v4.16 or that the tool is in this repository. Open items say how far they got.
 
 **The flight**
 
@@ -472,7 +490,7 @@ A tick means that it works in v4.15 or that the tool is in this repository. Open
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 155,503 bytes free
+- [x] One HTML file under 640 KiB, 153,212 bytes free
 - [x] A build that needs only Python, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
@@ -509,7 +527,7 @@ A tick means that it works in v4.15 or that the tool is in this repository. Open
 
 - [x] Planet keys that survive quantum computers, with new ones for a lost device
 - [x] Friends recognise your planet under any callsign, strangers do not
-- [x] Several planets for one person, with travel between them at once, and nobody else sees that they belong together
+- [x] Several planets for one person, with travel between them at once, through a gate also with a load, and nobody else sees that they belong together
 - [x] Mutual credit: signed promises between two planets, valid without the internet
 - [x] Reputation of a planet, from what it gave back to you and to planets you dealt with
 - [ ] Debts that go round in a circle close by themselves: you owe me, I owe her, she owes you. *Drafted*
@@ -532,7 +550,7 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**155,503 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
+**153,212 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |

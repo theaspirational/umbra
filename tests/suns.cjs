@@ -95,7 +95,10 @@ g('at(1,.5);globalThis.gate=waygate(stage);resetFlight(gate.x,gate.y);openGate()
 const dial=n=>{g(`$("gateDest").value=${JSON.stringify(n)};$("gateForm").onsubmit({preventDefault(){}})`);return g('$("gateError").textContent')};
 assert.match(dial(g('gateCode(tile(6,2))')),/do not reach across/);assert.match(dial(g('gateCode(squareAt(suns[1].x,suns[1].y))')),/no such gate/);
 dial(g('globalThis.goal=squareAt(suns[1].x+3,suns[1].y-2);gateCode(goal)'));g('fly(2)');assert(g('stage===goal&&!visible'));
-console.log('PASS gates');
+// To the own planet it does, with the light, and that light still counts as light of that sun.
+g('at(1,.5,0,90);home.from=2;home.suns=0;globalThis.gate=waygate(stage);resetFlight(gate.x,gate.y);shards=10;openGate()');assert.match(dial(g('gateCode(goal)')),/empty hands/);
+g('travel(home.n,comeHome)');assert(g('stage===home.n&&cargo===90'));g('fly(.5)');assert(g('cargo===0&&shards===100&&home.suns===2&&home.from===0&&said.some(t=>/First light from Dusk/.test(t))'),g('said.join("|")'));
+console.log('PASS gates, and home from another sun');
 
 // A flight goes on where it stopped, also out in the dark.
 for(const place of ['at(3,.6,2,77)','at(1,1.3,2,77);home.from=2']){
