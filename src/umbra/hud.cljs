@@ -6,6 +6,7 @@
   (:require [umbra.base :refer [$ PI T now clamp gold ice white sub dark meters]]
             [umbra.canvas :refer [flare arc box label text-width diamond stroke!] :refer-macros [saved at path]]
             [umbra.friends :refer [callsign hue-of chat-on mutes mine audible unseen?]]
+            [umbra.battle :refer [gunner full? dazed? burst-law]]
             [umbra.crew :refer [crew-total idle-count]]
             [umbra.cues :refer [cue too-early?]]
             [umbra.defence :refer [besieged?]]
@@ -19,6 +20,7 @@
             [umbra.paint.sun :refer [tone]]
             [umbra.radio :refer [brokers connected?]]
             [umbra.rules :refer [rings armour]]
+            [umbra.siege :refer [arena can-call? siege-on]]
             [umbra.space :refer [span distance sx sy edge ring-of deep-at sun-here out-of free adrift at-home look-world title-of wealth]]
             [umbra.state :refer [c W H me home age port cx cy scale view-scale compact coarse hover visible clean muted flash notice
                                  map-open cargo shards pilots pilot-id online courier-load runner weather guest novice?]]
@@ -314,6 +316,43 @@
                   (diamond 0 6 3.4 "#80ffd5" true))
               (label (str load " home") x (+ y r 8) 11 aqua "center" 600 true)))))))
 
+(defn- horn "Calls a wave." [x y color]
+  (at [x y -0.35]
+      (path [-10 2, 5 -7, 5 8, -10 3] nil color 1.8)
+      (path [-10 -1, -10 6] nil color 2.4)
+      (arc 4 0.5 8 nil color 1.6 -0.8 0.8)
+      (arc 4 0.5 12 nil (str color "88") 1.6 -0.7 0.7)))
+
+(defn- call-button "At home and in quiet times: a wave that comes when you want it." []
+  (let [hidden (or (not (at-home)) clean (not= visible "") (too-early? "call") (not (can-call?)))]
+    (hide "call" hidden)
+    (when-not hidden
+      (let [[x y r] (corner) y (- y (* 2 r) 34)]
+        (region "call" (- x r) (- y r) (* 2 r) (+ (* 2 r) 20))
+        (ease "call"
+              (fn []
+                (arc x y (- r 2) (if (= hover "call") "#3a1f16ec" "#0f0b0ee6") "#ff965888" 1.4)
+                (horn x y "#ffb98c")
+                (label "Call a wave" (max x 40) (+ y r 9) 11 "#ffb98c" "center" 600)))))))
+
+(defn- burst-button "In a fight: the light of all the sparks at once." []
+  (let [hidden (or (not (arena)) clean (not= visible ""))]
+    (hide "burst" hidden)
+    (when-not hidden
+      (let [[side y r] (corner) x (- W side) y (- y (* 2 r) 34) r (+ r 3) ready (and (full? gunner) (not (dazed? gunner))) top (/ PI -2) gold "#ffe08a"
+            part (min 1 (/ (.-charge gunner) (:sparks (burst-law))))]
+        (region "burst" (- x r 4) (- y r 5) (+ (* 2 r) 8) (+ (* 2 r) 12))
+        (ease "burst"
+              (fn []
+                (when ready (flare x y (* r (+ 2 (* 0.2 (sin (* age 5))))) gold 0.8))
+                (arc x y (+ r 2) (if (= hover "burst") "#3a3216ec" "#0f0d10e6") (str gold (if ready "" "44")))
+                (when (pos? part) (arc x y (- r 2) nil gold 2.6 top (+ top (* part T))))
+                (at [x y (if ready (* age 0.6) 0)]
+                    (dotimes [i 8]
+                      (let [a (* i (/ PI 4)) l (if (even? i) 13 8.5)]
+                        (path [(* 4 (js/Math.cos a)) (* 4 (sin a)), (* l (js/Math.cos a)) (* l (sin a))] nil (if ready white (str gold "99")) 2)))
+                    (arc 0 0 2.6 (if ready white (str gold "99"))))))))))
+
 (defn- shield [x y color fill]
   (at [x y] (path [0 -11, 9 -7, 8 3, 0 11, -8 3, -9 -7, 0 -11] fill color 2)))
 
@@ -354,5 +393,7 @@
   (forge-button)
   (crew-button)
   (send-button)
+  (call-button)
+  (burst-button)
   (point-out)
   (flight-stats))

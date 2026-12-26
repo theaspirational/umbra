@@ -29,12 +29,24 @@
   (and (js/Number.isInteger n) (pos? n) (< n 2e6)
        (or (inside n) (and (in-dark? n) (= n (square-at (gx n) (gy n))) (< (hypot (gx n) (gy n)) 99)))))
 
+(defn- siege-of
+  "l its strength, k the round, h what is left of the heart and f all of it, b when
+  it was called, t seconds so far, g light, c familiars and p the prize at stake."
+  [v]
+  (let [level (if v (tame (.-l v)) 0) might (some #(when (= (:level %) level) %) (:might law))]
+    (when might
+      (let [full (max 1 (tame (.-f v) 99))]
+        #js {:l level :k (max 1 (min (tame (.-k v) 999) (if (pos? (:rounds might)) (:rounds might) 999)))
+             :h (max 1 (tame (.-h v) full)) :f full :b (tame (.-b v) 4e9) :t (tame (.-t v) 1e6)
+             :g (tame (.-g v)) :c (tame (.-c v) 99) :p (min (:prize might) (tame (.-p v)))}))))
+
 (defn planet-of
   "Whatever a file, another device or an old save says becomes a planet that can
   be played. A new field of the planet has to be added here."
   [v]
   (let [at (.-at v) name (.-name v)
         used (tame (.-used v) (:most (first (:steps law))))
+        strays (tame (.-strays v) (max 0 (dec used)))
         ;; What grew until 4.4 stays: twelve places, five levels each.
         grown (.map (few (.-grown v) 12)
                     (fn [g] (when (and g (trades (tame (.-k g)))) #js {:k (tame (.-k g)) :l (max 1 (tame (.-l g) 5))})))]
@@ -47,7 +59,8 @@
          :shown (tame (.-shown v))
          :grown grown
          :used used
-         :crew (crew-of (.-crew v) grown used)
+         :crew (crew-of (.-crew v) grown (- used strays))
+         :strays strays
          :called (tame (.-called v) 1)
          :sent 0
          :flew (tame (.-flew v) 2)
@@ -57,6 +70,10 @@
          ;; Waves it met, and those of which nothing touched the ground, see defence.cljs.
          :fends (tame (.-fends v) 1e6)
          :held (min (tame (.-held v) 1e6) (tame (.-fends v) 1e6))
+         ;; A called wave that is not over, and what each strength came to so far, see siege.cljs.
+         :siege (siege-of (.-siege v))
+         :sieges (let [list (few (.-sieges v) 6)]
+                   (js/Array.from #js {:length 6} (fn [_ i] (let [r (few (aget list i) 3)] (.map #js [0 0 0] (fn [_ k] (tame (aget r k) 1e6)))))))
          ;; One bit for each sun whose light was brought home, and for those in the present load.
          :suns (tame (.-suns v) 0xfffffe)
          :from (tame (.-from v) 0xfffffe)
@@ -185,7 +202,8 @@
 
 ;; ---------- light is spent ----------
 (defn forge "The next armour, if there is light enough." []
-  (when (pos? port)
+  (when (and (pos? port) (.-siege home)) (bell 165 0.3) (say-line "Your light is at stake until the wave is over" 3))
+  (when (and (pos? port) (not (.-siege home)))
     (let [{[made] :armour-made [short] :armour-short} (decide [:purse {:light shards}] (pilot-fact))]
       (cond
         made (let [{:keys [price level]} made]

@@ -127,8 +127,10 @@
 (defn progress "One number for all that matters about a planet."
   ([] (progress home shards))
   ([p light]
-   (check-sum (encode-text (js/JSON.stringify
-                            #js [(.-id p) (.-name p) (+ light (or (.-sent p) 0)) (.-spent p) (.-used p) (.-arm p) (or (.-trips p) 0) (.-grown p) (.-crew p)])))))
+   (let [all #js [(.-id p) (.-name p) (+ light (or (.-sent p) 0)) (.-spent p) (.-used p) (.-arm p) (or (.-trips p) 0) (.-grown p) (.-crew p)] s (.-siege p)]
+     ;; Older versions know neither, and get the same number while there is none.
+     (when (or s (pos? (or (.-strays p) 0))) (.push all (or (.-strays p) 0) (if s #js [(.-b s) (.-k s) (.-h s)] 0)))
+     (check-sum (encode-text (js/JSON.stringify all))))))
 
 ;; Whether one copy of a planet holds all that another one does, however they
 ;; travelled: v counts the changes each device made to it, w is the time of the last

@@ -28,7 +28,7 @@
             [umbra.sound :refer [bell say-line]]
             [umbra.space :refer [title-of at-home]]
             [umbra.state :refer [home others age shards cargo rare vital warm hot-at woke-at shots light visible link gone resting?
-                                 runner courier-load bolts along shade wave invaders veil]]))
+                                 runner courier-load bolts along shade wave invaders veil darts embers]]))
 
 (def MOST "Planets you can make. More than that may come from files and other devices." 12)
 
@@ -164,7 +164,7 @@
           (change-belts from planet))
         (when same (if (= (.-n from) (.-n planet)) (.delete belts (.-n planet)) (.clear belts))) ; its gardeners may be others
         (sets! cargo 0, rare 0, warm 0, hot-at 0, vital 1, woke-at age, shots #js [], shards (.-shards planet)
-               runner nil, courier-load 0, bolts #js [], along 0, shade 0, wave nil, invaders #js [], veil 0)
+               runner nil, courier-load 0, bolts #js [], along 0, shade 0, wave nil, invaders #js [], veil 0, darts #js [], embers #js [])
         (js-delete planet "shards")
         (js/Object.assign home planet)
         (own-keys)
@@ -174,6 +174,7 @@
 (defn- shut? "The gates of your planets follow the rule of all gates." []
   (cond
     (resting?) (do (say-line "Fly here first" 2.4) true)
+    (.-siege home) (do (say-line "Not before the wave you called is over" 3) (bell 165 0.4) true)
     (pos? cargo) (do (say-line "Bring your light home first" 3) (bell 165 0.4) true)))
 
 (defn travel-to "To another planet of yours, at once and with empty hands." [id]
@@ -254,7 +255,7 @@
       (let [i (js/document.createElement "i")] (set! (.-textContent i) "You are here") (.append row i))
       (let [button (js/document.createElement "button")]
         (set! (.-textContent button) "Go there")
-        (set! (.-disabled button) (or (pos? cargo) (resting?)))
+        (set! (.-disabled button) (boolean (or (pos? cargo) (.-siege home) (resting?))))
         (set! (.-onclick button) go)
         (.append row button)))
     row))
@@ -268,7 +269,7 @@
     (.apply (.-replaceChildren ($ "ownList")) ($ "ownList")
             (.map (.sort (arr (.values others)) #(.localeCompare (.. %1 -p -name) (.. %2 -p -name)))
                   (fn [r] (let [p (.-p r)] (planet-row (.-name p) (about (.-shards p) (.-arm p)) false #(travel-to (.-id p)))))))
-    (set! (.-disabled ($ "makePlanet")) (or (pos? cargo) (resting?)))))
+    (set! (.-disabled ($ "makePlanet")) (boolean (or (pos? cargo) (.-siege home) (resting?))))))
 (defmethod opened "planets" [_]
   (set! (.-value ($ "planetName")) (.-name home))
   (set! (.-value ($ "newName")) "")

@@ -2,7 +2,8 @@
 (ns umbra.main
   "Buttons, keys, and the frame that calls everything else."
   (:refer-clojure :exclude [min])
-  (:require [umbra.base :refer [$ on arr sub white save-local]]
+  (:require [umbra.aid :refer [lend-hands]]
+            [umbra.base :refer [$ on arr sub white save-local]]
             [umbra.canvas :refer [label paint-stones] :refer-macros [saved]]
             [umbra.chores :refer [send-courier]]
             [umbra.deal :refer [show-deal]]
@@ -20,12 +21,14 @@
             [umbra.paint.map :refer [build-chart chart-ready? chart-row]]
             [umbra.paint.spirit :refer [dawn]]
             [umbra.paint.world :refer [world]]
+            [umbra.muster :refer [press-burst]]
             [umbra.roster]
             [umbra.panels :as panels :refer [panel clear-input text!]]
             [umbra.neighbours :refer [wake-looks]]
             [umbra.parley :refer [converse]]
             [umbra.passport :refer [vouch]]
             [umbra.radio :refer [connected? maintain]]
+            [umbra.siege :refer [can-call?]]
             [umbra.sky :refer [memory-note open-memory]]
             [umbra.sound :refer [actx hum listen toggle-sound]]
             [umbra.space :refer [adrift at-home deepest sx sy waygate wealth]]
@@ -91,10 +94,12 @@
     "send" (send-courier)
     "forge" (forge)
     "switch" (panel "planets")
+    "call" (panel "siege")
+    "burst" (press-burst)
     "chat" (open-talk)
     "boost" (when (zero? (.-detail e)) (tap-boost)))
   (when (not= id "chat") (.blur ($ id))))
-(doseq [id ["help" "audio" "boost" "home" "nest" "forge" "chat" "switch" "crew" "send" "mail"]]
+(doseq [id ["help" "audio" "boost" "home" "nest" "forge" "chat" "switch" "crew" "send" "mail" "call" "burst"]]
   (let [b ($ id)]
     (set! (.-onmouseenter b) #(set! hover id))
     (set! (.-onmouseleave b) #(set! hover ""))
@@ -138,6 +143,8 @@
             "KeyH" (panel "help")
             "KeyG" (panel "journey")
             "KeyP" (panel "planets")
+            "KeyN" (when (and (at-home) (can-call?)) (panel "siege"))
+            "Space" (do (.preventDefault e) (press-burst))
             "KeyB" (go-home)
             "KeyV" (toggle-sound)
             "KeyL" (panels/open-letters nil)
@@ -187,7 +194,7 @@
       (when (and (not (chart-ready?)) (> age 1)) (build-chart chart-row)))))
 
 (defonce ^:private beat
-  (js/setInterval (fn [] (maintain) (transmit) (sweep) (nearby) (vouch) (converse) (carry-letters) (visits) (keep-up) (keep-stores) (tend-boxes)) 120))
+  (js/setInterval (fn [] (maintain) (transmit) (sweep) (nearby) (vouch) (converse) (carry-letters) (visits) (lend-hands) (keep-up) (keep-stores) (tend-boxes)) 120))
 
 (defn- stay "Asks the browser to keep the planet when space is short. Firefox would put that question to the player, so it is not asked." []
   (when (and (pos? (or (.-trips home) 0)) (not (.includes js/navigator.userAgent "Firefox")))

@@ -17,7 +17,7 @@
             [umbra.sky :refer [artifact findable tint]]
             [umbra.sound :refer [bell say-line]]
             [umbra.space :refer [distance span gx gy near sx sy edge waygate in-dark? each-world]]
-            [umbra.state :refer [c W H me stage age less-motion view-scale map-mix cx cy shots light taps weather]]
+            [umbra.state :refer [c W H me stage age less-motion view-scale map-mix cx cy shots light taps weather fighting]]
             [umbra.travel :refer [gate-size]]))
 
 (defn- draw-space "A few still specks, so that the dark has depth." []
@@ -134,7 +134,7 @@
     (draw-borders)
     (draw-bounty)
     (when (> size 150) (draw-belt))
-    (when (and (> size 200) (not (in-dark? stage))) (constellations))
+    (when (and (> size 200) (not fighting) (not (in-dark? stage))) (constellations))
     (when (>= size 112) (each-world 115 draw-gate))
     (draw-estate (- 1 (near 190 480)))
     (when (>= size 150) (draw-neighbours) (draw-home))

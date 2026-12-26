@@ -39,7 +39,8 @@
     out))
 
 (defn crew-size [job] (or (aget (.-crew home) job) 0))
-(defn crew-total [] (inc (.-used home)))
+(defn astray "Familiars that a lost wave scattered, see siege.cljs. They come back with the light." [] (or (.-strays home) 0))
+(defn crew-total [] (- (inc (.-used home)) (astray)))
 (defn idle-count "Familiars that wait for a job." []
   (max 0 (- (crew-total) (reduce + (map crew-size jobs)))))
 
