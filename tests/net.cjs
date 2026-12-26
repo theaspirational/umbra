@@ -40,7 +40,7 @@ net.open=async(file,{disk=net.disk(),kind='phone',url='https://pilot.example/umb
  class Own extends Socket{constructor(u,p){if(u===net.real)return new WebSocket(u,p);super(u)}get owner(){return me}}
  const g=load(file,null,url,{localStorage:disk,performance:{now:()=>net.stamp},WebSocket:Own,ArrayBuffer,File,window:{location:new URL(url),history:{replaceState(){}}},Date:Day,navigator:{userAgent:agent[kind]},
   setInterval:f=>{timers.push(f);return f},clearInterval:f=>{const i=timers.indexOf(f);if(i>=0)timers.splice(i,1)},addEventListener:(k,f)=>(global[k]||=[]).push(f)});
- g('document.addEventListener=()=>{};document.createElement=()=>({append(){},replaceChildren(){},style:{}});W=800;H=600;centX=400;centY=339;scale=viewScale=1;openMemory();settle()');
+ g('document.addEventListener=()=>{};document.createElement=()=>({append(){},replaceChildren(){},style:{}});W=800;H=600;centX=400;centY=339;scale=viewScale=1;settle()');
  if(node&&!disk.getItem('umbra/p3/rings/node'))disk.setItem('umbra/p3/rings/node',JSON.stringify([node,1]));
  if(!online)g('online=false;wires.clear()');
  g('drawCode=()=>{};hand=()=>{};if(typeof wakeLooks!=="undefined"){wakeLooks();wakeNode()}wakeLink();maintain()');

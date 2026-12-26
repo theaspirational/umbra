@@ -1,68 +1,19 @@
 ;; SPDX-License-Identifier: MPL-2.0
 (ns umbra.familiar
-  "The small golden companion. It wakes stars, breaks asteroids, tends creatures
-  and turns on raiders, all by itself."
+  "The small golden companion. It breaks asteroids, tends creatures and turns on
+  raiders, all by itself."
   (:refer-clojure :exclude [min])
-  (:require [umbra.base :refer [clamp rng]]
-            [umbra.belt :refer [belt handfuls left-by load-up cheer chip]]
-            [umbra.lang :refer [min cos sin hypot exp floor round imul each each-back +! put! sets!]]
+  (:require [umbra.belt :refer [belt handfuls left-by load-up cheer chip]]
+            [umbra.lang :refer [min cos sin exp floor round each each-back +! put! sets!]]
             [umbra.rules :refer [familiar-law pull-law decide]]
-            [umbra.sky :refer [skies lit? lit-count absorb stir]]
             [umbra.sound :refer [bell say-line]]
-            [umbra.space :refer [distance zone in-dark? square-rule place-fact]]
-            [umbra.state :refer [me wisp stage age moved visible less-motion cargo hunters drops sparks shots
+            [umbra.space :refer [distance zone square-rule place-fact]]
+            [umbra.state :refer [me wisp stage age moved less-motion cargo hunters drops sparks shots
                                  beam next-fire port novice?]]))
 
-;; ---------- the stars of a square ----------
-;; One star in each cell of a 64 by 64 grid. The number of a cell never changes.
-(def cell (/ 4200 64))
-(defonce field #js [])
-(defonce spark nil)                      ; the star that was woken last
-(defonce spark-time 0)
-
-(defn prepare-field []
-  (let [r (rng (bit-xor 0x56ca124 (imul stage 7607)))]
-    (set! field (js/Array.from
-                 #js {:length 4096}
-                 (fn [_ i]
-                   (let [x (- (* (+ (bit-and i 63) 0.16 (* (r) 0.68)) cell) 2100)]
-                     #js {:i i :x x :y (- (* (+ (bit-shift-right i 6) 0.16 (* (r) 0.68)) cell) 2100)})))))
-  (when (zero? (.-sector wisp)) (put! wisp dx 36, dy -24, vx 0, vy 0))
-  (put! wisp sector stage, x (+ (.-x me) (.-dx wisp)), y (+ (.-y me) (.-dy wisp)), star nil, next age)
-  (set! spark nil))
-
-(defn cells-around "Visits the stars in a rectangle." [x y rx ry visit]
-  (let [index #(clamp (floor (/ (+ % 2100) cell)) 0 63)
-        left (index (- x rx)) right (index (+ x rx)) bottom (index (+ y ry))]
-    (loop [row (index (- y ry))]
-      (when (<= row bottom)
-        (loop [col left]
-          (when (<= col right)
-            (visit (aget field (+ (bit-shift-left row 6) col)))
-            (recur (inc col))))
-        (recur (inc row))))))
-
-(defn- find-star "The nearest dark star ahead." [sky]
-  (let [reach (:reach (:wake familiar-law))
-        x (+ (.-x me) (* (.-vx me) 0.21))
-        y (+ (.-y me) (* (.-vy me) 0.21))
-        best (volatile! nil)
-        gap (volatile! reach)]
-    (cells-around (.-x me) (.-y me) reach reach
-                  (fn [s]
-                    (let [d (hypot (- x (.-x s)) (- y (.-y s)))]
-                      (when (and (< d @gap) (not (lit? sky (.-i s))))
-                        (vreset! gap d)
-                        (vreset! best s)))))
-    @best))
-
-(defn swing
-  "One step of the companion w around its spirit p: a damped spring that a star
-  only nudges. A soft thread reaches the rest of the way."
-  [w p q star dt]
-  (let [k (if star 0.25 0)
-        dx (+ (- (* 49 (cos q)) (* (.-vx p) 0.076)) (* (if star (- (.-x star) (.-x p)) 0) k))
-        dy (+ (- (* 39 (sin q)) (* (.-vy p) 0.076)) (* (if star (- (.-y star) (.-y p)) 0) k))]
+(defn swing "One step of the companion w around its spirit p: a damped spring." [w p q dt]
+  (let [dx (- (* 49 (cos q)) (* (.-vx p) 0.076))
+        dy (- (* 39 (sin q)) (* (.-vy p) 0.076))]
     (+! (.-vx w) (* (- (* (- dx (.-dx w)) 19) (* 8.4 (.-vx w))) dt))
     (+! (.-vy w) (* (- (* (- dy (.-dy w)) 19) (* 8.4 (.-vy w))) dt))
     (+! (.-dx w) (* (.-vx w) dt))
@@ -70,25 +21,7 @@
     (set! (.-x w) (+ (.-x p) (.-dx w)))
     (set! (.-y w) (+ (.-y p) (.-dy w)))))
 
-(defn wander "Flies along and wakes a star now and then." [dt]
-  (when (not= (.-sector wisp) stage) (prepare-field))
-  (let [sky (.get skies stage) star (.-star wisp)]
-    (when (and star (or (lit? sky (.-i star)) (> (distance star me) 205))) (set! (.-star wisp) nil))
-    (when (and moved (= visible "") (not (in-dark? stage)) (nil? (.-star wisp)) (>= age (.-next wisp)))
-      (set! (.-star wisp) (find-star sky))
-      (set! (.-next wisp) (+ age 0.24))))
-  (let [star (.-star wisp)]
-    (swing wisp me (* age 0.61) star dt)
-    (when (and star (>= age (+ (.-next wisp) 0.09)) (= visible ""))
-      (let [i (.-i star) bit (js/Uint8Array. 512)]
-        (aset bit (bit-shift-right i 3) (bit-shift-left 1 (bit-and i 7)))
-        (when (pos? (absorb stage bit))
-          (stir stage)
-          (sets! spark star, spark-time age)
-          (bell ([330 392 440 494 659 784 880] (js-mod i 7)) 1.3)
-          (let [n (.get lit-count stage)]
-            (when (zero? (js-mod n 64)) (say-line (str "✦ " n " stars awake"))))))
-      (put! wisp star nil, next (+ age (:pause (:wake familiar-law)))))))
+(defn wander "Yours flies along." [dt] (swing wisp me (* age 0.61) dt))
 
 ;; ---------- work ----------
 (defn strike "One hit on a raider, from the companion or from a guard at home." [q]

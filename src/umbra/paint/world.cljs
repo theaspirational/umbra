@@ -12,11 +12,11 @@
             [umbra.paint.life :refer [draw-belt]]
             [umbra.paint.map :refer [universe-map markers beacons draw-others]]
             [umbra.paint.planet :refer [draw-home draw-neighbours map-home map-neighbours way-home]]
-            [umbra.paint.spirit :refer [spirit draw-tail draw-hunters constellations]]
+            [umbra.paint.spirit :refer [spirit draw-tail draw-hunters]]
             [umbra.paint.sun :refer [draw-suns draw-borders draw-gauge draw-rays glare]]
             [umbra.sky :refer [artifact findable tint]]
             [umbra.sound :refer [bell say-line]]
-            [umbra.space :refer [distance span gx gy near sx sy edge waygate in-dark? each-world]]
+            [umbra.space :refer [distance span gx gy near sx sy edge waygate each-world]]
             [umbra.state :refer [c W H me stage age less-motion view-scale map-mix cx cy shots light taps weather]]
             [umbra.travel :refer [gate-size]]))
 
@@ -134,7 +134,6 @@
     (draw-borders)
     (draw-bounty)
     (when (> size 150) (draw-belt))
-    (when (and (> size 200) (not (in-dark? stage))) (constellations))
     (when (>= size 112) (each-world 115 draw-gate))
     (draw-estate (- 1 (near 190 480)))
     (when (>= size 150) (draw-neighbours) (draw-home))

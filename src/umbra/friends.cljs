@@ -270,7 +270,7 @@
                   (+! (.-x p) (* (- (+ (.-tX p) (* (.-vx p) s)) (.-x p)) k))
                   (+! (.-y p) (* (- (+ (.-tY p) (* (.-vy p) s)) (.-y p)) k))
                   (+! (.-a p) (* (atan2 (sin turn) (cos turn)) k))
-                  (swing (.-wisp p) p (+ (* age 0.61) (js-mod (.-id p) 7)) nil dt)
+                  (swing (.-wisp p) p (+ (* age 0.61) (js-mod (.-id p) 7)) dt)
                   (follow (.-track p) p)
                   (+! (.-flow p) (* (- (.-tail p) (.-flow p)) (- 1 (exp (* (- dt) 2.5))))))))))
 

@@ -4,7 +4,7 @@
 
   Light, armour, familiars, name, keys, acquaintances and promises belong to a
   planet, and none of it moves to another one. So nothing can be counted twice, whatever is saved,
-  copied or linked. Stars, relics and the level they make are yours.
+  copied or linked. Relics and the level they make are yours.
 
   Others must not see that two planets are yours. So you leave one under its
   callsign and turn up at the other one under a new one, after a silence of its

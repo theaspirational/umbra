@@ -75,8 +75,8 @@ async function pair(host,guest){host('startPair()');await net.until(9000,()=>hos
  console.log('PASS a new callsign after a silence, friends and doors of its own');
 
  // ---------- in files ----------
- const d=await net.open(file,{online:false});d('home.name="Uno"');earn(d,500);d('remember(5);saveRelics()');const single=JSON.parse(d('pack([...skies])'));assert.equal(single.umbra,1);
- d('makePlanet("Due")');earn(d,60);const older=d('pack([...skies])');earn(d,5);d('port=home.n');const both=d('pack([...skies])'),o=JSON.parse(both);
+ const d=await net.open(file,{online:false});d('home.name="Uno"');earn(d,500);d('remember(5);saveRelics()');const single=JSON.parse(d('packAll()'));assert.equal(single.umbra,1);
+ d('makePlanet("Due")');earn(d,60);const older=d('packAll()');earn(d,5);d('port=home.n');const both=d('packAll()'),o=JSON.parse(both);
  assert(o.umbra===2&&o.planets.map(p=>p.name).join()==='Due,Uno'&&o.keys.length===2&&new Set(o.keys.map(k=>k.g)).size===2);
  const e=await net.open(file,{online:false});earn(e,3);const own=e('home.name');await open(e,both);assert(e("!$('swap').hidden&&$('theirs').textContent.includes('and another planet')"));e('moveIn()');
  assert.equal(names(e),['Due65','Uno500',own+3].sort().join());go(e,'Uno');assert.equal(addr(e),d('addressOf(keysOf([...others.keys()][0]))'),'with its keys');
@@ -123,7 +123,7 @@ async function pair(host,guest){host('startPair()');await net.until(9000,()=>hos
   D('makePlanet("Due")');const due=me(D);assert(due!==uno&&D('rowsKept().length')===0,'a new planet owes nothing');assert.equal(row(B,D).owes,0);
   trust(B,D,10);give(D,B,4);swap(D,B);assert.deepEqual([row(D,B).owes,row(B,D).ok],[-4,4]);
   const D2=await net.open(file,{disk:D.disk});net.close(D);assert.equal(row(D2,B).owes,-4);go(D2,'Uno');assert.deepEqual([row(D2,B).owes,me(D2)],[-3,uno]);
-  const E=await net.open(file);await open(E,D2('pack([...skies])'));E('offer&&moveIn()');for(const [n,x] of [['Uno',-3],['Due',-4]]){if(E('home.name')!==n)go(E,n);assert.equal(row(E,B).owes,x,'in a file with several planets')}
+  const E=await net.open(file);await open(E,D2('packAll()'));E('offer&&moveIn()');for(const [n,x] of [['Uno',-3],['Due',-4]]){if(E('home.name')!==n)go(E,n);assert.equal(row(E,B).owes,x,'in a file with several planets')}
   const F=await net.open(file);await open(F,D2('packHome()'));F('offer&&moveIn()');assert.equal(row(F,B).owes,-3);assert(!D2('packHome()').includes(due),'one planet says nothing of the other debt');
   // Two linked devices: what one promises for a planet that waits on the other gets there, and both lines count.
   net.close(E);net.close(F);const M=await net.open(file,{kind:'laptop'});await pair(D2,M);M("offer&&$('take').onclick()");

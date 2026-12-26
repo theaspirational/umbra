@@ -12,8 +12,7 @@
             [umbra.paint.spirit :refer [spirit draw-tail guide]]
             [umbra.paint.sun :refer [draw-suns draw-rings danger-line]]
             [umbra.rules :refer [suns]]
-            [umbra.sky :refer [lit-count]]
-            [umbra.space :refer [distance span cols gx gy near sx sy edge zone lights deep-of title-of waygate course-end each-world from-sun
+            [umbra.space :refer [distance span cols gx gy near sx sy edge zone lights deep-of title-of waygate each-world from-sun
                                  at-home]]
             [umbra.state :refer [c W H me stage age clock stamp target compact scale view-scale map-mix cx cy pilots taps cargo weather voyage novice?]]
             [umbra.voyage :refer [fare embark sun-spot]]))
@@ -78,19 +77,6 @@
               (.fill b)))
           img))))
 
-(defn- awakened "Squares where stars were woken shine." [size]
-  (saved
-   (set! (.-globalCompositeOperation c) "lighter")
-   (.forEach lit-count
-             (fn [k n]
-               (when (pos? k)
-                 (let [p (course-end n) w (waygate n)
-                       x (sx (+ (.-x p) (.-x w))) y (sy (+ (.-y p) (.-y w)))
-                       f (min 1 (+ 0.3 (/ k 900)))]
-                   (when-not (edge x y -90)
-                     (flare x y (* (+ 11 (* size 0.5)) (+ 0.6 f)) (lights (zone n)) (+ 0.55 (* 0.45 f)))
-                     (glitter c x y (* (+ 5 (* size 0.05)) (+ 0.6 f)) "#fff2d0"))))))))
-
 (defn- far-suns "Further than anybody flies there are more of them." [x y u size]
   (loop [i 4]
     (when (< i 13)
@@ -152,8 +138,7 @@
                             (set! (.-globalAlpha c) (* a f (+ 0.3 (* 0.7 (deep-of n)))))
                             (when (or (not= n stage) (< size 132))
                               (.drawImage c (cluster k (bit-and n 3)) (* size -0.35) (* size -0.35) (* size 0.7) (* size 0.7))
-                              (when (> size 104) (label (title-of n) 0 19 11 (lights k) "center" 600))))))))))
-  (awakened size))
+                              (when (> size 104) (label (title-of n) 0 19 11 (lights k) "center" 600)))))))))))
 
 (defn beacons "In the dark every sun shines over the edge of the screen, the brighter the nearer." []
   (when (and (pos? (.-out weather)) (< map-mix 0.8))

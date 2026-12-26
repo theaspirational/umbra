@@ -8,7 +8,7 @@
              :refer [tally blank-tally keep-tally holds? overrule both lanes known open-lane close-lane seal tell whisper hail take-turn claim count-up keep-link progress same-sky? share-sky
                      send-square show-rest planet-now untouched? new-code read-code token nonce device-name settling start-load
                      last-state told]]
-            [umbra.copy :refer [pack pack-home unpack shelf shelved pack-spare unpack-spare]]
+            [umbra.copy :refer [pack-all pack-home unpack shelf shelved pack-spare unpack-spare]]
             [umbra.estate :refer [become counters counts-of save-all read-record keep-record estate-letters hear-estate unheard show-estate]]
             [umbra.friends :refer [announce]]
             [umbra.home :refer [planet-of tame save-home]]
@@ -21,7 +21,7 @@
             [umbra.passport :refer [announce-change show-met open-card]]
             [umbra.qr :refer [draw-code]]
             [umbra.radio :refer [connected?]]
-            [umbra.sky :refer [skies archive absorb remember save-relics sky-file? merge-snapshot]]
+            [umbra.sky :refer [remember save-relics]]
             [umbra.sound :refer [bell chord say-line]]
             [umbra.space :refer [wealth]]
             [umbra.state :refer [home others shards cargo light target homing visible coarse forgetful link gone queue resting?]]
@@ -78,7 +78,6 @@
             (adopt-book (.. r -p -id) (.-b r))
             (adopt-drawer (.. r -p -id) (.-l r)))
           (doseq [n (.-relics o)] (remember n))
-          (doseq [[n sky] (.-stars o)] (absorb n sky))
           (save-relics)
           (save-all)
           (when link (share-sky))
@@ -130,10 +129,10 @@
        (text! "source" (if linking "On your other device" "In the file"))
        (text! "after" (cond
                         (= (.-id p) (.-id home)) (if linking
-                                                   "Two copies of one planet. Both devices will play the one you choose, the other copy waits on this screen. Stars and relics add up."
-                                                   "A copy of the planet you have. Your present copy will wait on this screen and can come back. Stars and relics add up.")
-                        linking "You keep both planets. Choose the one to fly from now, the other one waits under Your planets. Stars and relics add up."
-                        :else "It joins your planets, and you fly from it. Your present planet waits under Your planets. Stars and relics add up."))
+                                                   "Two copies of one planet. Both devices will play the one you choose, the other copy waits on this screen. Relics add up."
+                                                   "A copy of the planet you have. Your present copy will wait on this screen and can come back. Relics add up.")
+                        linking "You keep both planets. Choose the one to fly from now, the other one waits under Your planets. Relics add up."
+                        :else "It joins your planets, and you fly from it. Your present planet waits under Your planets. Relics add up."))
        (text! "take" (cond (= (.-id p) (.-id home)) "Replace" linking "The other one" :else "Take it in"))
        (text! "keep" (if (or linking (= (.-id p) (.-id home))) "Keep mine" "Not now"))
        (describe "mine" (planet-now) "")
@@ -150,17 +149,18 @@
   (when file
     (try
       (when (> (.-size file) 6e6) (throw (js/Error.)))
-      (let [a (js/Uint8Array. (await (.arrayBuffer file)))]
-        (if (sky-file? a)
-          (carry (str "Stars added · " (merge-snapshot a)))
-          (let [text (.decode plain a) o (unpack-spare text)]
-            (cond
-              (other-file text) nil
-              (nil? o) (propose (unpack text))
-              (.some (own-ids) #(= (.-g o) (some-> (keys-of %) .-g)))
-              (do (.set spares (.find (own-ids) #(= (.-g o) (some-> (keys-of %) .-g))) (.-s o))
-                  (carry "Here is the spare key. If a device was lost, choose Give new keys."))
-              :else (carry (str "This spare key belongs to another planet: " (tidy (.slice (js/String (.-name o)) 0 16))))))))
+      (let [a (js/Uint8Array. (await (.arrayBuffer file)))
+            sky (= (.decode plain (.slice a 0 9)) "umbra/m1/")
+            text (if sky "" (.decode plain a))
+            o (unpack-spare text)]
+        (cond
+          sky (carry "This file holds only stars, and the game has none any more. Nothing has changed.")
+          (other-file text) nil
+          (nil? o) (propose (unpack text))
+          (.some (own-ids) #(= (.-g o) (some-> (keys-of %) .-g)))
+          (do (.set spares (.find (own-ids) #(= (.-g o) (some-> (keys-of %) .-g))) (.-s o))
+              (carry "Here is the spare key. If a device was lost, choose Give new keys."))
+          :else (carry (str "This spare key belongs to another planet: " (tidy (.slice (js/String (.-name o)) 0 16))))))
       (catch :default e
         (set! offer nil)
         (carry (if (:for-people (ex-data e))
@@ -224,7 +224,7 @@
     (when (adopt-keys (.-id home) (.-k S) false) (own-keys))))
 (defn- mine? [id] (or (= id (.-id home)) (.has others id)))
 (defn take-news "The list of planets you know has grown." [] (show-met))
-;; Promises are too long for a note, so they travel in pieces that look like a square of stars.
+;; Promises are too long for a note, so they travel in pieces that look like a square.
 (defonce ^:private pieces-in (js/Map.))
 (defonce ^:private lists-in (js/Map.))   ; what others have, by planet, as it comes in
 (defonce ^:private listed (js/Map.))     ; when we last said it
@@ -696,7 +696,7 @@
 (let [click (fn [id f] (set! (.-onclick ($ id)) f))]
   (click "carry" #(panel "carry"))
   (text! "pack" (if coarse "Send a copy" "Save a copy"))
-  (click "pack" #(hand (js/File. #js [(pack (arr skies))]
+  (click "pack" #(hand (js/File. #js [(pack-all)]
                                  (str "umbra-planet-" (.slice (.toISOString (js/Date.)) 0 10) ".txt") #js {:type "text/plain"})
                        "Planet saved to a file"))
   (click "packOne" #(hand (js/File. #js [(pack-home)] (str "umbra-planet-" (.slice (.toISOString (js/Date.)) 0 10) "-one.txt") #js {:type "text/plain"})

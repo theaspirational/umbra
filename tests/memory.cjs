@@ -1,32 +1,28 @@
 // SPDX-License-Identifier: MPL-2.0
-const load=require('./compat.cjs'), assert=require('node:assert/strict');
-const file=process.argv[2],fork=process.argv[3];
-const local=new Map;
-const localStorage={get length(){return local.size},key:i=>[...local.keys()][i],setItem:(k,v)=>local.set(k,v),getItem:k=>local.get(k)};
-function pilot(storage=localStorage,path=file){
- const g=load(path,null,'https://player.example/',{localStorage:storage});
- g('openMemory();sector(tile(-6,2));resetFlight(0,0)');
- return g
-}
-// The sky file of 4.1 and earlier, written here because the game only reads it now.
-const snapshot=g=>{g(`globalThis.old=()=>{let a=[...magic];for(let n of [...skies.keys()].sort((a,b)=>a-b))a.push(n>>8,n&255,...skies.get(n));let h=checkSky(a);return [...a,h>>>24,h>>>16&255,h>>>8&255,h&255]}`);return [...g('old()')]};
+// The companion flies along and leaves nothing behind. What a familiar woke in 4.15 and
+// earlier is neither read nor touched, and a linked device that still has it hears no contradiction.
+const load=require('./compat.cjs'),assert=require('node:assert/strict');
+const file=process.argv[2],local=new Map,opened=[];
+const localStorage={get length(){return local.size},key:i=>[...local.keys()][i],setItem:(k,v)=>local.set(k,String(v)),getItem:k=>local.get(k)??null};
+const pilot=()=>load(file,null,'https://player.example/',{localStorage,indexedDB:{open:n=>{opened.push(n);throw Error('no')}}});
+const root=pilot()('root'),key=root+'m1/77',woken=Buffer.alloc(512,3).toString('base64');
+local.set(key,woken);
 const a=pilot();
-a('age=4;flight(.02)');
-assert.equal(a('skies.size'),0);
-a('steerTo({x:130,y:-20});for(let i=0;i<270;i++)flight(1/90)');
-assert(a('litCount.get(stage)>0'));
-assert.deepEqual(snapshot(pilot()),snapshot(a));
-a('absorb(9999,new Uint8Array(512).fill(128))');
-const initial=snapshot(a),bytes=data=>'Uint8Array.from(['+data+'])';
-const b=pilot(null);
-b('absorb(9999,new Uint8Array(512).fill(1))');
-assert(b('mergeSnapshot('+bytes(initial)+')')>512);
-assert.equal(b('litCount.get(9999)'),1024);
-assert.equal(b('mergeSnapshot('+bytes(initial)+')'),0);
-assert.equal(b('experience+archive.size+shards'),0);
-const bad=initial.slice();bad[50]^=1;
-const before=snapshot(b);
-for(const blob of [bad,initial.slice(0,-1),[]])assert.throws(()=>b('mergeSnapshot('+bytes(blob)+')'));
-assert.deepEqual(snapshot(b),before);
-if(fork)assert.throws(()=>pilot(null,fork)('mergeSnapshot('+bytes(initial)+')'));
-console.log('PASS companion, reload, snapshot union, checksum and separate worlds');
+a('settle();sector(tile(-6,2));resetFlight(0,0);age=4;flight(.02)');
+const gap=()=>a('hypot(wisp.x-me.x,wisp.y-me.y)');
+assert(gap()<90);
+a('steerTo({x:900,y:-20})');for(let i=0;i<60;i++){a('for(let i=0;i<6;i++)flight(1/90)');assert(gap()<140,'the companion stays near: '+gap())}
+a('arrive(tile(-5,2),700,-300)');assert(gap()<50,'and is there at once after a jump');
+a('for(let i=0;i<90;i++)flight(1/90);saveHome();saveRelics()');
+assert.equal(local.get(key),woken);assert.deepEqual([...local.keys()].filter(k=>k.includes('m1/')),[key]);assert.deepEqual(opened,[]);
+assert.equal(a('oldStars.size+experience+archive.size'),0,'it counts for nothing');
+console.log('PASS the companion flies along, and what earlier versions kept stays as it was');
+
+// What a linked device sends is joined in any order, and one number tells when both have the same.
+const b=pilot(),c=pilot(),bits=(n,v)=>`holdStars(${n},new Uint8Array(512).fill(${v}));`,marks=g=>g("skyMark()+' '+farMark()");
+const bare=marks(b);b(bits(5,0));assert.equal(b('oldStars.size'),0,'a square without stars is none');assert.equal(marks(b),bare);
+b(bits(5,1)+bits(5,8)+bits(1100,2)+'remember(5)');c('remember(5);'+bits(1100,2)+bits(5,8));assert.notEqual(marks(b),marks(c));
+c(bits(5,1));assert.equal(marks(b),marks(c));assert.equal(b('oldStars.get(5).every(x=>x===9)'),true);
+b('holdStars(9,new Uint8Array(511).fill(1))');assert.equal(b('oldStars.size'),2,'nothing of another length');
+assert.equal(b('level()'),c('level()'));
+console.log('PASS stars of older linked devices are handed back as they came');

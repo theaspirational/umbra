@@ -88,7 +88,7 @@ if(require.main===module)(async()=>{
  console.log('PASS many fresh planets, and trust that takes time');
  // ---------- copies, old and new ----------
  {const P=await net.open(file),Q=await net.open(file);trust(Q,P,10);give(P,Q,2);both(P,Q);
-  const line=g=>g('openBook().line'),copy=async(g,own)=>{const X=await net.open(file);X('f=>propose(unpack(f))')(g('pack([...skies])'));X('offer&&moveIn()');if(own)X(`book.line=${line(g)}`);return X};
+  const line=g=>g('openBook().line'),copy=async(g,own)=>{const X=await net.open(file);X('f=>propose(unpack(f))')(g('packAll()'));X('offer&&moveIn()');if(own)X(`book.line=${line(g)}`);return X};
   // The planet of P on two devices that do not hear of each other. Both promise something, to two devices of Q.
   const P2=await copy(P),Q2=await copy(Q);assert(addr(P2)===addr(P)&&line(P2)!==line(P)&&row(P2,Q).owes===-2,'the book travels in the file');
   give(P,Q,3);hand(P,Q);give(P2,Q2,4);hand(P2,Q2);assert.deepEqual([row(Q,P).owes,row(Q2,P).owes],[5,6]);

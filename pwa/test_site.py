@@ -62,7 +62,7 @@ def server(root):
 
 
 def play(js, post):
-    """Fly from home, wake a star, come back and reload. Real clicks and touches."""
+    """Fly from home, come back and reload. Real clicks and touches."""
     game = """
         const d=document.querySelector('iframe').contentDocument;
         const el=id=>d.getElementById(id),w=d.defaultView;
@@ -114,25 +114,25 @@ def play(js, post):
         return False
     until(left, 'leaving home by a tap', 60)
 
-    def journey(check):
+    def journey():
         return js(game+"""
             el('help').click();el('journey').click();
-            const ok=el('memoryMode').textContent.includes('IndexedDB')&&%s;
+            const ok=!el('universe').hidden&&/^Level [1-9]/.test(el('rank').textContent);
             el('close').click();
             return ok
-        """ % check)
-    until(lambda: journey("/✦ [1-9]/.test(el('memoryCount').textContent)"), 'a star woken in flight')
+        """)
+    until(journey, 'the page Journey in flight')
     js(game+"el('nest').click()")
     until(lambda: js(game+"return el('nest').hidden"), 'the house button leading home', 60)
-    print('PASS flight from home, a first star and the way back', flush=True)
+    print('PASS flight from home, the page Journey and the way back', flush=True)
     saved = js("return localStorage.getItem('umbra/p3/rings/home')")
     number = json.loads(saved)['n']
     post('refresh')
     until(lambda: js("""return !!document.querySelector('iframe')?.contentDocument
         ?.getElementById('issue')?.hidden"""), 'reload')
-    until(lambda: journey("/✦ [1-9]/.test(el('memoryCount').textContent)"), 'the sky after a reload')
+    until(journey, 'the page Journey after a reload')
     assert json.loads(js("return localStorage.getItem('umbra/p3/rings/home')"))['n'] == number
-    print('PASS home and IndexedDB sky after a reload', flush=True)
+    print('PASS the same home after a reload', flush=True)
 
 
 def test(site):

@@ -16,12 +16,12 @@
             [umbra.ledger :refer [adopt-book share-book]]
             [umbra.letters :refer [adopt-drawer share-letters some-letters?]]
             [umbra.met :refer [file-rows rows-now]]
-            [umbra.sky :refer [skies archive absorb remember save-relics]]
+            [umbra.sky :refer [old-stars archive hold-stars remember save-relics]]
             [umbra.state :refer [home others link gone resting?]]
             [umbra.vault :refer [node node-open? open-box close-box put-in-box hurry boxes LARGE SMALL]]))
 
 ;; ---------- shelves ----------
-;; 0 to 15 hold squares with their stars and relics. 16 to 23 hold your planets, each
+;; 0 to 15 hold squares with their relics, and the stars of 4.15 and earlier. 16 to 23 hold your planets, each
 ;; with its keys, the planets it knows and its promises. 24 to 27 hold private messages,
 ;; which editions before them do not know. A long shelf goes on in more boxes, and all
 ;; boxes have one size.
@@ -30,7 +30,7 @@
 (def ^:private PLANETS 16)
 (def ^:private SQUARE 515)
 
-(defn- squares-of [i] (.sort (.filter (arr (js/Set. (.concat (arr (.keys skies)) (arr archive)))) #(= (bit-and % 15) i)) -))
+(defn- squares-of [i] (.sort (.filter (arr (js/Set. (.concat (arr (.keys old-stars)) (arr archive)))) #(= (bit-and % 15) i)) -))
 (defn- by-address [rows] (.sort (.slice rows) #(if (< (.-a %1) (.-a %2)) -1 1)))
 (defn- planet-file "All of one planet but the light of the one at home, which is in the word. The same text wherever the same is known." [id]
   (let [r (.get others id) k (keys-of id) b (share-book id)]
@@ -54,7 +54,7 @@
     (let [ns (squares-of i)]
       (when (pos? (.-length ns))
         (.apply joined nil (.flatMap ns (fn [n] #js [#js [(bit-shift-right n 8) (bit-and n 255) (if (.has archive n) 1 0)]
-                                                     (or (.get skies n) (js/Uint8Array. 512))])))))
+                                                     (or (.get old-stars n) (js/Uint8Array. 512))])))))
     (let [mail (>= i MAIL) place (if mail (- i MAIL) (- i PLANETS))
           ids (.filter (.sort (.concat #js [(.-id home)] (arr (.keys others)))) #(and (= (bit-and (check-sum (encode-text %)) (if mail 3 7)) place) (or (not mail) (some-letters? %))))]
       (when (pos? (.-length ids)) (encode-text (js/JSON.stringify (.map ids (if mail (fn [id] #js {:i id :l (share-letters id)}) planet-file))))))))
@@ -64,7 +64,7 @@
   (dotimes [k (/ (.-length b) SQUARE)]
     (let [at (* k SQUARE) n (+ (* 256 (aget b at)) (aget b (inc at)))]
       (when (<= 1 n 9999)
-        (absorb n (.slice b (+ at 3) (+ at SQUARE)))
+        (hold-stars n (.slice b (+ at 3) (+ at SQUARE)))
         (when (= (aget b (+ at 2)) 1) (remember n)))))
   (save-relics))
 (defn- take-planets [b]
