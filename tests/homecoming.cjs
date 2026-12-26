@@ -7,11 +7,12 @@ const file=process.argv[2];
 const shelf=()=>{const m=new Map;return{m,get length(){return m.size},key:i=>[...m.keys()][i],getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v))}};
 function start({disk=shelf(),still=false}={}){
  const g=load(file,null,'https://pilot.example/',{localStorage:disk,performance:{now:()=>1e4},matchMedia:q=>({matches:still&&/reduced-motion/.test(q)})});
- g('W=390;H=844;centX=195;centY=.56*H;portrait=compact=true;scale=viewScale=.587;online=false;settle();arrived=()=>{}');
+ // One planet for every run, well inside its square: from the edge the way would lead through the cold or the next square.
+ g('W=390;H=844;centX=195;centY=.56*H;portrait=compact=true;scale=viewScale=.587;online=false;home.id="bcdefghjkmnpqrst";home.n=tile(-6,2);settle();arrived=()=>{}');
  // As much of a canvas as the drawing asks for. What is drawn as a diamond is a light of the tail.
  g('globalThis.dots=[];for(const k of ["save","restore","beginPath","moveTo","lineTo","stroke","fill","fillRect","arc","translate","rotate","scale","setLineDash"])c[k]=()=>{};flare=()=>{};diamond=(x,y,r,color)=>dots.push([(x-centX)/viewScale+cx,(y-centY)/viewScale+cy,color==="#ffe2a0"])');
- // On the way home with a load, so many metres away, at full speed, with a flown path behind.
- g(`globalThis.bringIn=(n,gold=0,far=900,kept=300)=>{home.trips=9;home.flew=2;home.used=60;home.shown=shards=kept;belts.set(home.n,Object.assign([],{h:habitat(home.n)}));drops.length=0;hunters=[];port=0;moved=true;
+ // On the way home with a load and nothing gathered on the way, so many metres away, at full speed, with a flown path behind.
+ g(`globalThis.bringIn=(n,gold=0,far=900,kept=300)=>{home.trips=9;home.flew=2;home.used=60;home.shown=shards=kept;belts.set(home.n,Object.assign([],{h:habitat(home.n)}));drops.length=0;hunters=[];nextFire=1e9;port=0;moved=true;
   const p=away();me.x=p.x-.8*far;me.y=p.y-.6*far;me.vx=198;me.vy=149;track=[];for(let i=125;i>0;i--)track.push({x:me.x-i*10.4,y:me.y-i*7.8+40*sin(i/9)});cargo=n;rare=gold;flown=min(56,pow(n,.8));homeView(true);steerTo(mooring())}`);
  g('globalThis.glance=()=>{dots=[];const z=[viewScale,cx,cy];viewScale=.587;const p=away();cx=p.x;cy=p.y;cargo?drawTail():drawPours();[viewScale,cx,cy]=z;return JSON.stringify(dots.map(l=>[l[0]-p.x,l[1]-p.y,l[2]]))}');
  return g
