@@ -407,7 +407,7 @@
 
 (defn- hear-growth
   "Experience and skills join in like relics. If something is here that the other
-  device does not have, it hears of it. One before 4.21 says nothing about them and
+  device does not have, it hears of it. One before 4.22 says nothing about them and
   passes over what it hears." [S]
   (when-let [up (.-up S)]
     (adopt-growth up)

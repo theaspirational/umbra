@@ -47,7 +47,7 @@
   ; Fire: strike harder
   (talent (name rockets) (number 1) (branch fire) (tier 1) (side 0) (most 3) (after none) (spent 0) (wait 13))
   (yields (of rockets) (what count) (first 1) (more 1))
-  (yields (of rockets) (what darts) (first 16) (more 1))         ; each strikes like so many darts
+  (yields (of rockets) (what darts) (first 18) (more 1))         ; each strikes like so many darts
   (yields (of rockets) (what blast) (first 120) (more 10))       ; everything so near to where it bursts
   (yields (of rockets) (what reach) (first 900) (more 0))
   (talent (name keen) (number 2) (branch fire) (tier 1) (side 1) (most 5) (after none) (spent 0) (wait 0))
@@ -68,7 +68,7 @@
   ; Time: be faster than they are
   (talent (name slow) (number 6) (branch time) (tier 1) (side 0) (most 3) (after none) (spent 0) (wait 28))
   (yields (of slow) (what seconds) (first 5) (more 1.5))
-  (yields (of slow) (what pace) (first 0.35) (more -0.05))       ; what is left of their speed
+  (yields (of slow) (what pace) (first 0.45) (more -0.05))       ; what is left of their speed
   (talent (name haste) (number 7) (branch time) (tier 1) (side 1) (most 5) (after none) (spent 0) (wait 0))
   (yields (of haste) (what share) (first 0.07) (more 0.07))      ; of every wait
   (talent (name leap) (number 8) (branch time) (tier 2) (side 0) (most 3) (after slow) (spent 1) (wait 9))

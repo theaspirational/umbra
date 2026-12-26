@@ -58,7 +58,7 @@ section button:disabled{opacity:.58;cursor:default}
 #shareOut{width:100%;margin-bottom:10px}
 #treeTop{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:#b7d9ec}
 #treePoints{color:#ffd27a;font-weight:640}
-#treeHeads{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font:600 13px system-ui;margin-top:14px}
+#treeHeads{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-weight:600;font-size:13px;margin-top:14px}
 #treeGrid{position:relative;height:264px;margin:8px 0 6px}
 #treeGrid .lines,#treeGrid .lines svg{position:absolute;inset:0;width:100%;height:100%}
 #treeGrid .lines path{fill:none;stroke:#a7d4fa33;stroke-width:2;vector-effect:non-scaling-stroke}
@@ -78,6 +78,7 @@ section button:disabled{opacity:.58;cursor:default}
 #skillNow{margin:7px 0 0}
 #treeBar{display:flex;gap:9px;justify-content:center;margin:14px 0 4px}
 #tree .place{width:50px;height:50px;padding:0;border-radius:14px;border-color:var(--tint);color:#a1b7cf}
+#tree .place.known{color:#fff}
 #collection span{text-align:right}
 #close{position:sticky;float:right;top:0;z-index:1;margin:-8px -9px 0 8px;padding:0;width:36px;height:36px;min-height:36px;border-radius:50%;font-weight:400;font-size:22px}
 header{font:bold 11px ui-monospace,monospace;letter-spacing:2px;color:#ffbe71;margin:5px 0 14px}
