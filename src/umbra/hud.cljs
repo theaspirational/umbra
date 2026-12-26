@@ -243,13 +243,15 @@
   (not (or clean (not= visible "") (too-early? "rise") (and (adrift) (or loose (not fighting))))))
 (defn- bar-place "Between the round buttons, or above them where the screen is narrow: size of a place, how much higher than the buttons, half of the badge." []
   (let [[side _ r] (corner) room (- W (* 2 (+ side r 7))) s (min 46 (/ (- room 64) 4)) b (if compact 16 18)]
-    (if (< s 36) [(min 46 (/ (- W 80) 4)) 66 b] [s 0 b])))
+    (if (< s 36)                         ; above them, and beside what stands over the right one
+      (let [end (- W side 46)] [(min 46 (/ (- end 14 (* 2 b) 24) 4)) 78 b (/ (+ 12 end) 2)])
+      [s 0 b (/ W 2)])))
 (defn- skill-bar "The level in the middle at the bottom, and the skills that were put beside it." []
   (let [here (bar-now?) list (on-bar) any (and here (.some list some?))]
     (hide "rise" (not here))
     (each [id arts] (hide id (not any)))
     (when here
-      (let [[_ y] (corner) [s up b] (bar-place) y (- y up) gap 5 wide (+ (* 2 b) (if any (* SLOTS (+ s gap)) 0) (if any 4 0)) left (- (/ W 2) (/ wide 2)) x (+ left b)]
+      (let [[_ y] (corner) [s up b middle] (bar-place) y (- y up) gap 5 wide (+ (* 2 b) (if any (* SLOTS (+ s gap)) 0) (if any 4 0)) left (- middle (/ wide 2)) x (+ left b)]
         (region "rise" (- x b 5) (- y 23) (+ (* 2 b) 9) 46)
         (ease "rise" #(do (draw-level (level) (progress-up) (points-left) x y b (= hover "rise"))
                           (label "level" x (+ y b 10) 10 (if (pos? (points-left)) "#ffd27a" sub) "center" 600 true)))
