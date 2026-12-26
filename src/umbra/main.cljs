@@ -26,7 +26,6 @@
             [umbra.parley :refer [converse]]
             [umbra.passport :refer [vouch]]
             [umbra.radio :refer [connected? maintain]]
-            [umbra.sky :refer [memory-note open-memory]]
             [umbra.sound :refer [actx hum listen toggle-sound]]
             [umbra.space :refer [adrift at-home deepest sx sy waygate wealth]]
             [umbra.state :refer [canvas c W H home stage age clock scale view-scale want held boost-finger hover visible low calm
@@ -53,7 +52,6 @@
 (defn info []
   (when (not= visible "") (text! "stats" stat))
   (case visible
-    "journey" (memory-note)
     "carry" (show-chain)
     "deal" (show-deal)
     "letters" (show-mail)
@@ -199,7 +197,6 @@
   (resize)
   (set! view-scale scale)
   (listen)
-  (open-memory)
   (settle)
   (world)
   (hud)

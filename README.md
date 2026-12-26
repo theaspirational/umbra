@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**Four suns in one HTML file of 507,016 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
+**Four suns in one HTML file of 503,242 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -249,7 +249,8 @@ A spirit, a planet and one place to tap. Nothing else, because the game had grow
 - **Unique resources and trade.** Two prototypes gave planets or regions their own materials, with neighbours who bartered and lent. Trade became the centre of the game and pushed flying aside. There is now one resource and nobody to bargain with.
 - **Planets close together.** Neighbours were easy to reach, and the sense of scale was gone. Distance is what this game is about.
 - **Light that counts at once.** See above. It made the way home pointless.
-- **9,999 worlds as a headline.** The old map had that many squares. The number was synthetic, and nobody could feel it. The map now shows where you have been and how brightly your home shines.
+- **9,999 worlds as a headline.** The old map had that many squares. The number was synthetic, and nobody could feel it. The map now shows how brightly your home shines.
+- **Stars to wake.** Until 4.17 the familiar lit small stars as you flew, 4,096 in a square. They asked nothing of the player and changed nothing in the game, but every frame drew them. What stays found is relics now.
 
 ## How it fits
 
@@ -257,24 +258,22 @@ The limit is **655,360 bytes for the complete HTML file on disk**. Everything th
 
 | Step | Bytes |
 | --- | ---: |
-| The compiled game with the rules | 655,314 |
-| The same after DEFLATE, as Base64 text | 274,472 |
+| The compiled game with the rules | 648,179 |
+| The same after DEFLATE, as Base64 text | 270,920 |
 | CLIPS as WebAssembly | 415,851 |
 | The same after DEFLATE, as Base64 text | 201,932 |
-| With the page, styles and help | **507,016** |
-| Left | **148,344** |
+| With the page, styles and help | **503,242** |
+| Left | **152,118** |
 
 **Why ClojureScript costs bytes, and why we pay.** Until 4.3 the game was JavaScript. Finding out how a flight should feel takes hundreds of small changes, and each one meant a reload. In ClojureScript a function is replaced while the raider is still behind you. The price is 70 KB for the language, a few hundredths of a second at the start, and a compiler. A frame takes as long as before. To be sure the game was the same, we played both editions in a real browser with one clock and the same dice, through 44 steps of taps, gestures and keys, and compared the page and every pixel.
 
-**No pictures, no audio files.** [Asteroids](src/umbra/canvas.cljs) are drawn once as a random mesh of triangles and reused. [Creatures](src/umbra/paint/life.cljs) come from five body plans with different proportions. [Sounds](src/umbra/sound.cljs) are a few oscillators, so each star you wake adds a note.
+**No pictures, no audio files.** [Asteroids](src/umbra/canvas.cljs) are drawn once as a random mesh of triangles and reused. [Creatures](src/umbra/paint/life.cljs) come from five body plans with different proportions. [Sounds](src/umbra/sound.cljs) are a few oscillators.
 
 **The map is a formula.** Each square is [generated from its number](src/umbra/belt.cljs). The same number always gives the same rocks, colours, gate and name. Squares you have seen stay in memory, 436 short lists at most. The [cover](art/intro.cjs) calls the same function for the squares of all four suns, which is why its dots are real.
 
 **Zoom is a logarithm.** [Depth](src/umbra/lens.cljs) changes by equal steps for equal finger ratios, and the point under your fingers stays where it is. From far away a square is one prepared sprite and the sky is one cached image. The previous version drew up to about 26,000 shapes per frame at that distance. Bodies, trails and the tail fade by their size on screen, never at a switch, and a wide screen lets go of the shapes sooner. The view never comes closer by itself: whoever flies to a planet sees it from as far away as they flew.
 
 **The tail lands, the light is already safe.** What you bring home is counted and saved in one step, before anything moves. [The way of the tail](src/umbra/pour.cljs) into the planet is only a picture: where each light is follows from the time alone, so a page that closes halfway loses nothing. When a friend you can see brings light to a planet on your map, their tail goes into it too. No packet says so: a tail that is gone beside a planet has only one place to be.
-
-**A star takes one bit.** A square has 4,096 stars in 512 bytes. Stars never go out, so a [bitwise OR](src/umbra/sky.cljs) merges two skies in any order. Linked devices use this to add up what each of them woke, and a star that arrives twice changes nothing.
 
 **Not only Chrome.** On every change the [whole game](tests/engines.py) is also played in the engines of Safari and Firefox: a first flight, home, all four suns, keys, promises, two linked devices, a visit, the planet file, sound, a reload, the installed game without a server. All of them get the same 25,366 rocks to a millimetre, the same answers from the rules and the same signatures, although their sines differ in the last digit.
 
@@ -290,7 +289,7 @@ Only what you can see. A packet has 28 bytes: a random number for this launch, w
 | Position and motion, to those at the same sun | Amount of light, at home and on the way |
 | Look: armour, familiar, tail | Health |
 | A callsign that changes at every launch | The familiars that fly along with you |
-| A line of chat, when you write one | Stars, relics, level |
+| A line of chat, when you write one | Relics, level |
 | Your planet and its name, [once you show it](#how-does-a-friend-know-that-it-is-you) | Your planet and its name, until then |
 | How the planet looks, [to the guests you let in](#how-do-you-visit-a-friends-planet) | How it looks, to everybody else |
 | | Promises and [private messages](#how-do-two-planets-write-to-each-other): only the two planets see them |
@@ -317,18 +316,18 @@ You scan a code once. After that, the device you opened last flies and the other
 
 - **A shared secret.** Linked devices hold the same 130 random bits. An address and a key [follow from it](src/umbra/chain.cljs), and neither gives away the other. Messages are sealed with AES-256-GCM on the device. Servers and strangers see random bytes of two fixed sizes.
 - **The picture is not the secret.** The QR code holds a code that works once, for ten minutes, and only brings the secret across. It stands after the # of the address, which browsers do not send, and the game removes it from the address at once.
-- **One flight counts.** Each device counts its own progress, so a copy knows whether it already holds everything another one did. If both flew without a connection, the later flight goes on and the earlier planet waits on a shelf, where you can bring it back. Light never adds up. Stars and relics do.
+- **One flight counts.** Each device counts its own progress, so a copy knows whether it already holds everything another one did. If both flew without a connection, the later flight goes on and the earlier planet waits on a shelf, where you can bring it back. Light never adds up. Relics do.
 - **Nothing is replaced without a word.** When two different planets meet, you choose which one you fly from. The other one waits among [your planets](#how-can-one-person-have-several-planets).
 - **All of your planets come along.** Linked devices share the whole list. Each planet is counted on its own. If the phone and the laptop flew from different ones without a connection, both flights count.
 - **A lost device.** Give the planet [new keys](#what-if-a-phone-is-lost) and link the devices you still have again. They get a new secret. The lost one keeps the copy it had, and friends stop believing it.
 
-**Need not be open together.** Without a node, both devices must be open at the same moment to catch up, because the public servers keep nothing. Enter a node under **Your devices** on one of them, and the others hear of it. From then on the device that flies leaves its [last word](src/umbra/stores.cljs) there, sealed with the same shared secret: all your planets, the load, stars, relics, promises, messages and the planets you know. The laptop picks it up in the evening, long after the phone went dark. The same rules decide which flight counts.
+**Need not be open together.** Without a node, both devices must be open at the same moment to catch up, because the public servers keep nothing. Enter a node under **Your devices** on one of them, and the others hear of it. From then on the device that flies leaves its [last word](src/umbra/stores.cljs) there, sealed with the same shared secret: all your planets, the load, relics, promises, messages and the planets you know. The laptop picks it up in the evening, long after the phone went dark. The same rules decide which flight counts.
 
 **Know the limits.** Whoever listens at the public servers can see that two devices use the same address, and when. A code to link devices opens your planets, so tap **Link** only for a device of your own. Someone next to you may guess that you changed devices, because one pilot leaves where another appears. An installed app on an iPhone has its own storage, so open the link there with **I have a code**.
 
 **Safari forgets.** It [erases what a website has stored](https://webkit.org/tracking-prevention/) after seven days without a tap there, and a planet is stored like that. The game says so under **Your devices**. A second device, a copy in a file or the app on the Home Screen keeps the planet safe.
 
-**Or carry it in a file.** **Copy in a file** saves the whole planet: light, armour, familiars, stars, relics, keys, the planets you know, your promises and the place you stopped. It is a text file because Android phones refuse to share endings they do not know. The file is a copy, and the two planets do not follow each other. **Whoever holds the file holds the planet**, its name and its keys included. It says when you saved it and nothing else about you. If you have several planets, the file holds all of them. **Only this planet** makes one for somebody else, without your stars, your other relics and your other planets. It does hold the keys of this one, the planets it knows and its promises. Sky files exported by earlier 4.x versions still open there.
+**Or carry it in a file.** **Copy in a file** saves the whole planet: light, armour, familiars, relics, keys, the planets you know, your promises and the place you stopped. It is a text file because Android phones refuse to share endings they do not know. The file is a copy, and the two planets do not follow each other. **Whoever holds the file holds the planet**, its name and its keys included. It says when you saved it and nothing else about you. If you have several planets, the file holds all of them. **Only this planet** makes one for somebody else, without your other relics and your other planets. It does hold the keys of this one, the planets it knows and its promises. Files from earlier 4.x versions still open there. The stars in them are passed over.
 
 ### How can one person have several planets?
 
@@ -336,15 +335,15 @@ One planet for yourself, another for a café. Tap the name of your planet, or ch
 
 | Belongs to the planet | Belongs to you |
 | --- | --- |
-| Light, armour, familiars, what grew there | Stars you woke |
-| Name, keys, the pilots it knows | Relics you found |
-| Promises, and trust it has earned | Your level |
+| Light, armour, familiars, what grew there | Relics you found |
+| Name, keys, the pilots it knows | Your level |
+| Promises, and trust it has earned | |
 | Its last eight relics as moons | |
 
 - **Why light at home stays where it is.** [Nothing you have unloaded moves](src/umbra/estate.cljs) from one planet of yours to another. So there is no moment when it is in two places or in none, whatever breaks off, gets copied or meets on two devices.
 - **Why a load may go along.** What you carry belongs to your spirit and to no planet yet. When it goes through a gate, it is written down in one piece with the planet you arrive at. If the page closes in between, you still have it at the old one. [A test](tests/estate.cjs) closes the page after every single step, and another one lets a linked device wake up in the middle. Only two devices that both fly without a connection can each bring the same load home, because neither knows of the other.
 - **Why promises stay too.** [A promise](#how-can-two-planets-owe-each-other) is signed by a planet. Whoever trusted your café trusts the café, and must not find out from a debt that it is yours. So each planet has a book of its own, and a new planet starts without trust.
-- **Why stars and relics are yours.** You found them, and they can be found only once. They add up like a set, so having them twice changes nothing. Others never see them.
+- **Why relics are yours.** You found them, and they can be found only once. They add up like a set, so having them twice changes nothing. Others never see them.
 - **Why travel takes no time.** From the list your spirit goes with empty hands, so there is nothing to risk. With a load you first have to reach a gate. A long empty flight would be a punishment for having a second planet. It would also show the way to anyone who watches the map.
 - **Why there is room now.** Until now a planet could stand in 14 squares, always in the same spot. Now [111 squares](src/umbra/space.cljs) of the quiet rim have some 3,800 places, and the place follows from the number of the planet. Planets that already exist stay where they are.
 
@@ -385,7 +384,7 @@ Show your planet to a pilot nearby, or send your card. The one who gets it finds
 
 - **You decide who comes.** The card holds a guest key besides the address. In flight your game hands it only to pilots who were near when you showed the planet, sealed for each of them, and it tells you how many that were. Under **Journey** you can close the door to all guests, or change the lock and show the planet again to those you still want.
 - **The planet signs its own portrait.** Its [day key](#how-does-a-friend-know-that-it-is-you) signs [the picture](src/umbra/visit.cljs) together with the time. Nobody can invent one, touch one up, or pass off an old one to a friend who has seen a newer one.
-- **What stays private.** Your exact light is never sent. The glow has five steps and the size is rounded. Armour, stars, flights and the places of your relics are left out. But familiars come with the light you bring home, so whoever counts them can guess roughly how much that was in all.
+- **What stays private.** Your exact light is never sent. The glow has five steps and the size is rounded. Armour, flights and the places of your relics are left out. But familiars come with the light you bring home, so whoever counts them can guess roughly how much that was in all.
 - **A visit changes nothing.** A guest looks. They cannot take, leave or move anything, and you are not told who came.
 - **Two planets in one square stand apart.** If a friend's planet would touch another one, each guest's map moves it aside a little. Gates still lead there.
 
@@ -468,7 +467,7 @@ A signed promise cannot be taken back or denied, and the one who holds it can sh
 
 ## Roadmap
 
-A tick means that it works in v4.17 or that the tool is in this repository. Open items say how far they got.
+A tick means that it works in v4.18 or that the tool is in this repository. Open items say how far they got.
 
 **The flight**
 
@@ -490,7 +489,7 @@ A tick means that it works in v4.17 or that the tool is in this repository. Open
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 148,344 bytes free
+- [x] One HTML file under 640 KiB, 152,118 bytes free
 - [x] A build that needs only Python, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
@@ -534,7 +533,7 @@ A tick means that it works in v4.17 or that the tool is in this repository. Open
 - [ ] Try the moving code between real phones, in a dim café and in the sun. *Next. So far only a simulated camera*
 - [ ] A chain of our own. *Idea for later. With few nodes, whoever runs most of them could rewrite history, so signed promises came first*
 
-Light, relics and stars are part of the game and have no money value.
+Light and relics are part of the game and have no money value.
 
 ## Build it, change it
 
@@ -550,7 +549,7 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**148,344 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
+**152,118 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |

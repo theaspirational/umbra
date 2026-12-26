@@ -43,6 +43,7 @@ async function pair(host,guest){host('startPair()');await net.until(9000,()=>hos
  }
  assert.equal(seen.size,2);
  // The same with a load that goes along through a gate: at any moment it is in one place, and there it is whole.
+ // nextFire: a rock or a creature beside the planet would give the companion light of its own, and the sum is what counts here.
  const owned=g=>all(g).reduce((s,p)=>s+p[2],0)+g('cargo+[...others.values()].reduce((s,r)=>s+(r.p.at?r.p.at[0]:0),0)'),gated=(g,name)=>g(`travelTo([...others.values()].find(r=>r.p.name===${JSON.stringify(name)}).p.id,true)`);
  let loads=0;
  for(const [to,n] of [['One',50],['Two',70]]){
@@ -50,8 +51,8 @@ async function pair(host,guest){host('startPair()');await net.until(9000,()=>hos
   const shots=[],set=c.disk.setItem;c.disk.setItem=(k,v)=>{set(k,v);shots.push(Object.fromEntries(c.disk.m))};gated(c,to);c.disk.setItem=set;
   assert(c(`home.name==='${to}'&&cargo===${n}&&rare===8&&home.from===6&&port===0&&stage===home.n&&![...others.values()][0].p.at&&![...others.values()][0].p.from`),'it comes along');
   for(const s of shots){loads++;const x=await net.open(file,{disk:net.disk(s),online:false});assert.equal(owned(x),sum,'after a cut '+loads);assert(x(`cargo===${n}&&rare===8&&home.from===6`),'with the planet at home, whichever that is');
-   x('for(let i=0;i<9&&home.name!=="'+to+'";i++)travelTo([...others.values()].find(r=>r.p.name==="'+to+'").p.id,true);for(let i=0;i<30;i++)flight(1/30)');assert(x('cargo===0')&&owned(x)===sum,'and comes off once');net.close(x)}
-  c('for(let i=0;i<30;i++)flight(1/30)');assert(c('cargo===0&&home.from===0&&port===home.n')&&owned(c)===sum);
+   x('for(let i=0;i<9&&home.name!=="'+to+'";i++)travelTo([...others.values()].find(r=>r.p.name==="'+to+'").p.id,true);nextFire=1e9;for(let i=0;i<30;i++)flight(1/30)');assert(x('cargo===0')&&owned(x)===sum,'and comes off once');net.close(x)}
+  c('nextFire=1e9;for(let i=0;i<30;i++)flight(1/30)');assert(c('cargo===0&&home.from===0&&port===home.n')&&owned(c)===sum);
  }
  assert.equal(names(c),'One1050,Two77');c('shards=7;home.trips=1;saveShards();saveHome()');go(c,'One');c('shards=1000;saveShards();saveHome()');go(c,'Two');
  // Without room nothing moves at all, and the load neither.
@@ -89,8 +90,8 @@ async function pair(host,guest){host('startPair()');await net.until(9000,()=>hos
  console.log('PASS a new callsign after a silence, friends and doors of its own');
 
  // ---------- in files ----------
- const d=await net.open(file,{online:false});d('home.name="Uno"');earn(d,500);d('remember(5);saveRelics()');const single=JSON.parse(d('pack([...skies])'));assert.equal(single.umbra,1);
- d('makePlanet("Due")');earn(d,60);const older=d('pack([...skies])');earn(d,5);d('port=home.n');const both=d('pack([...skies])'),o=JSON.parse(both);
+ const d=await net.open(file,{online:false});d('home.name="Uno"');earn(d,500);d('remember(5);saveRelics()');const single=JSON.parse(d('packAll()'));assert.equal(single.umbra,1);
+ d('makePlanet("Due")');earn(d,60);const older=d('packAll()');earn(d,5);d('port=home.n');const both=d('packAll()'),o=JSON.parse(both);
  assert(o.umbra===2&&o.planets.map(p=>p.name).join()==='Due,Uno'&&o.keys.length===2&&new Set(o.keys.map(k=>k.g)).size===2);
  const e=await net.open(file,{online:false});earn(e,3);const own=e('home.name');await open(e,both);assert(e("!$('swap').hidden&&$('theirs').textContent.includes('and another planet')"));e('moveIn()');
  assert.equal(names(e),['Due65','Uno500',own+3].sort().join());go(e,'Uno');assert.equal(addr(e),d('addressOf(keysOf([...others.keys()][0]))'),'with its keys');
@@ -99,7 +100,7 @@ async function pair(host,guest){host('startPair()');await net.until(9000,()=>hos
  // One planet for somebody else says nothing about the rest.
  go(d,'Uno');d(`filePlanet('${'0'.repeat(51)}g','Pal',0)`);go(d,'Due');const one=d('packHome()'),q=JSON.parse(one);
  assert(q.umbra===1&&q.planets.length===1&&q.friends.length===0&&q.relics.length===0&&q.stars.length===0);
- for(const s of ['Uno','Pal',d('[...others.keys()][0]'),d('localStorage.getItem("'+ROOT+'maker")')])assert(!one.includes(s),s);
+ for(const s of ['"Uno"','"Pal"',d('[...others.keys()][0]'),d('localStorage.getItem("'+ROOT+'maker")')])assert(!one.includes(s),s);
  const forge=change=>{const x=JSON.parse(both);delete x.sum;change(x);return d('o=>JSON.stringify({...o,sum:sumOf(o)})')(x)},before=names(e);
  for(const bad of [forge(x=>{x.planets.pop()}),forge(x=>{x.planets[1]=x.planets[0]}),forge(x=>{x.planets[1].n=9999}),both.replace('"shards":500','"shards":900')]){await open(e,bad);assert(e("$('carried').textContent.includes('Nothing has changed')&&!offer"));assert.equal(names(e),before)}
  await open(e,forge(x=>{delete x.counts[0].v;x.keys[1]=7;x.friends[1]='x'}));e('offer&&moveIn()');assert.equal(e('others.size'),2);
@@ -134,7 +135,7 @@ async function pair(host,guest){host('startPair()');await net.until(9000,()=>hos
  // A load that goes from planet to planet is on one device and on one planet, whoever flies next.
  {const X=await net.open(file),Y=await net.open(file,{kind:'laptop'});X('home.name="Aa"');earn(X,100);X('makePlanet("Bb")');earn(X,20);await pair(X,Y);Y("offer&&$('take').onclick()");
   const agree=async w=>net.until(25000,()=>[X,Y].every(g=>names(g)===w)&&X('home.id+estateMark()')===Y('home.id+estateMark()'),w+' but '+[X,Y].map(names));await agree('Aa100,Bb20');
-  const loads=g=>g('cargo+[...others.values()].reduce((s,r)=>s+(r.p.at?r.p.at[0]:0),0)'),fly1=g=>g('for(let i=0;i<30;i++)flight(1/30)');
+  const loads=g=>g('cargo+[...others.values()].reduce((s,r)=>s+(r.p.at?r.p.at[0]:0),0)'),fly1=g=>g('nextFire=1e9;for(let i=0;i<30;i++)flight(1/30)');
   X('takeTurn()');await net.pass(2500);
   for(const [to,shut,w] of [['Aa',false,'Aa150,Bb20'],['Bb',true,'Aa150,Bb70']]){
    X('port=0;moved=true;sector(tile(-6,2));resetFlight(0,0);cargo=50;saveHome()');await net.pass(12000);assert(Y('resting()&&cargo===50'),'the other one knows of the load');
@@ -154,7 +155,7 @@ async function pair(host,guest){host('startPair()');await net.until(9000,()=>hos
   D('makePlanet("Due")');const due=me(D);assert(due!==uno&&D('rowsKept().length')===0,'a new planet owes nothing');assert.equal(row(B,D).owes,0);
   trust(B,D,10);give(D,B,4);swap(D,B);assert.deepEqual([row(D,B).owes,row(B,D).ok],[-4,4]);
   const D2=await net.open(file,{disk:D.disk});net.close(D);assert.equal(row(D2,B).owes,-4);go(D2,'Uno');assert.deepEqual([row(D2,B).owes,me(D2)],[-3,uno]);
-  const E=await net.open(file);await open(E,D2('pack([...skies])'));E('offer&&moveIn()');for(const [n,x] of [['Uno',-3],['Due',-4]]){if(E('home.name')!==n)go(E,n);assert.equal(row(E,B).owes,x,'in a file with several planets')}
+  const E=await net.open(file);await open(E,D2('packAll()'));E('offer&&moveIn()');for(const [n,x] of [['Uno',-3],['Due',-4]]){if(E('home.name')!==n)go(E,n);assert.equal(row(E,B).owes,x,'in a file with several planets')}
   const F=await net.open(file);await open(F,D2('packHome()'));F('offer&&moveIn()');assert.equal(row(F,B).owes,-3);assert(!D2('packHome()').includes(due),'one planet says nothing of the other debt');
   // Two linked devices: what one promises for a planet that waits on the other gets there, and both lines count.
   net.close(E);net.close(F);const M=await net.open(file,{kind:'laptop'});await pair(D2,M);M("offer&&$('take').onclick()");

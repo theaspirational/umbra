@@ -27,7 +27,7 @@
 ;; ---------- the flight ----------
 (def world-offset js/OFFSET)
 (defonce me #js {:x 0 :y 0 :vx 0 :vy 0 :a -0.58 :boost false :energy 1 :trail #js []})
-(defonce wisp #js {:x 0 :y 0 :sector 0 :next 0 :star nil :dx 36 :dy -24 :vx 0 :vy 0}) ; the familiar
+(defonce wisp #js {:x 0 :y 0 :dx 36 :dy -24 :vx 0 :vy 0}) ; the familiar
 (defonce stage 1)                 ; the square the spirit is in
 (defonce age 0)                   ; seconds of flight since the start
 (defonce clock 0)                 ; time of this frame, in milliseconds
@@ -135,7 +135,7 @@
 ;; ---------- linked devices ----------
 (defonce link nil)                ; the secret and the counters
 (defonce gone false)              ; a newer window of this game goes on instead
-(defonce queue (js/Set.))         ; squares whose stars the other devices should hear of
+(defonce queue (js/Set.))         ; squares the other devices should hear of
 
 (defn resting? "Another device or window flies now." []
   (or gone

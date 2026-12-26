@@ -2,18 +2,16 @@
 (ns umbra.paint.spirit
   "A spirit with its wings, trail, armour and companion, and the tail of light."
   (:refer-clojure :exclude [min max])
-  (:require [umbra.base :refer [T ice gold white clamp digits16 meters]]
+  (:require [umbra.base :refer [T ice gold white clamp meters]]
             [umbra.belt :refer [belt]]
-            [umbra.canvas :refer [flare arc ellipse label diamond fill! stroke! glitter] :refer-macros [saved at path]]
+            [umbra.canvas :refer [flare arc ellipse label diamond fill! stroke!] :refer-macros [saved at path]]
             [umbra.crew :refer [skill]]
-            [umbra.familiar :as familiar :refer [cells-around prepare-field spark spark-time]]
             [umbra.flight :refer [record]]
-            [umbra.lang :refer [min max cos sin sqrt atan2 ceil each *!]]
+            [umbra.lang :refer [min max cos sin atan2 ceil each *!]]
             [umbra.pour :refer [hang smooth]]
             [umbra.rules :refer [familiar-law]]
-            [umbra.sky :refer [skies lit? lit-count]]
-            [umbra.space :refer [distance near sx sy edge zone lights at-home adrift]]
-            [umbra.state :refer [c W H me wisp home stage age moved visible low compact less-motion scale view-scale map-mix cx cy
+            [umbra.space :refer [distance near sx sy edge at-home adrift]]
+            [umbra.state :refer [c W H me wisp home stage age moved visible compact less-motion scale view-scale map-mix
                                  vital shade hunters flown track cargo rare]]))
 
 ;; ---------- armour and health ----------
@@ -59,14 +57,7 @@
         (.quadraticCurveTo -17 (* wing h 0.3) 3 0))
       (fill! (str color "6e")))))
 
-(defn- companion "The familiar, and the thread to the star it is waking." [w self x y size]
-  (when-let [star (and self (.-star wisp))]
-    (let [a (sx (.-x star)) b (sy (.-y star))]
-      (saved
-       (*! (.-globalAlpha c) (* 0.36 (clamp (* (+ (- age (.-next wisp)) 0.24) 5) 0 1)))
-       (doto c (.beginPath) (.moveTo x y) (.quadraticCurveTo (/ (+ a x) 2) (- (/ (+ b y) 2) 14) a b))
-       (stroke! gold 0.75)
-       (flare a b 7 gold 0.58))))
+(defn- companion "The familiar." [x y size]
   (at [x y (* 0.3 (sin (* age 1.6))) size]
       (flare 0 0 35 gold 0.95)
       (let [h (+ 8 (* 2.4 (sin (* age 3.3))))]
@@ -105,7 +96,7 @@
             (when (pos? close)
               (saved
                (*! (.-globalAlpha c) close)
-               (companion w self (sx (.-x w)) (sy (.-y w)) size)))))))))
+               (companion (sx (.-x w)) (sy (.-y w)) size)))))))))
 
 (defn dawn "The first two seconds: the spirit alone in the dark." []
   (when-not (or less-motion (>= age 2.1) moved (not= visible "") (adrift) (> map-mix 0.1))
@@ -187,46 +178,3 @@
           (arc (sx (.-x me)) (sy (.-y me)) (* reach view-scale) nil (str gold "30") 1))
         (spirit h false)
         (draw-loot h)))))
-
-;; ---------- the stars it wakes ----------
-(defn constellations "The stars of this square, and a web between neighbours that are awake." []
-  (when (not= (.-sector wisp) stage) (prepare-field))
-  (let [sky (.get skies stage)
-        color (lights (zone stage))
-        z view-scale
-        t0 (near 560 1300)
-        crowd (or low (< t0 1) (> (or (.get lit-count stage) 0) 650))
-        thread (clamp (- (* t0 2) 1) 0 1)
-        web #js []]
-    (saved
-     (set! (.-globalAlpha c) (near 200 340))
-     (cells-around
-      cx cy (/ (+ (* W 0.5) 16) z) (/ (+ (* H 0.62) 16) z)
-      (fn [p]
-        (let [x (sx (.-x p)) y (sy (.-y p)) i (.-i p)]
-          (when-not (or (< x -24) (> x (+ W 24)) (< y -24) (> y (+ H 24)))
-            (cond
-              (not (lit? sky i)) (when (and (pos? t0) (< (distance p me) 234)) (arc x y 0.9 "#ffe5b51b"))
-              (zero? t0) (do (set! (.-fillStyle c) color) (.fillRect c (- x 1) (- y 1) 2 2))
-              :else
-              (let [tie (fn [j]
-                          (when (and (>= j 0) (lit? sky j))
-                            (let [q (aget familiar/field j)]
-                              (when (< (distance q p) 93) (.push web x y (sx (.-x q)) (sy (.-y q)))))))
-                    t (if (identical? p spark) (max 0 (- 1 (* (- age spark-time) 1.4))) 0)]
-                (when (pos? thread) (tie (dec i)) (tie (- i 64)))
-                (when (and (pos? t) (not less-motion)) (arc x y (+ 4 (* 42 (- 1 t))) nil (str color "81") 1.3))
-                (if (and crowd (or (pos? (js-mod i 3)) (< t0 1)))
-                  (let [s (+ 2 (* 1.2 t0))]
-                    (set! (.-fillStyle c) color)
-                    (.fillRect c (- x (/ s 2)) (- y (/ s 2)) s s)
-                    (when (zero? (js-mod i 3)) (flare x y 10 color t0)))
-                  (glitter c x y (+ 5.2 (* 1.25 (sin (+ i (* age 2)))) (* t 23)) color))))))))
-     ;; One stroke for the whole web costs far less than one per thread.
-     (.beginPath c)
-     (loop [i 0]
-       (when (< i (alength web))
-         (.moveTo c (aget web i) (aget web (+ i 1)))
-         (.lineTo c (aget web (+ i 2)) (aget web (+ i 3)))
-         (recur (+ i 4))))
-     (stroke! (str color (digits16 (* 97 thread))) 0.85))))

@@ -19,7 +19,7 @@
 (defn sector [n] (sets! stage n, map-open false))
 (defn reset-flight "A fresh start at this place of the square." [x y]
   (sets! ring-now -1, voyage nil, track #js [], hunters #js [], gatherers #js [], bounty nil, rays #js [], pending-gate 0, target nil, cx x, cy y)
-  (set! (.-sector wisp) 0)
   (put! me x x, y y, vx 0, vy 0)
+  (put! wisp x (+ x 36), y (- y 24), dx 36, dy -24, vx 0, vy 0)
   (set! (.. me -trail -length) 0))
 (defn arrive "To a square and a place in it." [n x y] (sector n) (reset-flight x y))

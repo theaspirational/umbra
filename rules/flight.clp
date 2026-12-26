@@ -21,7 +21,6 @@
   (flight (cruise 248) (boost 660) (drain 0.287) (recover 0.18))
   (familiar (task mine) (reach 321) (pause 0.29))
   (familiar (task tend) (reach 147) (pause 0.83))
-  (familiar (task wake) (reach 137) (pause 0.55))
   (familiar (task fight) (reach 330) (pause 0.3))
   (pull (of light) (reach 163))
   (pull (of stolen) (reach 420))
