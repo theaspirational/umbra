@@ -55,7 +55,7 @@ section button:disabled{opacity:.58;cursor:default}
 #mightList button{grid-area:1/2/4;min-width:84px}
 #mightList .sure{background:#5b1f1a;border-color:#ff8a6a}
 #mightList .ask{grid-column:1/3;color:#ffd9cf;font-size:14px;line-height:1.45;border:1px solid #ff8a6a88;border-radius:11px;padding:10px 12px;margin-top:6px}
-#shareOut{width:100%;margin-bottom:10px}
+#hire,#shareOut{width:100%;margin-bottom:10px}
 #collection span{text-align:right}
 #close{position:sticky;float:right;top:0;z-index:1;margin:-8px -9px 0 8px;padding:0;width:36px;height:36px;min-height:36px;border-radius:50%;font-weight:400;font-size:22px}
 header{font:bold 11px ui-monospace,monospace;letter-spacing:2px;color:#ffbe71;margin:5px 0 14px}
@@ -182,9 +182,11 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <h2>Familiars</h2>
 <p><b id="crewCount"></b><br><span id="crewNote" role="status"></span></p>
 <p id="waveNote" hidden></p>
+<button id="hire" class="go"></button>
+<p id="purse" role="status"></p>
 <div id="teams"></div>
 <button id="shareOut">Share out everybody who waits</button>
-<small>Light you bring home ripens the planet, and more familiars come to live there. They cost nothing, and you can change their jobs before every flight. Light at home may also draw a wave of rocks or moths, and then every team has its part in holding it off.</small>
+<small>A familiar costs light, and each one a little more than the one before. It stays yours, and changing jobs is free, before every flight. Light at home may also draw a wave of rocks or moths, and then every team has its part in holding it off.</small>
 </div>
 <div id="strengths" hidden>
 <h2>Call a wave</h2>
@@ -339,13 +341,13 @@ select{font:600 16px system-ui;padding:8px 10px;color:#f5fbff;background:#16263a
 <span>↗</span><div><b>Tap to fly</b><small>Tap your spirit to stop. Hold the double arrow to go faster.</small></div>
 <span>⤢</span><div><b>Drag to look, pinch to zoom</b><small>With one finger: double tap, hold and slide. With a mouse: the wheel.</small></div>
 <span>◆</span><div><b>Rocks and creatures hold light</b><small>Your familiar gets it out. The light follows you as a tail.</small></div>
-<span>⌂</span><div><b>Bring it home</b><small>Only there it is yours. Your planet grows, and more familiars come to live around it.</small></div>
+<span>⌂</span><div><b>Bring it home</b><small>Only there it is yours. Your planet grows, and the light buys familiars and armour.</small></div>
 <span>▲</span><div><b>Raiders take a part of the tail</b><small>Get away from them, or lead them home to your guards.</small></div>
 <span>◉</span><div><b>The sun has more light, and heat</b><small>Turn back to the dark when your glow fades. Armour lets you closer.</small></div>
 </div>
 <details><summary>More to find</summary>
 <div class="steps">
-<span>∴</span><div><b>Familiars</b><small>At home, choose who does what. Guards shoot, couriers carry light, lamplighters keep raiders away, gardeners fill the home square, weavers give shade.</small></div>
+<span>∴</span><div><b>Familiars</b><small>At home, light brings new ones, and you choose who does what. Guards shoot, couriers carry light, lamplighters keep raiders away, gardeners fill the home square, weavers give shade.</small></div>
 <span>☄</span><div><b>Waves</b><small>Light that comes home may draw a shower of rocks, or moths that drink light. Guards shoot them, lamps slow them, the weavers' veil takes hits, gardeners hold the light in the ground, couriers fetch what was knocked loose. Help them, or fly on: only a small part of the light at home is at stake. At home you can also call a wave yourself and choose how strong it comes. Then your spirit shoots, and more is at stake, as the page says before you begin.</small></div>
 <span>✧</span><div><b>Gatherers</b><small>They want the light out there, never yours. Now and then a place turns golden and holds three times as much. The arrow shows how far, thin lines show who is on the way. Race them, leave it, or tap a gatherer and fly along. Near people, computer pilots make room.</small></div>
 <span>◎</span><div><b>Gates</b><small>Every square has one. Tap the bright ring to go to any planet of yours, or to a friend who let you in, with all the light you carry. To another gate, by its number, you go with empty hands.</small></div>

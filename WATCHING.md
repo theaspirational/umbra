@@ -20,7 +20,7 @@ If they ask you something, ask back: **"What would you try?"** Help only if noth
 | --- | --- | --- |
 | First 10 seconds | They tap beside the planet and fly | Where do they tap first? Do they know which of the lights they are? |
 | First minute | They find light and take it home | Do they see the tail? Do they find the house by themselves? |
-| First return | They see the planet grow and give the new familiar a job | Do they read the page, or tap the first plus? |
+| First return | They see the planet grow, buy a familiar and give it a job | Do they find the button, and do they see that it cost light? |
 | Two to four minutes | They zoom out and see where they are | Do they say something when the sun appears? |
 | The first raider | They hold the double arrow, or lead it home | Is it exciting or unfair? Do they know what was taken? |
 | Up to ten minutes | They choose where to fly next | What do they want? Do they still want it after a loss? |

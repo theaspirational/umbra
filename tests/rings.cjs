@@ -72,14 +72,24 @@ console.log('PASS load, a number that stays shut, resumed flight and delivery');
 }
 console.log('PASS through a gate to the own planet with a load');
 
-// Every load ripens the planet, and familiars come to live there. They cost nothing.
+// Familiars come for light and for nothing else. Each costs a little more than the one before.
 const c=start(),rule=(...facts)=>c('decide(...'+JSON.stringify(facts)+')');
 c('settle();belts.set(home.n,Object.assign([],{h:habitat(home.n)}))'); // a rock at the door would deliver itself
 assert(c('home.crew.guard===1&&crewTotal()===1&&idleCount()===0'),'the first guard comes with the planet');
-c('shards=8');fly(c,9);assert(c('crewTotal()===1'));c('shards=9');fly(c,9);assert(c('crewTotal()===2&&idleCount()===1&&shards===9'));
+c('shards=8');fly(c,9);assert(c('!recruit()&&crewTotal()===1&&shards===8'));c('shards=9');fly(c,9);
+assert(c('crewTotal()===1&&nextPrice()===9&&recruit()&&crewTotal()===2&&idleCount()===1&&shards===0&&home.spent===9&&wealth()===9'),'none comes by itself, and what is spent stays on the planet');
+c('shards=99;home.siege={l:2}');assert(c('!recruit()&&crewTotal()===2&&shards===99'),'not while light is at stake');c('home.siege=null');
+c('me.x+=9e3;port=0');assert(c('!recruit()&&shards===99'),'and only at home');c('enterHome();shards=0');
 c('employ("courier",1);employ("weaver",1);employ("gardener",-1)');assert(c('home.crew.courier===1&&!home.crew.weaver&&!home.crew.gardener&&!idleCount()'),'nobody works twice');
 c('employ("courier",-1);belts.set(home.n,Object.assign([],{h:habitat(home.n)}));employ("weaver",1)');fly(c,3);assert(c('shade===skill("weaver")&&shade>0'));
-c('belts.set(home.n,Object.assign([],{h:habitat(home.n)}));shards=home.shown=1e5');fly(c,40);assert(c('crewTotal()===61&&idleCount()===59'));
+c('belts.set(home.n,Object.assign([],{h:habitat(home.n)}));shards=home.shown=1e5');fly(c,9);assert(c('crewTotal()===2'));
+{const paid=[9];while(c('nextPrice()')){const was=c('shards'),price=c('nextPrice()');assert(c('recruit()')&&c('shards')===was-price);paid.push(price)}
+ assert(c('crewTotal()===61&&idleCount()===59&&!recruit()'));assert(paid.length===60&&paid.every((p,i)=>!i||p>paid[i-1])&&paid[59]===97);
+ const all=paid.reduce((a,b)=>a+b,0);assert(Math.abs(all-3180)<=30,'as much light as brought them until 4.20: '+all)}
+// A planet of an older version keeps what it has, and gets what it had earned, once.
+{const p=s=>JSON.parse(c(`JSON.stringify(planetOf(${s}))`)),was=p('{n:home.n,used:3,shards:20,spent:39,crew:{guard:4}}');
+ assert.deepEqual([was.used,was.shards,was.crew.guard,was.shop],[5,20,4,1],'59 light had earned five');
+ assert.equal(p(JSON.stringify({...was,shards:900})).used,5,'after that light buys them');assert.equal(p('{n:home.n,used:40,shards:5}').used,40)}
 c('shareOut()');assert(c('!idleCount()&&jobs.every(j=>crewSize(j)>=12)'));
 for(const job of c('jobs')){let was=0;for(let n=1;n<=61;n++){const p=c(`powerOf("${job}",${n})`);assert(p>was&&p<3e3);was=p}assert(c(`powerOf("${job}",0)`)===0)}
 // Things that grew until 4.4 stay, and each of their levels is a familiar with a job.
@@ -225,7 +235,7 @@ f('homeView()');fly(f,3);
 stamp+=9000;f('press(500,300)');stamp+=400;f('press(503,302,[503,330],[503,420])');assert(f('depth===0&&loose'),'too late for a zoom');
 f('homeView();brakeFlight()');fly(f,3);
 // At home a tap waits, so a zoom slide opens nothing.
-const e=start();e('settle();home.trips=1;shards=home.shown=99');fly(e,3);
+const e=start();e('settle();home.trips=1;shards=home.shown=99;recruit()');fly(e,3);
 e('function press(x,y,...path){let t=(fn,x,y)=>fn({type:"pointerup",pointerId:1,clientX:x,clientY:y,button:0});t(startTouch,x,y);for(let p of path)t(moveTouch,...p);t(endTouch,...(path.at(-1)||[x,y]))}');
 const ring=e('(()=>{let p=planetAt(stage),r=radius()+30;return [sx(p.x-r*cos(.36)),sy(p.y-r*sin(.36))]})()'); // where familiars pass
 const tapRing=(...more)=>e(`press(${ring[0]},${ring[1]}${more.map(p=>`,[${p}]`).join("")})`);
@@ -279,7 +289,7 @@ console.log('PASS Home leaves the view alone, and boost is there from afar');
  put(500);assert.equal(shown(),'crew');g('panel("crew")');assert(g('$("crewNote").textContent').includes('job'));const n=g('home.crew.guard');g('employ("guard",1);panel()');assert.equal(g('home.crew.guard'),n+1,'a job on the spot');
  put(540);assert.equal(shown(),'nest');g('panel("crew")');assert(g('$("crewNote").textContent').includes('beside your planet'));g('panel()');put(500,30);assert.equal(shown(),'nest','a load has still to come home');
  // Somebody who has no familiars yet keeps the way home, and the planet itself takes the spirit in as ever.
- g('home.used=0;home.crew={guard:1};home.shown=0');put(500);assert.equal(shown(),'nest');g('home.used=9;home.shown=600');
+ g('home.used=0;home.crew={guard:1};home.shown=shards=0');put(500);assert.equal(shown(),'nest');g('shards=9');put(500);assert.equal(shown(),'crew','nine light are enough for the first');g('home.used=9;home.shown=600');
  g('cargo=0;homeView();enterHome()')}}
 console.log('PASS the familiars take the place of Home beside the own planet');
 

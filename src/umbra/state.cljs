@@ -114,7 +114,6 @@
 (defonce runner nil)              ; the courier on its way, in metres from the sun
 (defonce bolts #js [])            ; shots of the guards
 (defonce along 0)                 ; 0 while the escort is in its orbit, 1 when it is beside the spirit
-(defonce came-at -9)              ; when the last familiar arrived
 (defonce snug false)              ; the view came close to the planet the spirit rests at
 (defonce guest nil)               ; the planet of somebody else that the spirit rests at, see neighbours.cljs
 
