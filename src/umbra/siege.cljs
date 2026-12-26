@@ -12,7 +12,7 @@
   brings moths of her own, and a comet carries a gift."
   (:refer-clojure :exclude [min max abs])
   (:require [umbra.base :refer [T]]
-            [umbra.battle :as battle :refer [gunner helpers shooter place-gunner volley drip feed drop-ember drift-embers foe-of boon-worth dart-hits
+            [umbra.battle :as battle :refer [gunner helpers shooter place-gunner volley drip take-spark drop-ember drift-embers foe-of boon-worth dart-hits
                                              flash-at set-off]]
             [umbra.crew :refer [jobs crew-total crew-size astray idle-count]]
             [umbra.cues :refer [learned learn!]]
@@ -177,7 +177,7 @@
   (say-line (case kind "fan" "Three darts at once" "hush" "They all slow down" "mend" "The heart mends" "") 2))
 (defn- caught [kind]
   (if (= kind "spark")
-    (do (feed 1) (bell ([988 1175 1319 1480 1760] (js-mod (floor (.-charge gunner)) 5)) 0.12))
+    (do (take-spark 1) (bell ([988 1175 1319 1480 1760] (js-mod (floor (.-charge gunner)) 5)) 0.12))
     (boon! kind)))
 
 (defn wound "So many hits on one of a called wave. The last one breaks it." [q n]
@@ -270,7 +270,7 @@
       (-! in-hand 1)
       (.splice embers (.indexOf embers e) 1)
       (.push fetches #js {:x (.-x e) :y (.-y e) :t age})
-      (feed 1)))
+      (take-spark 1)))
   (each-back [f fetches i] (when (> (- age (.-t f)) 0.3) (.splice fetches i 1))))
 
 ;; ---------- one step ----------

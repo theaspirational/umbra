@@ -77,7 +77,7 @@
 (defn charge! "So many sparks more." [s n] (set! (.-charge s) (min (:sparks (burst-law)) (+ (.-charge s) n))))
 (defn drip "A burst comes back by itself, only slowly." [dt]
   (let [n (* dt (:drip (burst-law)))] (each-gunner #(charge! % n))))
-(defn feed "A spark is caught. It is for everybody who fights here, so nobody has to race a friend for it." [n]
+(defn take-spark "A spark is caught. It is for everybody who fights here, so nobody has to race a friend for it." [n]
   (each-gunner #(charge! % n)))
 
 (defn drop-ember [q kind n]

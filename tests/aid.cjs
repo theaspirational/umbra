@@ -46,11 +46,13 @@ const fly=(B,A)=>B(`goThere(looks.get('${addr(A)}'));0`);
  // Every byte of a frame may be anything: it is read or dropped, never thrown at the player.
  {const good=[...A('wave?frame(null):new Uint8Array(0)')];let s=7;const u=()=>(s=s*48271%2147483647)/2147483647;
   for(let i=0;i<400&&good.length;i++){const b=[...good];for(let k=0;k<1+u()*6;k++)b[Math.floor(u()*b.length)]=Math.floor(u()*256);b[0]=3;for(let k=0;k<4;k++)b[6+k]=k?Math.floor(u()*256):1;B(`hearBattle('${addr(A)}',Uint8Array.from(${JSON.stringify(b)}));flight(.03);waveLine();0`)}
-  assert(Number.isFinite(B('me.x'))&&B('shards===0'))}
+  assert(Number.isFinite(B('me.x'))&&B('shards===0'))
+  // The numbers of the false frames are ahead of the true ones. Whom that makes deaf hears again after some seconds.
+  await both(6500,A,B)}
  console.log('PASS false words cost the owner nothing and the guest nothing');
 
  // ---------- the end ----------
- for(let i=0;i<20&&A('!!wave');i++){A('wave.heart=home.siege.h=1;invaders.length=0;invaders.push({...{kind:"rock",a:0,d:60,x:60,y:0,hp:1,cap:1,i:1,state:0,speed:88,slow:0,called:true}})');await both(240,A,B)}
+ for(let i=0;i<20&&A('!!wave');i++){A('veil=0;wave.heart=home.siege.h=1;invaders.length=0;invaders.push({...{kind:"rock",a:0,d:60,x:60,y:0,hp:1e6,cap:1e6,i:1,state:0,speed:88,slow:0,called:true}})');await both(240,A,B)}
  assert(A('!wave')&&A('shards')===330,'lost: a third, and it is the owner who says so: '+A('shards'));await both(2500,A,B);
  assert(B('!aided'));assert.equal(B('cargo'),0,'no thanks for a wave that is lost');assert.equal(A('helpers.size'),0);
  // Held: the friend gets light of their own, once.
