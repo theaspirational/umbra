@@ -371,6 +371,24 @@ class Trip:
         self.picture(w, '16-wave-over')
         w.game("((k)=>{[home.used,home.shown,home.spent,home.crew,home.fends,home.held,shards]=k;belts.clear();enterHome();return 1})("+was+")")
 
+    def homecoming(self, w):
+        """A long tail passes over to the planet: counted at once, seen for a few seconds, and the view stays put."""
+        frame = """(()=>{const a=[];with(umbraDoor){for(let i=0;i<40;i++){const t=performance.now();for(let k=0;k<2;k++)flight(1/120);world();hud();a.push(performance.now()-t)}}a.sort((x,y)=>x-y);return [a[20],a[38]].map(v=>v.toFixed(1)).join(' / ')})()"""
+        was = w.game("JSON.stringify([home.used,home.shown,home.spent,home.crew,home.trips,shards])")
+        # On the way in the companion may still catch a few pieces more.
+        w.game("(home.used=60,home.shown=600,home.spent=0,shards=600,home.trips=1,hunters.length=0,drops.length=0,enterHome(),1)")
+        w.js("""(()=>{with(Math)with(umbraDoor){port=0;moved=true;const p=away();me.x=p.x-560;me.y=p.y-420;track=Array.from({length:125},(_,i)=>({x:me.x-10*(125-i),y:me.y-8*(125-i)}));cargo=200;rare=66;flown=56;homeView(true);headHome()}return 1})()""")
+        w.wait('!cargo', 'the load at home', 30)
+        assert w.game('shards>=800&&pours.length===1&&pours[0].load===shards-600&&inAir()>150&&home.shown<650'), w.game('JSON.stringify([shards,pours.length,inAir(),home.shown])')
+        time.sleep(.9)
+        self.picture(w, '17-homecoming')
+        self.tell('frame 17-homecoming', f'{w.js(frame)} ms of work while the tail comes down (middle / slowest 5%)')
+        w.wait('!pours.length&&port', 'the last light down', 60)
+        time.sleep(1)
+        assert w.game('home.shown===wealth()&&viewScale<=Math.max(scale,1e-9)*1.001&&depth===0&&written()===1'), w.game('JSON.stringify([home.shown,viewScale,scale,depth,written()])')
+        self.picture(w, '18-home-again')
+        w.game("((k)=>{[home.used,home.shown,home.spent,home.crew,home.trips,shards]=k;belts.clear();enterHome();return 1})("+was+")")
+
     def fingers(self, w):
         w.game('(panel(),port=0,moved=true,hunters.length=0,cargo=0,sector(tile(-6,3)),resetFlight(0,0),homeView(true),target=null,1)')
         wide, high = w.js('[innerWidth,innerHeight]')
@@ -656,13 +674,13 @@ def play(make, name, folder, only=''):
     trip = Trip(make, f'http://127.0.0.1:{server.server_port}/', wire, folder, name)
     began = time.monotonic()
     w = make(True)
-    alone = {'start': trip.begin, 'a new player': trip.newcomer, 'pages': trip.pages, 'scenes': trip.scenes, 'a wave': trip.wave,
+    alone = {'start': trip.begin, 'a new player': trip.newcomer, 'pages': trip.pages, 'scenes': trip.scenes, 'a wave': trip.wave, 'a homecoming': trip.homecoming,
              'fingers': trip.fingers, 'sound': trip.sound, 'keys': trip.keys, 'after a reload': trip.keeping, 'a second planet': trip.second_planet,
              'files': trip.files, 'camera': trip.camera}
     if name == 'iphone':
         # Its finger comes and goes seconds late, and next to it the Mac has no strength left for a friend's window.
-        alone = {k: alone[k] for k in ('start', 'scenes', 'a wave', 'sound', 'keys', 'after a reload', 'a second planet', 'files', 'camera')}
-        only = only or 'start scenes a wave sound keys after a reload a second planet files camera'
+        alone = {k: alone[k] for k in ('start', 'scenes', 'a wave', 'a homecoming', 'sound', 'keys', 'after a reload', 'a second planet', 'files', 'camera')}
+        only = only or 'start scenes a wave a homecoming sound keys after a reload a second planet files camera'
     for title, f in alone.items():
         if not only or title in only or title == 'start':
             trip.part(title, f, w)

@@ -16,7 +16,7 @@
             [umbra.sky :refer [moons relic]]
             [umbra.sound :refer [bell say-line]]
             [umbra.space :refer [distance span cols rows inside gx gy planet-at place-of waygate radius shut-by fit-home middle hub-lift]]
-            [umbra.state :refer [H me home others stage shards cargo port guest homing target moved voyage pilots shots light
+            [umbra.state :refer [H me home others stage shards cargo port guest snug homing target moved voyage pilots shots light
                                  cx cy cent-y view-scale map-mix gone]]))
 
 (defn glow-of "Five steps from dark to bright. More would tell how much light is there." [light] (round (* 4 (min 1 (/ light 900)))))
@@ -141,7 +141,7 @@
     (arrive (.-n l) (.-x p) (.-y p)))
   (put! me a -0.9)
   (home-view)
-  (sets! port 0, guest l, moved true, shots #js [], light 0.6)
+  (sets! port 0, guest l, snug true, moved true, shots #js [], light 0.6)
   (sets! view-scale (fit-home (.-r l)), map-mix 0)
   (set! cent-y (middle view-scale))
   (sets! cx (.-x l), cy (+ (.-y l) (/ (+ (- cent-y (/ H 2)) (hub-lift)) view-scale)))
@@ -161,7 +161,7 @@
                (.find (arr (.values looks)) #(and (= (.-n %) stage) (< (distance me %) (+ (.-r %) 108)))))]
     (set! guest (or near nil))
     (when near
-      (when-not (and was (= (.-a was) (.-a near))) (bell 392 1.4) (bell 587 1.6 0.1))
+      (when-not (and was (= (.-a was) (.-a near))) (set! snug false) (bell 392 1.4) (bell 587 1.6 0.1))
       (when (< (distance me near) (+ (.-r near) 64))
         (let [m (berth near) k (- 1 (exp (* (- dt) 0.9)))]
           (+! (.-x me) (* (- (.-x m) (.-x me)) k))

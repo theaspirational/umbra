@@ -7,6 +7,7 @@
             [umbra.rules :refer [remembered suns]]
             [umbra.space :refer [span gx gy planet-at free middle mix-at lens-scale whole deepest fit-home hub-lift docked]]
             [umbra.state :refer [canvas c W H dpr portrait compact low scale me stage target port guest
+                                 snug
                                  cx cy cent-x cent-y view-scale map-open map-mix depth want loose rejoin pan-x pan-y dragged touches weather]]))
 
 (defn resize []
@@ -28,6 +29,10 @@
   ([snap]
    (sets! depth 0, want 0, pan-x 0, pan-y 0, map-open false, loose false, rejoin false)
    (when snap (sets! cx (.-x me), cy (.-y me), view-scale scale, map-mix 0))))
+
+(defn find-spirit "Back to the spirit from wherever the view is, and close to the planet it rests at." []
+  (home-view)
+  (when (docked) (set! snug true)))
 
 (defn- far-edge "Steps from the first sun to the furthest edge of any other, across and down." []
   (remembered "edge" (fn [] (let [most (fn [f] (reduce #(max %1 (+ 0.9 (abs (f %2)) (.-reach %2))) 9.5 suns))]
@@ -61,7 +66,7 @@
        (or drag (and (pos? depth) (<= v 0.025) far)) (set! loose true))
      (sets! rejoin false, depth v)
      (when (and (not loose) (<= (abs v) 0.025))
-       (if (docked) (set! depth 0.03) (home-view)))
+       (if (and (docked) snug) (set! depth 0.03) (home-view)))
      (set! want v)
      (when (or loose (not (zero? depth)))
        (set! map-open (> (abs depth) 0.025))
@@ -82,7 +87,8 @@
         old view-scale
         hub (when-not (free) (if (pos? port) (planet-at port) guest))
         z (cond (or loose (not (zero? depth))) (lens-scale)
-                hub (if (pos? port) (fit-home) (fit-home (.-r guest)))
+                ;; Nobody is pulled closer to a planet by flying there. The view only opens, if the planet needs it.
+                hub (let [fit (if (pos? port) (fit-home) (fit-home (.-r guest)))] (if snug fit (min scale fit)))
                 ;; In the dark the view opens, for what comes along comes fast.
                 :else (* scale (if (.-boost me) 0.83 1) (- 1 (* 0.5 (.-wind weather)))))]
     (set! view-scale (exp (+ (* (log (max old 0.0001)) (- 1 k)) (* (log z) k))))
@@ -96,6 +102,7 @@
           gap (- (/ 1 z) (/ 1 old))
           stick (cond (and (free) (> (abs gap) (* 1e-9 (abs (/ 1 z))))) (- 1 (/ (- (/ 1 z) (/ 1 view-scale)) gap))
                       (or (free) (not (zero? depth))) k
+                      hub (- 1 (exp (* (- dt) (if snug 7 2.4)))) ; from the spirit over to the planet, without a jerk
                       :else (- 1 (exp (* (- dt) (if (< view-scale (* scale 0.8)) 27 7)))))]
       (+! cx (* (- a cx) stick))
       (+! cy (* (- b cy) stick)))))
