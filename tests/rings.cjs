@@ -54,7 +54,7 @@ const kept=a('shards');
 console.log('PASS load, a number that stays shut, resumed flight and delivery');
 
 // Any gate leads home, with the load. It comes off there as after a flight, once.
-{const box=shelf(),h=start(box);h('settle();home.trips=5;belts.clear();nextFire=1e9');const n=h('home.n');
+{const box=shelf(),h=start(box);h('settle();home.trips=5;belts.clear();belts.set(home.n,Object.assign([],{h:habitat(home.n)}))');const n=h('home.n');
  // From the other side of the sun, with a raider behind.
  h('arrive(tile(gx(home.n)<0?6:-6,2),0,0);belts.set(stage,Object.assign([],{h:habitat(stage)}));port=0;moved=true;cargo=60;rare=8;shards=100;home.shown=100;raider({strength:9,speed:200});steerTo(waygate(stage))');
  h('globalThis.listOf=[];planetRow=(...a)=>(listOf.push(a),{})');for(let i=0;i<9&&!h('atGate()');i++){fly(h,1);h('cargo=60;rare=8;hunters.length=1')}
