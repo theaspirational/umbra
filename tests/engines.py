@@ -357,7 +357,7 @@ class Trip:
         w.game('(homeView(true),enterHome(),1)')
 
     def wave(self, w):
-        """Rocks and moths come for the planet, the familiars hold them off, and the view opens for the fight."""
+        """Rocks, a shellback and sippers come for the planet, the familiars hold them off, and the view opens for the fight."""
         frame = """(()=>{const a=[];with(umbraDoor){for(let i=0;i<40;i++){const t=performance.now();for(let k=0;k<2;k++)flight(1/120);world();hud();a.push(performance.now()-t)}}a.sort((x,y)=>x-y);return [a[20],a[38]].map(v=>v.toFixed(1)).join(' / ')})()"""
         # Forty familiars with every job, so that all five have a part in it. The planet is put back afterwards.
         was = w.game("JSON.stringify([home.used,home.shown,home.spent,home.crew,home.fends||0,home.held||0,shards])")
@@ -372,7 +372,7 @@ class Trip:
         assert not w.js("document.getElementById('crew').hidden"), 'the familiars are at hand while the view is open'
         w.wait('wave&&wave.broken>2', 'the first ones broken', 60)
         self.picture(w, '15-wave')
-        self.tell('frame 15-wave', f'{w.js(frame)} ms of work with {came} rocks and moths, {calm} before them (middle / slowest 5%)')
+        self.tell('frame 15-wave', f'{w.js(frame)} ms of work with {came} invaders, {calm} before them (middle / slowest 5%)')
         w.wait('!wave', 'the end of the wave', 200)
         assert w.game('home.fends===6&&!invaders.length&&depth===0&&shards>500'), w.game('JSON.stringify([home.fends,invaders.length,depth,shards])')
         self.tell('a wave', w.game('flash'))
@@ -405,6 +405,13 @@ class Trip:
         w.wait('port===0&&darts.length>0', 'the spirit that follows the finger and shoots', 60)
         w.wait('invaders.length>9', 'the ranks', 30)
         self.picture(w, '20-called')
+        # One of every kind at once: how it looks, and what it costs.
+        w.game("(()=>{const kinds=law.foe.map(f=>f.kind),r=radius();globalThis.keep=[invaders,wave.next,wave.dive];wave.next=wave.dive=1e9;gunner.safe=1e9;invaders=kinds.flatMap((kind,i)=>[0,1].map(j=>{const a=(i+j/2)/kinds.length*6.283,d=r+(j?520:330);return {kind,a,d,to:d,x:d*Math.cos(a),y:d*Math.sin(a),vx:1,vy:1,hp:1e6,cap:2e6,i:2*i+j,state:j,t:i,spin:.1,sway:0,speed:0,slow:0,hit:-9,loot:0,next:age+1e9,called:true,far:false,s:1,u:0,knots:kind==='thicket'?[1e6,1e6,1e6]:undefined}}));return 1})()")
+        time.sleep(1)
+        self.picture(w, '21-foes')
+        frame = '(()=>{const a=[];with(umbraDoor){for(let i=0;i<40;i++){const t=performance.now();for(let k=0;k<2;k++)flight(1/120);world();hud();a.push(performance.now()-t)}}a.sort((x,y)=>x-y);return [a[20],a[38]].map(v=>v.toFixed(1)).join(" / ")})()'
+        self.tell('frame 21-foes', f'{w.js(frame)} ms of work with two of every kind (middle / slowest 5%)')
+        w.game('([invaders,wave.next,wave.dive]=keep,gunner.safe=0,1)')
         w.game('(gunner.charge=99,1)')
         w.wait("!document.getElementById('burst').hidden", 'the burst', 5)
         w.press('burst')

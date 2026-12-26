@@ -2,22 +2,30 @@
 (ns umbra.battle
   "How spirits fight around a planet. A spirit aims and shoots by itself, so one
   finger is enough: hold it on the screen, and the spirit follows. What the
-  finger decides is the place: near enough to hit, off the way of a sting, and
-  over the sparks that beaten ones leave. Enough sparks make a burst.
+  finger decides is the place: near enough to hit, off the way of a sting, over
+  the sparks that beaten ones leave, and on the side where an enemy is soft.
+  Enough sparks make a burst.
+
+  A weak spot is a direction, seen from the middle of the enemy. A hit counts by
+  the side it comes from, so to find the spot is to fly there.
 
   The same steps run for the own spirit, for friends who came to help, and on the
   screen of a friend, where they only show what the owner's device decides. All
   places are metres from the middle of the planet. Numbers are in rules/siege.clp."
   (:refer-clojure :exclude [min max abs])
-  (:require [umbra.lang :refer [min max cos sin atan2 hypot exp random each each-back +! put! sets!]]
+  (:require [umbra.base :refer [T]]
+            [umbra.lang :refer [min max abs cos sin atan2 hypot exp random each each-back +! put! sets!]]
             [umbra.rules :refer [law remembered]]
-            [umbra.sound :refer [bell]]
+            [umbra.cues :refer [learned learn!]]
+            [umbra.sound :refer [bell say-line]]
             [umbra.state :refer [me age wave invaders darts embers boons shots]]))
 
 (defn darts-law [] (first (:darts law)))
 (defn burst-law [] (first (:burst law)))
 (defn foe-of "What a kind of invader is like." [kind]
-  (remembered (str "foe " kind) (fn [] (clj->js (or (some #(when (= (:kind %) kind) %) (:foe law)) {:speed 80 :blow 1 :sparks 0 :size 26})))))
+  (remembered (str "foe " kind) (fn [] (clj->js (or (some #(when (= (:kind %) kind) %) (:foe law)) {:speed 80 :blow 1 :sparks 0 :size 26 :weak "all" :wide 0 :hard 1 :soft 1 :rank 1 :says ""})))))
+(defn trait "What some of them do, in numbers." [of]
+  (remembered (str "trait " of) (fn [] (or (some #(when (= (:of %) of) (:worth %)) (:trait law)) 1))))
 (defonce lent 1)                         ; hits of one dart, see dart-hits
 (defn dart-hits "The more familiars a planet has, the more light it lends to those who fight for it." [crew]
   (let [{:keys [hits per]} (darts-law)] (+ hits (/ crew per))))
@@ -33,17 +41,72 @@
 (defn each-gunner [visit]
   (visit gunner)
   (.forEach helpers (fn [h _] (visit h))))
+;; ---------- where one is soft ----------
+(defn gentle? "Butterflies are kind. Nobody aims at one, and nothing strikes it." [q] (= (.-kind q) "butterfly"))
+(defn crack-of "The crack of a boulder is on one flank and turns as it falls." [q]
+  (let [s (if (even? (.-i q)) 1 -1)] (+ (.-a q) (* s (+ 1.1 (* 0.005 (hypot (.-x q) (.-y q))))))))
+(defn knot-of "A thicket rolls along its way, and its three knots with it." [q k]
+  (+ (* 4 (.-a q)) (* 0.01 (hypot (.-x q) (.-y q))) (* k (/ T 3))))
+(defn tail-of "A grudge flies ahead of its burning tail." [q]
+  (if (and (zero? (.-vx q)) (zero? (.-vy q))) (.-a q) (atan2 (- (.-vy q)) (- (.-vx q)))))
+(defn- turned "Between two directions, 0 to half a turn." [a b]
+  (let [d (abs (js-mod (- a b) T))] (min d (- T d))))
+(defn- toward [q x y] (atan2 (- y (.-y q)) (- x (.-x q))))
+(defn knot-from "The number of the whole knot that a hit from there finds, or nil." [q x y]
+  (let [a (toward q x y) wide (.-wide (foe-of "thicket"))]
+    (some #(when (and (pos? (aget (.-knots q) %)) (< (turned a (knot-of q %)) wide)) %) [0 1 2])))
+(defn on-weak? "Is one of them soft for a hit that comes from there?" [q x y]
+  (let [f (foe-of (.-kind q)) near (fn [spot] (and (some? x) (< (turned (toward q x y) spot) (.-wide f))))]
+    (case (.-weak f)
+      "back" (cond (= (.-kind q) "grudge") (near (tail-of q))
+                   (and (= (.-kind q) "sipper") (= (.-state q) 1)) true ; the sack swells while it drinks
+                   :else (near (.-a q)))
+      "crack" (near (crack-of q))
+      "eye" (and (= (.-state q) 1) (near (+ (.-a q) (/ T 2))))
+      "knots" (and (some? x) (some? (.-knots q)) (some? (knot-from q x y)))
+      "lit" (odd? (.-state q))
+      false)))
+(defn bite "What one hit from there comes to. How is a kind of damage in rules/siege.clp." [q x y how]
+  (let [f (foe-of (.-kind q))
+        harm (remembered (str "harm " how) (fn [] (let [by #(some (fn [h] (when (= (:how h) %) h)) (:harm law))] (clj->js (or (by how) (by "dart"))))))]
+    (cond (gentle? q) 0
+          (on-weak? q x y) (if (pos? (.-finds harm)) (.-soft f) 1)
+          :else (+ (.-hard f) (* (.-through harm) (- 1 (.-hard f)))))))
+(defn sound "A hit on the weak spot rings, one on a shell is dull." [q weak worth]
+  (when (> age (+ (or (.-rang q) -9) 0.12))
+    (set! (.-rang q) age)
+    (cond weak (bell 1568 0.16) (< worth 0.5) (bell 131 0.2))))
+
+(defn slow! "It keeps this share of its pace for so many seconds. The stronger one wins." [q pace seconds]
+  (when-not (gentle? q)
+    (when (or (not (< age (or (.-held q) 0))) (<= pace (.-pace q)))
+      (put! q pace pace, held (+ age seconds)))))
+(defn pace-of [q] (if (< age (or (.-held q) 0)) (.-pace q) 1))
+(defonce on-break (fn [_q _how]))        ; told once for every enemy that is broken on this device
+
+(defonce ^:private told -9)
+(defn introduce "The first one of a kind in sight: a few words, once for all time, and one kind after another." [foes near?]
+  (when (> age (+ told 7))
+    (when-let [q (.find foes #(and (near? %) (not= "" (or (.-says (foe-of (.-kind %))) "")) (not (.has learned (str "foe-" (.-kind %))))))]
+      (set! told age)
+      (learn! (str "foe-" (.-kind q)))
+      (say-line (.-says (foe-of (.-kind q))) 5))))
+
 (defn apart-from [s q] (hypot (- (.-x q) (.-x s)) (- (.-y q) (.-y s))))
 (defn dazed? [s] (< age (.-dazed s)))
 
 (defonce ^:private rang 0)
-(defn shoot "The nearest one in reach, a little ahead of where it is now." [s foes list]
+(defn shoot "The nearest one in reach, a little ahead of where it is now. One that is soft from here counts as nearer, a shell as further off." [s foes list]
   (when (and (>= age (.-ready s)) (not (dazed? s)))
-    (let [{:keys [reach pause speed]} (darts-law) near (volatile! nil) best (volatile! reach)]
-      (each [q foes] (let [d (apart-from s q)] (when (and (< d @best) (not (.-far q))) (vreset! best d) (vreset! near q))))
+    (let [{:keys [reach pause speed]} (darts-law) near (volatile! nil) best (volatile! 1e9)]
+      (each [q foes]
+        (let [d (apart-from s q)]
+          (when (and (< d reach) (not (.-far q)) (not (gentle? q)))
+            (let [d (* d (let [b (bite q (.-x s) (.-y s) "dart")] (cond (> b 1) 0.6 (< b 0.5) 1.7 :else 1)))]
+              (when (< d @best) (vreset! best d) (vreset! near q))))))
       (when-let [q @near]
         (set! (.-ready s) (+ age pause))
-        (let [t (/ @best speed)
+        (let [t (/ (apart-from s q) speed)
               a (atan2 (- (+ (.-y q) (* t (or (.-vy q) 0))) (.-y s)) (- (+ (.-x q) (* t (or (.-vx q) 0))) (.-x s)))]
           (doseq [turn (if (< age (.-fan boons)) [0 0.17 -0.17] [0])]
             (.push list #js {:x (.-x s) :y (.-y s) :vx (* speed (cos (+ a turn))) :vy (* speed (sin (+ a turn)))
@@ -58,19 +121,20 @@
     (+! (.-y d) (* dt (.-vy d)))
     (if (> age (.-end d))
       (.splice list i 1)
-      (when-let [q (.find foes #(and (not (.-far %)) (< (apart-from d %) (.-size (foe-of (.-kind %))))))]
+      (when-let [q (.find foes #(and (not (.-far %)) (not (gentle? %)) (< (apart-from d %) (.-size (foe-of (.-kind %))))))]
         (.splice list i 1)
-        (strike q lent)))))
+        ;; It counts from where it came, not from where it is after a long step.
+        (strike q lent (- (.-x d) (* 0.12 (.-vx d))) (- (.-y d) (* 0.12 (.-vy d))) "dart")))))
 
 (defn- rough? "Would it hurt a spirit in its way?" [q]
-  (case (.-kind q) ("sting" "rock" "boulder" "queen") true "moth" (= (.-state q) 3) false))
+  (case (.-kind q) ("sting" "rock" "boulder" "thicket" "shell" "grudge") true "burr" (= (.-state q) 3) false))
 (defn bruise "A sting, or one that falls, dazes a spirit that it meets. Nothing worse happens so near home." [s foes strike]
   (when (> age (.-safe s))
     (when-let [q (.find foes #(and (rough? %) (< (apart-from s %) (+ 10 (* 0.6 (.-size (foe-of (.-kind %))))))))]
       (let [{:keys [daze safe]} (darts-law)]
         (put! s dazed (+ age daze), safe (+ age safe))
         (when (identical? s gunner) (bell 110 0.5) (bell 92 0.7 0.07))
-        (strike q lent)))))
+        (strike q (if (= (.-kind q) "grudge") 1e9 lent) (.-x s) (.-y s) "touch")))))
 
 ;; ---------- sparks, gifts, the burst ----------
 (defn full? "Is there light enough for a burst?" [s] (>= (.-charge s) (:sparks (burst-law))))
@@ -108,7 +172,7 @@
   (when (and (full? s) (not (dazed? s)))
     (let [{:keys [reach darts]} (burst-law)]
       (put! s charge 0, bursts (bit-and (inc (.-bursts s)) 7))
-      (each-back [q foes _] (when (and (not (.-far q)) (< (apart-from s q) reach)) (strike q (if (= (.-kind q) "comet") 0 (* lent darts)))))
+      (each [q (.slice foes)] (when (and (not (.-far q)) (not (gentle? q)) (< (apart-from s q) reach)) (strike q (* lent darts) (.-x s) (.-y s) "burst")))
       (flash-at p s reach "#9df6ff")
       (bell 196 1.1) (bell 392 1 0.05) (bell 784 0.9 0.1)
       true)))

@@ -37,10 +37,10 @@ for(let k=1;k<4;k++){
  assert(g(`said.some(t=>t.startsWith(suns[${k}].name+' · '))`),g('said.join("|")'));assert(g('vital')>.99)
 }
 // Without light the cold takes the glow, and the spirit wakes at home. The savings stay.
-g('shards=50;at(0,.99,2.4,0);globalThis.trips=home.trips;steerTo({x:me.x-20000,y:me.y+18000})');g('fly(60,()=>port)');
+g('shards=50;at(0,.99,2.4,0);globalThis.trips=home.trips;steerTo({x:me.x-20000,y:me.y+18000})');g('fly(150,()=>port)'); // a relic on the way warms for a while
 assert(g('port===home.n&&shards===50&&home.trips===trips')&&g('said.some(t=>/froze/.test(t))'),g('said.join("|")'));
 // A little light runs out on the way: the same.
-g('at(0,.99,2.4,3);steerTo({x:me.x-20000,y:me.y+18000})');g('fly(60,()=>port)');assert(g('port===home.n&&cargo===0'));
+g('at(0,.99,2.4,3);steerTo({x:me.x-20000,y:me.y+18000})');g('fly(150,()=>port)');assert(g('port===home.n&&cargo===0'));
 // With too little light the flight to another sun stops at the edge, once. Another tap dares it.
 g('bare();at(0,.7,atan2(suns[1].y,suns[1].x),0);belts.clear();cargo=0;embark(suns[1]);fly(120,()=>!homing)');
 assert(g('!homing&&!voyage&&outOf(sunHere(me.x,me.y),me.x,me.y)<200&&share()>.9&&said.some(t=>/^Gather/.test(t))'),g('JSON.stringify([share(),cargo,said])'));

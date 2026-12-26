@@ -34,7 +34,7 @@ g(`globalThis.oneWave=(crew,c,light,luck,spirit)=>{
  return {came,...last,net:shards-light,held:last.through?0:1}
 }`);
 console.log(`${'Waves on a planet'.padEnd(52)} spirit  wave    kept  came  through  clean  knocked loose or drunk  light after it`);
-for(const c of crews.split(',').map(Number))for(const [team,make] of Object.entries(teams))for(const spirit of ['away','rests','meets'])for(const [kind,luck] of [['rocks',.1],['moths',.5],['both',.9]]){
+for(const c of crews.split(',').map(Number))for(const [team,make] of Object.entries(teams))for(const spirit of ['away','rests','meets'])for(const [kind,luck] of [['rocks',.1],['sippers',.5],['both',.9]]){
  const steps=c-1,light=Math.max(40,Math.round(.6*(8.75*steps+.75*steps*(steps-1))));
  const sum={came:0,through:0,lost:0,net:0,held:0};
  for(let i=0;i<runs;i++){const r=JSON.parse(g(`JSON.stringify(oneWave(${JSON.stringify(make(c))},${c},${light},${luck},'${spirit}'))`));for(const k in sum)sum[k]+=r[k]/runs}

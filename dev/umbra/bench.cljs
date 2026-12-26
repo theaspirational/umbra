@@ -105,7 +105,7 @@
             (rest-at-home)
             (muster (or (first (:wave-comes (decide [:arrival {:light 90 :chance 0 :luck (js/Math.random) :peace 1e6}]
                                                     [:keep {:light 600 :crew (crew-total) :waves 5}] (pilot-fact))))
-                        {:rocks 5 :moths 3 :rock-hits 9 :moth-hits 6 :stake 6 :seconds 12})))
+                        {:rocks 5 :sippers 3 :shells 1 :rock-hits 9 :sipper-hits 6 :shell-hits 9 :stake 6 :seconds 12})))
    "siege" (fn []
              (put! home used 39 trips 9 siege nil crew (js/Object.fromEntries (map #(array % 8) jobs)))
              (sets! state/shards 600, state/wave nil, state/invaders #js [])
