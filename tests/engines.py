@@ -398,7 +398,7 @@ class Trip:
         w.js(f"({rows}[2].click(),1)")
         w.wait("wave&&wave.call===3&&visible===''", 'the called wave', 5)
         assert w.game('home.siege.g===204'), w.game('JSON.stringify(home.siege)')
-        w.wait('depth>.3', 'the view that opens', 30)
+        w.wait('fighting&&depth>.3', 'the view that opens', 30)
         # One finger stays down as events, because every driver holds it in another way.
         w.js("""(()=>{const v=document.getElementById('view'),keep=v.setPointerCapture;v.setPointerCapture=()=>{};window.lead=(type,x,y)=>v.dispatchEvent(new PointerEvent(type,{pointerId:73,clientX:x,clientY:y,button:type==='pointermove'?-1:0,bubbles:true}));
             lead('pointerdown',innerWidth/2+20,innerHeight*.45);lead('pointermove',innerWidth/2+90,innerHeight*.3);v.setPointerCapture=keep;return 1})()""")
