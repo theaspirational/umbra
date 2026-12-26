@@ -410,8 +410,9 @@ class Trip:
         frame = """(()=>{const a=[];with(umbraDoor){for(let i=0;i<40;i++){const t=performance.now();for(let k=0;k<2;k++)flight(1/120);world();hud();a.push(performance.now()-t)}}a.sort((x,y)=>x-y);return [a[20],a[38]].map(v=>v.toFixed(1)).join(' / ')})()"""
         was = w.game("JSON.stringify([home.used,home.shown,home.spent,home.crew,home.trips,shards])")
         # On the way in the companion may still catch a few pieces more.
+        # It comes from the side of the sun: out in the dark, near the edge, a part of the load would burn.
         w.game("(home.used=60,home.shown=600,home.spent=0,shards=600,home.trips=1,hunters.length=0,drops.length=0,enterHome(),1)")
-        w.js("""(()=>{with(Math)with(umbraDoor){port=0;moved=true;const p=away();me.x=p.x-560;me.y=p.y-420;track=Array.from({length:125},(_,i)=>({x:me.x-10*(125-i),y:me.y-8*(125-i)}));cargo=200;rare=66;flown=56;homeView(true);headHome()}return 1})()""")
+        w.js("""(()=>{with(Math)with(umbraDoor){port=0;moved=true;const p=away(),u=gx(home.n)>0?-1:1,v=gy(home.n)>0?-1:1;me.x=p.x+560*u;me.y=p.y+420*v;track=Array.from({length:125},(_,i)=>({x:me.x+10*u*(125-i),y:me.y+8*v*(125-i)}));cargo=200;rare=66;flown=56;homeView(true);headHome()}return 1})()""")
         w.wait('!cargo', 'the load at home', 30)
         assert w.game('shards>=800&&pours.length===1&&pours[0].load===shards-600&&inAir()>150&&home.shown<650'), w.game('JSON.stringify([shards,pours.length,inAir(),home.shown])')
         time.sleep(.9)
