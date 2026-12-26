@@ -32,9 +32,8 @@
             [umbra.parley :refer [converse]]
             [umbra.passport :refer [vouch]]
             [umbra.radio :refer [connected? maintain]]
-            [umbra.siege :refer [can-call?]]
             [umbra.sound :refer [actx hum listen toggle-sound]]
-            [umbra.space :refer [adrift at-home by-planet? deepest sx sy waygate wealth]]
+            [umbra.space :refer [adrift by-planet? in-zone? deepest sx sy waygate wealth]]
             [umbra.state :refer [canvas c W H home stage age clock scale view-scale want held boost-finger hover visible low calm
                                  clean muted link online pilots pilot-id resting?]]
             [umbra.stores :refer [keep-stores leave-soon]]
@@ -156,7 +155,7 @@
             "KeyH" (panel "help")
             "KeyG" (panel "journey")
             "KeyP" (panel "planets")
-            "KeyN" (when (and (at-home) (can-call?)) (panel "siege"))
+            "KeyN" (when (in-zone?) (panel "siege"))
             ("Digit1" "Digit2" "Digit3" "Digit4") (use-place (dec (js/Number (subs code 5))))
             "KeyK" (panel "skills")
             "Space" (do (.preventDefault e) (press-burst))

@@ -383,8 +383,8 @@ class Trip:
     def called(self, w):
         """The player calls a wave with the button, leads the spirit with a finger while it shoots, and sets off a burst."""
         was = w.game("JSON.stringify([home.used,home.shown,home.spent,home.crew,home.trips||0,home.sieges,shards])")
-        w.game("(home.used=39,home.shown=home.spent=1453,home.crew={guard:9,courier:7,lamplighter:8,gardener:8,weaver:8},home.trips=9,shards=600,hunters.length=0,drops.length=0,wave=null,invaders.length=0,enterHome(),homeView(true),1)")
-        w.wait("!document.getElementById('call').hidden", 'the button that calls a wave', 10)
+        w.game("(home.used=39,home.shown=home.spent=1453,home.crew={guard:9,courier:7,lamplighter:8,gardener:8,weaver:8},home.trips=9,shards=600,hunters.length=0,drops.length=0,wave=null,invaders.length=0,enterHome(),homeView(true),setDepth(1.4),1)")          # looked at from afar, as somebody who has just flown in
+        w.wait("depth>1&&!document.getElementById('call').hidden", 'the button that calls a wave', 10)
         w.press('call')
         w.wait("visible==='siege'", 'the page of the strengths', 5)
         time.sleep(.5)
@@ -398,7 +398,7 @@ class Trip:
         w.js(f"({rows}[2].click(),1)")
         w.wait("wave&&wave.call===3&&visible===''", 'the called wave', 5)
         assert w.game('home.siege.g===204'), w.game('JSON.stringify(home.siege)')
-        w.wait('depth>.3', 'the view that opens', 30)
+        w.wait('fighting&&depth>.3', 'the view that opens', 30)
         # One finger stays down as events, because every driver holds it in another way.
         w.js("""(()=>{const v=document.getElementById('view'),keep=v.setPointerCapture;v.setPointerCapture=()=>{};window.lead=(type,x,y)=>v.dispatchEvent(new PointerEvent(type,{pointerId:73,clientX:x,clientY:y,button:type==='pointermove'?-1:0,bubbles:true}));
             lead('pointerdown',innerWidth/2+20,innerHeight*.45);lead('pointermove',innerWidth/2+90,innerHeight*.3);v.setPointerCapture=keep;return 1})()""")

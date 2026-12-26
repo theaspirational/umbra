@@ -10,7 +10,7 @@
   (:require [umbra.base :refer [T clamp rng check-sum encode-text]]
             [umbra.crew :refer [skill skill-fact]]
             [umbra.lang :refer [min max abs cos sin hypot floor round exp log log2 each]]
-            [umbra.rules :refer [rim sun-r suns dark-law people-law ring-start size-law remembered decide exact]]
+            [umbra.rules :refer [law rim sun-r suns dark-law people-law ring-start size-law remembered decide exact]]
             [umbra.state :refer [W H me stage world-offset home shards cargo rare vital cx cy cent-x cent-y view-scale guest
                                  scale depth loose port portrait others pilots]]))
 
@@ -229,8 +229,9 @@
 (defn free "The view is not on the spirit." [] (or loose (pos? depth)))
 (defn adrift [] (or loose (> (abs depth) 0.025)))
 (defn at-home [] (and (not (zero? port)) (not (adrift))))
-(defn by-planet? "In the zone of the own planet: at rest there, however far the view is, or flying beside it with empty hands." []
-  (or (pos? port) (and (zero? cargo) (< (ground-of me) 520))))
+(defn in-zone? "At the own planet or so near that a wave would be fought here, however far the view is." []
+  (or (pos? port) (< (ground-of me) (:edge (first (:arena law))))))
+(defn by-planet? "The same with empty hands: a load has still to come home." [] (and (in-zone?) (or (pos? port) (zero? cargo))))
 (defn look-world "The square in the middle of the view." []
   (if (free) (adjacent (floor (+ (/ cx span) 0.5)) (floor (+ (/ cy span) 0.5))) stage))
 

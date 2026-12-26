@@ -9,7 +9,8 @@
             [umbra.rules :refer [law]]
             [umbra.siege :as siege :refer [stakes record-of call-wave can-call? arena]]
             [umbra.sound :refer [bell]]
-            [umbra.state :refer [port shards wave visible]]))
+            [umbra.space :refer [in-zone?]]
+            [umbra.state :refer [shards wave visible]]))
 
 (defonce ^:private asked 0)              ; the strength that was tapped once
 (defonce ^:private asked-at 0)
@@ -50,7 +51,7 @@
                                                  (past level endless)] some?) " · "))
              go)
     (.setAttribute go "aria-label" (str (.-textContent go) ": " name))
-    (put! go disabled (boolean (or poor (zero? port) (not (can-call?)))) onclick #(try-it level heavy))
+    (put! go disabled (boolean (or poor (not (in-zone?)) (not (can-call?)))) onclick #(try-it level heavy))
     (when sure
       (.append box (piece "div" (str "If the heart breaks, you lose all " (:light s) " light that this planet keeps"
                                      (when (pos? (:crew s)) (str ", and " (familiars (:crew s)) " scatter")) ". "
@@ -58,8 +59,8 @@
     box))
 
 (defn show-strengths []
-  (text! "callNote" (cond wave "A wave is here already."
-                          (zero? port) "Come home first."
+  (text! "callNote" (cond wave (if (.-call wave) "This wave is not over yet." "A wave is on its way already. Call yours when it is over.")
+                          (not (in-zone?)) "Come nearer to your planet first."
                           :else "Ready? Choose how strong it comes. You can lose only what is written here."))
   (.apply (.-replaceChildren ($ "mightList")) ($ "mightList") (to-array (map strength-row (sort-by :level (:might law))))))
 (defmethod opened "siege" [_] (set! asked 0) (show-strengths))
