@@ -8,6 +8,7 @@
             [umbra.crew :refer [skill]]
             [umbra.flight :refer [record]]
             [umbra.lang :refer [min max cos sin atan2 ceil each *!]]
+            [umbra.pour :refer [hang smooth]]
             [umbra.rules :refer [familiar-law]]
             [umbra.space :refer [distance near sx sy edge at-home adrift]]
             [umbra.state :refer [c W H me wisp home stage age moved visible compact less-motion scale view-scale map-mix
@@ -111,44 +112,27 @@
   a head, the points behind it, a number of lights and the share of sunlight."
   ([] (draw-tail me track flown (/ rare cargo)))
   ([head points flow hot]
-   (let [seen (near 36 130) n (ceil flow) end (dec (alength points))]
-     (when (and (pos? seen) (>= end 0) (pos? n))
-       (let [z view-scale
-             long (loop [i end all (distance head (aget points end))]
-                    (if (pos? i) (recur (dec i) (+ all (distance (aget points i) (aget points (dec i))))) all))
-             step (/ (min 28 (/ (max 0 (- long 40)) flow)) 2)
-             xs #js [] ys #js [] last (* 2 n)]
-         ;; Walk back along the flown path by distance, not by recorded point, so
-         ;; every light glides. Bunched up at rest, the tail unrolls in flight.
-         (loop [i 0 q end u head v (aget points end) run 0 gap (distance head v)]
-           (when (<= i last)
-             (let [s (+ 30 (* i step))]
-               (if (and (> s (+ run gap)) (pos? q))
-                 (let [next (aget points (dec q))]
-                   (recur i (dec q) v next (+ run gap) (distance v next)))
-                 (let [f (if (zero? gap) 1 (min 1 (/ (- s run) gap)))]
-                   (.push xs (+ (.-x u) (* (- (.-x v) (.-x u)) f)))
-                   (.push ys (+ (.-y u) (* (- (.-y v) (.-y u)) f)))
-                   (recur (inc i) q u v run gap))))))
-         (let [smooth (fn [a i] (/ (+ (aget a (max 0 (dec i))) (* 2 (aget a i)) (aget a (min last (inc i)))) 4))]
-           (saved
-            (*! (.-globalAlpha c) seen)
-            (.beginPath c)
-            (dotimes [i (inc last)] (.lineTo c (sx (smooth xs i)) (sy (smooth ys i))))
-            (when (> z 0.2) (stroke! "#53eabd1c" (max 1.5 (* z 9))))
-            (stroke! "#9dffe238" (max 0.7 (* z 1.6)))
-            (let [hop (ceil (/ 4 (max 0.1 (* 56 z))))]
-              (loop [i 0]
-                (when (< i n)
-                  (let [a (+ (* i 2.4) (* age 1.4))
-                        o (+ 5 (* 3 (sin (* i 1.7))))
-                        x (sx (+ (smooth xs (* 2 i)) (* (cos a) o)))
-                        y (sy (+ (smooth ys (* 2 i)) (* (sin a) o)))
-                        s (* (max 1 (* z (- 4.6 (/ (* 2.4 i) n)))) (min 1 (- flow i)))
-                        golden (< i (* flow hot))]
-                    (flare x y (* s 4.5) (if golden "#ffb347" "#53eabd") 0.75)
-                    (diamond x y (* s (if golden 1.25 1)) (if golden "#ffe2a0" "#9dffe2") true))
-                  (recur (+ i hop))))))))))))
+   (let [seen (near 36 130) n (ceil flow)]
+     (when (and (pos? seen) (pos? (alength points)) (pos? n))
+       (let [z view-scale path (hang head points flow) xs (.-xs path) ys (.-ys path)]
+         (saved
+          (*! (.-globalAlpha c) seen)
+          (.beginPath c)
+          (dotimes [i (alength xs)] (.lineTo c (sx (smooth xs i)) (sy (smooth ys i))))
+          (when (> z 0.2) (stroke! "#53eabd1c" (max 1.5 (* z 9))))
+          (stroke! "#9dffe238" (max 0.7 (* z 1.6)))
+          (let [hop (ceil (/ 4 (max 0.1 (* 56 z))))]
+            (loop [i 0]
+              (when (< i n)
+                (let [a (+ (* i 2.4) (* age 1.4))
+                      o (+ 5 (* 3 (sin (* i 1.7))))
+                      x (sx (+ (smooth xs (* 2 i)) (* (cos a) o)))
+                      y (sy (+ (smooth ys (* 2 i)) (* (sin a) o)))
+                      s (* (max 1 (* z (- 4.6 (/ (* 2.4 i) n)))) (min 1 (- flow i)))
+                      golden (< i (* flow hot))]
+                  (flare x y (* s 4.5) (if golden "#ffb347" "#53eabd") 0.75)
+                  (diamond x y (* s (if golden 1.25 1)) (if golden "#ffe2a0" "#9dffe2") true))
+                (recur (+ i hop)))))))))))
 
 ;; ---------- raiders ----------
 (defn guide "An arrow at the edge of the screen toward something out of sight. Gives its place, if there is one." [p color text]

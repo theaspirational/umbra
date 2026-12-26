@@ -73,7 +73,7 @@ const wait=ms=>{net.stamp+=ms;net.clock+=ms};
   M(`travelTo([...others.values()].find(r=>r.p.name==='Second').p.id)`);await net.pass(3000);earn(M,5);M("$('welcome').checked=false;$('welcome').onchange()");await net.pass(60000);await net.until(60000,()=>settled(M),'kept');const now=all(M);assert(now.includes('|Second|65|')&&now!==was);net.close(M);wait(1e6);
   N4=await net.open(file,{disk:N4.disk,kind:'tablet'});await net.until(60000,()=>all(N4)===now,'back again');assert(N4('home.name')==='Second'&&N4('!welcoming()'));
   assert.deepEqual([...new Set([...boxes.values()].map(b=>b.data.length))].filter(Boolean).sort(),[11630,2430]);console.log('PASS several planets, '+boxes.size+' boxes')}
- // A long journey with 4.16: stars around every sun. Those take several boxes for one shelf.
+ // A long journey with 4.17: stars around every sun. Those take several boxes for one shelf.
  {N4("for(let i=0;i<4;i++)for(let k=2;k<232;k++)holdStars(i*361+k,new Uint8Array(512).fill(1<<(k+i)%8));remember(1100);saveRelics();0");await net.pass(60000);await net.until(200000,()=>settled(N4),'kept');net.close(N4);wait(1e6);
   const M=await net.open(file,{disk:disks.phone,kind:'phone'});await net.until(90000,()=>M('archive.has(1100)&&[0,1,2,3].every(i=>Array.from({length:230},(_,j)=>j+2).every(k=>oldStars.get(i*361+k)?.every(b=>b&1<<(k+i)%8)))'),'all stars');net.close(M);wait(1e6);N4=await net.open(file,{disk:N4.disk,kind:'tablet'});await net.pass(9000);console.log('PASS stars of four suns, '+boxes.size+' boxes')}
  // Turned off, nothing goes there any more.

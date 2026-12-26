@@ -11,7 +11,8 @@
             [umbra.paint.gatherers :refer [draw-bounty draw-gatherers]]
             [umbra.paint.life :refer [draw-belt]]
             [umbra.paint.map :refer [universe-map markers beacons draw-others]]
-            [umbra.paint.planet :refer [draw-home draw-neighbours map-home map-neighbours way-home]]
+            [umbra.paint.planet :refer [draw-home draw-light draw-neighbours map-home map-neighbours way-home]]
+            [umbra.paint.pour :refer [draw-pours]]
             [umbra.paint.spirit :refer [spirit draw-tail draw-hunters]]
             [umbra.paint.sun :refer [draw-suns draw-borders draw-gauge draw-rays glare]]
             [umbra.sky :refer [artifact findable tint]]
@@ -139,6 +140,8 @@
     (when (>= size 150) (draw-neighbours) (draw-home))
     (draw-lamplight)
     (when (< size 260) (map-neighbours) (map-home))
+    (draw-pours)
+    (draw-light)
     (draw-tail)
     (draw-rays)
     (when (>= size 150) (draw-siege))

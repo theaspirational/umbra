@@ -41,7 +41,7 @@
 
 ;; ---------- sealed messages ----------
 ;; 8, 1, twelve bytes that are never used again, then AES-GCM over what is said.
-(defn- hear-square "Kind, square, relic, 512 bytes of stars from 4.16 and earlier." [b]
+(defn- hear-square "Kind, square, relic, 512 bytes of stars from 4.17 and earlier." [b]
   (when (and link (not (.-fresh link)))
     (let [n (+ (* (aget b 1) 256) (aget b 2))]
       (when (<= 1 n 9999)
@@ -170,7 +170,7 @@
     (doseq [[k n] (js/Object.entries (.-v b))] (aset v k (max n (or (aget v k) 0))))
     #js {:v v :u (js/Object.assign #js {} (.-u b) (.-u a)) :w (max (.-w a) (.-w b))}))
 
-(defn- mark-of "One number for all relics of these squares, and the stars that 4.16 has there." [mine?]
+(defn- mark-of "One number for all relics of these squares, and the stars that 4.17 has there." [mine?]
   (let [h (reduce (fn [h [n sky]] (if (mine? n) (bit-xor h (imul (bit-xor (check-sum sky) n) 2654435761)) h)) 0 (arr old-stars))
         h (reduce (fn [h n] (if (mine? n) (bit-xor h (imul (+ n 7) 1640531527)) h)) h (arr archive))]
     (unsigned-bit-shift-right h 0)))

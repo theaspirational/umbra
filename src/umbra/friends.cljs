@@ -11,11 +11,13 @@
             [umbra.home :refer [beside]]
             [umbra.lang :refer [min max abs cos sin atan2 hypot exp floor round each sets! put! +!]]
             [umbra.lens :refer [home-view]]
+            [umbra.neighbours :refer [looks]]
+            [umbra.pour :refer [pour]]
             [umbra.radio :as radio :refer [connected? broadcast wires channel aloud tune redial]]
             [umbra.rules :refer [suns dark-law]]
             [umbra.road :refer [follow tail-look]]
             [umbra.sound :refer [bell say-line]]
-            [umbra.space :refer [span g-x g-y lights too-hot? sun-near sun-here out-of from-sun]]
+            [umbra.space :refer [span gx gy g-x g-y lights too-hot? sun-near sun-here out-of from-sun]]
             [umbra.state :refer [me home age visible pilots pilot-id left-id online serial unseen-till homing voyage moved notice novice? resting?]]))
 
 (def ^:private words (.split "Ash Birch Comet Dune Ember Fern Glow Heron Iris Juniper Kite Lark Moss Nova Onyx Pearl Quill Raven Sable Tide" " "))
@@ -225,6 +227,14 @@
          (<= speed (if (pos? out) 1500 700))
          (or (= k (.-k s)) (pos? out)))))
 
+(defn- bring "A tail that is gone all at once beside a planet we know went into it, so it does here." [p]
+  (when (pos? (.-tail p))
+    (when-let [l (.find (arr (.values looks))
+                        #(< (hypot (- (.-x p) (* (gx (.-n %)) span) (.-x %)) (- (.-y p) (* (gy (.-n %)) span) (.-y %))) (+ (.-r %) 420)))]
+      (pour #js {:n (.-n l) :x (.-x l) :y (.-y l) :radius #(.-r l)}
+            (+ (* (gx (.-n l)) span) (.-x l)) (+ (* (gy (.-n l)) span) (.-y l))
+            p (.-track p) (.-flow p) (/ (.-gold p) (.-tail p)) 0)
+      (set! (.-flow p) 0))))
 (defn- see "A packet that says where a pilot is." [a d id n k]
   (let [X (/ (.getInt32 d 10) 10) Y (/ (.getInt32 d 14) 10)
         vx (/ (.getInt16 d 18) 10) vy (/ (.getInt16 d 20) 10)
@@ -234,6 +244,7 @@
       (when-let [p (or (.get pilots id) (when (< (.-size pilots) LIMIT) (newcomer id X Y t)))]
         (when (> (hypot (- X (.-x p)) (- Y (.-y p))) 1500)
           (put! p x X, y Y, track #js [], trail #js []))
+        (when (zero? tail) (bring p))
         (put! p sky k, n n, heard t, tX X, tY Y, vx vx, vy vy, ta (/ (.getInt16 d 22) 1e4)
               boost (pos? (bit-and flags 1)), away (pos? (bit-and flags 4)), arm arm, tail tail, gold gold)))))
 

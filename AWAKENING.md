@@ -1,6 +1,6 @@
 # UMBRA 3.4 · Quiet Orbit
 
-> **This guide is for [v3.4.0](https://github.com/theaspirational/umbra/releases/tag/v3.4.0), the last edition with a shared sky of stars.** The [current game](README.md) shows other pilots and has no stars to wake since 4.17. [What pilots share now](README.md#what-do-pilots-share).
+> **This guide is for [v3.4.0](https://github.com/theaspirational/umbra/releases/tag/v3.4.0), the last edition with a shared sky of stars.** The [current game](README.md) shows other pilots and has no stars to wake since 4.18. [What pilots share now](README.md#what-do-pilots-share).
 
 Download `universe.html` from the v3.4.0 release. Public and solo flights start in **Cinder Belt** at tile **0, 0**. Private rooms keep the five-beacon route for older clients.
 

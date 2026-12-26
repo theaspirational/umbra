@@ -82,7 +82,7 @@ const rich=(g,light=1240)=>g(`home.name='Нова ✦';shards=${light};home.spen
  const sky=n=>{const head=Buffer.from('umbra/m1/'+n+'/\n'),part=Buffer.alloc(514,3),end=Buffer.alloc(4);part.writeUInt16BE(77);
   let h=2166136261;for(const x of Buffer.concat([head,part]))h=Math.imul(h^x,16777619);end.writeUInt32BE(h>>>0);return Buffer.concat([head,part,end])};
  assert((await open(safe,sky('rings'))).includes('only stars'));assert(safe('!offer&&!oldStars.size'));same(own(safe),JSON.parse(JSON.stringify(was)));
- // A planet file from 4.16 or earlier has the stars its familiar woke. The planet comes, they do not.
+ // A planet file from 4.17 or earlier has the stars its familiar woke. The planet comes, they do not.
  const lit=device();assert.equal(await open(lit,forge(x=>x.stars=[[5,Buffer.alloc(512,1).toString('base64')],[40,Buffer.alloc(512,170).toString('base64')]])),'');
  assert(lit('home.name==="Нова ✦"&&shards===1240&&archive.size===2&&!oldStars.size'));assert.deepEqual(JSON.parse(text(lit)).stars,[]);
  if(fork)assert((await open(device(shelf(),fork),sent)).includes('Nothing'));
