@@ -20,7 +20,7 @@ async function pair(host,guest){host('startPair()');await net.until(9000,()=>hos
  a('cargo=9;port=0');a('makePlanet("Café")');assert(a('others.size===0&&shards===820'),'not with a load');a('cargo=0');
  a('makePlanet("  Café\\n ")');assert(a('home.name==="Café"&&shards===0&&home.arm===0&&home.trips===0&&port===home.n&&others.size===1'));
  assert(a('home.n!==[...others.values()][0].p.n'),'a square of its own');
- assert(a('archive.size===2&&moons().length===0&&experience>0'),'relics are yours, moons belong to a planet');
+ assert(a('archive.size===2&&moons().length===0&&experience()>0'),'relics are yours, moons belong to a planet');
  earn(a,30);assert.equal(names(a),'Café30,Solanum820');go(a,'Solanum');
  assert(a('shards===820&&home.arm===1&&moons().length===2&&port===home.n&&!!([...others.values()][0].p.shards===30)'));
  a('cargo=5');go(a,'Café');assert(a('home.name==="Solanum"&&cargo===5'),'not from the list');a('cargo=0');

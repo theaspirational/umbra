@@ -94,7 +94,7 @@
 
 (defn- main-box [] (.get boxes code))
 (defn- text-of "All but the times that change by themselves." [o]
-  (js/JSON.stringify #js [(.-p o) (.-t o) (.-k o) (.-s o) (.-m o) (.-j o) (.-q o) (.-e o) (.-g o) (.-nk o) marks]))
+  (js/JSON.stringify #js [(.-p o) (.-t o) (.-k o) (.-s o) (.-m o) (.-j o) (.-q o) (.-e o) (.-g o) (.-nk o) (.-up o) marks]))
 
 (defn- hear-word "The last word of the device that flew, or news of one that flies now." [b kept]
   (if (nil? b)

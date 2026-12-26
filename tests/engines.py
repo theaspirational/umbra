@@ -422,6 +422,47 @@ class Trip:
         self.tell('a called wave', w.game("wave?wave.name+' round '+wave.round+', heart '+wave.heart:flash"))
         w.game("((k)=>{wave=null;invaders=[];embers=[];darts=[];home.siege=null;cargo=0;rare=0;pours.length=0;[home.used,home.shown,home.spent,home.crew,home.trips,home.sieges,shards]=k;home.strays=0;belts.clear();enterHome();homeView(true);return 1})("+was+")")
 
+    def skills(self, w):
+        """The level is on the screen. A tap on it opens the tree, a point learns a skill, and the bar uses it."""
+        was = w.game("JSON.stringify([home.used,home.shown,home.crew,home.trips||0,home.sieges,shards,relicPoints,diary])")
+        w.game("(home.used=17,home.shown=370,home.crew={guard:7,courier:3,lamplighter:3,gardener:2,weaver:2},home.trips=9,shards=400,wave=null,invaders=[],hunters.length=0,drops.length=0,relicPoints=4600,levelUp(999),notice=0,enterHome(),homeView(true),1)")
+        w.wait("!document.getElementById('rise').hidden", 'the level on the screen', 10)
+        assert w.js("document.getElementById('art1').hidden"), 'a bar with nothing on it'
+        w.press('rise')
+        w.wait("visible==='skills'", 'the tree', 5)
+        assert w.text('treeNote').startswith('Level 11 ') and w.text('treePoints') == '10 points to spend', w.text('treeNote')+w.text('treePoints')
+        pick = "[...document.querySelectorAll('#treeGrid .skill')].find(b=>b.getAttribute('aria-label').startsWith('%s,'))"
+        for name in ('Rockets', 'Slow time', 'Shield', 'Pulse', 'Keen darts', 'Rockets', 'Haste', 'Neutron beam', 'Splinters'):
+            w.js('('+pick % name+'.click(),1)')
+            assert w.text('skillName') == name
+            shut = name == 'Neutron beam'
+            assert w.js("document.getElementById('learnSkill').disabled") == shut, name+': '+w.text('learnSkill')
+            if not shut:
+                w.press('learnSkill')
+                until(lambda: w.js('('+pick % name+").className.includes('known')"), name, 5)
+        assert w.text('treePoints') == '2 points to spend' and w.game("JSON.stringify(diary.b)") == '[1,6,11,3]', w.text('treePoints')+w.game("JSON.stringify(diary.b)")
+        # The chosen skill goes to the place that is tapped, and what was there takes its old one.
+        w.js('('+pick % 'Rockets'+'.click(),1)')
+        w.js("(document.querySelectorAll('#treeBar .place')[1].click(),1)")
+        assert w.game("JSON.stringify(diary.b)") == '[6,1,11,3]'
+        time.sleep(.4)
+        self.picture(w, '21-skills')
+        over = w.js("(s=>s.scrollWidth-s.clientWidth)(document.getElementById('panel'))")
+        assert over <= 0, f'the tree is {over} wider than its page'
+        near = w.js("(()=>{const r=[...document.querySelectorAll('#treeGrid .skill,#treeBar .place')].map(b=>b.getBoundingClientRect());let n=1e9;for(const a of r){n=Math.min(n,a.width,a.height);for(const b of r)if(a!==b)n=Math.min(n,Math.hypot(a.x-b.x,a.y-b.y))}return n})()")
+        assert near >= 44, f'skills only {near} apart or wide'
+        w.game('(panel(),notice=0,callWave(3),1)')
+        w.wait('invaders.filter(q=>!q.far).length>5', 'enemies near enough', 60)
+        w.wait("!document.getElementById('art2').hidden", 'the bar', 5)
+        w.press('art2')
+        w.wait("casts.some(c=>c.kind==='rocket')", 'rockets', 10)
+        w.press('art1')
+        w.wait('age<slowTill', 'slow time', 10)
+        self.picture(w, '22-bar')
+        w.wait("waitLeft('rockets')[1]>0", 'its wait', 5)
+        self.tell('skills', w.game("experience()+' XP, level '+level()"))
+        w.game("((k)=>{wave=null;invaders=[];embers=[];darts=[];casts.length=0;slowTill=0;home.siege=null;[home.used,home.shown,home.crew,home.trips,home.sieges,shards,relicPoints]=k;const d=k[7];Object.assign(diary,d);levelUp(999);home.strays=0;belts.clear();enterHome();homeView(true);return 1})("+was+")")
+
     def homecoming(self, w):
         """A long tail passes over to the planet: counted at once, seen for a few seconds, and the view stays put."""
         frame = """(()=>{const a=[];with(umbraDoor){for(let i=0;i<40;i++){const t=performance.now();for(let k=0;k<2;k++)flight(1/120);world();hud();a.push(performance.now()-t)}}a.sort((x,y)=>x-y);return [a[20],a[38]].map(v=>v.toFixed(1)).join(' / ')})()"""
@@ -744,13 +785,13 @@ def play(make, name, folder, only=''):
     trip = Trip(make, f'http://127.0.0.1:{server.server_port}/', wire, folder, name)
     began = time.monotonic()
     w = make(True)
-    alone = {'start': trip.begin, 'a new player': trip.newcomer, 'pages': trip.pages, 'scenes': trip.scenes, 'a wave': trip.wave, 'a called one': trip.called, 'a homecoming': trip.homecoming,
+    alone = {'start': trip.begin, 'a new player': trip.newcomer, 'pages': trip.pages, 'scenes': trip.scenes, 'a wave': trip.wave, 'a called one': trip.called, 'skills': trip.skills, 'a homecoming': trip.homecoming,
              'fingers': trip.fingers, 'sound': trip.sound, 'keys': trip.keys, 'after a reload': trip.keeping, 'a second planet': trip.second_planet,
              'files': trip.files, 'camera': trip.camera}
     if name == 'iphone':
         # Its finger comes and goes seconds late, and next to it the Mac has no strength left for a friend's window.
-        alone = {k: alone[k] for k in ('start', 'scenes', 'a wave', 'a called one', 'a homecoming', 'sound', 'keys', 'after a reload', 'a second planet', 'files', 'camera')}
-        only = only or 'start scenes a wave a called one a homecoming sound keys after a reload a second planet files camera'
+        alone = {k: alone[k] for k in ('start', 'scenes', 'a wave', 'a called one', 'skills', 'a homecoming', 'sound', 'keys', 'after a reload', 'a second planet', 'files', 'camera')}
+        only = only or 'start scenes a wave a called one skills a homecoming sound keys after a reload a second planet files camera'
     for title, f in alone.items():
         if not only or title in only or title == 'start':
             trip.part(title, f, w)

@@ -8,6 +8,7 @@
   before 4.18 do not open a file without it."
   (:require [umbra.base :refer [encode-text check-sum read-json save-local]]
             [umbra.chain :refer [planet-now untouched? tally]]
+            [umbra.growth :refer [share-growth]]
             [umbra.home :refer [planet-of save-home]]
             [umbra.keys :refer [own-keys keys-of]]
             [umbra.ledger :refer [share-book]]
@@ -27,17 +28,17 @@
     (js/JSON.stringify o)))
 
 (defn pack-one "One planet as text. Editions since 4.2 open it."
-  [planet {:keys [k friends promises quiet names relics]}]
+  [planet {:keys [k friends promises quiet names relics growth]}]
   (file-of 1 "A copy of a planet and its keys. Anyone who has this file holds the planet."
            [["world" js/WORLD] ["saved" (js/Date.now)] ["planets" #js [planet]] ["keys" k]
-            ["friends" (or friends #js [])] ["promises" (or promises nil)] ["quiet" (or quiet nil)] ["names" (or names nil)] ["relics" (or relics #js [])] ["stars" #js []]]))
+            ["friends" (or friends #js [])] ["promises" (or promises nil)] ["quiet" (or quiet nil)] ["names" (or names nil)] ["relics" (or relics #js [])] ["stars" #js []] ["growth" (or growth nil)]]))
 
 (defn pack "A copy of the present planet that stays on this device, and so do the planets it knows and its promises." []
   (save-home)
-  (pack-one (planet-now) {:k (.-k (own-keys)) :relics (js/Array.from archive)}))
+  (pack-one (planet-now) {:k (.-k (own-keys)) :relics (js/Array.from archive) :growth (share-growth)}))
 (defn pack-all "All your planets as text, the one at home first." []
   (save-home)
-  (let [mine {:k (.-k (own-keys)) :friends (rows-now) :promises (share-book (.-id home)) :quiet (share-rules (.-id home)) :names (share-names (.-id home)) :relics (js/Array.from archive)}
+  (let [mine {:k (.-k (own-keys)) :friends (rows-now) :promises (share-book (.-id home)) :quiet (share-rules (.-id home)) :names (share-names (.-id home)) :relics (js/Array.from archive) :growth (share-growth)}
         rest (js/Array.from (.values others))]
     (if (zero? (.-length rest))
       (pack-one (planet-now) mine)
@@ -50,8 +51,8 @@
                 ["quiet" (.concat #js [(:quiet mine)] (.map rest #(share-rules (.. % -p -id))))]
                 ["names" (.concat #js [(or (:names mine) 0)] (.map rest #(or (share-names (.. % -p -id)) 0)))]
                 ["counts" (.map (.concat #js [tally] rest) (fn [t] #js {:v (.-v t) :u (.-u t) :w (.-w t)}))]
-                ["relics" (:relics mine)] ["stars" #js []]]))))
-(defn pack-home "The present planet alone, for somebody else: no relics but its moons, nothing of your other planets, and not your name or your friends." []
+                ["relics" (:relics mine)] ["stars" #js []] ["growth" (:growth mine)]]))))
+(defn pack-home "The present planet alone, for somebody else: no relics but its moons, no experience, nothing of your other planets, and not your name or your friends." []
   (save-home)
   (pack-one (js/Object.assign (planet-now) #js {:moons (moons)}) {:k (.-k (own-keys)) :friends (rows-now) :promises (share-book (.-id home)) :relics (moons)}))
 
@@ -85,7 +86,8 @@
            :names (.-m one)
            :counts (when many one)
            :more (.slice found 1)
-           :relics (.slice (.-relics o))})))
+           :relics (.slice (.-relics o))
+           :growth (.-growth o)})))
 
 (defn shelf "Older copies and planets replaced on this device wait here, the latest first." []
   (let [a (attempt (read-json "shelf"))] (if (array? a) a #js [])))

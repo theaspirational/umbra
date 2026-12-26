@@ -5,6 +5,7 @@
   (:require [umbra.base :refer [T ice white clamp]]
             [umbra.canvas :refer [flare arc label diamond stroke! glitter] :refer-macros [saved at path]]
             [umbra.lang :refer [min max cos sin floor each]]
+            [umbra.paint.arts :refer [draw-arts draw-slow]]
             [umbra.paint.crew :refer [draw-guards draw-escort draw-courier draw-lamplight]]
             [umbra.paint.defence :refer [draw-siege]]
             [umbra.paint.estate :refer [draw-estate]]
@@ -148,6 +149,7 @@
     (draw-guards)
     (draw-gatherers)
     (draw-hunters)
+    (draw-arts)
     (draw-courier)
     (way-home)
     (draw-others)
@@ -160,6 +162,7 @@
       (spirit me true)
       (draw-gauge)
       (draw-shots)
+      (draw-slow)
       (glare)
       (when (> light 0.01)
         (set! (.-fillStyle c) (str "rgba(136,235,255," (* light 0.31) ")"))

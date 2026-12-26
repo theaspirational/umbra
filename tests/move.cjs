@@ -87,7 +87,7 @@ const rich=(g,light=1240)=>g(`home.name='Нова ✦';shards=${light};home.spen
  assert(lit('home.name==="Нова ✦"&&shards===1240&&archive.size===2&&!oldStars.size'));assert.deepEqual(JSON.parse(text(lit)).stars,[]);
  if(fork)assert((await open(device(shelf(),fork),sent)).includes('Nothing'));
  // What the file says, and what it must not say.
- assert.deepEqual(Object.keys(o),['umbra','note','world','saved','planets','keys','friends','promises','quiet','names','relics','stars','sum']);
+ assert.deepEqual(Object.keys(o),['umbra','note','world','saved','planets','keys','friends','promises','quiet','names','relics','stars','growth','sum']);
  assert(o.umbra===1&&o.stars.length===0&&o.note.includes('Anyone who has this file'));
  assert(!sent.includes(String(phone('pilotID')))&&!sent.includes('pilot.example'));
  console.log('PASS files with stars, separate worlds and what a file holds')

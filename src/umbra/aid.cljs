@@ -10,13 +10,15 @@
   place. So nothing a guest can say takes anything from the owner, and nothing a
   guest hears can take anything from the guest. Formats are in PROTOCOL.md."
   (:refer-clojure :exclude [min max abs])
-  (:require [umbra.base :refer [arr clamp now]]
-            [umbra.battle :as battle :refer [helpers gunner shooter place-gunner shoot bruise fly-darts burst-law charge! dart-hits flash-at set-off full? lent]]
+  (:require [umbra.arts :as arts :refer [use-for]]
+            [umbra.base :refer [arr clamp now]]
+            [umbra.battle :as battle :refer [helpers gunner gentle? shooter place-gunner shoot bruise fly-darts burst-law charge! dart-hits flash-at set-off full? lent]]
             [umbra.belt :refer [load-up]]
             [umbra.chain :refer [seal]]
             [umbra.crew :refer [crew-total crew-size skill]]
             [umbra.defence :as defence :refer [hurt stand]]
             [umbra.friends :refer [called]]
+            [umbra.growth :refer [earn]]
             [umbra.keys :refer [four four-at]]
             [umbra.lang :refer [min max abs atan2 cos sin hypot exp floor round each each-back sets! put! +!]]
             [umbra.met :refer [planets]]
@@ -69,7 +71,7 @@
     (byte 15 veil)
     (byte 16 (.-whole wave))
     (byte 17 (max 0 (- (.-at wave) age)))
-    (byte 18 (+ (if (< age (.-fan boons)) 1 0) (if (< age (.-hush boons)) 2 0) (if (pos? (stand "lamplighter")) 4 0)))
+    (byte 18 (+ (if (< age (.-fan boons)) 1 0) (if (< age (.-hush boons)) 2 0) (if (pos? (stand "lamplighter")) 4 0) 8)) ; 8: this game knows skills
     (byte 19 (* 10 (min 25 lent)))
     (byte 20 (/ (if (pos? (crew-size "guard")) (skill "guard") 0) 10))
     (byte 21 m) (byte 22 n) (byte 23 k)
@@ -111,7 +113,16 @@
           (when (not= press (.-press h))
             (set! (.-press h) press)
             (set! (.-wants h) true)))))))
-(set! visit/hear-helper #(hear-hand %))
+(defn- hear-art
+  "The guest used a skill: 5, the wave, a number that grows, the pilot, the number of
+  the skill, its rank. It says so three times, and it counts once. The rules know
+  the skill, so a guest can only choose, and no guest waits less than anybody." [b]
+  (when (and wave (= (.-length b) 15) (= (four-at b 1) (battle-id)) (not (resting?)))
+    (when-let [h (.get helpers (four-at b 9))]
+      (when (> (four-at b 5) (or (.-art h) 0))
+        (set! (.-art h) (four-at b 5))
+        (use-for h (aget b 13) (aget b 14))))))
+(set! visit/hear-helper #(if (= (aget % 0) 5) (hear-art %) (hear-hand %)))
 
 (defn- near-to "A place that is told a few times a second becomes a flight." [s dt]
   (let [k (- 1 (exp (* dt -7)))]
@@ -156,6 +167,7 @@
 (defonce ^:private hands 0)
 (defonce ^:private presses 0)
 (defonce ^:private friend-view 0)
+(defonce ^:private arts-out #js [])      ; skills used here that the friend's device still has to hear of: [bytes times]
 
 (defn- look-now [] (when aided (.get looks (.-a aided))))
 (defn- gap-to [l] (- (distance me (from-here l)) (.-r l)))
@@ -168,7 +180,7 @@
       (when (= (.-length b) (+ embers-at (* 5 k)))
         #js {:called (pos? (bit-and flags 1)) :paused (pos? (bit-and flags 2)) :over (pos? (bit-and flags 4)) :held (pos? (bit-and flags 8))
              :id (four-at b 2) :n (four-at b 6) :level (aget b 10) :round (.getUint16 d 11) :heart (min (aget b 13) (aget b 14)) :full (min 99 (aget b 14))
-             :veil (aget b 15) :whole (min 40 (aget b 16)) :wait (aget b 17) :fan (pos? (bit-and (aget b 18) 1)) :lamps (pos? (bit-and (aget b 18) 4))
+             :veil (aget b 15) :whole (min 40 (aget b 16)) :wait (aget b 17) :fan (pos? (bit-and (aget b 18) 1)) :lamps (pos? (bit-and (aget b 18) 4)) :hush (pos? (bit-and (aget b 18) 2)) :skills (pos? (bit-and (aget b 18) 8))
              :lent (/ (aget b 19) 10) :reach (* 10 (aget b 20))
              :shooters (js/Array.from #js {:length m} (fn [_ i] (let [at (+ HEAD (* 11 i))]
                                                                   #js {:id (four-at b at) :x (.getInt16 d (+ at 4)) :y (.getInt16 d (+ at 6)) :charge (/ (aget b (+ at 8)) 10)
@@ -206,7 +218,11 @@
                     (put! q a (atan2 (.-y q) (.-x q)), far (and (.-called f) (> (hypot (.-x q) (.-y q)) (+ edge (.-r (look-now))))))
                     (.set known (.-i q) q)
                     q))))
-    (.forEach was (fn [q i] (when (and (not (.has known i)) (not= (.-kind q) "sting") (< (hypot (.-x q) (.-y q)) 900)) (flash-at (from-here (look-now)) q 80 "#efe6cf"))))
+    (.forEach was (fn [q i] (when (and (not (.has known i)) (not= (.-kind q) "sting") (< (hypot (.-x q) (.-y q)) 900))
+                            (flash-at (from-here (look-now)) q 80 "#efe6cf")
+                            ;; It was broken, and did not land: that teaches whoever helped.
+                            (when (and (not (gentle? q)) (pos? (.-near aided)) (> (hypot (.-x q) (.-y q)) (+ (.-r (look-now)) 45)))
+                              (earn (.-kind q) (.-cap q) "friend")))))
     (set! (.-known aided) known)))
 
 (defn- take-shooters [f]
@@ -238,7 +254,9 @@
         :else (do (say-line (if (.-called f) (str "The heart of " name " broke") (str "The wave on " name " is over")) 5) (bell 165 1.2) (bell 124 1.5 0.15))))))
 (defn- leave-fight []
   (when (and aided (pos? friend-view) (not loose) (< (abs (- depth friend-view)) 0.05)) (home-view))
-  (sets! aided nil, friend-view 0))
+  (sets! aided nil, friend-view 0)
+  (set! (.-length arts-out) 0)
+  (put! gunner safe 0, shield 0, pulse nil, ray nil)) ; at home it can be stung again
 
 (defn- hear-frame [address b]
   (when-let [f (when (.has looks address) (read-frame b))]
@@ -248,7 +266,7 @@
         (let [w (.-wave aided) heart (.-heart f) seconds (max 0.1 (- age (or (.-t aided) (- age 0.3))))]
           (when (< heart (or (.-heart w) heart)) (set! (.-fall w) age) (bell 82 1.2) (bell 62 1.4 0.05))
           (put! w heart heart, full (.-full f), whole (.-whole f), at (+ age (.-wait f)), round (.-round f))
-          (put! aided n (.-n f), heard (now), t age, veil (.-veil f), reach (.-reach f), lamps (.-lamps f), embers (.-embers f), paused (.-paused f), left (.-length (.-foes f)))
+          (put! aided n (.-n f), heard (now), t age, veil (.-veil f), reach (.-reach f), skills (.-skills f), lamps (.-lamps f), embers (.-embers f), paused (.-paused f), left (.-length (.-foes f)))
           (set! (.-fan boons) (if (.-fan f) (+ age 1) 0))
           (take-foes f seconds)
           (take-shooters f)
@@ -269,6 +287,23 @@
         (aset b 17 (bit-and presses 255))
         (seal (.-w (.get planets (.-a l))) b)))))
 
+(defonce ^:private art-at 0)
+(defn- say-art "Three times, because any packet may get lost." [t]
+  (when-let [[b n] (aget arts-out 0)]
+    (when (and (> (- t art-at) 200) (look-now) (flying?))
+      (set! art-at t)
+      (seal (.-w (.get planets (.-a (look-now)))) b)
+      (if (< n 2) (.shift arts-out) (aset arts-out 0 #js [b (dec n)])))))
+(set! arts/abroad
+      (fn [t n]
+        (if (.-skills aided)
+          (do (set! hands (inc hands))
+              (.push arts-out #js [(js/Uint8Array. (.concat #js [5] (arr (four (.-id aided))) (arr (four hands)) (arr (four pilot-id)) #js [(:number t) n])) 3])
+              (set! hand-at 0)           ; and from where, at once
+              true)
+          false)))
+(set! arts/friend-foes (fn [] (when-let [l (look-now)] #js {:p (from-here l) :foes (.-foes aided)})))
+
 (defonce ^:private asked-at 0)
 (defn lend-hands "Called about ten times a second." []
   (let [t (now)]
@@ -280,7 +315,7 @@
     (when aided
       (if (> (- t (.-heard aided)) 6000)
         (do (say-line (str "Nothing is heard from " (name-here)) 3) (leave-fight))
-        (say-hand t)))))
+        (do (say-hand t) (say-art t))))))
 
 (defn- watch-over "One step at a friend's planet: only pictures, the owner's device decides." [dt]
   (when-let [l (look-now)]

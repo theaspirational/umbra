@@ -40,6 +40,9 @@ const questions={
  dare:()=>[['dare',{level:1+int(6)}],['keep',{light:of(int(60),int(3000)),crew:1+int(61),waves:0}]],
  planting:()=>[['planting',{level:1+int(6)}],['stand',{job:'gardener',power:of(0,u()*.6)}]],
  'next-round':()=>[['next-round',{level:1+int(6),number:1+int(30)}]],
+ learning:()=>[['learning',{points:int(4),level:1+int(60)}],['known',{name:'none',rank:1,above:0}],...['rockets','keen','pulse','splinters','neutron','slow','mend'].map(name=>['known',{name,rank:int(4),above:int(9)}])],
+ regret:()=>[['regret',{docked:int(2),wave:of(0,0,1),light:int(3)}]],
+ fallen:()=>[['fallen',{kind:of('raider','rock','shell'),hits:of(0,u()*20,int(900)),by:of('spirit','familiars','friend')}]],
  ram:()=>[['ram',{kind:of('burr','rock','boulder','squint','sting','thicket','shell','murk','grudge'),veil:int(3),heart:1+int(30)}]],
  'load-home':()=>[['load-home',{light:int(900),astray:int(30)}]],
  'stood-by':()=>[['stood-by',{level:int(7),seconds:u()*90}]],
@@ -72,7 +75,7 @@ for(let i=0;i<=1000;i++){
 for(let shown=0;shown<9000;shown++)assert.equal(big(`ripe(${shown},home.used)`),old(`home.shown=${shown};ripe()`),'what a planet of an older version has earned at '+shown);
 const both=s=>assert.equal(big(s),old(s),s);
 for(let n=1;n<=361;n++){both(`relic(${n}).grade+' '+deepOf(${n})+' '+ringOf(deepOf(${n}))`);if(old(`inside(${n})`))near(big(`squareRule(${n}).back`),old(`refill(${n})`),'regrowth in '+n,.02)}
-for(let xp=0;xp<4e5;xp+=997)both(`experience=${xp};level()`);
+for(let xp=0;xp<4e5;xp+=997)assert.equal(big(`relicPoints=${xp};level()`),old(`experience=${xp};level()`),xp+" XP");
 const rocks=g=>JSON.parse(g('JSON.stringify(Array.from({length:361},(_,i)=>i+1).filter(inside).flatMap(n=>belt(n).map(q=>[n,q.i,q.x,q.y,q.cap].join())))')),A=new Set(rocks(old)),B=new Set(rocks(big));
 const gone=[...A].filter(q=>!B.has(q)).length,came=[...B].filter(q=>!A.has(q)).length;assert(gone+came<=2);
 console.log('PASS heat, raiders, sunlight, growth, relics and regrowth as in v4.1.0. Of',A.size,'asteroids and creatures',gone,'gone,',came,'new');

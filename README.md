@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**Four suns in one HTML file of 546,201 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
+**Four suns in one HTML file of 570,674 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -274,9 +274,47 @@ Whoever may [visit your planet](#how-do-you-visit-a-friends-planet) flies there 
 - **Guests see the wave, never the stake.** How much light you have stays with you.
 - **Older versions fly beside it as before.** In 4.19 and 4.20 a friend helps too, and sees the older kinds in place of the new ones. In 4.18 they see your planet and no wave.
 
+### What does a level give?
+
+A choice. The game counted levels from the beginning, but nobody saw them, and they changed nothing. Now the level stands at the bottom of the screen with a ring around it, and every new one brings a point for a [skill](rules/skills.clp). The relics you found before count too, so an old planet begins with points to spend.
+
+**[Experience](src/umbra/growth.cljs)** comes from relics, 20 to 240 for one, and from everything you beat: enemies at your planet, raiders on the road, a wave at a friend's. A tough enemy teaches more than a weak one, but not a hundred times more. What your familiars beat while you are far away counts half. Level n begins at 40 · (n − 1)² experience:
+
+| Level | 2 | 3 | 5 | 10 | 20 | 52 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Experience | 40 | 160 | 640 | 3,240 | 14,440 | 104,040 |
+| Storms of about 300 each | 1 | 1 | 3 | 11 | 48 | 350 |
+
+At level 52 you have a point for everything on the tree. Until then you choose a way down:
+
+| | Fire: strike harder | Time: win a moment | Light: stand firm |
+| --- | --- | --- | --- |
+| At the top | **Rockets** seek the nearest and burst. **Keen darts** strike harder | **Slow time**: enemies crawl, you do not. **Haste**: every wait is shorter | **Shield**: nothing stings you. **Long grasp**: light comes from further away |
+| Below | **Pulse**: rings throw everything around you back | **Leap**: 380 metres and more at once | **Mend**: your glow, and the heart of the planet |
+| Then | **Splinters**: what breaks strikes its neighbours | **Echo**: skills and gifts last longer | **Deep roots**: a bigger heart in waves you call |
+| At the bottom | **Neutron beam**: through every shell | **Stasis**: around one enemy time stands still | **Golden swarm**: wisps that shoot |
+
+- **Four places at the bottom.** A tap on the level opens the tree. A skill you learn goes to a free place by itself, and with a tap you put it on another. In flight a tap on its place uses it, or the keys 1 to 4. Ten skills want a place and there are four, so that is a choice as well.
+- **A wait instead of a price.** A skill costs no light. It is ready again after a while, sooner if you catch sparks. A skill that would hit nobody says so and is not used up.
+- **Changing your mind is free.** At home you take all points back. A wrong turn at level 5 should not follow you to level 30.
+- **The tree is text.** Branches, prices, what has to come before a skill and when points may come back are [facts and rules](rules/skills.clp), not code. Change them while the game runs, and the page draws the new tree at once. Only what a skill does in flight is [code](src/umbra/arts.cljs), because it is worked out in every frame.
+- **Butterflies are safe** from all of it.
+- **Two devices, one tree.** [Each device counts what it earned itself](src/umbra/growth.cljs), and a copy takes the higher count of each. So nothing is lost and nothing is counted twice, whatever flew without a connection. If both spent the same point, both skills stay learned and the second one waits for the next level.
+- **At a friend's planet** your skills work too. Your friend's device does what they do, by its own rules, and it never lets you hurry. If their game is older, yours says so and the skill stays ready.
+
+What are they worth? The [bot](tests/sieges.cjs) uses each skill as soon as it can and never thinks about when. How often it held eight waves at level 8, with seven points in one branch:
+
+| | no skills | Fire | Time | Light | some of each | the same at level 15 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Siege**, 18 familiars | 0% | 13% | 38% | 0% | 0% | 75% |
+| **Siege**, 32 familiars | 50% | 100% | 100% | 100% | 100% | 100% |
+| **Eclipse**, 32 familiars | 0% | 25% | 75% | 50% | 0% | 100% |
+
+So a few levels carry you about one strength further than your familiars alone. Nobody holds the long night with skills either, only longer.
+
 ### Why are the rules not code?
 
-Every price, chance and decision of the game stands in [fourteen short files](rules): what a raider takes, how heat grows, when the planet is ripe. They are written for [CLIPS](https://www.clipsrules.net/), a rule engine that began at NASA, and the game carries the engine inside.
+Every price, chance and decision of the game stands in [fifteen short files](rules): what a raider takes, how heat grows, when the planet is ripe. They are written for [CLIPS](https://www.clipsrules.net/), a rule engine that began at NASA, and the game carries the engine inside.
 
 ```clips
 (defrule heat-burns
@@ -318,16 +356,16 @@ A spirit, a planet and one place to tap. Nothing else, because the game had grow
 
 ## How it fits
 
-The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes about half of the file. Planet keys and everything that checks them cost 14.5 KB, promises with their camera and their sealed talks 28.7 KB, several planets 11.7 KB, visits and copies at a node 16.5 KB, gatherers 8.5 KB, private messages 20.8 KB, waves on the planet 11.0 KB, the homecoming of the tail 4.8 KB, called waves and friends who help 26.9 KB, a name for friends 5.2 KB, enemies with weak spots 9.9 KB.
+The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes about half of the file. Planet keys and everything that checks them cost 14.5 KB, promises with their camera and their sealed talks 28.7 KB, several planets 11.7 KB, visits and copies at a node 16.5 KB, gatherers 8.5 KB, private messages 20.8 KB, waves on the planet 11.0 KB, the homecoming of the tail 4.8 KB, called waves and friends who help 26.9 KB, a name for friends 5.2 KB, enemies with weak spots 9.9 KB, levels with skills 24.5 KB.
 
 | Step | Bytes |
 | --- | ---: |
-| The compiled game with the rules | 733,755 |
-| The same after DEFLATE, as Base64 text | 308,896 |
+| The compiled game with the rules | 784,627 |
+| The same after DEFLATE, as Base64 text | 330,480 |
 | CLIPS as WebAssembly | 415,851 |
 | The same after DEFLATE, as Base64 text | 201,932 |
-| With the page, styles and help | **546,201** |
-| Left | **109,159** |
+| With the page, styles and help | **570,674** |
+| Left | **84,686** |
 
 **Why ClojureScript costs bytes, and why we pay.** Until 4.3 the game was JavaScript. Finding out how a flight should feel takes hundreds of small changes, and each one meant a reload. In ClojureScript a function is replaced while the raider is still behind you. The price is 70 KB for the language, a few hundredths of a second at the start, and a compiler. A frame takes as long as before. To be sure the game was the same, we played both editions in a real browser with one clock and the same dice, through 44 steps of taps, gestures and keys, and compared the page and every pixel.
 
@@ -353,7 +391,7 @@ Only what you can see. A packet has 28 bytes: a random number for this launch, w
 | Position and motion, to those at the same sun | Amount of light, at home and on the way |
 | Look: armour, familiar, tail | Health |
 | A callsign that changes at every launch | The familiars that fly along with you |
-| A line of chat, when you write one | Relics, level |
+| A line of chat, when you write one | Relics, level, skills |
 | Your planet and its name, [once you show it](#how-does-a-friend-know-that-it-is-you) | Your planet and its name, until then |
 | Your own name, [to the friends you added](#who-sees-your-own-name) | Your own name, to everybody else |
 | How the planet looks, [to the guests you let in](#how-do-you-visit-a-friends-planet) | How it looks, to everybody else |
@@ -381,7 +419,7 @@ You scan a code once. After that, the device you opened last flies and the other
 
 - **A shared secret.** Linked devices hold the same 130 random bits. An address and a key [follow from it](src/umbra/chain.cljs), and neither gives away the other. Messages are sealed with AES-256-GCM on the device. Servers and strangers see random bytes of two fixed sizes.
 - **The picture is not the secret.** The QR code holds a code that works once, for ten minutes, and only brings the secret across. It stands after the # of the address, which browsers do not send, and the game removes it from the address at once.
-- **One flight counts.** Each device counts its own progress, so a copy knows whether it already holds everything another one did. If both flew without a connection, the later flight goes on and the earlier planet waits on a shelf, where you can bring it back. Light never adds up. Relics do.
+- **One flight counts.** Each device counts its own progress, so a copy knows whether it already holds everything another one did. If both flew without a connection, the later flight goes on and the earlier planet waits on a shelf, where you can bring it back. Light never adds up. Relics, experience and skills do.
 - **Nothing is replaced without a word.** When two different planets meet, you choose which one you fly from. The other one waits among [your planets](#how-can-one-person-have-several-planets).
 - **All of your planets come along.** Linked devices share the whole list. Each planet is counted on its own. If the phone and the laptop flew from different ones without a connection, both flights count.
 - **A lost device.** Give the planet [new keys](#what-if-a-phone-is-lost) and link the devices you still have again. They get a new secret. The lost one keeps the copy it had, and friends stop believing it.
@@ -392,7 +430,7 @@ You scan a code once. After that, the device you opened last flies and the other
 
 **Safari forgets.** It [erases what a website has stored](https://webkit.org/tracking-prevention/) after seven days without a tap there, and a planet is stored like that. The game says so under **Your devices**. A second device, a copy in a file or the app on the Home Screen keeps the planet safe.
 
-**Or carry it in a file.** **Copy in a file** saves the whole planet: light, armour, familiars, relics, keys, the planets you know, your promises and the place you stopped. It is a text file because Android phones refuse to share endings they do not know. The file is a copy, and the two planets do not follow each other. **Whoever holds the file holds the planet**, its name and its keys included. It says when you saved it and nothing else about you. If you have several planets, the file holds all of them. **Only this planet** makes one for somebody else, without your other relics and your other planets. It does hold the keys of this one, the planets it knows and its promises. Files from earlier 4.x versions still open there. The stars in them are passed over.
+**Or carry it in a file.** **Copy in a file** saves the whole planet: light, armour, familiars, relics, level and skills, keys, the planets you know, your promises and the place you stopped. It is a text file because Android phones refuse to share endings they do not know. The file is a copy, and the two planets do not follow each other. **Whoever holds the file holds the planet**, its name and its keys included. It says when you saved it and nothing else about you. If you have several planets, the file holds all of them. **Only this planet** makes one for somebody else, without your level, your other relics and your other planets. It does hold the keys of this one, the planets it knows and its promises. Files from earlier 4.x versions still open there. The stars in them are passed over.
 
 ### How can one person have several planets?
 
@@ -401,7 +439,7 @@ One planet for yourself, another for a café. Tap the name of your planet, or ch
 | Belongs to the planet | Belongs to you |
 | --- | --- |
 | Light, armour, familiars, what grew there | Relics you found |
-| Name, keys, the pilots it knows | Your level |
+| Name, keys, the pilots it knows | Your level and your skills |
 | Promises, and trust it has earned | |
 | Its last eight relics as moons | |
 
@@ -544,7 +582,7 @@ A signed promise cannot be taken back or denied, and the one who holds it can sh
 
 ## Roadmap
 
-A tick means that it works in v4.21 or that the tool is in this repository. Open items say how far they got.
+A tick means that it works in v4.22 or that the tool is in this repository. Open items say how far they got.
 
 **The flight**
 
@@ -563,12 +601,12 @@ A tick means that it works in v4.21 or that the tool is in this repository. Open
 - [x] Waves that come for the light at home, and familiars that hold them off, each job in its own way
 - [x] Waves that you call yourself, in six strengths, with light and familiars at stake and a spirit that shoots
 - [x] Nine kinds of enemies, each with its own way to strike and its own weak spot, and butterflies that bring gifts
-- [ ] Skills or equipment with a real choice between them. *Begun: the team of familiars is such a choice, and so is the sun you fly to*
-- [ ] Real players instead of a bot decide whether the jobs, the suns, the waves and their prizes are balanced. *Next*
+- [x] A level that every relic and every beaten enemy raises, and a [tree of skills](#what-does-a-level-give) with more to learn than there are places to use it
+- [ ] Real players instead of a bot decide whether the jobs, the suns, the waves, the skills and their prizes are balanced. *Next*
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 109,159 bytes free
+- [x] One HTML file under 640 KiB, 84,686 bytes free
 - [x] A build that needs only Python, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
@@ -630,7 +668,7 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**109,159 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
+**84,686 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |

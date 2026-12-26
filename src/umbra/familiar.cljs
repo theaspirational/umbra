@@ -3,7 +3,9 @@
   "The small golden companion. It breaks asteroids, tends creatures and turns on
   raiders, all by itself."
   (:refer-clojure :exclude [min])
-  (:require [umbra.belt :refer [belt handfuls left-by load-up cheer chip]]
+  (:require [umbra.battle :as battle]
+            [umbra.belt :refer [belt handfuls left-by load-up cheer chip]]
+            [umbra.growth :refer [earn]]
             [umbra.lang :refer [min cos sin exp floor round each each-back +! put! sets!]]
             [umbra.rules :refer [familiar-law pull-law decide]]
             [umbra.sound :refer [bell say-line]]
@@ -36,7 +38,8 @@
       (.push shots #js {:x (.-x q) :y (.-y q) :r 150 :max 0.8 :life 0.8 :col (.-col q)})
       (say-line (if (pos? (.-loot q)) "You took your light back" "Raider driven off") 2)
       (bell 330 0.8)
-      (bell 494 1 0.1))
+      (bell 494 1 0.1)
+      (earn "raider" (.-cap q) "spirit"))
     (set! (.-hp q) (dec (.-hp q)))))
 
 (defn fight-back "The familiar turns on a raider before it goes on mining." []
@@ -45,7 +48,7 @@
             (each [h hunters] (let [d (distance h me)] (when (< d @gap) (vreset! gap d) (vreset! near h))))
             @near)]
     (when q
-      (sets! next-fire (+ age pause)
+      (sets! next-fire (+ age (/ pause battle/keen))
              beam #js {:n stage :x (.-x wisp) :y (.-y wisp) :p q :t age})
       (bell (+ 220 (* (.-hp q) 14)) 0.18)
       (strike q)
@@ -79,7 +82,7 @@
           (.-loose q) nil                ; knocked off the planet in a wave: it goes back there, see defence.cljs
           (= (.-n q) stage)
           (let [d (distance q me)
-                reach (:reach (if (pos? (.-v q)) (:stolen pull-law) (:light pull-law)))
+                reach (* battle/grasp (:reach (if (pos? (.-v q)) (:stolen pull-law) (:light pull-law))))
                 take (and (> life 0.24) (< d reach))
                 k (exp (* (- dt) (if take 8 3.1)))]
             (set! (.-vx q) (* (.-vx q) k))

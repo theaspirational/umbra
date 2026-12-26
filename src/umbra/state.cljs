@@ -94,6 +94,7 @@
 (defonce drops #js [])
 (defonce sparks #js [])
 (defonce beam nil)
+(defonce casts #js [])            ; rockets, wisps and whatever else a skill sent out, see arts.cljs
 (defonce next-fire 0)
 
 ;; ---------- the planet ----------

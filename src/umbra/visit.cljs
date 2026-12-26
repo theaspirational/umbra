@@ -112,7 +112,7 @@
 (defn- at-lane [b]
   (case (aget b 0)
     1 (when (= (.-length b) 17) (sets! asked true, company (now)))
-    4 (hear-helper b)
+    (4 5) (hear-helper b)
     nil))
 (defn- host "Our side, about ten times a second." []
   (when (and (pos? (.-length old-keys)) (flying?)) (empty-boxes))

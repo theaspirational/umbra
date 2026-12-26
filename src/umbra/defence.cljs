@@ -222,7 +222,7 @@
   (when (>= age next-fire)
     (let [{:keys [reach pause]} (:fight familiar-law)]
       (when-let [q (let [p (away)] (nearest reach (from-spirit) (- (.-x me) (.-x p)) (- (.-y me) (.-y p))))]
-        (sets! next-fire (+ age pause)
+        (sets! next-fire (+ age (/ pause battle/keen))
                beam #js {:n stage :x (.-x wisp) :y (.-y wisp) :p (spot-of q) :t age})
         (bell (+ 220 (* (.-hp q) 14)) 0.18)
         (let [p (away)] (hurt q 1 (- (.-x me) (.-x p)) (- (.-y me) (.-y p)) "companion"))))))

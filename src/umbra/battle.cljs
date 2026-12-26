@@ -26,6 +26,11 @@
   (remembered (str "foe " kind) (fn [] (clj->js (or (some #(when (= (:kind %) kind) %) (:foe law)) {:speed 80 :blow 1 :sparks 0 :size 26 :weak "all" :wide 0 :hard 1 :soft 1 :rank 1 :says ""})))))
 (defn trait "What some of them do, in numbers." [of]
   (remembered (str "trait " of) (fn [] (or (some #(when (= (:of %) of) (:worth %)) (:trait law)) 1))))
+;; What the skills of this player add, see arts.cljs.
+(defonce keen 1)                         ; own darts strike so many times as hard
+(defonce grasp 1)                        ; light, sparks and gifts come from so many times as far
+(defonce lasting 1)                      ; what a gift does lasts so many times as long
+(defonce on-spark (fn [_n]))             ; a spark was caught
 (defonce lent 1)                         ; hits of one dart, see dart-hits
 (defn dart-hits "The more familiars a planet has, the more light it lends to those who fight for it." [crew]
   (let [{:keys [hits per]} (darts-law)] (+ hits (/ crew per))))
@@ -124,7 +129,7 @@
       (when-let [q (.find foes #(and (not (.-far %)) (not (gentle? %)) (< (apart-from d %) (.-size (foe-of (.-kind %))))))]
         (.splice list i 1)
         ;; It counts from where it came, not from where it is after a long step.
-        (strike q lent (- (.-x d) (* 0.12 (.-vx d))) (- (.-y d) (* 0.12 (.-vy d))) "dart")))))
+        (strike q (if (= (.-id d) 0) (* lent keen) lent) (- (.-x d) (* 0.12 (.-vx d))) (- (.-y d) (* 0.12 (.-vy d))) "dart")))))
 
 (defn- rough? "Would it hurt a spirit in its way?" [q]
   (case (.-kind q) ("sting" "rock" "boulder" "thicket" "shell" "grudge") true "burr" (= (.-state q) 3) false))
@@ -142,6 +147,7 @@
 (defn drip "A burst comes back by itself, only slowly." [dt]
   (let [n (* dt (:drip (burst-law)))] (each-gunner #(charge! % n))))
 (defn take-spark "A spark is caught. It is for everybody who fights here, so nobody has to race a friend for it." [n]
+  (on-spark n)
   (each-gunner #(charge! % n)))
 
 (defn drop-ember [q kind n]
@@ -161,7 +167,7 @@
          (fn [s]
            (let [d (apart-from s e)]
              (cond (< d 34) (vreset! taken true)
-                   (< d 150) (let [v (/ (* dt 420) d)] (+! (.-x e) (* v (- (.-x s) (.-x e)))) (+! (.-y e) (* v (- (.-y s) (.-y e)))))))))
+                   (< d (if (identical? s gunner) (* 150 grasp) 150)) (let [v (/ (* dt 420) d)] (+! (.-x e) (* v (- (.-x s) (.-x e)))) (+! (.-y e) (* v (- (.-y s) (.-y e)))))))))
         (cond @taken (do (.splice embers i 1) (catch (.-kind e)))
               (> (- age (.-t e)) (if (= (.-kind e) "spark") 9 15)) (.splice embers i 1))))))
 

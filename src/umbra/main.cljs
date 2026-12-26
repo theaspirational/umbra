@@ -3,6 +3,7 @@
   "Buttons, keys, and the frame that calls everything else."
   (:refer-clojure :exclude [min])
   (:require [umbra.aid :refer [lend-hands]]
+            [umbra.arts :refer [use-skill!]]
             [umbra.base :refer [$ on arr sub white save-local]]
             [umbra.circle :refer [show-friends]]
             [umbra.canvas :refer [label paint-stones] :refer-macros [saved]]
@@ -23,6 +24,8 @@
             [umbra.paint.world :refer [world]]
             [umbra.muster :refer [press-burst]]
             [umbra.roster]
+            [umbra.growth :refer [on-bar]]
+            [umbra.skills]
             [umbra.panels :as panels :refer [panel clear-input text!]]
             [umbra.names :refer [my-name]]
             [umbra.neighbours :refer [wake-looks]]
@@ -84,6 +87,9 @@
   (set! boost-finger -1)
   (js/setTimeout #(when (= boost-finger -1) (set! boost-finger nil)) 420))
 
+(defn- use-place "A place on the bar. A free one opens the tree." [i] (if (aget (on-bar) i) (use-skill! i) (panel "skills")))
+(def ^:private at-once "In a fight one finger leads the spirit. A second one makes no click, so these go off when they are touched."
+  #{"burst" "art1" "art2" "art3" "art4"})
 (defn- press [id e]
   (case id
     "help" (panel "help")
@@ -98,15 +104,20 @@
     "self" (panel "friends")
     "call" (panel "siege")
     "burst" (press-burst)
+    "rise" (panel "skills")
+    ("art1" "art2" "art3" "art4") (use-place (dec (js/Number (subs id 3))))
     "chat" (open-talk)
     "boost" (when (zero? (.-detail e)) (tap-boost)))
   (when (not= id "chat") (.blur ($ id))))
-(doseq [id ["help" "audio" "boost" "home" "nest" "forge" "chat" "switch" "self" "crew" "send" "mail" "call" "burst"]]
+(doseq [id ["help" "audio" "boost" "home" "nest" "forge" "chat" "switch" "self" "crew" "send" "mail" "call" "burst" "rise" "art1" "art2" "art3" "art4"]]
   (let [b ($ id)]
     (set! (.-onmouseenter b) #(set! hover id))
     (set! (.-onmouseleave b) #(set! hover ""))
     (set! (.-oncontextmenu b) #(.preventDefault %))
-    (set! (.-onclick b) #(press id %))))
+    (if (at-once id)
+      (do (set! (.-onpointerdown b) #(when (zero? (.-button %)) (.preventDefault %) (press id %)))
+          (set! (.-onclick b) #(when (zero? (.-detail %)) (press id %)))) ; from the keyboard
+      (set! (.-onclick b) #(press id %)))))
 
 (let [boost ($ "boost") shade ($ "shade")
       tick (fn [id value f] (when (some? value) (set! (.-checked ($ id)) value)) (set! (.-onchange ($ id)) #(f (.-checked ($ id)))))]
@@ -146,6 +157,8 @@
             "KeyG" (panel "journey")
             "KeyP" (panel "planets")
             "KeyN" (when (and (at-home) (can-call?)) (panel "siege"))
+            ("Digit1" "Digit2" "Digit3" "Digit4") (use-place (dec (js/Number (subs code 5))))
+            "KeyK" (panel "skills")
             "Space" (do (.preventDefault e) (press-burst))
             "KeyB" (go-home)
             "KeyV" (toggle-sound)

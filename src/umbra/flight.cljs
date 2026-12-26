@@ -3,6 +3,7 @@
   "One step of the flight: where the keys, the finger or the target lead."
   (:refer-clojure :exclude [min max])
   (:require [umbra.base :refer [now]]
+            [umbra.arts :refer [practise]]
             [umbra.chores :refer [chores]]
             [umbra.defence :refer [defend]]
             [umbra.familiar :refer [wander mining]]
@@ -19,7 +20,7 @@
             [umbra.space :refer [distance span gx gy adjacent free near sun-here in-dark? centre? title-of axis waygate at-gate]]
             [umbra.state :refer [me wisp stage age clock stamp light notice shots target moved pending-gate beyond rejoin held boost-finger
                                  visible touches tapped map-open cx cy pan-x pan-y view-scale scale
-                                 track rays hunters gatherers ring-now pilot-id weather resting?]]
+                                 track rays hunters gatherers casts ring-now pilot-id weather resting?]]
             [umbra.voyage :refer [sun-spot]]))
 
 (defn record "Keeps the last half second of a flight, for the trail behind it." [p]
@@ -51,8 +52,9 @@
                       [(* (- (gx n) (gx stage)) span) (* (- (gy n) (gy stage)) span)]
                       [u v])
             wide map-open]
-        (doseq [list [#js [me wisp] (.-trail me) shots track rays hunters]] (each [p list] (shift p)))
+        (doseq [list [#js [me wisp] (.-trail me) shots track rays hunters casts]] (each [p list] (shift p)))
         (doseq [list [hunters gatherers]] (each [h list] (each [p (.-trail h)] (shift p))))
+        (each [q casts] (when (.-trail q) (each [p (.-trail q)] (shift p))))
         (each [g gatherers] (shift g) (each [p (.-track g)] (shift p)))
         (when target (shift target))
         (-! cx cu) (-! cy cv) (-! pan-x cu) (-! pan-y cv)
@@ -150,6 +152,7 @@
           (salvage)
           (wander dt)
           (defend dt)
+          (practise dt)
           (mining dt)
           (tend dt)
           (call-on dt)

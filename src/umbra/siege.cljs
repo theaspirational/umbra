@@ -20,6 +20,7 @@
             [umbra.crew :refer [jobs crew-total crew-size astray idle-count]]
             [umbra.cues :refer [learned learn!]]
             [umbra.defence :as defence :refer [butterflies! hurt stand veil-whole ring ground herald]]
+            [umbra.growth :refer [bonus]]
             [umbra.home :as nest :refer [save-home save-shards]]
             [umbra.lang :refer [min max abs cos sin atan2 hypot log floor ceil round random each each-back +! -! sets! put!]]
             [umbra.lens :refer [home-view]]
@@ -121,7 +122,7 @@
 (defn call-wave "The player wants it. False if it cannot begin now." [level]
   (let [{:keys [light crew prize]} (stakes level)]
     (when (and light (pos? port) (nil? wave) (nil? (siege-on)) (not (resting?)))
-      (let [hits (:hits (first (:heart-of (decide [:planting {:level level}] [:stand {:job "gardener" :power (stand "gardener")}]))))]
+      (let [hits (+ (bonus "roots" "heart") (:hits (first (:heart-of (decide [:planting {:level level}] [:stand {:job "gardener" :power (stand "gardener")}])))))]
         (set! (.-siege home) #js {:l level :k 1 :h hits :f hits :b (floor (/ (js/Date.now) 1000)) :t 0 :g light :c crew :p prize})
         (note-record! level #(aset % 0 (inc (aget % 0))))
         (open-war 7)
@@ -175,8 +176,8 @@
 ;; ---------- one is hit ----------
 (defn- boon! [kind]
   (case kind
-    "fan" (set! (.-fan boons) (+ (max age (.-fan boons)) (boon-worth "fan")))
-    "hush" (set! (.-hush boons) (+ age (boon-worth "hush")))
+    "fan" (set! (.-fan boons) (+ (max age (.-fan boons)) (* battle/lasting (boon-worth "fan"))))
+    "hush" (set! (.-hush boons) (+ age (* battle/lasting (boon-worth "hush"))))
     "mend" (let [S (siege-on) h (min (.-f S) (+ (.-h S) (boon-worth "mend")))] (put! S h h) (set! (.-heart wave) h) (save-home))
     nil)
   (chord 659 #js [0 4 9 12] 0.9 0.05)

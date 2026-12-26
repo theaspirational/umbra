@@ -72,6 +72,7 @@ def check():
                 *(['rings', p, FROZEN[2]] for p in paths), ['friends', paths[0], LAST], ['suns', paths[0]], ['sync', *paths[:1]], ['keys', *paths[:1]], ['estate', *paths[:1]], ['passport', paths[0], LAST],
                 *([name, paths[0]] for name in ('first', 'mix', 'gatherers', 'defence', 'foes', 'aid', 'homecoming', 'visit', 'shop', 'stores', 'promises', 'parley', 'flicker', 'kem', 'wing')), ['engine', paths[0], LAST],
                 *(['siege', paths[0], part] for part in ('play', 'pages')),
+                *(['skills', paths[0], part] for part in ('tree', 'sync', 'flight', 'friends')),
                 *(['stranger', paths[0], part] for part in ('sky', 'door', 'room')),
                 *(['names', paths[0], part] for part in ('friends', 'liars', 'planets', 'older', 'linked', 'mixed', 'joined')),
                 *(['letters', paths[0], part] for part in ('talk', 'forged', 'rules', 'noise', 'node', 'keys', 'linked', 'broken', 'crowd', 'joined'))]
