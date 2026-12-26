@@ -18,7 +18,7 @@ You are a spirit with a planet of your own on the quiet rim. Fly out, gather lig
 1. **Fly.** Tap to go to a point. Drag to look around. Pinch, scroll, or double tap and slide one finger to zoom from your spirit out to other suns.
 2. **Gather.** Your familiar breaks asteroids and tends creatures. The light follows you as a tail.
 3. **Bring it home.** Only delivered light is yours. On the way, raiders may take a third of the load. At the planet the tail winds around it and melts into the ground, and the number on the planet grows with every light.
-4. **Give jobs.** The more you bring, the more familiars circle your planet. Guards shoot, couriers fetch light, weavers give shade.
+4. **Buy familiars, give them jobs.** The light you bring buys them, and they circle your planet. Guards shoot, couriers fetch light, weavers give shade.
 5. **Go closer.** Light at home buys armour. Armour lets you stand the heat longer.
 6. **Hold your planet.** Light at home draws showers of rocks, and moths that drink it. Your familiars hold them off. Help them, or fly on. [What is at stake](#why-does-a-wave-come-for-the-planet)
 7. **Call a wave.** Ready for more? Choose how strong it comes, lead your spirit with a finger, and it shoots. Friends who fly to you shoot with you. [What you can win and lose](#what-if-you-want-a-harder-wave)
@@ -155,7 +155,7 @@ A number in a corner is easy to forget. A [planet](src/umbra/home.cljs) is a hom
 
 ### Why familiars instead of buildings?
 
-Until 4.4 fifteen things could grow on the planet, from a mill to a world tree. They were pretty and changed nothing. Now each step of growth brings a [familiar](src/umbra/crew.cljs) that circles the planet and has a job. The first one, a guard, is there from the first second.
+Until 4.4 fifteen things could grow on the planet, from a mill to a world tree. They were pretty and changed nothing. Now light brings a [familiar](src/umbra/crew.cljs) that circles the planet and has a job. The first one, a guard, is there from the first second.
 
 | Job | What it does | The decision it changes |
 | --- | --- | --- |
@@ -165,11 +165,13 @@ Until 4.4 fifteen things could grow on the planet, from a mill to a world tree. 
 | **Gardener** | More rocks and creatures around the planet, and they return sooner | A short safe trip, or a long rich one? |
 | **Weaver** | Some seconds of shade from the heat on every trip | How deep to dive past your armour? |
 
-- **They cost nothing, and they change jobs for free beside your planet.** There their button takes the place of **Home**. So you choose a team for the next flight, and no choice can spoil a planet. Up to 60 come, plus the first guard.
+- **Light buys them, and nothing else does.** Beside your planet their button takes the place of **Home**. The first costs 9 light, which is one short flight, the tenth 22, the thirtieth 52 and the last 97. Up to 60 come, plus the first guard. The price stands in [the rules](rules/planet.clp).
+- **It is the light that armour is made of.** So there is a choice after every flight: one more familiar, armour for the sun, or light kept at home, which waves come for and which a called wave asks for. Light that is spent still counts for the size of the planet.
+- **They change jobs for free beside your planet.** You choose a team for the next flight, and no choice can spoil a planet.
 - **A crowd helps less than it counts.** The first familiar of a job brings the most. All the numbers stand in [one file](rules/familiars.clp).
 - **The rule about the road still holds.** A courier is the one exception, and it is small: one part of one load, and it does not come to the sun.
 - **Raiders follow further than before.** With a guard at home they no longer turn away at the edge of your square. They come to the door, where the guards wait.
-- **Nothing old is lost.** What had grown on a planet still stands there, and every level of it is now a familiar.
+- **Nothing old is lost.** What had grown on a planet still stands there, and every level of it is now a familiar. Until 4.20 familiars came by themselves as the planet grew. Whoever came that way stays, and what a planet had earned by then arrives when it is opened. A linked device that still runs an older version goes on as before until it is updated.
 
 How much does a job bring? The same bot, with ten more familiars in one job:
 
@@ -282,9 +284,9 @@ Motion, drawing, sound and networking are [ClojureScript](src/umbra), because th
 A spirit, a planet and one place to tap. Nothing else, because the game had grown faster than anybody could learn it.
 
 - **One thing at a time.** A [cue](src/umbra/cues.cljs) points at the one thing that matters now, in the world itself and in a few words. What you have done once is not pointed at again.
-- **A button comes when it is of use.** The house with the first light, the familiars once a second one lives there, the double arrow when raiders may come, armour after two trips.
+- **A button comes when it is of use.** The house with the first light, the familiars once there is light for one, the double arrow when raiders may come, armour after two trips.
 - **The first tap leads to light.** Until 4.10 nothing to gather was in sight, and a tap near the planet opened a page or drew you back.
-- **[A simulated newcomer](tests/first.cjs)** that follows the cues has a second familiar in under half a minute. People are slower and more surprising, so here is [how to watch one](WATCHING.md).
+- **[A simulated newcomer](tests/first.cjs)** that follows the cues has light for a second familiar in under half a minute. People are slower and more surprising, so here is [how to watch one](WATCHING.md).
 
 ### What did we try and drop?
 
@@ -439,7 +441,7 @@ Show your planet to a pilot nearby, or send your card. The one who gets it finds
 
 - **You decide who comes.** The card holds a guest key besides the address. In flight your game hands it only to pilots who were near when you showed the planet, sealed for each of them, and it tells you how many that were. Under **Journey** you can close the door to all guests, or change the lock and show the planet again to those you still want.
 - **The planet signs its own portrait.** Its [day key](#how-does-a-friend-know-that-it-is-you) signs [the picture](src/umbra/visit.cljs) together with the time. Nobody can invent one, touch one up, or pass off an old one to a friend who has seen a newer one.
-- **What stays private.** Your exact light is never sent. The glow has five steps and the size is rounded. Armour, flights and the places of your relics are left out. But familiars come with the light you bring home, so whoever counts them can guess roughly how much that was in all.
+- **What stays private.** Your exact light is never sent. The glow has five steps and the size is rounded. Armour, flights and the places of your relics are left out. But familiars cost light, so whoever counts them can guess roughly how much you brought home at least.
 - **A visit changes nothing.** A guest looks, and [helps in a wave](#how-do-friends-help). They cannot take, leave or move anything, and you are not told who came.
 - **Two planets in one square stand apart.** If a friend's planet would touch another one, each guest's map moves it aside a little. Gates still lead there.
 
@@ -533,7 +535,7 @@ A tick means that it works in v4.20 or that the tool is in this repository. Open
 - [x] The tail passes over to the planet light by light, and the light at home is written on it
 - [x] Raiders that you can outrun, fight or rob back
 - [x] Sun particles, heat, health and four levels of armour
-- [x] Familiars that orbit the planet, each with one of five jobs
+- [x] Familiars that light buys, each with one of five jobs
 - [x] Relics as moons of the planet, a picture to share
 - [x] Smooth zoom from the spirit to other suns
 - [x] Three more suns that you can fly to, each with rules of its own, and a dark between them that takes light

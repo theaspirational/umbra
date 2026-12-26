@@ -7,9 +7,9 @@
   (slot light (type NUMBER))     ; the first doubling
   (slot most (type NUMBER)))
 
-(deftemplate steps "Light brought home ripens the planet, and each step brings a familiar"
-  (slot first (type NUMBER))     ; light for the first step
-  (slot more (type NUMBER))      ; each step takes this much more than the one before
+(deftemplate steps "What the familiars cost, one after the other"
+  (slot first (type NUMBER))     ; light for the first one
+  (slot more (type NUMBER))      ; each takes this much more than the one before
   (slot most (type NUMBER)))
 
 (deftemplate relic
@@ -32,10 +32,33 @@
   (relic (grade 0) (below 1) (points 20) (name "Common"))
   (levels (points 40) (most 99)))
 
-; ---------- how many familiars are on their way? ----------
 (deftemplate planet
   (slot light (type NUMBER))     ; all it ever got
-  (slot used (type NUMBER)))     ; familiars that came already
+  (slot used (type NUMBER)))     ; familiars that came already, the first guard aside
+
+; ---------- a new familiar ----------
+; Only light brings one, the same light that armour is made of. Those that a lost
+; wave scattered still count, so nobody gets them cheaper for it.
+(deftemplate familiar-price
+  (slot light (type NUMBER)))
+(deftemplate familiar-comes
+  (slot price (type NUMBER)))
+
+(defrule familiar-price "None when the orbits are full"
+  (planet (used ?used))
+  (steps (first ?first) (more ?more) (most ?most&:(> ?most ?used)))
+  =>
+  (assert (familiar-price (light (integer (+ 0.5 ?first (* ?more ?used)))))))
+
+(defrule familiar-comes
+  (purse (light ?light))
+  (familiar-price (light ?price&:(>= ?light ?price)))
+  =>
+  (assert (familiar-comes (price ?price))))
+
+; ---------- who comes from an older version ----------
+; Until 4.20 they came by themselves, one with each step the planet ripened. What
+; a planet had earned by then is still its own.
 (deftemplate ripe
   (slot steps (type NUMBER)))
 
