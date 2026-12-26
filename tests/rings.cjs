@@ -269,8 +269,19 @@ console.log('PASS tap, drag, one-finger zoom, pinch, Find me and wheel');
   // Near the spirit it is as it was.
   far(0,0);b('homeView();goHome()');assert(b('port===home.n&&!map&&depth===0'));b('hud()');assert(b('$("boost").hidden&&$("home").hidden'));{const [arm,crew]=['forge','crew'].map(box);assert(arm[0]+arm[2]<W/2&&crew[0]>W/2,'armour where the boost is, the familiars where Home is')}
   far(40,0);b('homeView();goHome()');fly(b,1);assert(b('!map&&depth===0&&!!homing'));b('hud()');assert(b('!$("boost").hidden&&$("home").hidden'))
- }}
+ }
 console.log('PASS Home leaves the view alone, and boost is there from afar');
+
+// Beside the own planet Home would lead nowhere, so the familiars have its place, docked or not and from any distance of the view.
+{const g=b;g('document.createElement=()=>({getContext:()=>c,append(){},setAttribute(){},style:{}});$("teams").append=()=>{};home.trips=9;home.used=9;home.crew={guard:4};cargo=0;homeView();enterHome();wave=null');const shown=()=>{g('hud()');return['nest','crew'].filter(i=>g(`!$("${i}").hidden`)).join()};
+ for(const depth of [0,1.6,2.6]){g(`homeView();enterHome();depth=${depth}`);assert.equal(shown(),'crew','at rest, view '+depth)}
+ const put=(far,load=0)=>g(`homeView();port=0;moved=true;cargo=${load};{const p=away();me.x=p.x+radius()+${far};me.y=p.y;me.vx=me.vy=0}`);
+ put(500);assert.equal(shown(),'crew');g('panel("crew")');assert(g('$("crewNote").textContent').includes('job'));const n=g('home.crew.guard');g('employ("guard",1);panel()');assert.equal(g('home.crew.guard'),n+1,'a job on the spot');
+ put(540);assert.equal(shown(),'nest');g('panel("crew")');assert(g('$("crewNote").textContent').includes('beside your planet'));g('panel()');put(500,30);assert.equal(shown(),'nest','a load has still to come home');
+ // Somebody who has no familiars yet keeps the way home, and the planet itself takes the spirit in as ever.
+ g('home.used=0;home.crew={guard:1};home.shown=0');put(500);assert.equal(shown(),'nest');g('home.used=9;home.shown=600');
+ g('cargo=0;homeView();enterHome()')}}
+console.log('PASS the familiars take the place of Home beside the own planet');
 
 // The tail glides: between frames no light moves much further than the spirit.
 for(const load of [6,900]){

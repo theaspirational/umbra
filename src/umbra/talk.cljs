@@ -2,8 +2,10 @@
 (ns umbra.talk
   "The field to write a line in, and who can read it."
   (:require [umbra.base :refer [$ arr on]]
+            [umbra.circle :refer [add-friend]]
             [umbra.friends :refer [called audible say mutes chat-on]]
             [umbra.lang :refer [put!]]
+            [umbra.names :refer [friend?]]
             [umbra.panels :as panels :refer [clear-input hide!]]
             [umbra.state :refer [canvas visible online resting?]]))
 
@@ -14,7 +16,7 @@
   (when (talking?)
     (let [near (audible)
           muted #(.has mutes (.-id %))
-          key (.join (.map near #(str (.-id %) (when (muted %) "m") (.-title %))))]
+          key (.join (.map near #(str (.-id %) (when (muted %) "m") (when (friend? (.-card %)) "f") (.-title %))))]
       (when (not= key listed)
         (set! listed key)
         (.apply (.-replaceChildren ($ "ears")) ($ "ears")
@@ -31,7 +33,12 @@
                                    (let [write (js/document.createElement "button")]
                                      (put! write type "button", onclick #(panels/open-letters (.-card p)))
                                      (set! (.-textContent write) (str "Write privately · " (.-title p)))
-                                     #js [b write more]))
+                                     (if (friend? (.-card p))
+                                       #js [b write more]
+                                       (let [add (js/document.createElement "button")]
+                                         (put! add type "button", onclick #(do (add-friend (.-card p)) (nearby)))
+                                         (set! (.-textContent add) (str "Add to friends · " (.-title p)))
+                                         #js [b add write more]))))
                                  #js [b])))))))))
 
 (defn open-talk []

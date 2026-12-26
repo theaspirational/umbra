@@ -9,11 +9,11 @@
             [umbra.battle :refer [gunner full? dazed? burst-law]]
             [umbra.crew :refer [crew-total idle-count]]
             [umbra.cues :refer [cue too-early?]]
-            [umbra.defence :refer [besieged?]]
             [umbra.growth :refer [SLOTS level progress-up points-left on-bar]]
             [umbra.home :refer [here]]
             [umbra.lang :refer [min max sin pow floor log10 each]]
             [umbra.letters :refer [unread any-letters?]]
+            [umbra.names :refer [my-name]]
             [umbra.neighbours :refer [name-of how-old]]
             [umbra.paint.arts :refer [draw-place draw-free-place draw-level]]
             [umbra.paint.defence :refer [draw-wave-line]]
@@ -23,7 +23,7 @@
             [umbra.radio :refer [brokers connected?]]
             [umbra.rules :refer [rings armour]]
             [umbra.siege :refer [arena can-call? siege-on]]
-            [umbra.space :refer [span distance sx sy edge ring-of deep-at sun-here out-of free adrift at-home look-world title-of wealth]]
+            [umbra.space :refer [span distance sx sy edge ring-of deep-at sun-here out-of free adrift at-home by-planet? look-world title-of wealth]]
             [umbra.state :refer [c W H me home age port cx cy scale view-scale compact coarse hover visible clean muted flash notice
                                  map-open cargo shards pilots pilot-id online courier-load runner weather guest novice? loose fighting]]
             [umbra.talk :refer [talking?]]))
@@ -60,15 +60,18 @@
 (defn- right-corner [] (let [[side y r] (corner)] [(- W side) y r]))
 
 ;; ---------- the top of the screen ----------
-(defn- who-line "Who you are to the others, and how many of them there are." [y]
-  (when online
-    (let [on (connected?) n (.-size pilots)]
-      (arc 4 y 3.4 (if on (hue-of pilot-id) (str sub "88")))
-      (label (cond (unseen?) "Arriving · nobody sees you yet"
-                   on (str (callsign pilot-id) " · " (if (pos? n) (str n (if (> n 1) " others" " other")) "online"))
-                   (.every brokers #(> (.-fail %) 1)) "No signal"
-                   :else "Connecting…")
-             15 y 11 sub "left" 500 true))))
+(defn- who-line "Who you are to friends and to the others, and how many of them there are. A tap opens the page with your name. top is the height of the line above." [y top]
+  (let [hidden (or (not online) clean (novice?) (not= visible ""))]
+    (hide "self" hidden)
+    (when online
+      (let [on (connected?) n (.-size pilots) me (my-name)
+            s (cond (unseen?) "Arriving · nobody sees you yet"
+                    on (str (when (not= me "") (str me " · ")) (callsign pilot-id) " · " (if (pos? n) (str n (if (> n 1) " others" " other")) "online"))
+                    (.every brokers #(> (.-fail %) 1)) "No signal"
+                    :else "Connecting…")]
+        (when-not hidden (region "self" (if compact 6 18) (+ top y -15) (min 230 (+ 30 (* 7 (count s)))) 32))
+        (arc 4 y 3.4 (if on (hue-of pilot-id) (str sub "88")))
+        (label s 15 y (if (> (count s) 32) 9 11) (if (and (not hidden) (= hover "self")) white sub) "left" 500 true)))))
 
 (defn- planets-button "The name of the present planet opens the list of yours." [far y]
   (let [hidden (or far (not (at-home)) clean (not= visible "") (too-early? "switch"))]
@@ -111,7 +114,7 @@
             (let [x (if new 5 (+ 5 (* top (+ 25 (text-width shards))))) y (if new 13 32)]
               (diamond x y 4 "#80ffd5" true)
               (label cargo (+ x 10) y 13 "#80ffd5" "left" 600 true)))
-          (who-line (if new 34 53))))))
+          (who-line (if new 34 53) y)))))
 
 (defn- sound-button [x y r]
   (round-button "audio" x y r)
@@ -300,8 +303,9 @@
        (set! (.-globalAlpha c) words)
        (pill text)))))
 
+(defn- crew-here? "Beside the own planet the familiars take the place of the way home, whatever the view." [] (and (by-planet?) (not (too-early? "crew"))))
 (defn- nest-button "The way home, while you are not there." []
-  (let [here (or (pos? port) (besieged?)) hidden (or here clean (not= visible "") (too-early? "nest")) [x y r] (right-corner)]
+  (let [here (or (pos? port) (crew-here?)) hidden (or here clean (not= visible "") (too-early? "nest")) [x y r] (right-corner)]
     (hide "nest" (or here (too-early? "nest")))
     (when-not hidden
       (region "nest" (- x r 4) (- y r 5) (+ (* 2 r) 8) (+ (* 2 r) 10))
@@ -318,8 +322,8 @@
       (arc 0 0 4.4 (str ice "44") ice 1.6)
       (doseq [q [0.5 2.9 4.8]] (arc (* 13 (js/Math.cos q)) (* 5 (sin q)) 2.6 color))))
 
-(defn- crew-button "Sits where the way home is while you are there, and in a wave also when the view is open." []
-  (let [hidden (or (not (or (at-home) (besieged?))) clean (too-early? "crew")) idle (idle-count)]
+(defn- crew-button "Sits where the way home is while you are there." []
+  (let [hidden (or (not (crew-here?)) clean) idle (idle-count)]
     (hide "crew" hidden)
     (when-not hidden
       (let [[x y r] (right-corner)]

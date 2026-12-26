@@ -126,7 +126,7 @@ f('goFar(200);cargo=40;moved=true;steerTo(mooring())');fly(f,6);
 assert(f('home.trips===10&&shards===130&&wave&&wave.n===1&&invaders.length===3'),'the first wave follows the first load of a planet that is worth it');
 assert(f('flash').startsWith('Rocks are heading'));
 fly(f,3);assert(f('port===home.n&&depth===0'));
-fly(f,12);assert(f('depth>.3&&wave.shown&&besieged()'),'the view opens when they are near');
+fly(f,12);assert(f('depth>.3&&wave.shown&&byPlanet()'),'the view opens when they are near');
 assert(f('waveLine()').startsWith('Wave 1'));
 fly(f,60);
 assert(f('!wave&&depth===0&&home.fends===1&&shards>=130'));

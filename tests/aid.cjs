@@ -31,7 +31,7 @@ const fly=(B,A)=>B(`goThere(looks.get('${addr(A)}'));0`);
  for(let i=0;i<60&&A('!!wave');i++){B(`{const q=aided&&aided.foes.filter(q=>!q.far)[0];if(q){const p=fromHere(looks.get('${addr(A)}'));steerTo({x:p.x+q.x*.7,y:p.y+q.y*.7})}}`);A('gunner.dazed=1e9;fromGuest+=darts.filter(d=>d.id&&!d.seen&&(d.seen=1)).length');await both(480,A,B)}
  assert(A('fromGuest')>20,'darts from the place of the guest: '+A('fromGuest'));
  // A burst: one press, one burst, set off by the owner.
- if(A('!!wave')){A('helpers.values().next().value.charge=24;globalThis.b0=helpers.values().next().value.bursts');await till(()=>B('gunner.charge')>20||!A('!!wave'),'a full ring',A,B);B('pressBurst()');await till(()=>A('!wave||(helpers.values().next().value.bursts-b0&7)===1'),'the burst',A,B);await till(()=>B('gunner.charge')<8,'an empty ring',A,B);await both(700,A,B);if(A('!!wave'))assert.equal(A('helpers.values().next().value.bursts-b0&7'),1,'one press, one burst')}
+ if(A('!!wave')){A('{const h=helpers.values().next().value;h.charge=24;h.dazed=0;h.safe=1e9}globalThis.b0=helpers.values().next().value.bursts');await till(()=>B('gunner.charge>20&&age>gunner.dazed')||!A('!!wave'),'a full ring',A,B);B('pressBurst()');await till(()=>A('!wave||(helpers.values().next().value.bursts-b0&7)===1'),'the burst',A,B);await till(()=>B('gunner.charge')<8,'an empty ring',A,B);await both(700,A,B);if(A('!!wave'))assert.equal(A('helpers.values().next().value.bursts-b0&7'),1,'one press, one burst')}
  console.log('PASS a friend hears of a wave, sees it, shoots from where they are and sets off a burst');
 
  // ---------- what a guest can not do ----------

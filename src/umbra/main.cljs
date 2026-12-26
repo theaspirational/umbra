@@ -5,10 +5,10 @@
   (:require [umbra.aid :refer [lend-hands]]
             [umbra.arts :refer [use-skill!]]
             [umbra.base :refer [$ on arr sub white save-local]]
+            [umbra.circle :refer [show-friends]]
             [umbra.canvas :refer [label paint-stones] :refer-macros [saved]]
             [umbra.chores :refer [send-courier]]
             [umbra.deal :refer [show-deal]]
-            [umbra.defence :refer [besieged?]]
             [umbra.devices :refer [hand keep-up show-chain wake-link]]
             [umbra.flight :refer [flight]]
             [umbra.friends :as friends :refer [called callsign chat-on set-online sweep transmit unseen?]]
@@ -27,13 +27,14 @@
             [umbra.growth :refer [on-bar]]
             [umbra.skills]
             [umbra.panels :as panels :refer [panel clear-input text!]]
+            [umbra.names :refer [my-name]]
             [umbra.neighbours :refer [wake-looks]]
             [umbra.parley :refer [converse]]
             [umbra.passport :refer [vouch]]
             [umbra.radio :refer [connected? maintain]]
             [umbra.siege :refer [can-call?]]
             [umbra.sound :refer [actx hum listen toggle-sound]]
-            [umbra.space :refer [adrift at-home deepest sx sy waygate wealth]]
+            [umbra.space :refer [adrift at-home by-planet? deepest sx sy waygate wealth]]
             [umbra.state :refer [canvas c W H home stage age clock scale view-scale want held boost-finger hover visible low calm
                                  clean muted link online pilots pilot-id resting?]]
             [umbra.stores :refer [keep-stores leave-soon]]
@@ -50,7 +51,7 @@
   (cond
     (not online) (if link "Only your own devices hear from this one." "Offline. Nothing is sent.")
     (unseen?) "You arrive here under a new callsign. Nobody sees you for a moment."
-    (connected?) (str "You are " (callsign pilot-id) ". "
+    (connected?) (str "You are " (callsign pilot-id) (when (not= (my-name) "") (str ", and " (my-name) " to your friends")) ". "
                       (if (pos? (.-size pilots))
                         (str "Here now: " (.join (.map (.slice (arr (.values pilots)) 0 12) #(if (.-planet %) (str (called %) " (" (.-call %) ")") (.-call %))) ", ") ".")
                         "Nobody else is here right now."))
@@ -61,6 +62,7 @@
     "carry" (show-chain)
     "deal" (show-deal)
     "letters" (show-mail)
+    "friends" (show-friends)
     "gate" (show-ways)
     "help" (let [s (who-is-here)] (when (not= (.-textContent ($ "who")) s) (text! "who" s)))
     nil))
@@ -99,6 +101,7 @@
     "send" (send-courier)
     "forge" (forge)
     "switch" (panel "planets")
+    "self" (panel "friends")
     "call" (panel "siege")
     "burst" (press-burst)
     "rise" (panel "skills")
@@ -106,7 +109,7 @@
     "chat" (open-talk)
     "boost" (when (zero? (.-detail e)) (tap-boost)))
   (when (not= id "chat") (.blur ($ id))))
-(doseq [id ["help" "audio" "boost" "home" "nest" "forge" "chat" "switch" "crew" "send" "mail" "call" "burst" "rise" "art1" "art2" "art3" "art4"]]
+(doseq [id ["help" "audio" "boost" "home" "nest" "forge" "chat" "switch" "self" "crew" "send" "mail" "call" "burst" "rise" "art1" "art2" "art3" "art4"]]
   (let [b ($ id)]
     (set! (.-onmouseenter b) #(set! hover id))
     (set! (.-onmouseleave b) #(set! hover ""))
@@ -160,7 +163,7 @@
             "KeyB" (go-home)
             "KeyV" (toggle-sound)
             "KeyL" (panels/open-letters nil)
-            "KeyC" (if (or (at-home) (besieged?)) (panel "crew") (send-courier))
+            "KeyC" (if (by-planet?) (panel "crew") (send-courier))
             ("Enter" "KeyT") (do (.preventDefault e) (open-talk))
             "KeyF" (do (set! hud/show-perf (not show-perf)) (set! (.-checked ($ "meter")) show-perf))
             nil))))))

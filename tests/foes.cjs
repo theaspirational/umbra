@@ -91,6 +91,12 @@ console.log('PASS nothing hurts a butterfly, and it brings a gift');
  g('for(const q of [...invaders])hurt(q,2,null,null,"dart");0');assert(g('kills.length===0&&invaders.length===4'));g('for(const q of [...invaders]){hurt(q,99,null,null,"blast")}0');assert(g('kills.length===4&&!invaders.length&&wave.broken===4'))}
 console.log('PASS one door for all damage, one place where beaten ones are told, and one way to hold them');
 
+// To get behind a shellback the spirit may fly out where it is dark. The planet it fights for keeps it warm, nothing else does.
+{const g=start(11);const glow=fight=>g(`{const s=sunHere(),a=atan2(gy(home.n)-s.y,gx(home.n)-s.x),o=away();port=0;cargo=0;fighting=${fight};vital=1;let d=0;while(outOf(s,me.x,me.y)<900&&d<1e6){d+=200;me.x=o.x+cos(a)*d;me.y=o.y+sin(a)*d}
+  if(outOf(s,me.x,me.y)<900)throw Error('never dark');for(let i=0;i<90*7;i++){age+=1/90;sunshine(1/90)}}vital`);
+ assert.equal(glow(true),1);assert(glow(false)<.5)}
+console.log('PASS the light of a planet keeps warm who fights for it');
+
 // ---------- what a friend sees ----------
 {const g=start(10);g(`clear();for(const k of ['rock','burr','boulder','squint','sting','thicket','butterfly','murk','sipper','shell','grudge'])put(k,300,20,30,{state:k==='murk'?3:k==='squint'?1:0});invaders[5].knots=[0,5,0]`);
  const seen=J(g,'readFrame(frame(null)).foes');assert.deepEqual(seen.map(q=>q.kind),['rock','burr','boulder','squint','sting','thicket','butterfly','murk','sipper','shell','grudge']);

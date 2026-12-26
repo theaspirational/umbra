@@ -74,6 +74,7 @@ def check():
                 *(['siege', paths[0], part] for part in ('play', 'pages')),
                 *(['skills', paths[0], part] for part in ('tree', 'sync', 'flight', 'friends')),
                 *(['stranger', paths[0], part] for part in ('sky', 'door', 'room')),
+                *(['names', paths[0], part] for part in ('friends', 'liars', 'planets', 'older', 'linked', 'mixed', 'joined')),
                 *(['letters', paths[0], part] for part in ('talk', 'forged', 'rules', 'noise', 'node', 'keys', 'linked', 'broken', 'crowd', 'joined'))]
         jobs = [['node', f'tests/{name}.cjs', *files] for name, *files in jobs]+[[sys.executable, 'tests/bench.py'], [sys.executable, 'node/crowd.py']]
 
