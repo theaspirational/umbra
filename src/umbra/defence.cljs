@@ -34,7 +34,8 @@
 ;; ---------- where they are ----------
 (defn spot-of "A rock or moth as seen from this square." [q]
   (let [p (away)] #js {:x (+ (.-x p) (.-x q)) :y (+ (.-y p) (.-y q)) :hp (.-hp q)}))
-(defn ground "Metres from one of them to the ground of the planet." [q] (- (hypot (.-x q) (.-y q)) (radius)))
+(defn ground "Metres from one of them to the ground of the planet. One that is not in the field yet counts as far away." [q]
+  (if (.-far q) 1e9 (- (hypot (.-x q) (.-y q)) (radius))))
 (defn nearest "The rock or moth with the least gap under reach, or nothing." [reach gap]
   (let [found (volatile! nil) best (volatile! reach)]
     (each [q invaders] (let [d (gap q)] (when (< d @best) (vreset! best d) (vreset! found q))))
@@ -48,7 +49,7 @@
     (put! q x (- (* d (cos a)) (* off (sin a))), y (+ (* d (sin a)) (* off (cos a))))))
 
 ;; ---------- a wave sets out ----------
-(defonce ^:private quiet-from -1e6)      ; when the last wave was over
+(defonce quiet-from -1e6)                ; when the last wave was over
 (defonce wave-told nil)               ; how it ended, for a few seconds: #js [text until]
 
 (defn- alarm [] (bell 147 0.9) (bell 196 0.9 0.2) (bell 147 0.9 0.4) (bell 196 1.2 0.6))
@@ -98,7 +99,7 @@
 (set! nest/arrived #(herald %))
 
 ;; ---------- light that is loose ----------
-(defn- ring "A circle runs outward from a place around the planet." [q r color]
+(defn ring "A circle runs outward from a place around the planet." [q r color]
   (let [p (spot-of q)] (.push shots #js {:x (.-x p) :y (.-y p) :r r :max 0.7 :life 0.7 :col color})))
 (defn- scatter
   "Loose light around a place, as pieces in the square of the planet. Off the
@@ -143,10 +144,14 @@
     (each-back [f fetches i] (when (> (- age (.-t f)) 0.3) (.splice fetches i 1)))))
 
 ;; ---------- one is struck, or reaches the ground ----------
+(defonce called-hit (fn [_q _n]))        ; a hit in a called wave, see siege.cljs
 (defn smite "One hit on a rock or a moth. The last one breaks it, and what it held drifts loose." [q]
   (set! (.-hit q) age)
-  (if (> (.-hp q) 1)
+  (cond
+    (and wave (.-call wave)) (called-hit q 1)
+    (> (.-hp q) 1)
     (set! (.-hp q) (dec (.-hp q)))
+    :else
     (let [i (.indexOf invaders q) p (place-of home)
           won (first (:wreck (decide [:broken {:kind (.-kind q) :hits (.-cap q) :loot (.-loot q)}])))]
       (when (>= i 0) (.splice invaders i 1))
@@ -207,6 +212,8 @@
         (smite q)))))
 
 ;; ---------- the view ----------
+(defonce farewell (fn [_held]))          ; tells friends who watch how it ended, see aid.cljs
+(defonce call-line (fn []))              ; what the line says in a called wave, or at a friend's planet
 (defn- open-view
   "Once in a wave, when the spirit rests at home and the first of them is near,
   the view opens to all that the guards can reach."
@@ -228,6 +235,7 @@
         net (- (+ won bonus) lost)
         text (str "Wave " n (if (zero? through) " held" (str " · " through " got through"))
                   (cond (pos? net) (str " · +" net " light") (neg? net) (str " · " (- net) " light lost") :else ""))]
+    (farewell (zero? through))
     (+! shards bonus)
     (put! home fends n, held (+ (or (.-held home) 0) (if (zero? through) 1 0)))
     (close-view)
@@ -240,6 +248,7 @@
 (defn wave-line "One short line about the wave, for the top of the screen. Nothing in quiet times." []
   (cond
     (resting?) nil                       ; another device flies, and the wave is where it is
+    (call-line) (call-line)
     wave (let [left (.-length invaders) wait (- (.-at wave) age)]
            (cond (pos? wait) (str "Wave " (.-n wave) " in " (max 1 (round wait)) " s")
                  (pos? left) (str "Wave " (.-n wave) " · " left " left")
@@ -248,8 +257,11 @@
     (and wave-told map-open (< age (aget wave-told 1))) (aget wave-told 0)))
 
 ;; ---------- one step ----------
+(defonce called-step (fn [_dt]))         ; one step of a called wave, see siege.cljs
+(defonce allies (fn [_dt]))              ; friends who fly here to help shoot too, see battle.cljs
 (defn defend "One step of a wave, wherever the spirit is." [dt]
-  (when wave
+  (called-step dt)
+  (when (and wave (not (.-call wave)))
     (open-view)
     (let [r (radius) {:keys [lamps far]} (first (:siege law)) slow (stand "lamplighter")]
       (each-back [q invaders i]
@@ -264,6 +276,7 @@
               (settle! q)
               (when (> (- (.-d q) r) far) (.splice invaders i 1))))))
     (fend)
+    (allies dt)
     (salvage dt)
     (when (or (and (zero? (.-length invaders)) (not (.some drops #(.-loose %))))
               (> (- age (.-born wave)) 300))

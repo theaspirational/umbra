@@ -8,6 +8,7 @@
             [umbra.belt :refer [belts]]
             [umbra.crew :refer [jobs skill-fact crew-total]]
             [umbra.defence :refer [muster]]
+            [umbra.siege :refer [call-wave]]
             [umbra.gatherers :refer [gatherer ripen]]
             [umbra.helm :refer [arrive]]
             [umbra.home :refer [enter-home head-home save-home]]
@@ -105,6 +106,11 @@
             (muster (or (first (:wave-comes (decide [:arrival {:light 90 :chance 0 :luck (js/Math.random) :peace 1e6}]
                                                     [:keep {:light 600 :crew (crew-total) :waves 5}] (pilot-fact))))
                         {:rocks 5 :moths 3 :rock-hits 9 :moth-hits 6 :stake 6 :seconds 12})))
+   "siege" (fn []
+             (put! home used 39 trips 9 siege nil crew (js/Object.fromEntries (map #(array % 8) jobs)))
+             (sets! state/shards 600, state/wave nil, state/invaders #js [])
+             (rest-at-home)
+             (call-wave 3))
    "return" (fn []
               (rest-at-home)
               (let [p (planet-at (.-n home))]
@@ -140,7 +146,7 @@
    :atHome (not (zero? port)) :seconds (round age) :engine (if js/CLIPS "CLIPS" "small")
    :raiders (for [h hunters] {:gap (round (distance h me)) :hits (.-hp h) :speed (round (.-speed h)) :loot (.-loot h)})})
 
-(defn place "Begins at: home rich swarm wave return rim middle raid race heat sun
+(defn place "Begins at: home rich swarm wave siege return rim middle raid race heat sun
   dusk pulse hollow dark, or again." [name]
   (let [name (if (= name "again") (if (= place-was "") "raid" place-was) name)
         go (or (places name) (throw (js/Error. (str "Places: " (str/join ", " (keys places)) ", again"))))]

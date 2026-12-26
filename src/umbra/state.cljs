@@ -123,6 +123,11 @@
 (defonce invaders #js [])         ; its rocks and moths, in metres from the middle of the planet
 (defonce veil 0)                  ; hits the weavers' veil still takes
 (defonce fetches #js [])          ; where couriers just reached for loose light
+;; In metres from the middle of the planet too, see battle.cljs.
+(defonce darts #js [])            ; shots of the spirits
+(defonce embers #js [])           ; sparks and gifts that beaten ones left
+(defonce fighting false)          ; the spirit is in the middle of a called wave
+(defonce boons #js {:fan 0 :hush 0}) ; until when each gift works
 
 ;; ---------- others ----------
 (defonce pilot-id (let [n (aget (js/crypto.getRandomValues (js/Uint32Array. 1)) 0)] (if (zero? n) 1 n)))

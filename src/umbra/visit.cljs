@@ -105,7 +105,15 @@
         (open-box code (secret) (fn [b kept] (when kept (if b (put-in-box code (js/Uint8Array. 0)) (done))))
                   #js {:turns true :done done :lost done})))))
 
-(defn- at-lane [b] (when (and (= (aget b 0) 1) (= (.-length b) 17)) (sets! asked true, company (now))))
+(defonce hear-helper (fn [_]))           ; a guest helps to hold a wave here, see aid.cljs
+(defonce hear-battle (fn [_ _]))         ; and what the owner tells the guests of it
+(defn guest-lane "The code of the lane where guests listen, or \"\"." [] (if (.has lanes lane) lane ""))
+(defn guests-about? "Did a guest ask within the last minutes?" [] (< (- (now) company) 3e5))
+(defn- at-lane [b]
+  (case (aget b 0)
+    1 (when (= (.-length b) 17) (sets! asked true, company (now)))
+    4 (hear-helper b)
+    nil))
 (defn- host "Our side, about ten times a second." []
   (when (and (pos? (.-length old-keys)) (flying?)) (empty-boxes))
   (let [w (if (and online (flying?) (welcoming?) (not (unproven?))) (guest-key) "") t (now)]
@@ -236,7 +244,7 @@
         (set! (.-until s) (max (.-until s) until))
         (do
           (.set sought address #js {:w w :until until :ask (+ (now) 300) :tries 0})
-          (open-door w #(hear-portrait address % false) live)
+          (open-door w #(if (= (aget % 0) 3) (hear-battle address %) (hear-portrait address % false)) live)
           (when (not= node "") (open-box (box-code w) "" #(hear-portrait address %1 %2) nil)))))))
 
 (defn- look-around "Our side of a visit, about ten times a second." []

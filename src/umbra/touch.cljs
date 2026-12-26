@@ -16,7 +16,7 @@
             [umbra.sound :refer [bell say-line]]
             [umbra.space :refer [span distance sx sy spot free docked planet-at mooring radius]]
             [umbra.state :refer [canvas H home stage port taps view-scale visible touches dragged multi pinch slide tapped
-                                 want target homing guest pending-gate novice? resting?]]
+                                 want target homing guest pending-gate novice? resting? fighting loose]]
             [umbra.travel :refer [hit-gate open-gate]]))
 
 
@@ -59,6 +59,11 @@
     #js {:x (/ (+ (.-x a) (.-x b)) 2) :y (/ (+ (.-y a) (.-y b)) 2)
          :d (max 9 (hypot (- (.-x a) (.-x b)) (- (.-y a) (.-y b))))}))
 
+(defn- lead-on "In a fight the spirit follows the finger, from the first touch on." [x y]
+  (steer-to (spot x y))
+  (sets! tapped nil, slide nil))
+(defn- leading? "One finger leads the spirit, as long as the view is the one of the fight." [] (and fighting (not loose) (< (.-size touches) 2) (not multi)))
+
 (defn start-touch [e]
   (when-not (or (not= (.-button e) 0) (not= visible "") (resting?))
     (let [id (.-pointerId e) x (.-clientX e) y (.-clientY e) before tapped]
@@ -68,6 +73,7 @@
       (set! tapped nil)
       (cond
         (>= (.-size touches) 2) (sets! dragged true, multi true, slide nil, pinch (two))
+        (leading?) (lead-on x y)
         (and before (<= (- (now) (.-t before)) 300) (<= (hypot (- x (.-x before)) (- y (.-y before))) 40))
         (do (set! slide before)
             (when-not (.-act before)
@@ -79,6 +85,7 @@
     (let [x (.-clientX e) y (.-clientY e) a (.-x p) b (.-y p)]
       (put! p x x, y y)
       (cond
+        (leading?) (do (set! dragged true) (lead-on x y))
         (>= (.-size touches) 2)
         (let [q (two)]
           (set-depth (+ want (* 2.18 (log (/ (.-d pinch) (.-d q))))) (.-x q) (.-y q) (.-x pinch) (.-y pinch))
@@ -95,7 +102,7 @@
     (when p
       (.delete touches id)
       (sets! slide nil, pinch (when (>= (.-size touches) 2) (two)))
-      (when-not (or (not= visible "") (not= (.-type e) "pointerup") (pos? (.-size touches)) dragged)
+      (when-not (or fighting (not= visible "") (not= (.-type e) "pointerup") (pos? (.-size touches)) dragged)
         (when (and s (.-act s)) ((.-act s)))
         (when (and (= visible "") (or s (< (hypot (- (.-clientX e) (.-sx p)) (- (.-clientY e) (.-sy p))) 12)))
           (tap (.-sx p) (.-sy p)))))))

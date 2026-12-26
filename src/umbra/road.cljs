@@ -15,7 +15,7 @@
             [umbra.sound :refer [bell chord say-line]]
             [umbra.space :refer [distance sun-here out-of deep-at ring-of ground-of pilot-fact place-fact people-near]]
             [umbra.state :refer [me home age light shots port cargo rare vital flown track hunters rays ring-now edge-at
-                                 warm hot-at beat woke-at shade courier-load weather novice?]]
+                                 warm hot-at beat woke-at shade courier-load weather novice? fighting]]
             [umbra.voyage :refer [sun-spot wind-at]]))
 
 (def pace 0.1)
@@ -109,7 +109,7 @@
   (let [k (whereabouts) was ring-now]
     (when (not= k was)
       (set! ring-now k)
-      (when (and (>= was 0) (or (>= (max k was) 10) (not (novice?)))) ; one thing at a time
+      (when (and (>= was 0) (not fighting) (or (>= (max k was) 10) (not (novice?)))) ; one thing at a time
         (say-line (cond
                     (= k NOWHERE) (if (pos? cargo) "Into the dark · your light burns to keep you warm" "Without light the dark is deadly cold · turn back")
                     (>= k 10) (let [s (aget suns (/ k 10))] (str (.-name s) " · " (.-says s)))

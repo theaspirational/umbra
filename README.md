@@ -9,7 +9,7 @@
   <a href="README.uk.md">Українською</a>
 </p>
 
-**Four suns in one HTML file of 503,242 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
+**Four suns in one HTML file of 530,120 bytes.** The picture above takes 86,521. Every dot in it is one of the 24,866 asteroids and creatures you can find in the game.
 
 You are a spirit with a planet of your own on the quiet rim. Fly out, gather light and carry it home. The closer you go to the sun, the more light there is, and the harder it is to bring back.
 
@@ -21,11 +21,12 @@ You are a spirit with a planet of your own on the quiet rim. Fly out, gather lig
 4. **Give jobs.** The more you bring, the more familiars circle your planet. Guards shoot, couriers fetch light, weavers give shade.
 5. **Go closer.** Light at home buys armour. Armour lets you stand the heat longer.
 6. **Hold your planet.** Light at home draws showers of rocks, and moths that drink it. Your familiars hold them off. Help them, or fly on. [What is at stake](#why-does-a-wave-come-for-the-planet)
-7. **Cross the dark.** Zoom out and tap another sun. Light burns on the way, and each sun has rules of its own.
-8. **Meet.** A friend says where they are. Zoom out, find their name, tap it, and your spirit flies there. Say something, and it appears in a bubble above you.
-9. **Visit.** A friend shows you their planet, and it stands on your map. Fly there, or take any gate, and see how it glows and who lives on it. [How a visit works](#how-do-you-visit-a-friends-planet)
-10. **Promise.** Got something from a planet you know? Sign it a few units. That works with no internet too, from one screen to the other camera. [How](#how-can-two-planets-owe-each-other)
-11. **Write.** Send a private message to a planet you know, from any sun. Only the two of you can read it. If the other one is away, it waits. [What others can still tell](#how-do-two-planets-write-to-each-other)
+7. **Call a wave.** Ready for more? Choose how strong it comes, lead your spirit with a finger, and it shoots. Friends who fly to you shoot with you. [What you can win and lose](#what-if-you-want-a-harder-wave)
+8. **Cross the dark.** Zoom out and tap another sun. Light burns on the way, and each sun has rules of its own.
+9. **Meet.** A friend says where they are. Zoom out, find their name, tap it, and your spirit flies there. Say something, and it appears in a bubble above you.
+10. **Visit.** A friend shows you their planet, and it stands on your map. Fly there, or take any gate, and see how it glows and who lives on it. [How a visit works](#how-do-you-visit-a-friends-planet)
+11. **Promise.** Got something from a planet you know? Sign it a few units. That works with no internet too, from one screen to the other camera. [How](#how-can-two-planets-owe-each-other)
+12. **Write.** Send a private message to a planet you know, from any sun. Only the two of you can read it. If the other one is away, it waits. [What others can still tell](#how-do-two-planets-write-to-each-other)
 
 > **You are not alone out there.** Open the game and you see everyone else who has it open: on the map, and next to you when you meet. No account, no code, no address. It also plays offline. [What is shared and what is not](#what-do-pilots-share).
 
@@ -194,10 +195,10 @@ Light at home was safe for good, so nothing ever happened at home. The jobs of t
 
 - **Which team stays at home?** That was the question before each flight, and now it has a second side. A team made for the sun has few guards.
 - **Help, or fly on.** The spirit's companion strikes whatever comes near it, and loose light that the spirit touches flies home. A wave gives 18 seconds of warning and comes from the side of the sun, so nobody has to fly out into the dark to meet it.
-- **Only light is at stake, and little of it.** One wave can take 8% of what the planet keeps, and 120 at most. The planet never shrinks, and armour and familiars are out of reach. Light that was knocked loose drifts around the planet for 14 seconds, and a moth that is beaten gives back what it drank.
+- **Only light is at stake, and little of it.** One wave can take 8% of what the planet keeps, and 120 at most. That holds for every wave that comes by itself. The planet never shrinks, and armour and familiars are out of reach. Light that was knocked loose drifts around the planet for 14 seconds, and a moth that is beaten gives back what it drank.
 - **A clean watch pays.** Broken rocks leave light, and a wave of which nothing touched the ground brings a little more.
 - **Never for a newcomer.** No wave comes before four loads are home, three familiars live there and the planet keeps 30 light. The first wave is three small rocks. After a wave there is peace for 100 seconds at least.
-- **Rocks and moths are your own.** Others do not see them. While the page of the familiars is open the game stands still, so jobs can be changed in the middle of a wave.
+- **Rocks and moths are your own.** Only friends whom you let visit see them, once they fly to your planet. While the page of the familiars is open the game stands still, so jobs can be changed in the middle of a wave.
 - **All of it is rules.** How many come, how tough they are and what each job is worth stands in [one file](rules/defence.clp).
 
 What one wave leaves behind, on a planet with 45 familiars that keeps 1,082 light. A [bot](tests/waves.cjs) played it, not people:
@@ -210,9 +211,50 @@ What one wave leaves behind, on a planet with 45 familiars that keeps 1,082 ligh
 | Weavers and couriers, one guard | −2 | −36 | +6 | +26 |
 | No guards | −5 | −30 | 0 | +21 |
 
+### What if you want a harder wave?
+
+Waves that come by themselves are mild, because nobody asked for them. A strong team was bored, and a player with ten minutes had nothing to fight for. So at home there is a button. **[Call a wave](src/umbra/siege.cljs)**, and choose how strong it comes. What a loss takes is written beside each strength before you begin:
+
+| Strength | Rounds | If the heart breaks | If you hold it |
+| --- | ---: | --- | ---: |
+| **Drizzle** | 2 | nothing | +5 |
+| **Shower** | 3 | 10% of the light that the planet keeps | +20 |
+| **Storm** | 4 | 34% | +80 |
+| **Siege** | 5 | all of it | +240 |
+| **Eclipse** | 6 | all of it, and a quarter of the familiars scatter | +700 |
+| **The long night** | no end | all of it, and half of the familiars scatter | a record |
+
+- **You fight with one finger.** Hold it down, and the spirit follows. It aims and shoots by itself, so the choice that is left is the good one: where to be. Moths come in ranks and break out to dive, hornets sting, rocks split, a queen calls more of them.
+- **Sparks fill a ring.** Beaten ones leave them. When the ring is full, one tap strikes everything around you. Now, or when it gets worse? A comet carries a gift for whoever catches it: three darts at once, a slower swarm, or a mended heart.
+- **The planet has a heart.** Whatever lands breaks a piece of its ring. Each job helps: guards shoot, lamps slow them, weavers mend the veil before every round, gardeners make the heart bigger, couriers fetch sparks. A spirit that is hit is dazed for a moment and loses nothing.
+- **Familiars scatter, they do not die.** A planet that loses them for good is weaker for the next wave, then loses that too, and one bad evening undoes weeks. So they find their way back with the light you bring: one with every load, and one more for every 60 light. A loss costs you flights and not the planet. Two always stay.
+- **Nothing is lost by a stray tap.** Where all the light is at stake, the game names the amount and asks once more. A planet that keeps too little cannot be staked. The prize is never more than what you risk, but for the first five light.
+- **Closing the page changes nothing.** The wave goes on in the same round, with the same heart and the same stake, on a linked device and from a planet file too. Until it is over, the light at home cannot be spent.
+- **Nobody holds the long night.** It has no last round. How far did you get?
+
+How often is it held? A [bot](tests/sieges.cjs) played eight to ten waves for each number. It is a middling player at best. First the familiars alone, then with a spirit that fights:
+
+| Familiars | 8 | 18 | 32 | 44 | 61 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **Drizzle** | 100 · 100% | 100 · 100% | 100 · 100% | 100 · 100% | 100 · 100% |
+| **Shower** | 100 · 100% | 100 · 100% | 100 · 100% | 100 · 100% | 100 · 100% |
+| **Storm** | 0 · 0% | 0 · 90% | 100 · 100% | 100 · 100% | 100 · 100% |
+| **Siege** | 0 · 0% | 0 · 0% | 0 · 0% | 63 · 100% | 100 · 100% |
+| **Eclipse** | 0 · 0% | 0 · 0% | 0 · 0% | 0 · 0% | 0 · 75% |
+| **The long night** | 0 · 0% | 0 · 0% | 0 · 0% | 0 · 0% | 0 · 0% |
+
+#### How do friends help?
+
+Whoever may [visit your planet](#how-do-you-visit-a-friends-planet) flies there and [shoots along](src/umbra/aid.cljs), up to seven at once. There is nothing to press and nobody to invite. It works in waves that come by themselves too. One friend turns an Eclipse that 32 familiars never held into one that they hold five times out of six. Even with seven the long night ends the same way, only later.
+
+- **Your device decides.** It plays the whole wave and tells the guests what they see. A guest's device says only where its spirit is and when it lets go of a burst. So a changed game can help you from an odd place, and that is the worst it can do. It cannot cost you light or familiars.
+- **A guest risks nothing.** If the wave is held, they get a fifth of the prize as light to carry. It does not come out of yours.
+- **Guests see the wave, never the stake.** How much light you have stays with you.
+- **Older versions fly beside it as before.** In 4.18 a friend sees your planet and no wave.
+
 ### Why are the rules not code?
 
-Every price, chance and decision of the game stands in [thirteen short files](rules): what a raider takes, how heat grows, when the planet is ripe. They are written for [CLIPS](https://www.clipsrules.net/), a rule engine that began at NASA, and the game carries the engine inside.
+Every price, chance and decision of the game stands in [fourteen short files](rules): what a raider takes, how heat grows, when the planet is ripe. They are written for [CLIPS](https://www.clipsrules.net/), a rule engine that began at NASA, and the game carries the engine inside.
 
 ```clips
 (defrule heat-burns
@@ -254,16 +296,16 @@ A spirit, a planet and one place to tap. Nothing else, because the game had grow
 
 ## How it fits
 
-The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes about half of the file. Planet keys and everything that checks them cost 14.5 KB, promises with their camera and their sealed talks 28.7 KB, several planets 11.7 KB, visits and copies at a node 16.5 KB, gatherers 8.5 KB, private messages 20.8 KB, waves on the planet 11.0 KB, the homecoming of the tail 4.8 KB.
+The limit is **655,360 bytes for the complete HTML file on disk**. Everything the game needs has to be inside. Until v4.1 it was 65,536, and every feature still names its price in bytes. Linking devices and carrying a planet in a file cost 12.6 KB together. The limit moved to make room for CLIPS, which takes about half of the file. Planet keys and everything that checks them cost 14.5 KB, promises with their camera and their sealed talks 28.7 KB, several planets 11.7 KB, visits and copies at a node 16.5 KB, gatherers 8.5 KB, private messages 20.8 KB, waves on the planet 11.0 KB, the homecoming of the tail 4.8 KB, called waves and friends who help 26.9 KB.
 
 | Step | Bytes |
 | --- | ---: |
-| The compiled game with the rules | 648,179 |
-| The same after DEFLATE, as Base64 text | 270,920 |
+| The compiled game with the rules | 701,507 |
+| The same after DEFLATE, as Base64 text | 295,220 |
 | CLIPS as WebAssembly | 415,851 |
 | The same after DEFLATE, as Base64 text | 201,932 |
-| With the page, styles and help | **503,242** |
-| Left | **152,118** |
+| With the page, styles and help | **530,120** |
+| Left | **125,240** |
 
 **Why ClojureScript costs bytes, and why we pay.** Until 4.3 the game was JavaScript. Finding out how a flight should feel takes hundreds of small changes, and each one meant a reload. In ClojureScript a function is replaced while the raider is still behind you. The price is 70 KB for the language, a few hundredths of a second at the start, and a compiler. A frame takes as long as before. To be sure the game was the same, we played both editions in a real browser with one clock and the same dice, through 44 steps of taps, gestures and keys, and compared the page and every pixel.
 
@@ -294,7 +336,7 @@ Only what you can see. A packet has 28 bytes: a random number for this launch, w
 | How the planet looks, [to the guests you let in](#how-do-you-visit-a-friends-planet) | How it looks, to everybody else |
 | | Promises and [private messages](#how-do-two-planets-write-to-each-other): only the two planets see them |
 
-**Raiders, gatherers, asteroids and cargo stay your own.** Nobody can take your light, and you cannot take theirs. If two phones disagree about who holds the light, it is either copied or lost, and a modified client could simply claim it. That needs rules for agreement which do not exist yet. A position needs none: a false one harms nobody.
+**Raiders, gatherers, asteroids and cargo stay your own.** Only a wave at your planet is shown to the guests you let in, and there your device alone decides. Nobody can take your light, and you cannot take theirs. If two phones disagree about who holds the light, it is either copied or lost, and a modified client could simply claim it. That needs rules for agreement which do not exist yet. A position needs none: a false one harms nobody.
 
 **Two servers at once.** v3.4.0 tried a second public server only when the first was slow, so two friends could end up on different ones and never meet. Now [every pilot holds both](src/umbra/radio.cljs), EMQX and HiveMQ, and drops the copies. Either one is enough. A lost connection comes back without a reload.
 
@@ -385,7 +427,7 @@ Show your planet to a pilot nearby, or send your card. The one who gets it finds
 - **You decide who comes.** The card holds a guest key besides the address. In flight your game hands it only to pilots who were near when you showed the planet, sealed for each of them, and it tells you how many that were. Under **Journey** you can close the door to all guests, or change the lock and show the planet again to those you still want.
 - **The planet signs its own portrait.** Its [day key](#how-does-a-friend-know-that-it-is-you) signs [the picture](src/umbra/visit.cljs) together with the time. Nobody can invent one, touch one up, or pass off an old one to a friend who has seen a newer one.
 - **What stays private.** Your exact light is never sent. The glow has five steps and the size is rounded. Armour, flights and the places of your relics are left out. But familiars come with the light you bring home, so whoever counts them can guess roughly how much that was in all.
-- **A visit changes nothing.** A guest looks. They cannot take, leave or move anything, and you are not told who came.
+- **A visit changes nothing.** A guest looks, and [helps in a wave](#how-do-friends-help). They cannot take, leave or move anything, and you are not told who came.
 - **Two planets in one square stand apart.** If a friend's planet would touch another one, each guest's map moves it aside a little. Gates still lead there.
 
 **Know the limits.** What a guest has seen, they keep: a closed door hides only what comes later. A guest could pass the guest key on. Near means what the map says, and a changed game can say that it is near, so look who is there before you show the planet. The key passes in flight only if both have 4.14 or later. The card works with 4.10. Somebody who records the handover in flight and owns a quantum computer one day could read it, so for the long run send the card or change the lock. A card made before 4.10 still proves your planet, but does not open the door.
@@ -467,7 +509,7 @@ A signed promise cannot be taken back or denied, and the one who holds it can sh
 
 ## Roadmap
 
-A tick means that it works in v4.18 or that the tool is in this repository. Open items say how far they got.
+A tick means that it works in v4.19 or that the tool is in this repository. Open items say how far they got.
 
 **The flight**
 
@@ -484,12 +526,13 @@ A tick means that it works in v4.18 or that the tool is in this repository. Open
 - [x] Three more suns that you can fly to, each with rules of its own, and a dark between them that takes light
 - [x] Rival gatherers who compete for the same light, and rich places to race them for
 - [x] Waves of rocks and moths that come for the light at home, and familiars that hold them off, each job in its own way
+- [x] Waves that you call yourself, in six strengths, with light and familiars at stake and a spirit that shoots
 - [ ] Skills or equipment with a real choice between them. *Begun: the team of familiars is such a choice, and so is the sun you fly to*
-- [ ] Real players instead of a bot decide whether the jobs, the suns and the waves are balanced. *Next*
+- [ ] Real players instead of a bot decide whether the jobs, the suns, the waves and their prizes are balanced. *Next*
 
 **The file**
 
-- [x] One HTML file under 640 KiB, 152,118 bytes free
+- [x] One HTML file under 640 KiB, 125,240 bytes free
 - [x] A build that needs only Python, checked byte for byte
 - [x] Installable web app that plays offline, with updates on the next launch
 - [x] The whole planet in one file, for another device or as a backup
@@ -511,6 +554,7 @@ A tick means that it works in v4.18 or that the tool is in this repository. Open
 - [ ] Agreement on cargo, theft and health between players who do not trust each other. *Open question, and the key to shared play*
 - [x] [Visit a friend's planet](#how-do-you-visit-a-friends-planet), with a node also while the friend is away
 - [x] Room for many homes: about 3,800 places in 111 squares of the rim
+- [x] [Hold a wave together](#how-do-friends-help) at a friend's planet
 - [x] Raiders and gatherers give way to people who fly near you
 
 **A network without an owner**
@@ -549,7 +593,7 @@ node art/intro.cjs
 wc -c universe.html art/intro.svg
 ```
 
-**152,118 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
+**125,240 bytes are left. What would you add?** [Change a rule or the flight itself](DEV.md) and feel it at once, [put a landmark on the map](locations/harbor.json) or make a feature smaller. Write the byte difference in your PR.
 
 | Read next | |
 | --- | --- |

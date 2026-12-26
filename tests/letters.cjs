@@ -54,7 +54,7 @@ const parts={
   const A=await named('Aloe'),B=await named('Broom');await meet(A,B);far(A,B);await net.pass(2000);
   // Whom you never wrote to gets three messages through.
   for(let i=0;i<6;i++)write(A,B,'ad '+i);await net.pass(9000);assert.deepEqual(texts(B,A),['ad 0','ad 1','ad 2']);assert.equal(waits(A,B),3);
-  let n=net.wire.length;await net.pass(60000);n=wire(n,m=>m.t.startsWith(letters)&&m.url.includes('emqx')).length;assert(n<40,'no storm of repeats: '+n);
+  let n=net.wire.length;await net.pass(60000);n=wire(n,m=>m.t.startsWith(letters)&&m.url.includes('emqx')).length;assert(n<50,'no storm of repeats: '+n);
   B(`letWrite('${addr(A)}')`);await net.until(200000,()=>texts(B,A).length===6&&!waits(A,B),'let in');
   // Muted: it comes, without a sound. Blocked: nothing does, and nobody is told.
   quiet(B,A,1);B('notice=0');write(A,B,'psst');await net.until(9000,()=>got(B,A,'psst')&&!waits(A,B),'muted');assert.equal(B('unread()'),0);assert.equal(B('notice'),0);

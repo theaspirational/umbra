@@ -32,6 +32,7 @@ Things to try in `python3 dev.py repl`:
 (set! cargo 300)                       ; a tail of light behind you
 (place "raid")                         ; a raider 600 metres behind
 (place "wave")                         ; rocks or moths on their way to your planet
+(place "siege")                        ; a wave that you called, with 40 familiars
 (situation)                            ; where the spirit is, its load, health, raiders
 (put! me vx 0, vy -900)                ; a kick upwards
 (in-ns 'umbra.canvas)                  ; into a file, to replace its functions
@@ -109,6 +110,7 @@ If a rule is wrong, the last good set stays in force. The file, the line and the
 | `raid` | 150 light on the way and a raider 600 units behind |
 | `race` | Middle Ring, two gatherers, and a rich place that ripens in 4 seconds |
 | `wave` | at home with 20 familiars, four in each job, 600 light, and a wave of rocks or moths 18 seconds away |
+| `siege` | at home with 40 familiars and 600 light, and a Storm that you called |
 | `return` | 700 metres from home with 200 light, a third of it golden, on the way in |
 | `middle` | Middle Ring with 60 light |
 | `heat` | just outside the heat line, no armour, 90 light |

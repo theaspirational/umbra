@@ -370,6 +370,41 @@ class Trip:
         self.picture(w, '16-wave-over')
         w.game("((k)=>{[home.used,home.shown,home.spent,home.crew,home.fends,home.held,shards]=k;belts.clear();enterHome();return 1})("+was+")")
 
+    def called(self, w):
+        """The player calls a wave with the button, leads the spirit with a finger while it shoots, and sets off a burst."""
+        was = w.game("JSON.stringify([home.used,home.shown,home.spent,home.crew,home.trips||0,home.sieges,shards])")
+        w.game("(home.used=39,home.shown=home.spent=1453,home.crew={guard:9,courier:7,lamplighter:8,gardener:8,weaver:8},home.trips=9,shards=600,hunters.length=0,drops.length=0,wave=null,invaders.length=0,enterHome(),homeView(true),1)")
+        w.wait("!document.getElementById('call').hidden", 'the button that calls a wave', 10)
+        w.press('call')
+        w.wait("visible==='siege'", 'the page of the strengths', 5)
+        time.sleep(.5)
+        self.picture(w, '19-strengths')
+        rows = "document.querySelectorAll('#mightList button')"
+        w.js(f"({rows}[3].click(),1)")
+        assert w.game('!wave') and w.js(f"{rows}[3].textContent") == 'Begin', 'all the light at stake, and no second question'
+        w.js("(document.querySelectorAll('#panel details').forEach(d=>d.open=true),1)")
+        assert w.js("(s=>s.scrollWidth<=s.clientWidth)(document.getElementById('panel'))"), 'the page of the strengths is wider than the screen'
+        assert w.js(f"(b=>[...b].every(b=>(r=>r.height>=40&&r.right<=innerWidth)(b.getBoundingClientRect())))({rows})"), 'a button that a finger can not hit'
+        w.js(f"({rows}[2].click(),1)")
+        w.wait("wave&&wave.call===3&&visible===''", 'the called wave', 5)
+        assert w.game('home.siege.g===204'), w.game('JSON.stringify(home.siege)')
+        w.wait('depth>.3', 'the view that opens', 30)
+        # One finger stays down as events, because every driver holds it in another way.
+        w.js("""(()=>{const v=document.getElementById('view'),keep=v.setPointerCapture;v.setPointerCapture=()=>{};window.lead=(type,x,y)=>v.dispatchEvent(new PointerEvent(type,{pointerId:73,clientX:x,clientY:y,button:type==='pointermove'?-1:0,bubbles:true}));
+            lead('pointerdown',innerWidth/2+20,innerHeight*.45);lead('pointermove',innerWidth/2+90,innerHeight*.3);v.setPointerCapture=keep;return 1})()""")
+        w.wait('port===0&&darts.length>0', 'the spirit that follows the finger and shoots', 60)
+        w.wait('invaders.length>9', 'the ranks', 30)
+        self.picture(w, '20-called')
+        w.game('(gunner.charge=99,1)')
+        w.wait("!document.getElementById('burst').hidden", 'the burst', 5)
+        w.press('burst')
+        w.wait('gunner.bursts>0', 'what the burst strikes', 10)
+        w.js("(lead('pointerup',innerWidth/2+90,innerHeight*.3),1)")
+        w.game('(wave.heart=1,home.siege.h=1,1)')
+        w.wait('wave&&wave.round>1||!wave', 'the next round, or the end', 200)
+        self.tell('a called wave', w.game("wave?wave.name+' round '+wave.round+', heart '+wave.heart:flash"))
+        w.game("((k)=>{wave=null;invaders=[];embers=[];darts=[];home.siege=null;[home.used,home.shown,home.spent,home.crew,home.trips,home.sieges,shards]=k;home.strays=0;belts.clear();enterHome();homeView(true);return 1})("+was+")")
+
     def homecoming(self, w):
         """A long tail passes over to the planet: counted at once, seen for a few seconds, and the view stays put."""
         frame = """(()=>{const a=[];with(umbraDoor){for(let i=0;i<40;i++){const t=performance.now();for(let k=0;k<2;k++)flight(1/120);world();hud();a.push(performance.now()-t)}}a.sort((x,y)=>x-y);return [a[20],a[38]].map(v=>v.toFixed(1)).join(' / ')})()"""
@@ -673,13 +708,13 @@ def play(make, name, folder, only=''):
     trip = Trip(make, f'http://127.0.0.1:{server.server_port}/', wire, folder, name)
     began = time.monotonic()
     w = make(True)
-    alone = {'start': trip.begin, 'a new player': trip.newcomer, 'pages': trip.pages, 'scenes': trip.scenes, 'a wave': trip.wave, 'a homecoming': trip.homecoming,
+    alone = {'start': trip.begin, 'a new player': trip.newcomer, 'pages': trip.pages, 'scenes': trip.scenes, 'a wave': trip.wave, 'a called one': trip.called, 'a homecoming': trip.homecoming,
              'fingers': trip.fingers, 'sound': trip.sound, 'keys': trip.keys, 'after a reload': trip.keeping, 'a second planet': trip.second_planet,
              'files': trip.files, 'camera': trip.camera}
     if name == 'iphone':
         # Its finger comes and goes seconds late, and next to it the Mac has no strength left for a friend's window.
-        alone = {k: alone[k] for k in ('start', 'scenes', 'a wave', 'a homecoming', 'sound', 'keys', 'after a reload', 'a second planet', 'files', 'camera')}
-        only = only or 'start scenes a wave a homecoming sound keys after a reload a second planet files camera'
+        alone = {k: alone[k] for k in ('start', 'scenes', 'a wave', 'a called one', 'a homecoming', 'sound', 'keys', 'after a reload', 'a second planet', 'files', 'camera')}
+        only = only or 'start scenes a wave a called one a homecoming sound keys after a reload a second planet files camera'
     for title, f in alone.items():
         if not only or title in only or title == 'start':
             trip.part(title, f, w)

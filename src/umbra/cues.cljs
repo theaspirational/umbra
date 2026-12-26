@@ -31,6 +31,7 @@
     "switch" (and (< (trips) 3) (zero? (.-size others)))
     "crew" (green?)
     "forge" (and (zero? (.-arm home)) (or (< (trips) 2) (green?)) (< shards (aget armour 0)))
+    "call" (or (< (trips) 3) (green?))
     "nest" (and (novice?) (zero? cargo) (not (adrift)) (= stage (.-n home)) (< (distance me (planet-at stage)) 1500))
     "boost" (and (novice?) (zero? (alength hunters)))
     false))

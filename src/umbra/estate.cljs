@@ -28,7 +28,7 @@
             [umbra.sound :refer [bell say-line]]
             [umbra.space :refer [title-of at-home]]
             [umbra.state :refer [home others age shards cargo rare vital warm hot-at woke-at shots light visible link gone resting?
-                                 runner courier-load bolts along shade wave invaders veil]]))
+                                 runner courier-load bolts along shade wave invaders veil darts embers]]))
 
 (def MOST "Planets you can make. More than that may come from files and other devices." 12)
 
@@ -168,7 +168,7 @@
           (change-belts from planet))
         (when same (if (= (.-n from) (.-n planet)) (.delete belts (.-n planet)) (.clear belts))) ; its gardeners may be others
         (sets! cargo 0, rare 0, warm 0, hot-at 0, vital 1, woke-at age, shots #js [], shards (.-shards planet)
-               runner nil, courier-load 0, bolts #js [], along 0, shade 0, wave nil, invaders #js [], veil 0)
+               runner nil, courier-load 0, bolts #js [], along 0, shade 0, wave nil, invaders #js [], veil 0, darts #js [], embers #js [])
         (js-delete planet "shards")
         (js/Object.assign home planet)
         (own-keys)
@@ -178,6 +178,7 @@
 (defn- shut? "From the list of your planets you go with empty hands, through a gate with whatever you carry." [gate]
   (cond
     (resting?) (do (say-line "Fly here first" 2.4) true)
+    (.-siege home) (do (say-line "Not before the wave you called is over" 3) (bell 165 0.4) true)
     (and (pos? cargo) (not gate)) (do (say-line "Bring your light home first, or take a gate" 3) (bell 165 0.4) true)))
 
 (defn travel-to
@@ -286,8 +287,8 @@
     (.apply (.-replaceChildren ($ "ownList")) ($ "ownList")
             (.map (.sort (arr (.values others)) #(.localeCompare (.. %1 -p -name) (.. %2 -p -name)))
                   (fn [r] (let [p (.-p r)] (planet-row (.-name p) (about-own (.-shards p) (.-arm p)) false "Go there"
-                                                               (when-not (or (pos? cargo) (resting?)) #(travel-to (.-id p))))))))
-    (set! (.-disabled ($ "makePlanet")) (or (pos? cargo) (resting?)))))
+                                                               (when-not (or (pos? cargo) (.-siege home) (resting?)) #(travel-to (.-id p))))))))
+    (set! (.-disabled ($ "makePlanet")) (boolean (or (pos? cargo) (.-siege home) (resting?))))))
 (defmethod opened "planets" [_]
   (set! (.-value ($ "planetName")) (.-name home))
   (set! (.-value ($ "newName")) "")
