@@ -213,7 +213,9 @@
         fresh (>= (+! sun-time dt) pace)]
     (when fresh
       (set! sun-says (decide [:sunshine {:seconds sun-time :chance (roll) :awake (- age woke-at) :docked (if (pos? port) 1 0) :shade shade}]
-                             (pilot-fact) (place-fact)))
+                             (pilot-fact)
+                             ;; The light of a planet keeps all warm who fight for it, also on its dark side.
+                             (cond-> (place-fact) fighting (assoc-in [1 :out] 0))))
       (set! sun-time 0)
       (let [{[line] :line [burden] :burden [pulled] :pulled [torn] :torn [spent] :spent [freezes] :freezes} sun-says]
         (put! weather out out, wind (wind-at out), line (:at line 0), burden (:at burden 0), pull (:speed pulled 0)
