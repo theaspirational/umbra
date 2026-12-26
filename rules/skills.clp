@@ -37,6 +37,13 @@
   (lesson (base 0.5) (root 0.4) (raider 3.5) (afar 0.5) (aid 0.5))
   (toolbar (spark 0.35) (raider 3))
 
+  ; How each of them strikes, see siege.clp
+  (harm (how rocket) (through 0.5) (finds 0))
+  (harm (how pulse) (through 0.35) (finds 0))
+  (harm (how neutron) (through 1) (finds 1))                    ; no shell stops it
+  (harm (how wisp) (through 0.1) (finds 0))
+  (harm (how splinter) (through 0.2) (finds 0))
+
   ; Fire: strike harder
   (talent (name rockets) (number 1) (branch fire) (tier 1) (side 0) (most 3) (after none) (spent 0) (wait 13))
   (worth (of rockets) (what count) (first 1) (more 1))

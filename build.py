@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-RULES = ['common', 'familiars', 'flight', 'suns', 'rings', 'sun', 'light', 'gatherers', 'raiders', 'planet', 'defence', 'siege', 'dark']
+RULES = ['common', 'familiars', 'flight', 'suns', 'rings', 'sun', 'light', 'gatherers', 'raiders', 'planet', 'defence', 'siege', 'skills', 'dark']
 
 
 def read(path):

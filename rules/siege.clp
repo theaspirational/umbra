@@ -4,6 +4,8 @@
 ; come by themselves are in defence.clp and never cost more than a little light.
 ; The planet's size, its armour and what grew on it are never at stake. Familiars
 ; do not die either: they scatter, and light that comes home shows them the way.
+; Each kind of enemy has its own way to strike and its own place where it is soft.
+; Butterflies are kind. They bring gifts, and nothing here can hurt one.
 
 (deftemplate might "How hard a called wave is, and what it is about"
   (slot level (type NUMBER))
@@ -16,7 +18,7 @@
   (slot prize (type NUMBER))     ; light for holding it, but never more than was at stake
   (slot least (type NUMBER))     ; a planet that keeps less has nothing to stake
   (slot fits (type NUMBER))      ; about so many familiars hold it
-  (slot dive (type NUMBER)))     ; seconds between two moths that break out of the ranks
+  (slot dive (type NUMBER)))     ; seconds between two burrs that break out of the ranks
 
 (deftemplate host "Who comes in which round"
   (slot level (type NUMBER))
@@ -30,11 +32,28 @@
   (slot grow (type NUMBER)))     ; times this in each round after the first
 
 (deftemplate foe "What each kind is like"
-  (slot kind)                    ; moth, rock, boulder, hornet, sting, queen, comet
+  (slot kind)
   (slot speed (type NUMBER))     ; metres a second
   (slot blow (type NUMBER))      ; what it does to the heart
   (slot sparks (type NUMBER))    ; that a beaten one leaves
-  (slot size (type NUMBER)))     ; metres from its middle in which a dart strikes it
+  (slot size (type NUMBER))      ; metres from its middle in which a dart strikes it
+  (slot weak)                    ; where it is soft. all: anywhere. back, front: seen from the planet. crack: on one flank.
+                                 ; eye: in front, while it is open. knots: three around it. lit: anywhere, but only in light. none: it is kind
+  (slot wide (type NUMBER))      ; half of the angle in which a hit finds that place
+  (slot hard (type NUMBER))      ; what is left of a hit anywhere else
+  (slot soft (type NUMBER))      ; a hit on the weak spot counts so many times
+  (slot rank (type NUMBER))      ; how hard it is to beat, 1 to 5. 0: it does not count
+  (slot says))                   ; said once, when the player meets the first of them
+
+(deftemplate harm "Kinds of damage"
+  (slot how)                     ; dart: a spirit. bolt: a guard. companion: the familiar beside the spirit. burst: all the light of the sparks.
+                                 ; blast: a grudge that breaks. touch: a spirit that something ran into
+  (slot through (type NUMBER))   ; this part of a hard shell does not matter to it
+  (slot finds (type NUMBER)))    ; 1: it counts more on a weak spot. 0: it strikes evenly
+
+(deftemplate trait "What some of them do, in numbers"
+  (slot of)
+  (slot worth (type NUMBER)))
 
 (deftemplate arena "Where a called wave is fought"
   (slot edge (type NUMBER)))     ; metres from the ground. Nobody shoots further, and nobody is hit before
@@ -54,7 +73,7 @@
   (slot reach (type NUMBER))
   (slot darts (type NUMBER)))    ; it strikes like so many darts
 
-(deftemplate boon "What a comet leaves, for whoever catches it"
+(deftemplate boon "What a butterfly brings to whoever flies to it"
   (slot kind)                    ; fan: three darts at once. hush: all of them slow. mend: the heart
   (slot worth (type NUMBER)))    ; seconds, or hits
 
@@ -76,47 +95,89 @@
   (might (level 5) (name "Eclipse") (rounds 6) (every 60) (heart 12) (light 1) (crew 0.25) (prize 700) (least 400) (fits 60) (dive 2.2))
   (might (level 6) (name "The long night") (rounds 0) (every 40) (heart 12) (light 1) (crew 0.5) (prize 0) (least 400) (fits 0) (dive 2))
 
-  (host (level 1) (kind moth) (from 1) (each 1) (size 8) (more 4) (most 12) (hits 5) (grow 1))
+  (host (level 1) (kind burr) (from 1) (each 1) (size 8) (more 4) (most 12) (hits 5) (grow 1))
   (host (level 1) (kind rock) (from 1) (each 1) (size 3) (more 1) (most 4) (hits 7) (grow 1))
+  (host (level 1) (kind shell) (from 2) (each 1) (size 1) (more 0) (most 1) (hits 8) (grow 1))
 
-  (host (level 2) (kind moth) (from 1) (each 1) (size 12) (more 3) (most 18) (hits 11) (grow 1.1))
+  (host (level 2) (kind burr) (from 1) (each 1) (size 12) (more 3) (most 18) (hits 11) (grow 1.1))
   (host (level 2) (kind rock) (from 1) (each 1) (size 4) (more 2) (most 8) (hits 17) (grow 1.1))
-  (host (level 2) (kind comet) (from 2) (each 1) (size 1) (more 0) (most 1) (hits 12) (grow 1))
+  (host (level 2) (kind squint) (from 2) (each 1) (size 1) (more 1) (most 2) (hits 20) (grow 1))
+  (host (level 2) (kind boulder) (from 3) (each 1) (size 1) (more 0) (most 1) (hits 34) (grow 1))
+  (host (level 2) (kind butterfly) (from 2) (each 1) (size 1) (more 0) (most 1) (hits 1) (grow 1))
 
-  (host (level 3) (kind moth) (from 1) (each 1) (size 18) (more 4) (most 30) (hits 11) (grow 1.1))
-  (host (level 3) (kind rock) (from 1) (each 1) (size 5) (more 2) (most 11) (hits 18) (grow 1.1))
+  (host (level 3) (kind burr) (from 1) (each 1) (size 16) (more 3) (most 26) (hits 11) (grow 1.1))
+  (host (level 3) (kind rock) (from 1) (each 1) (size 5) (more 1) (most 8) (hits 18) (grow 1.1))
   (host (level 3) (kind boulder) (from 3) (each 1) (size 2) (more 1) (most 3) (hits 50) (grow 1.1))
-  (host (level 3) (kind hornet) (from 2) (each 1) (size 2) (more 1) (most 4) (hits 30) (grow 1.1))
-  (host (level 3) (kind comet) (from 2) (each 1) (size 1) (more 0) (most 1) (hits 24) (grow 1))
+  (host (level 3) (kind squint) (from 2) (each 1) (size 2) (more 1) (most 4) (hits 30) (grow 1.1))
+  (host (level 3) (kind shell) (from 1) (each 1) (size 1) (more 1) (most 3) (hits 24) (grow 1.1))
+  (host (level 3) (kind grudge) (from 2) (each 1) (size 1) (more 1) (most 3) (hits 24) (grow 1.1))
+  (host (level 3) (kind butterfly) (from 2) (each 1) (size 1) (more 0) (most 1) (hits 1) (grow 1))
 
-  (host (level 4) (kind moth) (from 1) (each 1) (size 22) (more 4) (most 36) (hits 14) (grow 1.1))
-  (host (level 4) (kind rock) (from 1) (each 1) (size 6) (more 2) (most 14) (hits 22) (grow 1.1))
-  (host (level 4) (kind boulder) (from 2) (each 1) (size 2) (more 1) (most 5) (hits 63) (grow 1.1))
-  (host (level 4) (kind hornet) (from 2) (each 1) (size 3) (more 1) (most 6) (hits 40) (grow 1.1))
-  (host (level 4) (kind queen) (from 5) (each 5) (size 1) (more 0) (most 1) (hits 585) (grow 1))
-  (host (level 4) (kind comet) (from 2) (each 1) (size 1) (more 0) (most 1) (hits 36) (grow 1))
+  (host (level 4) (kind burr) (from 1) (each 1) (size 20) (more 3) (most 32) (hits 14) (grow 1.1))
+  (host (level 4) (kind rock) (from 1) (each 1) (size 6) (more 1) (most 10) (hits 22) (grow 1.1))
+  (host (level 4) (kind boulder) (from 2) (each 1) (size 2) (more 1) (most 4) (hits 63) (grow 1.1))
+  (host (level 4) (kind squint) (from 2) (each 1) (size 3) (more 1) (most 5) (hits 40) (grow 1.1))
+  (host (level 4) (kind shell) (from 1) (each 1) (size 2) (more 1) (most 4) (hits 30) (grow 1.1))
+  (host (level 4) (kind grudge) (from 2) (each 1) (size 2) (more 1) (most 4) (hits 30) (grow 1.1))
+  (host (level 4) (kind murk) (from 3) (each 1) (size 2) (more 1) (most 4) (hits 26) (grow 1.1))
+  (host (level 4) (kind thicket) (from 5) (each 5) (size 1) (more 0) (most 1) (hits 520) (grow 1))
+  (host (level 4) (kind butterfly) (from 2) (each 1) (size 1) (more 0) (most 1) (hits 1) (grow 1))
 
-  (host (level 5) (kind moth) (from 1) (each 1) (size 26) (more 3) (most 40) (hits 18) (grow 1.08))
-  (host (level 5) (kind rock) (from 1) (each 1) (size 7) (more 2) (most 16) (hits 27) (grow 1.08))
-  (host (level 5) (kind boulder) (from 1) (each 1) (size 2) (more 1) (most 7) (hits 75) (grow 1.08))
-  (host (level 5) (kind hornet) (from 1) (each 1) (size 3) (more 1) (most 8) (hits 51) (grow 1.08))
-  (host (level 5) (kind queen) (from 3) (each 3) (size 1) (more 0) (most 1) (hits 792) (grow 1.2))
-  (host (level 5) (kind comet) (from 1) (each 1) (size 1) (more 0) (most 1) (hits 53) (grow 1))
+  (host (level 5) (kind burr) (from 1) (each 1) (size 24) (more 3) (most 36) (hits 18) (grow 1.08))
+  (host (level 5) (kind rock) (from 1) (each 1) (size 6) (more 1) (most 11) (hits 27) (grow 1.08))
+  (host (level 5) (kind boulder) (from 1) (each 1) (size 2) (more 1) (most 5) (hits 75) (grow 1.08))
+  (host (level 5) (kind squint) (from 1) (each 1) (size 3) (more 1) (most 6) (hits 51) (grow 1.08))
+  (host (level 5) (kind shell) (from 1) (each 1) (size 2) (more 1) (most 5) (hits 38) (grow 1.08))
+  (host (level 5) (kind grudge) (from 2) (each 1) (size 2) (more 1) (most 5) (hits 38) (grow 1.08))
+  (host (level 5) (kind murk) (from 2) (each 1) (size 2) (more 1) (most 5) (hits 32) (grow 1.08))
+  (host (level 5) (kind thicket) (from 3) (each 3) (size 1) (more 0) (most 1) (hits 700) (grow 1.2))
+  (host (level 5) (kind butterfly) (from 1) (each 1) (size 1) (more 0) (most 1) (hits 1) (grow 1))
 
-  (host (level 6) (kind moth) (from 1) (each 1) (size 10) (more 4) (most 40) (hits 5) (grow 1.3))
-  (host (level 6) (kind rock) (from 1) (each 1) (size 3) (more 2) (most 16) (hits 8) (grow 1.3))
-  (host (level 6) (kind boulder) (from 3) (each 1) (size 2) (more 1) (most 7) (hits 24) (grow 1.3))
-  (host (level 6) (kind hornet) (from 2) (each 1) (size 2) (more 1) (most 9) (hits 14) (grow 1.3))
-  (host (level 6) (kind queen) (from 4) (each 3) (size 1) (more 0) (most 1) (hits 220) (grow 1.3))
-  (host (level 6) (kind comet) (from 2) (each 1) (size 1) (more 0) (most 1) (hits 12) (grow 1.2))
+  (host (level 6) (kind burr) (from 1) (each 1) (size 10) (more 3) (most 36) (hits 5) (grow 1.3))
+  (host (level 6) (kind rock) (from 1) (each 1) (size 3) (more 1) (most 11) (hits 8) (grow 1.3))
+  (host (level 6) (kind boulder) (from 3) (each 1) (size 2) (more 1) (most 5) (hits 24) (grow 1.3))
+  (host (level 6) (kind squint) (from 2) (each 1) (size 2) (more 1) (most 7) (hits 14) (grow 1.3))
+  (host (level 6) (kind shell) (from 2) (each 1) (size 1) (more 1) (most 6) (hits 10) (grow 1.3))
+  (host (level 6) (kind grudge) (from 3) (each 1) (size 1) (more 1) (most 6) (hits 12) (grow 1.3))
+  (host (level 6) (kind murk) (from 3) (each 1) (size 1) (more 1) (most 7) (hits 9) (grow 1.3))
+  (host (level 6) (kind thicket) (from 4) (each 3) (size 1) (more 0) (most 1) (hits 190) (grow 1.3))
+  (host (level 6) (kind butterfly) (from 2) (each 1) (size 1) (more 0) (most 1) (hits 1) (grow 1))
 
-  (foe (kind moth) (speed 74) (blow 1) (sparks 1) (size 24))
-  (foe (kind rock) (speed 88) (blow 1) (sparks 1) (size 26))
-  (foe (kind boulder) (speed 52) (blow 2) (sparks 2) (size 44))
-  (foe (kind hornet) (speed 120) (blow 1) (sparks 3) (size 28))
-  (foe (kind sting) (speed 185) (blow 1) (sparks 0) (size 18))
-  (foe (kind queen) (speed 46) (blow 6) (sparks 12) (size 74))
-  (foe (kind comet) (speed 230) (blow 0) (sparks 4) (size 30))
+  (foe (kind rock) (speed 88) (blow 1) (sparks 1) (size 26) (weak all) (wide 0) (hard 1) (soft 1) (rank 1) (says ""))
+  (foe (kind burr) (speed 74) (blow 1) (sparks 1) (size 24) (weak all) (wide 0) (hard 1) (soft 1) (rank 1) (says ""))
+  (foe (kind boulder) (speed 52) (blow 2) (sparks 2) (size 44) (weak crack) (wide 0.8) (hard 0.6) (soft 2.5) (rank 2)
+       (says "Boulders split · strike the glowing crack and they do not"))
+  (foe (kind grudge) (speed 165) (blow 1) (sparks 3) (size 30) (weak back) (wide 0.9) (hard 0.8) (soft 3) (rank 2)
+       (says "A grudge follows your spirit · break it among the others"))
+  (foe (kind sipper) (speed 62) (blow 1) (sparks 1) (size 26) (weak back) (wide 1.1) (hard 1) (soft 2) (rank 2)
+       (says "Sippers drink your light · strike the sack on their back"))
+  (foe (kind squint) (speed 120) (blow 1) (sparks 3) (size 30) (weak eye) (wide 1.3) (hard 0.35) (soft 3) (rank 3)
+       (says "A squint is soft while its eye is open"))
+  (foe (kind shell) (speed 40) (blow 3) (sparks 4) (size 40) (weak back) (wide 1.2) (hard 0.15) (soft 2) (rank 3)
+       (says "Shellbacks are hard in front · fly behind them"))
+  (foe (kind murk) (speed 80) (blow 1) (sparks 3) (size 30) (weak lit) (wide 0) (hard 0.12) (soft 1.5) (rank 3)
+       (says "Murks are solid only in light · fly close"))
+  (foe (kind thicket) (speed 46) (blow 6) (sparks 14) (size 78) (weak knots) (wide 0.62) (hard 0.12) (soft 1.6) (rank 5)
+       (says "Three knots hold the thicket together"))
+  (foe (kind sting) (speed 185) (blow 1) (sparks 0) (size 18) (weak all) (wide 0) (hard 1) (soft 1) (rank 0) (says ""))
+  (foe (kind butterfly) (speed 105) (blow 0) (sparks 0) (size 62) (weak none) (wide 0) (hard 0) (soft 0) (rank 0)
+       (says "A butterfly has a gift for you · fly to it"))
+
+  (harm (how dart) (through 0) (finds 1))
+  (harm (how bolt) (through 0) (finds 1))
+  (harm (how companion) (through 0) (finds 1))
+  (harm (how burst) (through 0.6) (finds 0))
+  (harm (how blast) (through 1) (finds 0))
+  (harm (how touch) (through 1) (finds 0))
+
+  (trait (of light) (worth 210))        ; metres around a spirit in which a murk is solid
+  (trait (of gnaw) (worth 5))           ; seconds between two bites of a murk that clings to the planet
+  (trait (of open) (worth 1.5))         ; seconds an eye is open before the sting
+  (trait (of closed) (worth 2.4))       ; and closed after it, and up to one more
+  (trait (of blast) (worth 175))        ; metres around a grudge that its end reaches
+  (trait (of fuse) (worth 22))          ; seconds a grudge follows a spirit. Then it falls on the planet
+  (trait (of brood) (worth 3))          ; seconds between two burrs from a thicket
+  (trait (of stagger) (worth 3.5))      ; seconds a thicket stands still when a knot breaks
 
   (arena (edge 640))
   (darts (reach 330) (pause 0.18) (speed 900) (hits 1) (per 6) (daze 1.5) (safe 3.2))
