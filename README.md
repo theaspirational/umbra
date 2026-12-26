@@ -524,7 +524,7 @@ A signed promise cannot be taken back or denied, and the one who holds it can sh
 
 ## Roadmap
 
-A tick means that it works in v4.21 or that the tool is in this repository. Open items say how far they got.
+A tick means that it works in v4.20 or that the tool is in this repository. Open items say how far they got.
 
 **The flight**
 
