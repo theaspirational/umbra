@@ -7,6 +7,7 @@
   the later flight counts and the other copy goes to the shelf. Light never adds
   up. How devices find each other is in devices.cljs."
   (:require [umbra.base :refer [$ now encode-text plain joined random-bytes digits16 check-sum save-local read-local read-json arr marks check2 checked]]
+            [umbra.growth :refer [maker growth-mark share-growth]]
             [umbra.keys :refer [link-keys]]
             [umbra.lang :refer [imul min put! sets! attempt]]
             [umbra.ledger :refer [book-mark]]
@@ -136,9 +137,6 @@
 ;; travelled: v counts the changes each device made to it, w is the time of the last
 ;; one. When two copies that flew apart met, one had to go. The other remembers in u
 ;; which counts of a device it never had: after the first number, up to the second.
-(def ^:private maker "This device, in those counts."
-  (let [s (read-local "maker")]
-    (if (and s (.test (js/RegExp. "^[a-z0-9]{8}$") s)) s (let [s (token 8)] (save-local "maker" s) s))))
 (defn blank-tally [id] #js {:id id :v #js {} :w 0 :u #js {} :m nil})
 (defonce tally (blank-tally ""))         ; the counts of the planet at home, m its last progress
 (defn keep-tally [t] (set! tally t) (save-local "tally" (js/JSON.stringify t)))
@@ -205,9 +203,9 @@
        (when-not (.-fresh link)
          (put! o t (.-turn link), h (.-holder link), v (.-vec link), l (.-leg link), w (.-when link), u (.-over link)
                b (if (untouched?) 1 0), s (sky-mark), z (far-mark), p (planet-now)
-               k (link-keys), m (met-mark), j (guests-mark), q (book-mark), r node-choice
+               k (link-keys), m (met-mark), j (guests-mark), q (book-mark), r node-choice, up (share-growth)
                y #js {:v (.-v tally) :u (.-u tally) :w (.-w tally)}, e (estate-mark), g (letters-mark)))
-       (set! told (js/JSON.stringify #js [(.-p o) (.-t o) (.-q o) (.-g o)]))
+       (set! told (js/JSON.stringify #js [(.-p o) (.-t o) (.-q o) (.-g o) (growth-mark)]))
        (when (and (.-p o) (not (.-bye o)) (not (resting?))) (told-all o))
        (seal (.-code link) o)))))
 (defn whisper "A note without the planet." [more]

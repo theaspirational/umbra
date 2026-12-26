@@ -11,6 +11,7 @@
             [umbra.copy :refer [pack-all pack-home unpack shelf shelved pack-spare unpack-spare]]
             [umbra.estate :refer [become counters counts-of save-all read-record keep-record estate-letters hear-estate unheard show-estate]]
             [umbra.friends :refer [announce]]
+            [umbra.growth :refer [adopt-growth growth-mark share-growth]]
             [umbra.home :refer [planet-of tame save-home]]
             [umbra.keys :refer [own own-keys keys-of address-of adopt-keys unproven? renew forget-spare mark-shown]]
             [umbra.lang :refer [min max round sets! put! attempt ceil]]
@@ -79,6 +80,7 @@
             (adopt-drawer (.. r -p -id) (.-l r)))
           (doseq [n (.-relics o)] (remember n))
           (save-relics)
+          (adopt-growth (.-growth o))
           (save-all)
           (when link (share-sky))
           (panel)
@@ -403,6 +405,15 @@
             (when (or (.-ask S) (and less (not take))) (answer S))
             (when (and (pos? (.-full S)) (not (same-sky? S))) (share-sky))))))))
 
+(defn- hear-growth
+  "Experience and skills join in like relics. If something is here that the other
+  device does not have, it hears of it. One before 4.21 says nothing about them and
+  passes over what it hears." [S]
+  (when-let [up (.-up S)]
+    (adopt-growth up)
+    (when (not= (js/JSON.stringify (share-growth up)) (js/JSON.stringify (share-growth)))
+      (when (zero? (.-length (.filter letters #(.-up %)))) (.push letters #js {:up (share-growth)})))))
+
 (defn end-pair [] (when pair (close-lane (.-code pair)) (set! pair nil) (show-chain)))
 
 (defn hear-state [S]
@@ -416,6 +427,7 @@
             (aset (.-peers link) from #js {:name (.slice (tidy (js/String (.-n S))) 0 12)
                                            :at (if (.-a S) (min (js/Date.now) (tame (.-a S) 1e14)) (js/Date.now))}))
           (when (and pair (= (.-guest pair) from)) (end-pair))
+          (when-not (.-fresh link) (hear-growth S))
           (if-not (.-p S)
             (do (keep-link) (show-chain) (when-not (.-fresh link) (hear-note S) (when (.-ask S) (answer S))))
             (let [was (resting?)]
@@ -451,7 +463,7 @@
         (and (not (resting?)) (not (.-hidden js/document)) (> silent 1e4))
         (do (set! chain/last-state (now))
             (save-home)
-            (when (not= told (js/JSON.stringify #js [(planet-now) (.-turn link) (book-mark) (chain/letters-mark)])) (tell)))))))
+            (when (not= told (js/JSON.stringify #js [(planet-now) (.-turn link) (book-mark) (chain/letters-mark) (growth-mark)])) (tell)))))))
 
 ;; ---------- linking ----------
 (defn settle-with "The choice is made: this device flies from the planet here, or from theirs." [S theirs]
@@ -462,6 +474,7 @@
       (leave (str no-room "nothing has changed."))
       (do
         (js-delete link "fresh")
+        (adopt-growth (.-up S))
         (put! link vec (.-v S), turn (tame (.-t S) 1e14), holder (js/String (.-h S)))
         (if theirs
           (set! (.-over link) (or (.-u S) #js {}))

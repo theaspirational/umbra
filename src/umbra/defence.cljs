@@ -11,6 +11,7 @@
   goes on wherever the spirit flies. Like raiders they are on this device only."
   (:refer-clojure :exclude [min max abs])
   (:require [umbra.base :refer [T]]
+            [umbra.battle :as battle]
             [umbra.crew :refer [crew-size crew-total skill]]
             [umbra.cues :refer [learned learn!]]
             [umbra.home :as nest :refer [save-home save-shards save-soon]]
@@ -155,6 +156,7 @@
     (let [i (.indexOf invaders q) p (place-of home)
           won (first (:wreck (decide [:broken {:kind (.-kind q) :hits (.-cap q) :loot (.-loot q)}])))]
       (when (>= i 0) (.splice invaders i 1))
+      (battle/on-break q "dart")
       (when wave (+! (.-broken wave) 1))
       (scatter q (round (:light won 0)))
       (ring q 110 (if (= (.-kind q) "rock") "#ff9658" "#efe6cf"))
@@ -163,6 +165,8 @@
                            :vx (* 150 (cos (* j 2.4))) :vy (* 150 (sin (* j 2.4))) :start age :f j}))
       (bell 247 0.7)
       (bell 494 0.8 0.08))))
+
+(defn hurt [q n _x _y _how] (if (and wave (.-call wave)) (called-hit q n) (dotimes [_ (round n)] (when (.includes invaders q) (smite q)))))
 
 (defn- land "It reaches the ground, or the veil before that." [q i]
   (let [said (decide [:lands {:kind (.-kind q) :stake (.-stake q) :veil veil}] (keep-fact)
@@ -206,7 +210,7 @@
   (when (>= age next-fire)
     (let [{:keys [reach pause]} (:fight familiar-law)]
       (when-let [q (nearest reach (from-spirit))]
-        (sets! next-fire (+ age pause)
+        (sets! next-fire (+ age (/ pause battle/keen))
                beam #js {:n stage :x (.-x wisp) :y (.-y wisp) :p (spot-of q) :t age})
         (bell (+ 220 (* (.-hp q) 14)) 0.18)
         (smite q)))))

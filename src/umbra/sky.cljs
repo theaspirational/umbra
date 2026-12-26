@@ -1,9 +1,10 @@
 ;; SPDX-License-Identifier: MPL-2.0
 (ns umbra.sky
-  "Relics: what stays found, and the level that comes from them."
+  "Relics: what stays found. The level that they and beaten enemies make is in growth.cljs."
   (:refer-clojure :exclude [min])
   (:require [umbra.base :refer [$ T root read-json save-local rng on]]
-            [umbra.lang :refer [min cos sin sqrt floor round pow imul attempt +!]]
+            [umbra.growth :refer [experience level stretch progress-up found! level-up! points-left]]
+            [umbra.lang :refer [min cos sin floor round pow imul attempt]]
             [umbra.rules :refer [law]]
             [umbra.sound :refer [bell say-line]]
             [umbra.space :refer [distance title-of axis in-dark?]]
@@ -32,14 +33,10 @@
 (def ^:private places ["Tides" "Light" "Dawn" "Mist" "Orbit" "Eternity" "Nova" "Night"])
 
 (defonce archive (js/Set.))              ; squares whose relic was found
-(defonce experience 0)
 (defonce stored true)
 (defonce artifact nil)                   ; the relic of this square
 
 (defn graded [g] (let [all (:relic law)] (or (first (filter #(= g (:grade %)) all)) (first all))))
-(defn level []
-  (let [{:keys [most points]} (first (:levels law))]
-    (min most (+ 1 (floor (sqrt (/ experience points)))))))
 
 (defn relic "One hidden relic per square, the same for everyone." [n]
   (let [roll (rng (bit-xor 0x94af311 (imul n 0x267792bf)))
@@ -56,7 +53,7 @@
   (if (or (not (int? n)) (< n 1) (> n 9999) (.has archive n))
     false
     (do (.add archive n)
-        (+! experience (:points (graded (.-grade (relic n)))))
+        (found! (:points (graded (.-grade (relic n)))))
         true)))
 (defn save-relics [] (save-local "relics" (js/JSON.stringify (js/Array.from archive))))
 (defn restore-archive [] (attempt (doseq [n (read-json "relics")] (remember n))))
@@ -77,16 +74,14 @@
 
 (defn show-archive []
   (let [text #(set! (.-textContent ($ %1)) %2)
-        {:keys [most points]} (first (:levels law))
-        n (level)
-        start (* (dec n) (dec n) points)
-        finish (* n n points)
+        n (level) most (:most (first (:levels law))) [_ finish] (stretch)
         list ($ "collection")]
     (text "journeyInfo" (str (title-of stage) " · " (axis stage) "   /   " shards " light at home"))
     (text "rank" (str "Level " n " · " (ranks (min 4 (floor (/ n 2))))))
-    (text "xp" (str experience (when (< n most) (str " / " finish)) " XP"))
+    (text "xp" (str (experience) (when (< n most) (str " / " finish)) " XP"))
     (set! (.. ($ "rankfill") -style -width)
-          (str (if (= n most) 100 (/ (* 100 (- experience start)) (- finish start))) "%"))
+          (str (* 100 (progress-up)) "%"))
+    (let [left (points-left)] (text "skills" (if (pos? left) (str "Skills · " left (if (= left 1) " point" " points")) "Skills")))
     (text "count" (str "Relics · " (.-size archive) (when-not stored " · This flight only")))
     (.replaceChildren list)
     (when (zero? (.-size archive)) (text "collection" "Approach a hidden relic to collect it."))
@@ -112,5 +107,6 @@
           (set! light 0.28)
           (.push shots #js {:x (.-x artifact) :y (.-y artifact) :r 250 :max 1.24 :life 1.24 :col (tint g) :burst true})
           (dotimes [i 4] (bell (* 330 (pow 2 (/ i 3))) 1 (* 0.12 i)))
-          (say-line (str (when (< before (level)) (str "Level " (level) " · ")) name " · +" points " XP") 4)
+          (say-line (str name " · +" points " XP") 4)
+          (level-up! before)
           (when (= visible "journey") (show-archive)))))))

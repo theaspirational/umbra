@@ -6,6 +6,7 @@
   (:require [umbra.base :refer [clamp few rng tidy read-local save-local some-text? random-number]]
             [umbra.chain :refer [token note]]
             [umbra.crew :refer [crew-of trades skill]]
+            [umbra.growth :refer [keep-growth]]
             [umbra.helm :refer [sector arrive steer-to]]
             [umbra.lang :refer [min max hypot exp floor round pow sets! put! +! -!]]
             [umbra.lens :refer [home-view]]
@@ -93,6 +94,7 @@
 (defn save-home []
   (when-not gone
     (sets! home-save 0, saved-at age)
+    (keep-growth)
     ;; Wherever the flight stops is where it goes on. At home there is nothing to note.
     (set! (.-at home) (if (pos? port)
                         0

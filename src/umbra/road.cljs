@@ -7,6 +7,7 @@
   raider come, does the sun burn? Between two looks only the motion goes on."
   (:refer-clojure :exclude [min max])
   (:require [umbra.base :refer [PI T clamp]]
+            [umbra.battle :refer [gunner]]
             [umbra.belt :refer [load-up]]
             [umbra.crew :refer [skill-fact]]
             [umbra.home :refer [deliver burn-out save-soon]]
@@ -38,7 +39,7 @@
 (defn raider [{:keys [strength speed]}]
   (let [a (+ (.-a me) (* (- (random) 0.5) 4.4)) far 1000]
     (.push hunters #js {:x (+ (.-x me) (* (cos a) far)) :y (+ (.-y me) (* (sin a) far)) :vx 0 :vy 0 :a (+ a PI)
-                        :hp strength :speed speed :trail #js [] :name "Raider" :col "#ff5f6d"
+                        :hp strength :cap strength :speed speed :trail #js [] :name "Raider" :col "#ff5f6d"
                         :id (* (random) 9) :t 0 :loot 0 :gold 0})
     (say-line "A raider is after your light")
     (bell 98 1.1) (bell 104 1.1 0.05) (bell 98 0.9 0.32)))
@@ -73,8 +74,9 @@
     (bell 147 0.8)
     (bell 110 1.2 0.12)))
 
-(defn- chase "One step of a raider: after the spirit, or away with the loot." [h dt]
-  (let [circle (if (or (pos? cargo) (pos? (.-loot h))) 0 130)   ; nothing to take: it prowls around, and the guards see to it
+(defn- chase "One step of a raider: after the spirit, or away with the loot. A skill may slow it." [h dt]
+  (let [dt (if (< age (or (.-lagTill h) 0)) (* dt (.-lag h)) dt)
+        circle (if (or (pos? cargo) (pos? (.-loot h))) 0 130)   ; nothing to take: it prowls around, and the guards see to it
         u (+ (- (.-x me) (.-x h)) (* circle (cos (* 1.7 (.-t h)))))
         v (+ (- (.-y me) (.-y h)) (* circle (sin (* 1.7 (.-t h)))))
         l (hypot u v) l (if (zero? l) 1 l)
@@ -87,7 +89,7 @@
     (+! (.-x h) (* (.-vx h) dt))
     (+! (.-y h) (* (.-vy h) dt))
     (set! (.-a h) (atan2 (.-vy h) (.-vx h)))
-    (when (and (not laden) (< l (:near theft-law))) (steal h))))
+    (when (and (not laden) (< l (:near theft-law)) (>= age (or (.-shield gunner) 0))) (steal h))))
 
 (defn- stay-near "The dark goes on for ever, but nobody comes back from there." []
   (let [s (sun-here) out (out-of s (.-x me) (.-y me)) most (:most dark-law)]
